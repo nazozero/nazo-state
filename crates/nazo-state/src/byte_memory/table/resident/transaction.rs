@@ -6,6 +6,21 @@ use super::{
 
 mod delta;
 
+// A fixed batch holds its write guards through application. Dynamic scopes
+// return deltas to a separate validator and must retain each predecessor.
+pub(super) enum DeltaSource {
+    Locked,
+    Scoped,
+}
+impl DeltaSource {
+    pub(super) fn previous<T>(self, values: impl Iterator<Item = T>) -> Vec<T> {
+        match self {
+            Self::Locked => Vec::new(),
+            Self::Scoped => values.collect(),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub(crate) struct Effect {
     pub(super) member: Vec<u8>,
@@ -107,34 +122,28 @@ pub enum ScopeEntry<'a> {
 }
 impl ScopeEntry<'_> {
     pub fn can_stage(&self, bound: usize, allow_deadlines: bool, may_purge: bool) -> bool {
-        #[cfg(feature = "vector")]
-        if let Self::Vector { expires_at, .. } = self {
-            return expires_at.is_none() || allow_deadlines;
+        if !allow_deadlines && self.deadline().is_some() {
+            return false;
         }
-        if let Self::Sequences {
-            base, expires_at, ..
-        } = self
-        {
-            return base.pages.can_stage(bound) && (expires_at.is_none() || allow_deadlines);
+        match self {
+            Self::Bytes(_) => false,
+            #[cfg(feature = "vector")]
+            Self::Vector { .. } => true,
+            Self::Sequences { base, .. } => base.pages.can_stage(bound),
+            Self::Scores { base, .. } => {
+                base.count() > bound && super::count_fits(base.count(), bound)
+            }
+            Self::Hash { base, .. } => base.can_stage(bound, may_purge),
+            Self::Set {
+                base,
+                expires_at,
+                no_evict,
+                ..
+            } => {
+                super::count_fits(base.count(), bound)
+                    && (base.count() > bound || (!no_evict && expires_at.is_none()))
+            }
         }
-        if let Self::Scores {
-            base, expires_at, ..
-        } = self
-        {
-            return base.count() > bound
-                && super::count_fits(base.count(), bound)
-                && (expires_at.is_none() || allow_deadlines);
-        }
-        if let Self::Hash {
-            base, expires_at, ..
-        } = self
-        {
-            return base.can_stage(bound, may_purge) && (expires_at.is_none() || allow_deadlines);
-        }
-        matches!(self,Self::Set{base,expires_at,no_evict,..}
-            if super::count_fits(base.count(), bound)
-            && (expires_at.is_none() || allow_deadlines)
-            && (base.count()>bound || (!no_evict && expires_at.is_none())))
     }
     pub(in crate::byte_memory) fn deadline(&self) -> Option<Instant> {
         match self {
@@ -374,19 +383,11 @@ impl<'a> ScopedSets<'a> {
         if !entry.can_stage(bound, true, false) {
             return false;
         }
-        #[cfg(feature = "vector")]
-        let vec_len = self.batch.vectors.len();
-        #[cfg(not(feature = "vector"))]
-        let vec_len = 0;
-        let row = self.batch.views.len()
-            + self.batch.hashes.len()
-            + self.batch.scores.len()
-            + self.batch.sequences.len()
-            + vec_len;
+        let row = self.batch.len();
         if !self.batch.bind(row, key, entry, now) {
             return false;
         }
-        self.batch.select_rows(0..row + 1);
+        self.batch.select_all();
         true
     }
     #[cfg(feature = "search")]
@@ -442,16 +443,7 @@ impl<'a> ScopedSets<'a> {
         Ok(())
     }
     pub fn backend(&self) -> Option<&dyn SetBackend> {
-        #[cfg(feature = "vector")]
-        let has_vectors = !self.batch.vectors.is_empty();
-        #[cfg(not(feature = "vector"))]
-        let has_vectors = false;
-        (!self.batch.views.is_empty()
-            || !self.batch.hashes.is_empty()
-            || !self.batch.sequences.is_empty()
-            || !self.batch.scores.is_empty()
-            || has_vectors)
-            .then_some(&self.batch)
+        (self.batch.len() != 0).then_some(&self.batch)
     }
     pub fn finish(&self, mut put: impl FnMut(usize, crate::TransactionEdit)) -> io::Result<()> {
         #[cfg(feature = "vector")]
@@ -462,17 +454,17 @@ impl<'a> ScopedSets<'a> {
         }
         for v in &self.batch.sequences {
             if let Some(edit) = v.effect()? {
-                put(v.row, edit)
+                put(v.row.index, edit)
             }
         }
         for v in &self.batch.scores {
-            if let Some(edit) = v.effect()? {
-                put(v.row, edit)
+            if let Some(edit) = v.effect(DeltaSource::Scoped)? {
+                put(v.row.index, edit)
             }
         }
         for view in &self.batch.hashes {
-            if let Some(edit) = view.effect()? {
-                put(view.row, edit)
+            if let Some(edit) = view.effect(DeltaSource::Scoped)? {
+                put(view.row.index, edit)
             }
         }
         for view in &self.batch.views {
@@ -483,19 +475,61 @@ impl<'a> ScopedSets<'a> {
         Ok(())
     }
 }
-pub(super) struct Batch<'a> {
+pub(super) struct PendingRow<'a> {
+    pub(super) index: usize,
+    pub(super) key: &'a [u8],
+    pub(super) deadline: Option<Instant>,
+    pub(super) protected: bool,
+    pub(super) access: Option<crate::AccessState>,
+    pub(super) notify: fn(&[u8]),
+}
+impl PendingRow<'_> {
+    pub(super) fn metadata(&self, count: usize) -> (usize, Option<Instant>) {
+        if let Some(access) = &self.access {
+            access.reference().observe();
+        }
+        (count, self.deadline)
+    }
+
+    pub(super) fn modified(&self) {
+        if let Some(access) = &self.access {
+            access.reference().modified();
+        }
+        (self.notify)(self.key);
+    }
+
+    pub(super) fn member_effect(
+        &self,
+        changed: bool,
+        remaining: usize,
+        build: impl FnOnce(Option<u32>) -> io::Result<ContainerDelta>,
+    ) -> io::Result<Option<crate::TransactionEdit>> {
+        let access = self.access.as_ref().map(|a| a.word());
+        if !changed && access.is_none() {
+            return Ok(None);
+        }
+        if remaining == 0 {
+            return Ok(Some(crate::Change::Delete.into()));
+        }
+        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
+            build(access)?,
+        ))))
+    }
+}
+
+struct Batch<'a> {
     selected: std::cell::Cell<(usize, usize)>,
     views: Vec<Overlay<'a>>,
-    pub(super) sequences: Vec<sequence::Pending<'a>>,
-    pub(super) scores: Vec<zset::Pending<'a>>,
-    pub(super) sequence_range: std::cell::Cell<(usize, usize)>,
-    pub(super) score_range: std::cell::Cell<(usize, usize)>,
-    pub(super) hashes: Vec<hash::Pending<'a>>,
-    pub(super) hash_range: std::cell::Cell<(usize, usize)>,
+    sequences: Vec<sequence::Pending<'a>>,
+    scores: Vec<zset::Pending<'a>>,
+    sequence_range: std::cell::Cell<(usize, usize)>,
+    score_range: std::cell::Cell<(usize, usize)>,
+    hashes: Vec<hash::Pending<'a>>,
+    hash_range: std::cell::Cell<(usize, usize)>,
     #[cfg(feature = "vector")]
-    pub(super) vectors: Vec<super::vector_tx::RowPending<'a>>,
+    vectors: Vec<super::vector_tx::RowPending<'a>>,
     #[cfg(feature = "vector")]
-    pub(super) vector_range: std::cell::Cell<(usize, usize)>,
+    vector_range: std::cell::Cell<(usize, usize)>,
     changed: fn(&[u8]),
 }
 impl<'a> Batch<'a> {
@@ -515,6 +549,65 @@ impl<'a> Batch<'a> {
             vector_range: Default::default(),
             changed,
         }
+    }
+
+    fn len(&self) -> usize {
+        let len = self.views.len() + self.hashes.len() + self.scores.len() + self.sequences.len();
+        #[cfg(feature = "vector")]
+        let len = len + self.vectors.len();
+        len
+    }
+
+    fn select_all(&self) {
+        self.selected.set((0, self.views.len()));
+        self.sequence_range.set((0, self.sequences.len()));
+        self.score_range.set((0, self.scores.len()));
+        self.hash_range.set((0, self.hashes.len()));
+        #[cfg(feature = "vector")]
+        self.vector_range.set((0, self.vectors.len()));
+    }
+
+    fn merge_effects(&self, bytes: &mut [crate::TransactionEdit]) -> io::Result<()> {
+        fn merge(
+            target: &mut crate::TransactionEdit,
+            conflict: &'static str,
+            effect: impl FnOnce() -> io::Result<Option<crate::TransactionEdit>>,
+        ) -> io::Result<()> {
+            if !matches!(target, crate::TransactionEdit::Value(crate::Change::Keep)) {
+                return Err(io::Error::other(conflict));
+            }
+            if let Some(edit) = effect()? {
+                *target = edit;
+            }
+            Ok(())
+        }
+
+        for view in &self.hashes {
+            merge(&mut bytes[view.row.index], "conflicting hash edits", || {
+                view.effect(DeltaSource::Locked)
+            })?;
+        }
+        for view in &self.sequences {
+            merge(
+                &mut bytes[view.row.index],
+                "conflicting sequence edits",
+                || view.effect(),
+            )?;
+        }
+        for view in &self.scores {
+            merge(
+                &mut bytes[view.row.index],
+                "conflicting score edits",
+                || view.effect(DeltaSource::Locked),
+            )?;
+        }
+        #[cfg(feature = "vector")]
+        for view in &self.vectors {
+            merge(&mut bytes[view.row], "conflicting vector edits", || {
+                view.effect()
+            })?;
+        }
+        Ok(())
     }
 
     fn bind(&mut self, row: usize, key: &'a [u8], entry: ScopeEntry<'a>, now: u64) -> bool {
@@ -537,6 +630,14 @@ impl<'a> Batch<'a> {
             ));
             return true;
         }
+        let pending = |deadline, protected, access| PendingRow {
+            index: row,
+            key,
+            deadline,
+            protected,
+            access,
+            notify: self.changed,
+        };
         if let ScopeEntry::Sequences {
             base,
             expires_at,
@@ -545,13 +646,8 @@ impl<'a> Batch<'a> {
         } = entry
         {
             self.sequences.push(sequence::Pending::new(
-                row,
-                key,
+                pending(expires_at, no_evict, access),
                 base,
-                expires_at,
-                no_evict,
-                access,
-                self.changed,
             ));
             return true;
         }
@@ -563,13 +659,8 @@ impl<'a> Batch<'a> {
         } = entry
         {
             self.scores.push(zset::Pending::new(
-                row,
-                key,
+                pending(expires_at, no_evict, access),
                 base,
-                expires_at,
-                no_evict,
-                access,
-                self.changed,
             ));
             return true;
         }
@@ -581,13 +672,8 @@ impl<'a> Batch<'a> {
         } = entry
         {
             self.hashes.push(hash::Pending::new(
-                row,
-                key,
+                pending(expires_at, no_evict, access),
                 base,
-                expires_at,
-                no_evict,
-                access,
-                self.changed,
             ));
             return true;
         }
@@ -625,12 +711,30 @@ impl<'a> Batch<'a> {
         let (start, end) = self.vector_range.get();
         self.vectors[start..end].iter().find(|v| v.key == key)
     }
+    fn find<'r, T>(
+        rows: &'r [T],
+        (start, end): (usize, usize),
+        key: &[u8],
+        name: impl Fn(&T) -> &[u8],
+    ) -> Option<&'r T> {
+        let rows = &rows[start..end];
+        let i = rows.binary_search_by(|v| name(v).cmp(key)).ok()?;
+        Some(&rows[i])
+    }
+    fn sequence_row(&self, key: &[u8]) -> Option<&sequence::Pending<'a>> {
+        Self::find(&self.sequences, self.sequence_range.get(), key, |v| {
+            v.row.key
+        })
+    }
+    fn score_row(&self, key: &[u8]) -> Option<&zset::Pending<'a>> {
+        Self::find(&self.scores, self.score_range.get(), key, |v| v.row.key)
+    }
+    fn hash_row(&self, key: &[u8]) -> Option<&hash::Pending<'a>> {
+        Self::find(&self.hashes, self.hash_range.get(), key, |v| v.row.key)
+    }
     fn active(&self, key: &[u8]) -> Option<&Overlay<'a>> {
-        let (start, end) = self.selected.get();
-        let rows = &self.views[start..end];
-        let i = rows.binary_search_by_key(&key, |v| v.key).ok()?;
-        let v = &rows[i];
-        (!v.replaced.get()).then_some(v)
+        let view = Self::find(&self.views, self.selected.get(), key, |v| v.key)?;
+        (!view.replaced.get()).then_some(view)
     }
 }
 #[cfg(feature = "vector")]
@@ -804,27 +908,26 @@ impl SetBackend for Batch<'_> {
         true
     }
     fn select_rows(&self, range: std::ops::Range<usize>) {
-        self.sequence_range.set((
-            self.sequences.partition_point(|v| v.row < range.start),
-            self.sequences.partition_point(|v| v.row < range.end),
-        ));
-        self.score_range.set((
-            self.scores.partition_point(|v| v.row < range.start),
-            self.scores.partition_point(|v| v.row < range.end),
-        ));
-        self.hash_range.set((
-            self.hashes.partition_point(|v| v.row < range.start),
-            self.hashes.partition_point(|v| v.row < range.end),
-        ));
+        fn bounds<T>(
+            rows: &[T],
+            range: &std::ops::Range<usize>,
+            row: impl Fn(&T) -> usize,
+        ) -> (usize, usize) {
+            (
+                rows.partition_point(|v| row(v) < range.start),
+                rows.partition_point(|v| row(v) < range.end),
+            )
+        }
+        self.sequence_range
+            .set(bounds(&self.sequences, &range, |v| v.row.index));
+        self.score_range
+            .set(bounds(&self.scores, &range, |v| v.row.index));
+        self.hash_range
+            .set(bounds(&self.hashes, &range, |v| v.row.index));
         #[cfg(feature = "vector")]
-        self.vector_range.set((
-            self.vectors.partition_point(|v| v.row < range.start),
-            self.vectors.partition_point(|v| v.row < range.end),
-        ));
-        self.selected.set((
-            self.views.partition_point(|v| v.row < range.start),
-            self.views.partition_point(|v| v.row < range.end),
-        ));
+        self.vector_range
+            .set(bounds(&self.vectors, &range, |v| v.row));
+        self.selected.set(bounds(&self.views, &range, |v| v.row));
     }
     fn staged_members(&self, key: &[u8]) -> Option<&dyn StagedMembers> {
         let view = self.active(key)?;
@@ -1277,42 +1380,42 @@ impl ByteStore {
             let pos = ids.binary_search(&id).ok()?;
             let t = &guards[pos];
             let slot = t.find(hash, k);
+            // Byte fallbacks may retain a live deadline even when the backend
+            // cannot stage container deltas with deadlines.
+            let fields = intent.uses_fields();
+            let bytes = intent == RowUse::Bytes
+                || (fields && slot.and_then(|b| t.resident_hash(b)).is_none())
+                || (intent == RowUse::Value && slot.and_then(|b| t.resident(b)).is_none());
+            if slot
+                .and_then(|b| t.set_deadline_at(b))
+                .is_some_and(|d| d <= at || (!bytes && !allow_deadlines))
+            {
+                return None;
+            }
+            if bytes || fields {
+                continue;
+            }
             if intent == RowUse::Sequences {
-                if let Some(b) = slot {
-                    if t.set_deadline_at(b)
-                        .is_some_and(|d| d <= at || !allow_deadlines)
-                    {
-                        return None;
-                    }
-                    if let Some(z) = t.prepare_sequence(b, k, &self.totals, true) {
-                        let old = guards[pos].install_directory(b, Container::Sequence(*z));
-                        old_rows.push(Some(Payload::Raw(old)));
-                    }
+                if let Some(b) = slot
+                    && let Some(z) = t.prepare_sequence(b, k, &self.totals, true)
+                {
+                    let old = guards[pos].install_directory(b, Container::Sequence(*z));
+                    old_rows.push(Some(Payload::Raw(old)));
                 }
                 continue;
             }
             if intent == RowUse::Scores {
-                if let Some(b) = slot {
-                    if t.set_deadline_at(b)
-                        .is_some_and(|d| d <= at || !allow_deadlines)
-                    {
-                        return None;
-                    }
-                    if let Some(z) = t.prepare_zset(b, k, &self.totals) {
-                        let old = guards[pos].install_directory(b, Container::ZSet(*z));
-                        old_rows.push(Some(Payload::Raw(old)));
-                    }
+                if let Some(b) = slot
+                    && let Some(z) = t.prepare_zset(b, k, &self.totals)
+                {
+                    let old = guards[pos].install_directory(b, Container::ZSet(*z));
+                    old_rows.push(Some(Payload::Raw(old)));
                 }
                 continue;
             }
             #[cfg(feature = "vector")]
             if intent == RowUse::Vectors {
                 if let Some(b) = slot {
-                    if t.set_deadline_at(b)
-                        .is_some_and(|d| d <= at || !allow_deadlines)
-                    {
-                        return None;
-                    }
                     // COPY and RESTORE can leave a logical image. Use the same
                     // locked slot and deferred release as the other containers.
                     match t.prepare_vector(b, k, &self.totals) {
@@ -1323,28 +1426,6 @@ impl ByteStore {
                         Ok(None) => {}
                         Err(e) => return Some(Err(e)),
                     }
-                }
-                continue;
-            }
-            if intent.uses_fields()
-                && let Some(b) = slot
-                && t.resident_hash(b).is_some()
-            {
-                if t.set_deadline_at(b)
-                    .is_some_and(|d| d <= at || !allow_deadlines)
-                {
-                    return None;
-                }
-                continue;
-            }
-            if intent == RowUse::Bytes
-                || intent.uses_fields()
-                || (intent == RowUse::Value && slot.and_then(|b| t.resident(b)).is_none())
-            {
-                if let Some(b) = slot
-                    && (t.set_deadline_at(b).is_some_and(|d| d <= at))
-                {
-                    return None;
                 }
                 continue;
             }
@@ -1361,11 +1442,6 @@ impl ByteStore {
                 locations.push((i, pos, None));
                 continue;
             };
-            if t.set_deadline_at(b)
-                .is_some_and(|d| d <= at || !allow_deadlines)
-            {
-                return None;
-            }
             let temp = if t.resident(b).is_some() {
                 None
             } else if intent == RowUse::MemberOrBytes
@@ -1452,7 +1528,7 @@ impl ByteStore {
                 return None;
             }
         }
-        batch.select_rows(0..logical.len());
+        batch.select_all();
         let mut bytes = match run(&batch, &original) {
             Ok(edits) => edits,
             Err(e) => return Some(Err(e)),
@@ -1487,58 +1563,8 @@ impl ByteStore {
                 Err(err) => return Some(Err(err)),
             }
         }
-        for view in &batch.hashes {
-            if !matches!(
-                bytes[view.row],
-                crate::TransactionEdit::Value(crate::Change::Keep)
-            ) {
-                return Some(Err(io::Error::other("conflicting hash edits")));
-            }
-            match view.effect() {
-                Ok(Some(edit)) => bytes[view.row] = edit,
-                Ok(None) => {}
-                Err(err) => return Some(Err(err)),
-            }
-        }
-        for view in &batch.sequences {
-            if !matches!(
-                bytes[view.row],
-                crate::TransactionEdit::Value(crate::Change::Keep)
-            ) {
-                return Some(Err(io::Error::other("conflicting sequence edits")));
-            }
-            match view.effect() {
-                Ok(Some(edit)) => bytes[view.row] = edit,
-                Ok(None) => {}
-                Err(err) => return Some(Err(err)),
-            }
-        }
-        for view in &batch.scores {
-            if !matches!(
-                bytes[view.row],
-                crate::TransactionEdit::Value(crate::Change::Keep)
-            ) {
-                return Some(Err(io::Error::other("conflicting score edits")));
-            }
-            match view.effect() {
-                Ok(Some(edit)) => bytes[view.row] = edit,
-                Ok(None) => {}
-                Err(err) => return Some(Err(err)),
-            }
-        }
-        #[cfg(feature = "vector")]
-        for view in &batch.vectors {
-            if !matches!(
-                bytes[view.row],
-                crate::TransactionEdit::Value(crate::Change::Keep)
-            ) {
-                return Some(Err(io::Error::other("conflicting vector edits")));
-            }
-            match view.effect() {
-                Ok(Some(edit)) => bytes[view.row] = edit,
-                Ok(None) => {}
-                Err(err) => return Some(Err(err)),
-            }
+        if let Err(error) = batch.merge_effects(&mut bytes) {
+            return Some(Err(error));
         }
         drop(batch);
         if let Err(e) = commit(&original, &bytes) {

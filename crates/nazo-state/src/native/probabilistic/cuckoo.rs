@@ -1,4 +1,4 @@
-use super::{Cow, Reader, append, corrupt, hash64, invalid, io, take_array, zeros};
+use super::{Cow, Reader, append, chunk_range, corrupt, hash64, invalid, io, take_array, zeros};
 pub struct Cuckoo<'a> {
     pub bucket_size: u32,
     pub iterations: u32,
@@ -55,7 +55,7 @@ impl<'a> Cuckoo<'a> {
         let expansion = if expansion == 0 {
             0
         } else {
-            expansion.checked_next_power_of_two().unwrap_or(0)
+            expansion.next_power_of_two()
         };
         let n = usize::try_from(buckets)
             .ok()
@@ -405,25 +405,13 @@ impl Cuckoo<'_> {
         })
     }
     pub fn load_chunk(&mut self, cursor: i64, bytes: &[u8]) -> io::Result<()> {
-        let offset = cursor
-            .checked_sub(bytes.len() as i64)
-            .and_then(|n| n.checked_sub(1));
-        let Some(mut offset) = offset
-            .and_then(|n| usize::try_from(n).ok())
-            .filter(|_| !bytes.is_empty())
-        else {
+        if bytes.is_empty() {
             return Err(invalid("Couldn't load chunk!"));
-        };
-        for f in &mut self.filters {
-            if offset < f.len() {
-                let Some(end) = offset.checked_add(bytes.len()).filter(|n| *n <= f.len()) else {
-                    break;
-                };
-                f.to_mut()[offset..end].copy_from_slice(bytes);
-                return Ok(());
-            }
-            offset -= f.len();
         }
-        Err(invalid("Couldn't load chunk!"))
+        let layers = self.filters.iter().map(|filter| filter.len());
+        let (index, range) = chunk_range(cursor, bytes.len(), layers)
+            .map_err(|_| invalid("Couldn't load chunk!"))?;
+        self.filters[index].to_mut()[range].copy_from_slice(bytes);
+        Ok(())
     }
 }

@@ -6,6 +6,32 @@ use std::{
 };
 
 #[test]
+fn member_reads_reject_packed_and_resident_non_sets_before_visiting() -> io::Result<()> {
+    let raw = ByteStore::new(1);
+    let db = Native::new(&raw);
+    db.hset(b"h", b"field", b"value")?;
+    db.xadd(b"x", b"1-0", &[(b"f", &[b'x'; 16384])])?;
+    db.xadd(b"x", b"2-0", &[(b"f", b"v")])?;
+    assert!(raw.native_set_read(b"x", |v| Ok(matches!(v, SetView::Stream(_))))?);
+    for key in [b"h", b"x"] {
+        for error in [
+            db.scard(key).unwrap_err(),
+            db.sismember(key, b"one").unwrap_err(),
+            db.smismember(key, &[b"one", b"two"]).unwrap_err(),
+            db.smembers(key).unwrap_err(),
+            db.visit_smembers(key, |_| panic!("unexpected member"))
+                .unwrap_err(),
+            db.smember_ttls(key, &[b"one"], false, false).unwrap_err(),
+        ] {
+            assert!(error.to_string().starts_with("WRONGTYPE"));
+        }
+    }
+    assert_eq!(db.scard(b"missing")?, 0);
+    assert_eq!(db.smember_ttls(b"missing", &[b"one"], false, false)?, [-2]);
+    Ok(())
+}
+
+#[test]
 fn member_expiration_lookup_recreation_and_replica_controls() -> io::Result<()> {
     let raw = ByteStore::new(4);
     let db = Native::new(&raw);

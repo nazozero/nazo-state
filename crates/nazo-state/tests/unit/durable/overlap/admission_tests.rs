@@ -373,6 +373,42 @@ fn opaque_admission_all_rejected_sync_group_writes_nothing_and_keeps_the_lane_us
 }
 
 #[test]
+fn failed_overlap_reports_the_same_os_error_to_each_writer() -> io::Result<()> {
+    for second in [b"first".as_slice(), b"second"] {
+        let directory = Directory::new("overlap-os-error");
+        let store = store(&directory.0)?;
+        let results = group(
+            &store,
+            &[Request::raw(b"first", b"a"), Request::raw(second, b"b")],
+            false,
+            Fault::Io,
+        );
+        let mut errors = results.into_iter().map(|r| r.unwrap().unwrap_err());
+        let leader = errors.next().unwrap();
+        assert!(leader.raw_os_error().is_some());
+        let follower = errors.next().unwrap();
+        assert_eq!(follower.kind(), leader.kind());
+        assert_eq!(follower.raw_os_error(), leader.raw_os_error());
+    }
+    Ok(())
+}
+
+#[test]
+fn failed_overlap_only_completes_pending_replies() {
+    let waiters = [Some(Ok(())), None].map(|reply| Waiting {
+        put: Put::default(),
+        reply: Arc::new(Mutex::new(reply)),
+    });
+    let error = io::Error::new(io::ErrorKind::InvalidData, "index write failed");
+    fail_pending(&waiters, &error);
+    fail_pending(&waiters, &io::Error::other("later failure"));
+    assert!(waiters[0].reply.lock().take().unwrap().is_ok());
+    let failed = waiters[1].reply.lock().take().unwrap().unwrap_err();
+    assert_eq!(failed.kind(), error.kind());
+    assert_eq!(failed.to_string(), error.to_string());
+}
+
+#[test]
 fn opaque_admission_mixed_sync_group_still_fences_io_failure_and_unwind() -> io::Result<()> {
     for fault in [Fault::Io, Fault::Panic] {
         let directory = Directory::new("failed-overlap");

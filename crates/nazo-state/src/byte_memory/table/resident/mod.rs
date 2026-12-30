@@ -35,7 +35,6 @@ pub(crate) use members::MemberEdit;
 use members::{DEMOTE, next_edit};
 pub(crate) use ranks::Ids;
 pub use sequence::NativeSequence;
-use transaction::Batch;
 pub(crate) use transaction::Effects;
 pub use transaction::{ContainerDelta, ScopeEntry, ScopedSets};
 pub use zset::NativeZSet;

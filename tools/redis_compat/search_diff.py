@@ -10,6 +10,18 @@ from streams import server
 from wire import Connection
 
 
+def reference_connection(stack, args, protocol):
+    port = stack.enter_context(reference(args, 'distribution'))
+    return stack.enter_context(closing(Connection(port, protocol)))
+
+
+def candidate_connection(stack, args, directory, mode, protocol):
+    if not args.candidate:
+        return None
+    port = stack.enter_context(server(args.candidate, Path(directory), mode))
+    return stack.enter_context(closing(Connection(port, protocol)))
+
+
 def identity(value):
     return value
 
@@ -62,10 +74,8 @@ def repeat(description, cases, normalizers=None):
         for protocol in (2, 3):
             for mode in ((None, 'sync') if args.candidate else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    refs = [stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol))) for _ in range(2)]
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
+                    refs = [reference_connection(stack, args, protocol) for _ in range(2)]
+                    candidate = candidate_connection(stack, args, directory, mode, protocol)
                     for command in cases():
                         expected, repeated = [connection.request(*command) for connection in refs]
                         for connection, reply in zip(refs, (expected, repeated)):

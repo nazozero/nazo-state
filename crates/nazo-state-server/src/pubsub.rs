@@ -209,7 +209,7 @@ pub(crate) fn introspect(a: Args<'_>, channels: &PubSub, shards: &PubSub, out: &
         }
         let broker = if is(b"CHANNELS") { channels } else { shards };
         let names = broker.channels(a.get(2));
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', names.len() as i64));
+        resp::array(out, names.len());
         for name in names {
             bulk(out, Some(&name));
         }
@@ -217,11 +217,7 @@ pub(crate) fn introspect(a: Args<'_>, channels: &PubSub, shards: &PubSub, out: &
         let broker = if is(b"NUMSUB") { channels } else { shards };
         let names = a.tail(2).collect::<Vec<_>>();
         let counts = broker.numsub(&names);
-        out.extend_from_slice(resp::numeric_line(
-            &mut [0; 24],
-            b'*',
-            (2 * names.len()) as i64,
-        ));
+        resp::array(out, 2 * names.len());
         for (name, count) in names.into_iter().zip(counts) {
             bulk(out, Some(name));
             int(out, count as i64);
@@ -253,12 +249,7 @@ pub(crate) fn introspect(a: Args<'_>, channels: &PubSub, shards: &PubSub, out: &
             "HELP",
             "    Show available subcommands.",
         ];
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
-        for line in lines {
-            out.push(b'+');
-            out.extend_from_slice(line.as_bytes());
-            out.extend_from_slice(b"\r\n");
-        }
+        resp::help(out, &lines);
     } else {
         resp::unknown_command(out, a);
     }

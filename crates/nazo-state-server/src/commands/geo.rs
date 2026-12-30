@@ -2,7 +2,7 @@ use super::{
     Adapter, Args, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid, io,
     resp, score,
 };
-use nazo_state::native::{GeoPoint, ZAddOptions};
+use nazo_state::native::GeoPoint;
 mod search;
 pub(crate) use search::destination;
 fn point(lon: &[u8], lat: &[u8]) -> io::Result<GeoPoint> {
@@ -31,34 +31,16 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    if search::run(engine, name, a, out, ver)? {
+    if !super::metadata::accepts_arity(name, a.len()) {
+        resp::wrong_arity(out, name);
         return Ok(true);
     }
     let db = Native::new(Adapter(engine));
     let n = a.len();
-    let key = a.get(1).unwrap_or(b"");
+    let key = a.at(1);
     match name {
-        b"GEOADD" if n >= 5 => {
-            let mut i = 2;
-            let mut opt = ZAddOptions::default();
-            let mut ch = false;
-            while i < n {
-                if a.at(i).eq_ignore_ascii_case(b"NX") {
-                    opt.nx = true
-                } else if a.at(i).eq_ignore_ascii_case(b"XX") {
-                    opt.xx = true
-                } else if a.at(i).eq_ignore_ascii_case(b"CH") {
-                    ch = true
-                } else {
-                    break;
-                }
-                i += 1;
-            }
-            if opt.nx && opt.xx {
-                return Err(invalid(
-                    "ERR XX and NX options at the same time are not compatible",
-                ));
-            }
+        b"GEOADD" => {
+            let (i, opt, ch) = super::sorted::add_options(name, a)?;
             if i == n || !(n - i).is_multiple_of(3) {
                 return Err(invalid("ERR syntax error"));
             }
@@ -68,13 +50,22 @@ pub(super) fn run(
                 .collect::<io::Result<Vec<_>>>()?;
             let (added, changed) = db.geoadd(key, &entries, opt)?;
             int(out, if ch { changed } else { added } as i64);
+            engine.list_pushed(key);
         }
-        b"GEOPOS" | b"GEOHASH" if n >= 2 => {
-            let rows = db.zrange_withscores(key, 0, -1)?;
+        b"GEOPOS" | b"GEOHASH" => {
+            // Hold the read guard for lookups only. Coordinate conversion and
+            // RESP formatting do not need to pin the source.
+            let mut scores = smallvec::SmallVec::<[Option<f64>; 8]>::with_capacity(n - 2);
+            db.with_sorted_set(key, |iter| {
+                for member in a.tail(2) {
+                    scores.push(iter.score(member)?);
+                }
+                Ok(())
+            })?;
             count(out, b'*', n - 2);
-            for member in a.tail(2) {
-                if let Some((_, s)) = rows.iter().find(|(m, _)| m == member) {
-                    let p = GeoPoint::decode(*s);
+            for score in scores {
+                if let Some(s) = score {
+                    let p = GeoPoint::decode(s);
                     if name == b"GEOPOS" {
                         position(out, p, ver)
                     } else {
@@ -89,20 +80,20 @@ pub(super) fn run(
                 }
             }
         }
-        b"GEODIST" if n == 4 || n == 5 => {
+        b"GEODIST" if n <= 5 => {
             let scale = a.get(4).map(unit).transpose()?.unwrap_or(1.);
-            let points = db.zrange_withscores(key, 0, -1)?;
-            let left = points.iter().find(|(m, _)| m == a.at(2));
-            let right = points.iter().find(|(m, _)| m == a.at(3));
-            if let Some(((_, left), (_, right))) = left.zip(right) {
-                let distance = GeoPoint::decode(*left).distance(GeoPoint::decode(*right)) / scale;
+            let points = db.with_sorted_set(key, |iter| {
+                Ok(iter.score(a.at(2))?.zip(iter.score(a.at(3))?))
+            })?;
+            if let Some((left, right)) = points {
+                let distance = GeoPoint::decode(left).distance(GeoPoint::decode(right)) / scale;
                 bulk(out, Some(format!("{distance:.4}").as_bytes()));
             } else {
                 out.extend_from_slice(resp::nil(ver))
             }
         }
-        b"GEOADD" | b"GEOPOS" | b"GEOHASH" | b"GEODIST" => resp::wrong_arity(out, name),
-        _ => return Ok(false),
+        b"GEODIST" => resp::wrong_arity(out, name),
+        _ => return search::run(engine, name, a, out, ver),
     }
     Ok(true)
 }

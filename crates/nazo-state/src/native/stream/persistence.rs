@@ -93,7 +93,12 @@ fn entry<'a>(records: &mut Pack<'a>, deleted: bool) -> io::Result<Entry<'a>> {
 }
 
 pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
-    let (meta, mut records) = open(Some(value))?;
+    let super::Opened {
+        meta,
+        mut records,
+        groups: directory,
+        ..
+    } = open(Some(value))?;
     let (base, registry) = nodes::split(records.data)?;
     let (body, layout) = nodes::split(base)?;
     records.data = body;
@@ -141,7 +146,7 @@ pub fn read(value: &[u8], now: u64) -> io::Result<Image<'_>> {
         });
     }
     records.done()?;
-    for (name, state) in groups::open_directory(groups::split(Some(value))?.1)? {
+    for (name, state) in groups::open_directory(directory)? {
         output.groups.push(Group {
             name,
             last: state.last,
@@ -341,8 +346,8 @@ impl PackedNodes {
         if image.entries_added < length as u64
             || image.entries_added > i64::MAX as u64
             || image.max_deleted > image.last
-            || !(1..=86400).contains(&image.duration)
-            || !(1..=10000).contains(&image.max_size)
+            || !super::StreamConfig::IDMP_DURATION.contains(&image.duration)
+            || !super::StreamConfig::IDMP_MAX_SIZE.contains(&image.max_size)
         {
             return Err(corrupt());
         }

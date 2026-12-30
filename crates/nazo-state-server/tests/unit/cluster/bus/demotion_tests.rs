@@ -2,7 +2,7 @@
 //! writer stopped after routing/role checks. No elapsed-time assertion proves
 //! ordering: either acceptance completes or the real admission gate closes.
 use super::{accept, accept_reply, packet};
-use crate::cluster::support::{node_with_bus as node, view, words};
+use crate::cluster::support::{self, node_with_bus as node, view, words};
 use crate::{
     client::pause::Admission,
     cluster::{Cluster, Manual, Node, Route, State, pending::Pending},
@@ -17,7 +17,6 @@ use crate::{
 };
 use std::{
     cell::Cell,
-    collections::{BTreeMap, BTreeSet},
     io,
     net::{SocketAddr, TcpListener},
     path::PathBuf,
@@ -94,29 +93,8 @@ impl Fixture {
         remote_successor.master = Some(second.id.clone());
         remote_successor.shard_id = second.shard_id.clone();
         let state = State {
-            own,
             internal_secret: [b'0'; 40],
-            nodes: [second, third, successor, remote_successor]
-                .into_iter()
-                .map(|node| (node.id.clone(), node))
-                .collect(),
-            seeds: BTreeSet::new(),
-            released_task: None,
-            forgotten: BTreeMap::new(),
-            importing: BTreeMap::new(),
-            migrating: BTreeMap::new(),
-            owners: vec![None; 16384],
-            unclaimed: BTreeSet::new(),
-            epoch: 1,
-            voted_epoch: 0,
-            election: None,
-            manual: None,
-            paused_until: None,
-            paused_offset: None,
-            reports: BTreeMap::new(),
-            sent: 0,
-            received: 0,
-            fenced: false,
+            ..support::state(own, [second, third, successor, remote_successor], 1)
         };
         let cluster = Arc::new(view(&directory, "local", state, &shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();

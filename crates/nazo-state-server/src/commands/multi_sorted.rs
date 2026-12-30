@@ -2,6 +2,8 @@ use super::{Args, Change, Engine, RespVersion, int, integer, invalid, io, resp, 
 use nazo_state::native::{encode_sorted_set, sorted_set_members};
 use std::collections::BTreeMap;
 
+type Members<'a> = BTreeMap<&'a [u8], f64>;
+
 #[derive(Clone, Copy)]
 enum Aggregation {
     Sum,
@@ -39,8 +41,9 @@ impl Options {
         operation: Operation,
         output: Output,
     ) -> io::Result<Self> {
+        let weighted = operation != Operation::Difference && output != Output::Cardinality;
         let mut options = Self {
-            weights: vec![1.; keys],
+            weights: if weighted { vec![1.; keys] } else { Vec::new() },
             aggregation: Aggregation::Sum,
             scores: false,
             limit: 0,
@@ -49,21 +52,13 @@ impl Options {
         while i < a.len() {
             let token = a.at(i);
             i += 1;
-            if operation != Operation::Difference
-                && output != Output::Cardinality
-                && token.eq_ignore_ascii_case(b"WEIGHTS")
-                && keys <= a.len() - i
-            {
+            if weighted && token.eq_ignore_ascii_case(b"WEIGHTS") && keys <= a.len() - i {
                 for value in &mut options.weights {
                     *value =
                         score(a.at(i)).map_err(|_| invalid("ERR weight value is not a float"))?;
                     i += 1;
                 }
-            } else if operation != Operation::Difference
-                && output != Output::Cardinality
-                && token.eq_ignore_ascii_case(b"AGGREGATE")
-                && i < a.len()
-            {
+            } else if weighted && token.eq_ignore_ascii_case(b"AGGREGATE") && i < a.len() {
                 let aggregate = a.at(i);
                 options.aggregation = if aggregate.eq_ignore_ascii_case(b"SUM") {
                     Aggregation::Sum
@@ -120,11 +115,7 @@ impl Options {
     }
 }
 
-fn combine<'a>(
-    sources: &[BTreeMap<&'a [u8], f64>],
-    operation: Operation,
-    options: &Options,
-) -> BTreeMap<&'a [u8], f64> {
+fn combine<'a>(sources: Vec<Members<'a>>, operation: Operation, options: &Options) -> Members<'a> {
     let mut order: Vec<_> = (0..sources.len()).collect();
     if operation != Operation::Difference {
         order.sort_by_key(|&i| sources[i].len());
@@ -168,19 +159,30 @@ fn combine<'a>(
     result
 }
 
-fn compute<'a>(
+fn prepare<'a>(
     values: &[Option<&'a [u8]>],
     a: Args<'_>,
     start: usize,
     operation: Operation,
     output: Output,
-) -> io::Result<(BTreeMap<&'a [u8], f64>, Options)> {
+) -> io::Result<(Vec<Members<'a>>, Options)> {
     let sources = values
         .iter()
         .map(|value| sorted_set_members(*value, true))
         .collect::<io::Result<Vec<_>>>()?;
     let options = Options::parse(a, start, values.len(), operation, output)?;
-    Ok((combine(&sources, operation, &options), options))
+    Ok((sources, options))
+}
+
+// All inputs have already passed type checks, even when the smallest is empty.
+fn intersection_count(sources: &mut [Members<'_>], limit: usize) -> usize {
+    sources.sort_unstable_by_key(BTreeMap::len);
+    let (first, others) = sources.split_first().unwrap();
+    first
+        .keys()
+        .filter(|&&member| others.iter().all(|source| source.contains_key(member)))
+        .take(if limit == 0 { usize::MAX } else { limit })
+        .count()
 }
 
 pub(super) fn run<E: Engine>(
@@ -230,7 +232,8 @@ pub(super) fn run<E: Engine>(
                 .iter()
                 .map(|key| original[keys.binary_search(key).unwrap()].map(|row| row.value))
                 .collect();
-            let (result, _) = compute(&values, a, number + 1 + length, operation, output)?;
+            let (sources, options) = prepare(&values, a, number + 1 + length, operation, output)?;
+            let result = combine(sources, operation, &options);
             let size = result.len();
             let change = encode_sorted_set(result)?;
             let index = keys.binary_search(&a.at(1)).unwrap();
@@ -243,17 +246,12 @@ pub(super) fn run<E: Engine>(
         super::sorted_transfer::stored(engine, a.at(1), size, out);
     } else {
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
-            let (result, options) = compute(values, a, number + 1 + length, operation, output)?;
+            let (mut sources, options) =
+                prepare(values, a, number + 1 + length, operation, output)?;
             if output == Output::Cardinality {
-                int(
-                    out,
-                    if options.limit == 0 {
-                        result.len()
-                    } else {
-                        result.len().min(options.limit)
-                    } as i64,
-                );
+                int(out, intersection_count(&mut sources, options.limit) as i64);
             } else {
+                let result = combine(sources, operation, &options);
                 let mut rows: Vec<_> = result.into_iter().collect();
                 rows.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(b.0)));
                 super::sorted::emit_rows(out, &rows, options.scores, ver);

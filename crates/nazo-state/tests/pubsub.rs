@@ -8,8 +8,14 @@ use std::sync::{
 fn literal_and_pattern_deliveries_share_bytes_and_keep_joint_counts() {
     let broker = PubSub::default();
     let mut sub = broker.subscriber(4096, || {});
+    assert_eq!(sub.subscribe(b"a"), 1);
     assert_eq!(sub.subscribe_many(&[b"a", b"b", b"a"], false), [1, 2, 2]);
+    assert_eq!(sub.psubscribe(b"*"), 3);
     assert_eq!(sub.subscribe_many(&[b"*", b"a", b"*"], true), [3, 4, 4]);
+    assert_eq!(sub.subscribe(b"b"), 4);
+    assert_eq!(sub.psubscribe(b"a"), 4);
+    assert_eq!(sub.unsubscribe(b"missing"), 4);
+    assert_eq!(sub.punsubscribe(b"missing"), 4);
     assert_eq!(broker.numsub(&[b"a", b"*", b"a"]), [1, 0, 1]);
     assert_eq!(broker.numpat(), 2);
     assert_eq!(broker.publish(b"a", b"\0payload\xff"), 3);
@@ -62,6 +68,16 @@ fn removal_captures_the_accepted_prefix_and_retains_other_patterns() {
     assert!(sub.try_recv().unwrap().is_none());
     assert_eq!(broker.channels(None).len(), 0);
     assert_eq!(broker.numpat(), 1);
+    let removed = sub.unsubscribe_many(&[], true);
+    assert_eq!(removed.pending_messages, 0);
+    assert_eq!(
+        removed.acknowledgements,
+        [(Some(Arc::<[u8]>::from(b"*".as_slice())), 0)]
+    );
+    assert_eq!(
+        sub.unsubscribe_many(&[], true).acknowledgements,
+        [(None, 0)]
+    );
 }
 
 #[test]

@@ -4,9 +4,11 @@
 //! O(1) live `Totals` memory accounting.
 
 use super::{
-    Candidate, Quantization, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
-    VectorSearch, dimension_mismatch,
-    encoding::{Embedding, packed_q8_dot, project_with, q8_distance, q8_dot},
+    Candidate, Quantization, VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery,
+    VectorRaw, VectorSearch, dimension_mismatch,
+    encoding::{
+        Embedding, binary_distance, packed_q8_dot, project_with, q8_distance, q8_dot, similarity,
+    },
     invalid, projection_mismatch,
 };
 use crate::native::ann::{self, search};
@@ -359,10 +361,10 @@ impl VectorIndex {
 // reduces the dot product with the sign vector by more.
 // Only equal scores straddling the last result can change membership.
 // Delay reading their bytes until the final cutoff is known.
-pub(crate) fn rank_boundary<T>(
+pub(crate) fn rank_boundary<T, D: PartialOrd>(
     hits: &mut [T],
     count: usize,
-    dist: impl Fn(&T) -> f32,
+    dist: impl Fn(&T) -> D,
     cost: impl FnMut(&T) -> u32,
 ) {
     if count == 0 || hits.len() <= count || dist(&hits[count - 1]) != dist(&hits[count]) {
@@ -404,6 +406,14 @@ fn sample_budget(amount: usize) -> io::Result<usize> {
         .ok_or_else(|| invalid("ERR reply exceeds service limit"))
 }
 
+pub(crate) fn sample_limits(len: usize, count: i64) -> io::Result<(usize, usize)> {
+    let mut amount = usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX);
+    if count > 0 || len == 0 {
+        amount = amount.min(len);
+    }
+    Ok((amount, sample_budget(amount)?))
+}
+
 fn copy_sample(name: &[u8], remaining: &mut usize) -> io::Result<Vec<u8>> {
     *remaining = remaining
         .checked_sub(name.len())
@@ -427,14 +437,10 @@ pub(super) fn sample_by<'a>(
     count: i64,
     mut select: impl FnMut(usize, usize) -> io::Result<&'a [u8]>,
 ) -> io::Result<Vec<Vec<u8>>> {
-    if len == 0 || count == 0 {
+    let (amount, mut remaining) = sample_limits(len, count)?;
+    if amount == 0 {
         return Ok(Vec::new());
     }
-    let mut amount = usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX);
-    if count > 0 {
-        amount = amount.min(len);
-    }
-    let mut remaining = sample_budget(amount)?;
     let mut state = RandomState::new().hash_one(len);
     let mut out = Vec::with_capacity(amount.min(1024));
     for i in 0..amount {
@@ -633,7 +639,25 @@ fn member_bytes(name: &[u8]) -> usize {
 // Use the existing member writer stripes to partition the name index.
 // Only the short publication step needs exclusive access to names. Readers
 // can still see the old version during WAL append and graph insertion.
-type MemberIds = parking_lot::RwLock<ahash::AHashMap<Box<[u8]>, u64>>;
+type MemberMap = ahash::AHashMap<Box<[u8]>, u64>;
+type MemberIds = parking_lot::RwLock<MemberMap>;
+type MemberGuard<'a> = parking_lot::RwLockReadGuard<'a, MemberMap>;
+
+fn take_rank<'a>(ids: &'a MemberMap, rank: &mut usize) -> Option<&'a [u8]> {
+    if *rank < ids.len() {
+        return ids.keys().nth(*rank).map(Box::as_ref);
+    }
+    *rank -= ids.len();
+    None
+}
+
+fn member_names<'a>(guards: &'a [MemberGuard<'_>], len: usize) -> Vec<&'a [u8]> {
+    let mut names = Vec::with_capacity(len);
+    for ids in guards {
+        names.extend(ids.keys().map(Box::as_ref));
+    }
+    names
+}
 
 #[derive(Default)]
 struct MemberStripe {
@@ -672,7 +696,7 @@ pub(crate) struct NativeVector {
     image_materialized: AtomicBool,
 }
 
-pub(super) fn projection<'a>(
+pub(crate) fn projection<'a>(
     vector: &'a [f32],
     dim: usize,
     matrix: Option<&[u8]>,
@@ -700,7 +724,7 @@ pub(crate) fn check_add(
     enc: Quantization,
     m: usize,
     vector: &[f32],
-    opt: super::VectorAdd<'_>,
+    opt: VectorAdd<'_>,
 ) -> io::Result<()> {
     if enc != opt.quantization {
         return Err(invalid(
@@ -715,11 +739,15 @@ pub(crate) fn check_add(
     if opt.reduce.unwrap_or(input) != dim {
         return Err(dimension_mismatch(vector.len(), dim));
     }
-    if input != vector.len() {
+    check_input(dim, input, vector.len())
+}
+
+fn check_input(dim: usize, input: usize, len: usize) -> io::Result<()> {
+    if input != len {
         return Err(if input == dim {
-            dimension_mismatch(vector.len(), dim)
+            dimension_mismatch(len, dim)
         } else {
-            projection_mismatch(vector.len(), input)
+            projection_mismatch(len, input)
         });
     }
     Ok(())
@@ -753,6 +781,10 @@ impl NativeVector {
         self.members
             .iter()
             .filter_map(|s| s.ids.get().map(Box::as_ref))
+    }
+
+    fn read_directories(&self) -> Vec<MemberGuard<'_>> {
+        self.directories().map(MemberIds::read).collect()
     }
 
     // Shared table guards allow unrelated adds. Serialize WAL publication and
@@ -929,17 +961,6 @@ impl NativeVector {
         }
     }
 
-    fn prepare_input<'a>(&self, values: &'a [f32]) -> io::Result<Cow<'a, [f32]>> {
-        if values.len() != self.input_dim {
-            return Err(if self.input_dim == self.dim {
-                dimension_mismatch(values.len(), self.dim)
-            } else {
-                projection_mismatch(values.len(), self.input_dim)
-            });
-        }
-        Ok(projection(values, self.dim, self.projection.as_deref()))
-    }
-
     // Flat reads and writes need no DiskANN storage. The first transfer holds
     // the flat write guard; parallel restore creates the graph before spawning.
     fn graph(&self) -> io::Result<&VectorIndex> {
@@ -1077,11 +1098,22 @@ impl NativeVector {
         values: &[f32],
         attr: Option<&[u8]>,
     ) -> io::Result<bool> {
+        check_input(self.dim, self.input_dim, values.len())?;
         self.add_encoded(member, self.encode_input(values)?, attr)
     }
 
-    pub(crate) fn encode_input(&self, values: &[f32]) -> io::Result<Embedding<'static>> {
-        self.enc.encode(&self.prepare_input(values)?)
+    pub(crate) fn encode_add(
+        &self,
+        values: &[f32],
+        opt: VectorAdd<'_>,
+    ) -> io::Result<Embedding<'static>> {
+        check_add(self.dim, self.input_dim, self.enc, self.m, values, opt)?;
+        self.encode_input(values)
+    }
+
+    fn encode_input(&self, values: &[f32]) -> io::Result<Embedding<'static>> {
+        self.enc
+            .encode(&projection(values, self.dim, self.projection.as_deref()))
     }
 
     pub(crate) fn add_encoded(
@@ -1096,11 +1128,12 @@ impl NativeVector {
         let existing = self.member_id(member);
         // Only a changed embedding needs a new graph node. In particular,
         // comparing just the sign bits would lose a BIN magnitude update.
-        if let Some(old) = existing
-            && self.id_to_member.get(&old).is_some_and(|m| {
-                m.l2.to_bits() == l2.to_bits() && m.range.to_bits() == range.to_bits()
+        let previous =
+            existing.and_then(|id| self.id_to_member.get(&id).map(|m| (id, m.l2, m.range)));
+        if let Some((old, old_l2, old_range)) = previous
+            && encoded.matches(old_l2, old_range, |bytes| {
+                self.with_row(old, |row| row == bytes) == Some(true)
             })
-            && self.with_row(old, |row| row == encoded.data.as_ref()) == Some(true)
         {
             if let Some(attr) = attr {
                 self.vsetattr(member, attr)?;
@@ -1120,10 +1153,9 @@ impl NativeVector {
                 range,
             },
         );
-        let attr = match attr {
-            Some(a) => (!a.is_empty()).then(|| a.to_vec()),
-            None => existing.and_then(|old| self.attr(old).map(|a| a.clone())),
-        };
+        let attr = VectorAdd::resolve_attr(attr.map(<[u8]>::to_vec), || {
+            existing.and_then(|old| self.attr(old).map(|a| a.clone()))
+        });
         if let Some(a) = attr {
             self.put_attr(id, a);
         }
@@ -1307,12 +1339,8 @@ impl NativeVector {
 
     // Pin the directories only while selecting names. Returned rows own their bytes.
     pub(crate) fn with_members<R>(&self, visit: impl FnOnce(Vec<&[u8]>) -> R) -> R {
-        let guards: Vec<_> = self.directories().map(|ids| ids.read()).collect();
-        let mut names = Vec::with_capacity(self.len());
-        for ids in &guards {
-            names.extend(ids.keys().map(Box::as_ref));
-        }
-        visit(names)
+        let guards = self.read_directories();
+        visit(member_names(&guards, self.len()))
     }
 
     pub(crate) fn vrange(&self, start: &[u8], end: &[u8], count: i64) -> io::Result<Vec<Vec<u8>>> {
@@ -1332,15 +1360,36 @@ impl NativeVector {
                 ((u128::from(RandomState::new().hash_one(len)) * len as u128) >> 64) as usize;
             for directory in self.directories() {
                 let ids = directory.read();
-                if rank < ids.len() {
-                    let name = ids.keys().nth(rank).unwrap();
+                if let Some(name) = take_rank(&ids, &mut rank) {
                     return Ok(vec![copy_sample(name, &mut sample_budget(1)?)?]);
                 }
-                rank -= ids.len();
             }
             return Ok(Vec::new());
         }
-        self.with_members(|names| sample_members(names, count))
+        // Reject oversized replies before allocating a full name directory.
+        // A concurrent insert can grow the view, so sample_by checks its actual size.
+        let (amount, _) = sample_limits(self.len(), count)?;
+        if amount == 0 {
+            return Ok(Vec::new());
+        }
+        let guards = self.read_directories();
+        let len = guards.iter().map(|ids| ids.len()).sum();
+        // With replacement, resolve a few random ranks directly in the pinned
+        // directories. Even a run of draws from the widest stripe should
+        // visit at most as many entries as collecting the full table.
+        if count < 0
+            && guards
+                .iter()
+                .all(|ids| ids.len().saturating_mul(amount) <= len)
+        {
+            return sample_by(len, count, |_, mut rank| {
+                guards
+                    .iter()
+                    .find_map(|ids| take_rank(ids, &mut rank))
+                    .ok_or_else(super::corrupt)
+            });
+        }
+        sample_members(member_names(&guards, len), count)
     }
 
     fn scoring_embedding<'a>(&self, id: u64, raw: &'a [u8]) -> Embedding<'a> {
@@ -1459,7 +1508,8 @@ impl NativeVector {
                 && let Some(nb_raw) = index.get_raw_bytes(nb_id)
             {
                 let emb_b = self.scoring_embedding(nb_id, &nb_raw);
-                let sim = f64::from(self.enc.similarity(self.dim, &emb_a, &emb_b));
+                // VLINKS exposes the single-precision similarity.
+                let sim = f64::from(similarity(self.enc.distance(self.dim, &emb_a, &emb_b)) as f32);
                 layer.push((nb_name, sim));
             }
         }
@@ -1530,8 +1580,6 @@ impl NativeVector {
             return Ok(Vec::new());
         }
 
-        let min_sim = 1.0 - opt.epsilon;
-
         let tie_query = query.tie;
         let (k, l_search) = query.limits(opt);
         let graph_hits = |reader: &VectorReader<'_>, q: &EncodedVec| {
@@ -1551,7 +1599,7 @@ impl NativeVector {
             // Exact scans and the flat part of a migration share one top-k heap.
             let mut heap: BinaryHeap<Candidate> = BinaryHeap::with_capacity(k.min(len));
             let mut consider =
-                |id, rank, dist| Candidate::offer(&mut heap, k, min_sim, id, rank, dist, hidden);
+                |id, rank, dist| Candidate::offer(&mut heap, k, opt, id, rank, dist, hidden);
             let block = (opt.filter.is_none() && self.phase.load(AOrd::Acquire) != LINKED)
                 .then(|| self.flat.read());
             // Match DiskANN's Q8 cosine selection while all rows are flat.
@@ -1638,7 +1686,7 @@ impl NativeVector {
                         .flatten();
                     Some(VectorHit {
                         member,
-                        score: 1.0 - f64::from(dist) / 2.0,
+                        score: similarity(dist),
                         attr,
                     })
                 })
@@ -1667,38 +1715,46 @@ impl NativeVector {
         raw_hits.truncate(opt.count);
         let mut hits = Vec::with_capacity(raw_hits.len());
         for (id, dist) in raw_hits {
-            let Some((member, l2, range)) = self
-                .id_to_member
-                .get(&id)
-                .map(|r| (r.name.to_vec(), r.l2, r.range))
-            else {
-                continue;
-            };
-            let score = if self.enc == Quantization::Binary {
+            let (member, distance) = if self.enc == Quantization::Binary {
                 // The graph already returned the exact Hamming count.
-                f64::from(super::encoding::binary_similarity(dist, self.dim))
+                let distance = binary_distance(dist, self.dim);
+                if opt.excludes(distance) {
+                    continue;
+                }
+                let Some(member) = self.id_to_member.get(&id) else {
+                    continue;
+                };
+                (member.name.to_vec(), distance)
             } else {
-                reader
+                let Some((member, l2, range)) = self
+                    .id_to_member
+                    .get(&id)
+                    .map(|r| (r.name.to_vec(), r.l2, r.range))
+                else {
+                    continue;
+                };
+                let distance = reader
                     .with_bytes(id, |raw| {
                         let row = Embedding {
                             data: Cow::Borrowed(raw),
                             l2,
                             range,
                         };
-                        f64::from(self.enc.similarity(self.dim, q_emb, &row))
+                        self.enc.distance(self.dim, q_emb, &row)
                     })
-                    .unwrap_or_else(|| 1.0 - f64::from(dist) / 2.0)
+                    .unwrap_or(dist);
+                if opt.excludes(distance) {
+                    continue;
+                }
+                (member, distance)
             };
-            if score < min_sim {
-                continue;
-            }
             let attr = opt
                 .attributes
                 .then(|| self.attr(id).map(|a| a.clone()))
                 .flatten();
             hits.push(VectorHit {
                 member,
-                score,
+                score: similarity(distance),
                 attr,
             });
         }
@@ -1710,7 +1766,7 @@ impl NativeVector {
     /// Called under writers(), so references to member names remain stable.
     pub(crate) fn encode_canonical(&self) -> Vec<u8> {
         self.mark_image_materialized();
-        let guards: Vec<_> = self.directories().map(|ids| ids.read()).collect();
+        let guards = self.read_directories();
         let mut rows: Vec<_> = guards.iter().flat_map(|ids| ids.iter()).collect();
         rows.sort_unstable_by_key(|(name, _)| *name);
         let cfg = super::image::Config {

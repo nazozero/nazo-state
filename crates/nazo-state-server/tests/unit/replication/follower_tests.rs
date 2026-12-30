@@ -536,6 +536,16 @@ fn catalog_replay_requires_internal_names_and_replay_context() {
     assert_eq!(rewrite(b"_FT.CREATE"), None);
     {
         let _guard = crate::replay::Replay::enter();
+        assert_eq!(
+            replay_search(Args::Borrowed(&[
+                b"_FT.DICTADD",
+                b"\0idx",
+                b"\xff\r\n",
+                b""
+            ]))
+            .unwrap(),
+            b"*4\r\n$10\r\nFT.DICTADD\r\n$4\r\n\0idx\r\n$3\r\n\xff\r\n\r\n$0\r\n\r\n"
+        );
         for verb in [
             "CREATE",
             "_CREATEIFNX",

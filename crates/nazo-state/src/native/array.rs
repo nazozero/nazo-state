@@ -522,6 +522,14 @@ impl<'a> ArrayState<'a> {
         }
         true
     }
+    fn after_delete(&self, count: usize) -> io::Result<(Change<Vec<u8>>, usize)> {
+        let change = if count == 0 {
+            Change::Keep
+        } else {
+            self.encode()?
+        };
+        Ok((change, count))
+    }
     fn encode(&self) -> io::Result<Change<Vec<u8>>> {
         if self.entries.is_empty() {
             return Ok(Change::Delete);
@@ -611,14 +619,7 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |raw| {
             let mut array = ArrayState::open(raw, config)?;
             let count = indices.iter().filter(|&&index| array.delete(index)).count();
-            Ok((
-                if count == 0 {
-                    Change::Keep
-                } else {
-                    array.encode()?
-                },
-                count,
-            ))
+            array.after_delete(count)
         })
     }
     pub fn ardelrange(&self, key: &[u8], ranges: &[(u64, u64)]) -> io::Result<usize> {
@@ -637,14 +638,7 @@ impl<B: NativeBackend> Native<B> {
                 }
             }
             let count = before - array.entries.len();
-            Ok((
-                if count == 0 {
-                    Change::Keep
-                } else {
-                    array.encode()?
-                },
-                count,
-            ))
+            array.after_delete(count)
         })
     }
     pub fn arseek(&self, key: &[u8], next: u64) -> io::Result<bool> {

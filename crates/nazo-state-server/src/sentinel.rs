@@ -386,11 +386,11 @@ fn positive(raw: &[u8]) -> Option<u64> {
 fn integer(raw: &[u8]) -> Option<i64> {
     std::str::from_utf8(raw).ok()?.parse().ok()
 }
-fn map(out: &mut Vec<u8>, version: RespVersion, rows: &[(String, String)]) {
+fn map<S: AsRef<str>>(out: &mut Vec<u8>, version: RespVersion, rows: &[(S, S)]) {
     resp::map_header(out, rows.len(), version);
     for (k, v) in rows {
-        resp::bulk(out, Some(k.as_bytes()));
-        resp::bulk(out, Some(v.as_bytes()));
+        resp::bulk(out, Some(k.as_ref().as_bytes()));
+        resp::bulk(out, Some(v.as_ref().as_bytes()));
     }
 }
 use crate::resp::array;
@@ -533,7 +533,7 @@ impl Sentinel {
         if kind == "master" && m.failover.is_some() {
             flags.push("failover_in_progress");
         }
-        let mut rows = vec![
+        let mut rows: Vec<(String, String)> = vec![
             ("name".into(), name.into()),
             ("ip".into(), n.address.announced(s).into()),
             ("port".into(), n.address.port.to_string()),
@@ -803,8 +803,9 @@ impl Sentinel {
                     }
                 };
                 let mut count = 0;
+                let matches = crate::commands::scan::config_pattern(a.at(2));
                 for (n, m) in &mut s.masters {
-                    if crate::commands::scan::config_pattern_matches(a.at(2), n.as_bytes()) {
+                    if matches(n.as_bytes()) {
                         m.incarnation = incarnation;
                         m.node = Instance::new(m.primary_address().clone());
                         m.promoted_address = None;
@@ -1139,19 +1140,8 @@ impl Sentinel {
     }
     fn config(&self, s: &mut State, a: Args<'_>, version: RespVersion, out: &mut Vec<u8>) {
         if a.at(2).eq_ignore_ascii_case(b"GET") {
-            let rows = s
-                .config
-                .iter()
-                .filter(|(k, _)| {
-                    a.tail(3).any(|p| {
-                        crate::commands::scan::config_pattern_matches(
-                            &p.to_ascii_lowercase(),
-                            k.as_bytes(),
-                        )
-                    })
-                })
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect::<Vec<_>>();
+            let mut rows = s.config.iter().collect::<Vec<_>>();
+            crate::commands::scan::filter_config(&mut rows, a.tail(3));
             map(out, version, &rows);
         } else if a.at(2).eq_ignore_ascii_case(b"SET") && a.len() >= 5 {
             if a.len().is_multiple_of(2) {

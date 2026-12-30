@@ -1753,13 +1753,7 @@ fn emit_hit(
         if opt.explain_scores {
             header(out, b'*', 2);
         }
-        if modern {
-            out.push(b',');
-            out.extend_from_slice(score.as_bytes());
-            out.extend_from_slice(b"\r\n");
-        } else {
-            bulk(out, Some(score.as_bytes()));
-        }
+        crate::resp::double(out, score.as_bytes(), modern);
         if opt.explain_scores {
             if let Some(explanation) = &hit.explanation {
                 emit_score_explanation(out, explanation)?;

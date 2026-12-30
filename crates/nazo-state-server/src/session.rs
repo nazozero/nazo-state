@@ -216,6 +216,14 @@ impl Waiters {
         out.extend_from_slice(b"*3\r\n$6\r\nmaster\r\n:0\r\n*0\r\n");
     }
 
+    pub(crate) fn selected_database(&self, raw: &[u8]) -> Result<u64, &'static str> {
+        if self.cluster_mode() {
+            crate::hash_slot::select_database(raw).map(|()| 0)
+        } else {
+            self.databases.select(raw)
+        }
+    }
+
     #[inline]
     pub(crate) fn cluster_mode(&self) -> bool {
         #[cfg(feature = "cluster")]
@@ -577,7 +585,7 @@ impl Session {
     pub(super) fn requires_strict_commit(&self, args: Args<'_>) -> bool {
         match &self.transaction {
             Some(tx) => args.at(0).eq_ignore_ascii_case(b"EXEC") && tx.requires_strict_commit(),
-            None => crate::scripting::FunctionWrite::parse(args).is_some(),
+            None => crate::scripting::FunctionControl::writes(args),
         }
     }
 
@@ -589,15 +597,17 @@ impl Session {
         if let Some(transaction) = &self.transaction {
             return verb.eq_ignore_ascii_case(b"EXEC") && transaction.requires_deferred_execution();
         }
-        crate::scripting::is_invocation(verb)
-            || crate::scripting::FunctionWrite::parse(args).is_some()
+        crate::scripting::is_invocation(verb) || crate::scripting::FunctionControl::writes(args)
     }
 
     pub(super) fn can_run_on_worker(&self, args: Args<'_>) -> bool {
         use route::Route;
         let word = args.at(0);
         let route = route::classify(word);
-        if matches!(route, Route::Native | Route::Transaction | Route::Transfer) {
+        if matches!(
+            route,
+            Route::Native | Route::Transaction | Route::Transfer(_)
+        ) {
             return true;
         }
         #[cfg(feature = "search")]
@@ -668,16 +678,16 @@ impl Drop for Session {
 fn name_ok(s: &[u8]) -> bool {
     s.iter().all(|b| (b'!'..=b'~').contains(b))
 }
-fn push_header(out: &mut Vec<u8>, ver: RespVersion, n: i64) {
-    out.extend_from_slice(resp::numeric_line(
-        &mut [0; 24],
+fn push_header(out: &mut Vec<u8>, ver: RespVersion, n: usize) {
+    resp::aggregate_header(
+        out,
         if ver == RespVersion::Resp3 {
             b'>'
         } else {
             b'*'
         },
         n,
-    ));
+    );
 }
 fn ack(out: &mut Vec<u8>, ver: RespVersion, kind: &[u8], channel: Option<&[u8]>, n: usize) {
     push_header(out, ver, 3);
@@ -940,15 +950,19 @@ impl Session {
         self.local = local;
         self
     }
-    fn reset(&mut self, _waiters: &Waiters) {
+    fn reset(&mut self, waiters: &Waiters, args: Args<'_>, out: &mut Vec<u8>) {
+        if args.len() != 1 {
+            resp::wrong_arity(out, args.at(0));
+            return;
+        }
         #[cfg(feature = "lua")]
         {
             self.lua_debugger = Default::default();
         }
         self.record.forget_tracking();
-        _waiters.clients.diagnostics.monitors.disable(&self.record);
+        waiters.clients.diagnostics.monitors.disable(&self.record);
         self.record.reset_options();
-        self.auth.reset(&_waiters.acl);
+        self.auth.reset(&waiters.acl);
         self.replies.reset();
         self.db = 0;
         self.version = RespVersion::Resp2;
@@ -966,6 +980,7 @@ impl Session {
             settings.name.clear();
         }
         self.sync_record();
+        out.extend_from_slice(b"+RESET\r\n");
     }
     fn subscribed(&self) -> bool {
         self.sub
@@ -1049,13 +1064,12 @@ impl Session {
             }
             return Ok(false);
         }
-        if crate::memory_controls::deny_oom(args) {
-            return Ok(true);
-        }
+        let denied = crate::memory_controls::deny_oom(args);
         #[cfg(feature = "lua")]
-        return crate::scripting::command_denies_oom(db, waiters, args);
-        #[cfg(not(feature = "lua"))]
-        Ok(false)
+        if !denied {
+            return crate::scripting::command_denies_oom(db, waiters, args);
+        }
+        Ok(denied)
     }
     pub(super) fn reject_oom(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
         if args.at(0).eq_ignore_ascii_case(b"EXEC") && self.transaction.is_some() {
@@ -1227,8 +1241,7 @@ impl Session {
                     cluster_routed && self.db == 0,
                 )
             } else if crate::scripting::is_fcall(verb)
-                || crate::scripting::FunctionRead::parse(args).is_some()
-                || crate::scripting::FunctionWrite::parse(args).is_some()
+                || crate::scripting::FunctionControl::parse(args).is_some()
             {
                 crate::scripting::unavailable_for_function(
                     waiters,
@@ -1268,12 +1281,7 @@ impl Session {
             return None;
         }
         if is(b"RESET") {
-            if args.len() != 1 {
-                resp::wrong_arity(out, verb);
-            } else {
-                self.reset(waiters);
-                out.extend_from_slice(b"+RESET\r\n");
-            }
+            self.reset(waiters, args, out);
         } else if is(b"WATCH") {
             if args.len() < 2 {
                 resp::wrong_arity(out, verb);
@@ -1551,6 +1559,7 @@ impl Session {
             Route::TimeseriesTopology => Ok(delivery.waiters.timeseries.command(a, out, None)),
             #[cfg(feature = "timeseries")]
             Route::TimeseriesQuery => {
+                use crate::timeseries_cluster::{Dispatch, User};
                 match delivery.waiters.timeseries.dispatch(
                     self.db,
                     self.version,
@@ -1558,24 +1567,21 @@ impl Session {
                     self.auth.clone(),
                     &self.record,
                 ) {
-                    Ok(Some(wait)) => {
+                    Ok(Dispatch::Pending(wait)) => {
                         self.wait = Some(Box::new(Blocked::Timeseries(wait)));
                         return Ok(true);
                     }
-                    Ok(None) if delivery.waiters.timeseries.distributed() => {
+                    Ok(Dispatch::Embedded(deadline)) => {
                         // Embedded sessions have no background executor. Their
                         // synchronous shard reads need the same caller identity
                         // and whole-request deadline as a dispatched task.
-                        let _user = crate::timeseries_cluster::User::enter(
-                            self.auth.name(),
-                            std::time::Instant::now() + std::time::Duration::from_secs(5),
-                        );
+                        let _user = User::enter(self.auth.name(), deadline);
                         let store = crate::database::Database::new(db, self.db)
                             .with_waiters(delivery.waiters);
                         crate::commands::timeseries::multi_query(&store, a, out, self.version)?;
                         return Ok(true);
                     }
-                    Ok(None) => {}
+                    Ok(Dispatch::Local) => {}
                     Err(error) => {
                         resp::error(out, &format!("-{error}"));
                         return Ok(true);
@@ -1700,7 +1706,9 @@ impl Session {
                 self.himports
                     .execute(&crate::database::Database::new(db, self.db), a, out)
             }
-            Route::Transfer => crate::transfer::run(db, self.db, a, out, delivery.waiters),
+            Route::Transfer(kind) => {
+                crate::transfer::run(db, self.db, kind, a, out, delivery.waiters)
+            }
 
             Route::BlockingList => self.blocking_list(db, a, out, delivery, slot),
             Route::Blocking => self.blocking_command(db, a, out, delivery, slot),
@@ -1745,7 +1753,7 @@ impl Session {
                     return Ok(true);
                 }
             };
-            let mut block = match crate::blocking_stream::Block::timeseries(
+            let block = match crate::blocking_stream::Block::timeseries(
                 &delivery.waiters.streams,
                 nazo_state::DatabaseId(self.db),
                 delivery.notifier()?,
@@ -1759,10 +1767,7 @@ impl Session {
                     return Ok(true);
                 }
             };
-            if !block.initial(db, self.version, out)? {
-                self.wait = Some(Box::new(Blocked::Stream(block)));
-            }
-            return Ok(true);
+            return self.start_stream_wait(db, block, out);
         }
         Ok(false)
     }
@@ -1825,6 +1830,19 @@ impl Session {
         Ok(true)
     }
 
+    #[inline]
+    fn start_stream_wait(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        mut block: crate::blocking_stream::Block,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        if !block.initial(db, self.version, out)? {
+            self.wait = Some(Box::new(Blocked::Stream(block)));
+        }
+        Ok(true)
+    }
+
     fn blocking_stream<E: crate::engine::Engine>(
         &mut self,
         db: &E,
@@ -1842,7 +1860,7 @@ impl Session {
             }
             if option.eq_ignore_ascii_case(b"BLOCK") {
                 let database = nazo_state::DatabaseId(self.db);
-                let mut wait = if plain {
+                let wait = if plain {
                     let request = match crate::commands::PlainRead::parse(args) {
                         Ok(r) => r,
                         Err(e) => {
@@ -1904,10 +1922,7 @@ impl Session {
                         }
                     }
                 };
-                if !wait.initial(db, self.version, out)? {
-                    self.wait = Some(Box::new(Blocked::Stream(wait)));
-                }
-                return Ok(true);
+                return self.start_stream_wait(db, wait, out);
             }
             i += if option.eq_ignore_ascii_case(b"GROUP") {
                 3
@@ -1955,12 +1970,7 @@ impl Session {
             return Ok(true);
         }
         if is(b"RESET") {
-            if a.len() != 1 {
-                resp::wrong_arity(out, verb);
-            } else {
-                self.reset(delivery.waiters);
-                out.extend_from_slice(b"+RESET\r\n");
-            }
+            self.reset(delivery.waiters, a, out);
             return Ok(true);
         }
         if self.replies.command(a, out) {
@@ -1970,12 +1980,7 @@ impl Session {
             if a.len() != 2 {
                 error(out, "-ERR wrong number of arguments for 'select' command");
             } else {
-                let selected = if delivery.waiters.cluster_mode() {
-                    crate::hash_slot::select_database(a.at(1)).map(|()| 0)
-                } else {
-                    delivery.waiters.databases.select(a.at(1))
-                };
-                match selected {
+                match delivery.waiters.selected_database(a.at(1)) {
                     Ok(index) => {
                         self.db = index;
                         out.extend_from_slice(resp::OK);

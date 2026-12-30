@@ -37,7 +37,7 @@ fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
         }
         let original = store.get_owned(&key).unwrap();
         let view = View::open(&original)?;
-        let id = view.node_id(view.find(b"z")?.unwrap())?;
+        let id = view.node_id(view.find(b"z")?.unwrap().0)?;
         assert!(bytes.vsetattr(&key, b"z", br#"{"price":1}"#)?);
         let filter = VectorFilter::parse(b".price == 1")?;
         let hits = bytes
@@ -60,7 +60,7 @@ fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
         assert_eq!(current.ef, 73);
         assert_eq!(current.config.serial, view.config.serial + 4);
         assert_eq!(current.config.attrs, 1);
-        assert_eq!(current.node_id(current.find(b"z")?.unwrap())?, id);
+        assert_eq!(current.node_id(current.find(b"z")?.unwrap().0)?, id);
         assert_eq!(current.count, 3);
         for (i, member) in [b"d", b"f", b"z"].into_iter().enumerate() {
             assert_eq!(current.row(i)?.member, member);
@@ -71,6 +71,90 @@ fn logical_images_remain_searchable_after_byte_edits() -> io::Result<()> {
         assert!(!native.vlinks(&key, b"d")?.unwrap()[0].is_empty());
     }
     Ok(())
+}
+
+#[test]
+fn vector_options_and_embedding_identity_match_on_bytes_and_resident_rows() -> io::Result<()> {
+    fn check(db: Native<impl NativeBackend>, store: &ByteStore) -> io::Result<()> {
+        for (m, ef, error) in [
+            (3, 0, "ERR invalid M"),
+            (4097, 1, "ERR invalid M"),
+            (4, 0, "ERR invalid EF"),
+            (4096, 1_000_001, "ERR invalid EF"),
+        ] {
+            let opt = VectorAdd {
+                m,
+                ef,
+                ..Default::default()
+            };
+            assert_eq!(
+                db.vadd_with(b"k", b"m", &[1., 2.], opt)
+                    .unwrap_err()
+                    .to_string(),
+                error
+            );
+        }
+        assert_eq!(db.vcard(b"k")?, 0);
+        let name = b"m\0\xff";
+        let opt = VectorAdd {
+            quantization: Quantization::Binary,
+            m: 4,
+            ef: 1,
+            ..Default::default()
+        };
+        let id = || -> io::Result<u64> {
+            let image = store.get_owned(b"k").unwrap();
+            let view = View::open(&image)?;
+            view.node_id(view.find(name)?.unwrap().0)
+        };
+        assert!(db.vemb_raw(b"k", name)?.is_none());
+        for member in [name.as_slice(), b"z", b"a"] {
+            db.vadd_with(b"k", member, &[1., -1.], opt)?;
+        }
+        let first = id()?;
+        db.vadd_with(
+            b"k",
+            name,
+            &[1., -1.],
+            VectorAdd {
+                attr: Some(b"tag"),
+                ..opt
+            },
+        )?;
+        assert_eq!(id()?, first);
+        db.vadd_with(b"k", name, &[2., -2.], opt)?;
+        assert_ne!(id()?, first);
+        assert_eq!(db.vgetattr(b"k", name)?.unwrap(), b"tag");
+        assert_eq!(db.vemb(b"k", name)?.unwrap(), [1., -1.]);
+        db.vadd_with(
+            b"k",
+            name,
+            &[2., -2.],
+            VectorAdd {
+                attr: Some(b""),
+                ..opt
+            },
+        )?;
+        assert_eq!(db.vinfo(b"k")?.unwrap().attrs, 0);
+        assert_eq!(db.vgetattr(b"k", name)?, None);
+        assert!(db.vemb(b"k", b"missing")?.is_none());
+        for member in [b"a", b"z"] {
+            db.vadd_with(b"k", member, &[-2., 2.], opt)?;
+            assert!(db.vrem(b"k", member)?);
+        }
+        assert_eq!(db.vrange(b"k", b"-", b"+", -1)?, [name]);
+        Ok(())
+    }
+    let store = ByteStore::new(1);
+    check(Native::new(&store), &store)?;
+    let store = ByteStore::new(1);
+    check(
+        Native::new(crate::native::bytes_only::BytesOnly {
+            raw: &store,
+            fail: false.into(),
+        }),
+        &store,
+    )
 }
 
 #[test]
@@ -247,6 +331,76 @@ fn database_and_byte_vectors_agree_on_projection_and_cutoff() -> io::Result<()> 
 }
 
 #[test]
+fn epsilon_uses_half_distance_before_score_rounding() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let bytes = Native::new(crate::native::bytes_only::BytesOnly {
+        raw: &store,
+        fail: false.into(),
+    });
+    let add = VectorAdd {
+        quantization: Quantization::Binary,
+        ..Default::default()
+    };
+    db.vadd_with(b"k", b"target", &[-1., 1., 1.], add)?;
+    db.vadd_with(b"k", b"far", &[-1., -1., 1.], add)?;
+    let query = VectorQuery::Values(&[1., 1., 1.]);
+    // Redis compares two floats, then produces a double from the stored distance.
+    let cutoff = 1.0_f32 / 3.0;
+    let check =
+        |search: &dyn Fn(&VectorSearch<'_>) -> io::Result<Vec<VectorHit>>| -> io::Result<()> {
+            for (epsilon, accepted) in [
+                (f64::from(cutoff.next_down()), false),
+                (1.0 / 3.0, true),
+                (f64::from(cutoff), true),
+                (f64::from(cutoff.next_up()), true),
+            ] {
+                let hits = search(&VectorSearch {
+                    count: 1,
+                    epsilon,
+                    ..Default::default()
+                })?;
+                assert_eq!(hits.len(), usize::from(accepted), "epsilon {epsilon}");
+                if accepted {
+                    assert_eq!(hits[0].member, b"target");
+                    assert_eq!(hits[0].score, 1.0 - f64::from(cutoff));
+                }
+            }
+            Ok(())
+        };
+    check(&|opt| Ok(bytes.vsearch(b"k", query, opt)?.unwrap()))?;
+    check(&|opt| Ok(db.vsearch(b"k", query, opt)?.unwrap()))?;
+    let links = db.vlinks(b"k", b"target")?.unwrap();
+    let link_score = f64::from((1.0 - f64::from(cutoff)) as f32);
+    assert_eq!(links[0], [(b"far".to_vec(), link_score)]);
+    check(&|opt| Ok(db.vsearch(b"k", query, opt)?.unwrap()))?;
+    check(&|opt| {
+        Ok(db
+            .vsearch(
+                b"k",
+                query,
+                &VectorSearch {
+                    truth: true,
+                    ..*opt
+                },
+            )?
+            .unwrap())
+    })?;
+    store.transaction_scope(|read| {
+        let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+        assert!(sets.bind(b"k", read.scope_entry(b"k"), 0, 1));
+        let vectors = sets.backend().unwrap().vector_backend().unwrap();
+        assert!(
+            !vectors
+                .vec_vadd(b"k", b"target", &[-1., 1., 1.], add)?
+                .unwrap()
+        );
+        check(&|opt| Ok(vectors.vec_vsearch(b"k", query, opt)?.unwrap().unwrap()))?;
+        Ok((Vec::new(), ()))
+    })
+}
+
+#[test]
 fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Result<()> {
     let store = ByteStore::new(2);
     let db = Native::new(&store);
@@ -320,6 +474,60 @@ fn transaction_uses_the_stored_query_and_ranks_across_staged_rows() -> io::Resul
             .unwrap()
             .unwrap();
         assert_eq!(hits[0].member, b"z");
+        Ok((Vec::new(), ()))
+    })
+}
+
+#[test]
+fn staged_bin_window_keeps_base_then_member_order_before_reranking() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let add = VectorAdd {
+        quantization: Quantization::Binary,
+        ..Default::default()
+    };
+    Native::new(&store).vadd_with(b"k", b"base", &[-1., 1.], add)?;
+    store.transaction_scope(|read| {
+        let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+        assert!(sets.bind(b"k", read.scope_entry(b"k"), 0, 1));
+        let vectors = sets.backend().unwrap().vector_backend().unwrap();
+        for m in (b'a'..=b'i').rev() {
+            vectors.vec_vadd(
+                b"k",
+                &[m],
+                &[-1., 1.],
+                VectorAdd {
+                    attr: Some(&[m]),
+                    ..add
+                },
+            )?;
+        }
+        vectors.vec_vadd(
+            b"k",
+            b"z",
+            &[1., -1.],
+            VectorAdd {
+                attr: Some(b"last"),
+                ..add
+            },
+        )?;
+        let winner = || -> io::Result<_> {
+            let opt = VectorSearch {
+                count: 1,
+                attributes: true,
+                ..Default::default()
+            };
+            let query = VectorQuery::Values(&[10., 1.]);
+            let hits = vectors.vec_vsearch(b"k", query, &opt)?.unwrap().unwrap();
+            assert_eq!(hits.len(), 1);
+            Ok(hits.into_iter().next().unwrap())
+        };
+        assert_eq!(winner()?.member, b"base");
+        vectors.vec_vrem(b"k", b"base")?;
+        assert_eq!(winner()?.attr.unwrap(), b"a");
+        vectors.vec_vrem(b"k", b"b")?;
+        assert_eq!(winner()?.attr.unwrap(), b"last");
+        assert!(vectors.vec_vrandmember(b"k", 0)?.unwrap().is_empty());
+        assert!(vectors.vec_vrandmember(b"k", i64::MIN).is_err());
         Ok((Vec::new(), ()))
     })
 }

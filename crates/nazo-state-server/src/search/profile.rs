@@ -168,13 +168,7 @@ impl Trace {
 use crate::resp::simple as label;
 fn number(out: &mut Vec<u8>, modern: bool, duration: Duration) {
     let value = (duration.as_secs_f64() * 1000.).to_string();
-    if modern {
-        out.push(b',');
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        resp::bulk(out, Some(value.as_bytes()));
-    }
+    crate::resp::double(out, value.as_bytes(), modern);
 }
 
 pub(super) fn execute(

@@ -3,7 +3,7 @@ use super::{
     invalid, io, ordered,
 };
 use crate::native::WriteIntent;
-use crate::native::{ESC, ordered::deadline};
+use crate::native::{ESC, field_expiry, ordered::deadline};
 
 const EXPIRING: u8 = b'e';
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
@@ -36,7 +36,7 @@ pub(crate) struct Field<'a> {
 }
 impl Field<'_> {
     pub(in crate::native) fn expired(self, now: u64) -> bool {
-        self.expires != 0 && self.expires < now
+        field_expiry::expired(self.expires, now)
     }
 }
 pub(crate) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
@@ -69,36 +69,52 @@ pub(in crate::native) fn find_raw<'a>(
         .transpose()
 }
 pub(crate) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
-    let timed = timed(value);
-    let mut raw = Ordered::open(value, if timed { EXPIRING } else { HASH })?.pack;
-    let mut fields = BTreeMap::new();
-    for _ in 0..raw.count {
-        let key = raw.one()?;
-        let value = ordered::hash_value(&mut raw, !timed)?;
-        let expires = if timed { deadline(raw.one()?)? } else { 0 };
-        fields.insert(key, Field { value, expires });
+    let mut fields = Fields::new();
+    if let Some(value) = value {
+        visit_hash_fields(value, 0, |key, value, expires| {
+            fields.insert(
+                key,
+                Field {
+                    value,
+                    expires: expires.unwrap_or(0),
+                },
+            );
+            Ok(())
+        })?;
     }
-    raw.done()?;
     Ok(fields)
 }
 pub(crate) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
-    if fields.is_empty() {
+    write_sorted_fields(fields.iter().map(|(&key, f)| (key, f.value, f.expires)))
+}
+
+// Native edits own a sorted map. Recovery already has a sorted slice.
+// Both choose the compact format again when the last deadline disappears.
+pub(crate) fn write_sorted_fields<'a>(
+    fields: impl ExactSizeIterator<Item = (&'a [u8], &'a [u8], u64)> + Clone,
+) -> io::Result<Change<Vec<u8>>> {
+    let count = fields.len();
+    if count == 0 {
         return Ok(Change::Delete);
     }
-    if fields.values().all(|f| f.expires == 0) {
-        return ordered::write(
-            HASH,
-            fields.len(),
-            fields.into_iter().map(|(k, f)| [k, f.value]),
-        );
+    let mut timed = false;
+    let mut bytes = 0;
+    for (key, value, expires) in fields.clone() {
+        timed |= expires != 0;
+        bytes += key.len() + value.len();
     }
-    let bytes = fields
-        .iter()
-        .map(|(k, f)| k.len() + f.value.len() + 20)
-        .sum();
-    let mut writer = ordered::Writer::new(EXPIRING, fields.len(), bytes)?;
-    for (key, field) in fields {
-        writer.push([key, field.value, &field.expires.to_le_bytes()])?;
+    let (tag, overhead) = if timed {
+        (EXPIRING, 20)
+    } else {
+        (HASH, 8 + usize::from(ordered::index_size(count) != 0))
+    };
+    let mut writer = ordered::Writer::new(tag, count, bytes + count * overhead)?;
+    for (key, value, expires) in fields {
+        if timed {
+            writer.push([key, value, &expires.to_le_bytes()])?;
+        } else {
+            writer.push([key, value])?;
+        }
     }
     Ok(writer.finish())
 }
@@ -120,25 +136,6 @@ pub fn encode_hash_expirations<'a>(
     write_fields(fields)
 }
 
-pub(super) fn visit(
-    value: Option<&[u8]>,
-    now: u64,
-    mut emit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
-) -> io::Result<usize> {
-    let mut raw = Ordered::open(value, EXPIRING)?.pack;
-    let mut count = 0;
-    for _ in 0..raw.count {
-        let key = raw.one()?;
-        let value = raw.one()?;
-        let expires = deadline(raw.one()?)?;
-        if expires == 0 || expires >= now {
-            emit(key, value)?;
-            count += 1;
-        }
-    }
-    raw.done()?;
-    Ok(count)
-}
 /// Whether a physical value still has any live hash fields. Other value types
 /// pass through without decoding or allocation.
 pub fn hash_value_alive(value: &[u8], now: u64) -> io::Result<bool> {
@@ -150,7 +147,7 @@ pub fn hash_value_alive(value: &[u8], now: u64) -> io::Result<bool> {
         raw.one()?;
         raw.one()?;
         let expires = deadline(raw.one()?)?;
-        if expires == 0 || expires >= now {
+        if !field_expiry::expired(expires, now) {
             return Ok(true);
         }
     }
@@ -184,12 +181,21 @@ pub fn hash_next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
 /// Remove due hash fields for an active expiration cycle. The caller retains
 /// the key deadline when applying a replacement under the original write guard.
 pub fn expire_hash_fields(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
-    if hash_next_expiration(value)?.is_none_or(|at| at >= now) {
-        return Ok(Change::Keep);
+    Ok(sweep(value, now)?.0)
+}
+
+pub(in crate::native) fn sweep(
+    value: &[u8],
+    now: u64,
+) -> io::Result<(Change<Vec<u8>>, Option<u64>)> {
+    let first = hash_next_expiration(value)?;
+    if first.is_none_or(|at| at >= now) {
+        return Ok((Change::Keep, first));
     }
     let mut fields = fields(Some(value))?;
-    fields.retain(|_, field| !field.expired(now));
-    write_fields(fields)
+    let mut next = None;
+    fields.retain(|_, field| field_expiry::retain_live(field.expires, now, &mut next));
+    Ok((write_fields(fields)?, next))
 }
 
 impl<B: NativeBackend> Native<B> {
@@ -341,14 +347,10 @@ impl<B: NativeBackend> Native<B> {
         expires: Option<u64>,
         condition: HashExpireCondition,
     ) -> io::Result<Vec<i64>> {
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         let decide = |old: u64| {
             if let Some(at) = expires {
-                if !crate::native::field_expiry::condition_allows(old, at, condition) {
+                if !field_expiry::condition_allows(old, at, condition) {
                     0
                 } else if at <= now {
                     2
@@ -444,7 +446,7 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        let ttl = |at| crate::native::field_expiry::ttl(at, now, absolute, seconds);
+        let ttl = |at| field_expiry::ttl(at, now, absolute, seconds);
         self.0.native_hash_read(key, |source| {
             let raw = match source {
                 Some(HashSource::Resident(h)) => {
@@ -466,11 +468,7 @@ impl<B: NativeBackend> Native<B> {
         expiry: HashDeadline,
         remove: bool,
     ) -> io::Result<Vec<Option<Vec<u8>>>> {
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
             let mut changed = false;
             let values = names
@@ -511,11 +509,7 @@ impl<B: NativeBackend> Native<B> {
         condition: HashCondition,
         expiry: HashDeadline,
     ) -> io::Result<bool> {
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         self.edit_selected(key, WriteIntent::HashPairs(pairs), |fields, intent| {
             let WriteIntent::HashPairs(pairs) = intent else {
                 unreachable!()
@@ -563,7 +557,7 @@ pub fn visit_hash_fields<'a>(
         let key = raw.one()?;
         let value = ordered::hash_value(&mut raw, !timed)?;
         let expires = if timed { deadline(raw.one()?)? } else { 0 };
-        if expires == 0 || expires >= now {
+        if !field_expiry::expired(expires, now) {
             emit(key, value, (expires != 0).then_some(expires))?;
             count += 1;
         }

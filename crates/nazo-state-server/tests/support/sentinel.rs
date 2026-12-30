@@ -1,9 +1,18 @@
-use crate::resp_codec::{self, Frame, Limits, RespVersion};
+use super::{Sentinel, State, directory::Directory};
+use crate::{
+    resp::{self, Args},
+    resp_codec::{self, Frame, Limits, RespVersion},
+    sentinel::{CONFIG, Options},
+};
 use std::{
+    fs::File,
     io::{self, Read},
     net::{TcpListener, TcpStream},
     process::Command,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -27,6 +36,66 @@ pub(super) fn isolated(module: &str, name: &str, run: impl FnOnce()) {
         status.success(),
         "isolated Sentinel oracle {name}: {status}"
     );
+}
+
+// Keep the directory after the Sentinel in each fixture so its lock is
+// released before the directory is removed, including on Windows.
+pub(super) fn setup(state: State) -> (Sentinel, Directory) {
+    let directory = Directory::new();
+    let file = directory.0.join("state.json");
+    assert!(
+        CONFIG
+            .set(Options {
+                file: file.clone(),
+                deny_scripts: true,
+            })
+            .is_ok()
+    );
+    let sentinel = Sentinel {
+        state: Mutex::new(state),
+        address: "127.0.0.1:26379".parse().unwrap(),
+        channels: Default::default(),
+        scripts: Default::default(),
+        unsynced: AtomicBool::new(false),
+        _file_lock: File::create(file.with_extension("lock")).unwrap(),
+    };
+    sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
+    (sentinel, directory)
+}
+
+pub(super) fn call(this: &Sentinel, words: &[&str], expected: &[u8]) {
+    let mut bytes = Vec::new();
+    let spans = words
+        .iter()
+        .map(|word| {
+            let begin = bytes.len();
+            bytes.extend_from_slice(word.as_bytes());
+            (begin, bytes.len())
+        })
+        .collect::<Vec<_>>();
+    let mut reply = Vec::new();
+    assert!(this.command(
+        Args::from_spans(&bytes, &spans),
+        RespVersion::Resp2,
+        &mut reply
+    ));
+    assert_eq!(reply, expected, "real management command {words:?}");
+}
+
+pub(super) fn basic_reply(words: &[Vec<u8>], user: &str, reply: &mut Vec<u8>) -> bool {
+    if words.len() == 1 && words[0] == command_name("PING", user).as_bytes() {
+        reply.extend_from_slice(b"+PONG\r\n");
+    } else if words.len() == 3 && words[0] == command_name("PUBLISH", user).as_bytes() {
+        resp::int(reply, 0);
+    } else if words.len() == 2 && words[0] == b"SUBSCRIBE" && words[1] == b"__sentinel__:hello" {
+        reply.extend_from_slice(b"*3\r\n");
+        resp::bulk(reply, Some(b"subscribe"));
+        resp::bulk(reply, Some(b"__sentinel__:hello"));
+        resp::int(reply, 1);
+    } else {
+        return false;
+    }
+    true
 }
 
 pub(super) fn accept_connections(

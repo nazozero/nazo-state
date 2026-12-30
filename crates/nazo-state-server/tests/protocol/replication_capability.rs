@@ -30,30 +30,12 @@ fn replication_capability_inventory_and_standalone_acknowledgements_agree() {
                 cfg!(feature = "replication"),
                 "COMMAND LIST: {name:?}"
             );
-            let reply = request(&mut socket, version, &[b"COMMAND", b"INFO", name]);
-            let Frame::Array(rows) = decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            else {
-                panic!("COMMAND INFO is not an array");
-            };
-            assert_eq!(rows.len(), 1);
-            assert_eq!(
-                matches!(&rows[0], Frame::Array(_)),
-                cfg!(feature = "replication")
+            super::assert_command_metadata(
+                &mut socket,
+                version,
+                name,
+                cfg!(feature = "replication"),
             );
-            let reply = request(&mut socket, version, &[b"COMMAND", b"DOCS", name]);
-            let entries = match decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            {
-                Frame::Map(rows) => rows.len(),
-                Frame::Array(rows) => rows.len() / 2,
-                other => panic!("invalid documentation response: {other:?}"),
-            };
-            assert_eq!(entries, usize::from(cfg!(feature = "replication")));
         }
         for name in [b"wait".as_slice(), b"waitaof", b"role"] {
             assert!(names.contains(&Frame::Bulk(name)));

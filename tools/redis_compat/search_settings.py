@@ -1,15 +1,14 @@
 """Runtime settings must change queries and cursors, not merely CONFIG GET."""
 import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import copy
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
+from matrix import settle_reference_index
+from search_diff import candidate_connection, reference_connection
 
 
 def cases():
@@ -116,18 +115,15 @@ def main():
         for protocol in (2, 3):
             for mode in ((None, 'sync') if args.candidate else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol)))
+                    oracle = reference_connection(stack, args, protocol)
                     live = stack.enter_context(ExitStack())
-                    candidate = None if not args.candidate else live.enter_context(closing(Connection(
-                        live.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
+                    candidate = candidate_connection(live, args, directory, mode, protocol)
                     ids = [0, 0]
                     for label, command in cases():
                         if label == 'reopen':
                             if candidate and mode:
                                 live.close()
-                                candidate = live.enter_context(closing(Connection(live.enter_context(
-                                    server(args.candidate, Path(directory), mode)), protocol)))
+                                candidate = candidate_connection(live, args, directory, mode, protocol)
                             continue
                         if label == 'wait':
                             time.sleep(0.03)

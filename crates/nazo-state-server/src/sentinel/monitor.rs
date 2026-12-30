@@ -11,6 +11,8 @@ use std::{
 };
 
 #[cfg(test)]
+use crate::test_directory as directory;
+#[cfg(test)]
 #[path = "../../tests/support/sentinel.rs"]
 mod support;
 

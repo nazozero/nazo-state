@@ -1,13 +1,16 @@
 //! Dispatch a decoded command and record its reply boundary for observation.
 
 use super::{
-    Args, Engine, FastCmd, NIL, OK, ReadReply, RespVersion, SetOptions, UNIX_EPOCH, WRONGTYPE,
-    bulk, clock, conditional, counter, decode_string, encode_string, error, exists, expire,
-    expiry_error, fast_cmd, getex, int, io, is, multi_set, number, set_options, store,
-    with_read_keys,
+    Args, Engine, FastCmd, OK, ReadReply, RespVersion, SetOptions, UNIX_EPOCH, WRONGTYPE, bulk,
+    clock, conditional, counter, decode_string, encode_string, error, exists, expire, expiry_error,
+    fast_cmd, getex, int, io, is, multi_set, number, set_options, store, with_read_keys,
 };
 
 mod wide;
+
+fn ttl_units(ms: u128, seconds: bool) -> u128 {
+    if seconds { (ms + 500) / 1000 } else { ms }
+}
 
 /// Returns true to close the connection once this reply is sent.
 #[cfg(test)]
@@ -87,10 +90,7 @@ pub(crate) fn execute_native_unified<E: Engine>(
     let result = execute_extended(db, args, name, out, version, |out, reply| emit(out, reply));
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
-    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
-        out.truncate(start);
-        out.extend_from_slice(b"_\r\n");
-    }
+    crate::resp::normalize_nil(out, start, version);
     result.map(|_| ())
 }
 
@@ -138,8 +138,8 @@ fn execute_extended<E: Engine>(
             crate::pubsub::command(db, args, out, crate::resp::int)?;
             return Ok(false);
         }
-        b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" => {
-            if !crate::transfer::valid_arity(args) {
+        _ if let Some(kind) = crate::transfer::Kind::from_word(name) => {
+            if !kind.valid_arity(args.len()) {
                 crate::resp::wrong_arity(out, verb);
                 return Ok(false);
             }
@@ -151,6 +151,7 @@ fn execute_extended<E: Engine>(
                 return Ok(false);
             }
             let op = match crate::transfer::Transfer::parse(
+                kind,
                 args,
                 db.replication_database(),
                 crate::database::DatabaseLimit::current(),
@@ -213,17 +214,11 @@ fn execute_extended<E: Engine>(
                     None => -2,
                     Some(None) => -1,
                     Some(Some(at)) => {
-                        let ms = clock()
-                            .sample_at(at)
-                            .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                            .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))?
-                            .as_millis();
-                        i64::try_from(if name == b"EXPIRETIME" {
-                            (ms + 500) / 1000
-                        } else {
-                            ms
-                        })
-                        .map_err(io::Error::other)?
+                        let ms = super::epoch_millis(at).ok_or_else(|| {
+                            io::Error::other("deadline outside epoch milliseconds")
+                        })?;
+                        i64::try_from(ttl_units(ms, name == b"EXPIRETIME"))
+                            .map_err(io::Error::other)?
                     }
                 };
                 int(out, value);
@@ -366,17 +361,10 @@ fn execute_core<E: Engine>(
         FastCmd::Mget if n >= 2 && n - 1 <= nazo_state::MAX_READ_KEYS => {
             with_read_keys(args, |keys| {
                 db.read_many_dyn(keys, |rows| {
-                    if rows.iter().flatten().all(|v| match decode_string(v) {
-                        Ok(s) => s.len() == v.len(),
-                        Err(_) => false,
-                    }) {
-                        return emit(out, ReadReply::Array(rows), version);
-                    }
-                    let mut decoded = [None; nazo_state::MAX_READ_KEYS];
-                    for (slot, row) in decoded.iter_mut().zip(rows) {
-                        *slot = row.and_then(|s| decode_string(s).ok());
-                    }
-                    emit(out, ReadReply::Array(&decoded[..rows.len()]), version)
+                    nazo_state::native::with_mget_rows::<{ nazo_state::MAX_READ_KEYS }, _>(
+                        rows,
+                        |decoded| emit(out, ReadReply::Array(decoded), version),
+                    )
                 })
             })
         }
@@ -442,10 +430,7 @@ fn execute_core_extended<E: Engine>(
 ) -> io::Result<()> {
     let start = out.len();
     execute_core_extended_inner(db, cmd, args, out, emit)?;
-    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
-        out.truncate(start);
-        out.extend_from_slice(b"_\r\n");
-    }
+    crate::resp::normalize_nil(out, start, version);
     Ok(())
 }
 
@@ -460,12 +445,10 @@ fn execute_core_extended_inner<E: Engine>(
     let n = args.len();
     match cmd {
         FastCmd::Ping => {
-            match n {
-                1 => out.extend_from_slice(b"+PONG\r\n"),
-                2 => {
-                    bulk(out, Some(args.at(1)));
-                }
-                _ => crate::resp::wrong_arity(out, args.at(0)),
+            if n == 2 {
+                bulk(out, Some(args.at(1)));
+            } else {
+                crate::resp::wrong_arity(out, args.at(0));
             }
             return Ok(());
         }
@@ -574,18 +557,11 @@ fn execute_core_extended_inner<E: Engine>(
                     Some(None) => -1,
                     Some(Some(deadline)) => {
                         let epoch_ms = |instant| {
-                            clock()
-                                .sample_at(instant)
-                                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                                .map(|d| d.as_millis())
+                            super::epoch_millis(instant)
                                 .ok_or_else(|| io::Error::other("invalid expiry clock"))
                         };
                         let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
-                        let units = if cmd == FastCmd::Ttl {
-                            (ms + 500) / 1000
-                        } else {
-                            ms
-                        };
+                        let units = ttl_units(ms, cmd == FastCmd::Ttl);
                         let Ok(value) = i64::try_from(units) else {
                             error(out, "-ERR TTL exceeds protocol integer range");
                             return Ok(());
@@ -607,7 +583,7 @@ fn execute_core_extended_inner<E: Engine>(
             }
         }
         FastCmd::Mset => {
-            if n >= 3 && !n.is_multiple_of(2) {
+            if super::multi_set::has_pairs(n) {
                 if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
                     wide::set(db, args, out)?;
                     return Ok(());

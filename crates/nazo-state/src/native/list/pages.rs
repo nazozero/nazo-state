@@ -91,7 +91,7 @@ pub(crate) struct Pages {
 }
 // Retain bounded space in the exported ring for clients which subsequently
 // apply byte patches. This reserve is virtual until an image is requested.
-fn capacity(used: usize) -> usize {
+pub(super) fn capacity(used: usize) -> usize {
     (used + (used / 64).min(512)).max(64)
 }
 fn encoded_len(count: usize, used: usize) -> usize {
@@ -599,12 +599,7 @@ impl Patch {
                 log = tail;
                 let mut values = smallvec::SmallVec::<[&[u8]; 4]>::new();
                 for _ in 0..count {
-                    let (n, tail) = log.split_at_checked(4).ok_or_else(corrupt)?;
-                    let (v, tail) = tail
-                        .split_at_checked(u32::from_le_bytes(n.try_into().unwrap()) as usize)
-                        .ok_or_else(corrupt)?;
-                    values.push(v);
-                    log = tail;
+                    values.push(crate::native::packed::take(&mut log)?);
                 }
                 self.push_many(h[0] == 131, &values)?;
                 continue;
@@ -631,14 +626,7 @@ impl Patch {
             log = tail;
             let value = match h[0] {
                 128 if n != 0 => None,
-                129 => {
-                    let (len, tail) = log.split_at_checked(4).ok_or_else(corrupt)?;
-                    let (value, tail) = tail
-                        .split_at_checked(u32::from_le_bytes(len.try_into().unwrap()) as usize)
-                        .ok_or_else(corrupt)?;
-                    log = tail;
-                    Some(value)
-                }
+                129 => Some(crate::native::packed::take(&mut log)?),
                 _ => return Err(corrupt()),
             };
             self.splice(base, i, n, value)?;
@@ -654,7 +642,7 @@ impl Patch {
 type Resolve<'a> = dyn FnMut(&mut Patch, &Pages) -> io::Result<()> + 'a;
 #[doc(hidden)]
 pub struct Edit<'a>(&'a mut Resolve<'a>);
-const PROMOTE: usize = 128;
+pub(super) const PROMOTE: usize = 128;
 pub(crate) fn promote(raw: &[u8], compact: bool) -> Option<bool> {
     let head = Head::open(Some(raw)).ok()?;
     (!compact || head.count >= PROMOTE).then_some(true)

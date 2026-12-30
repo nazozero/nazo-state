@@ -58,13 +58,11 @@ pub(super) fn search<
     filter: Option<&(dyn Fn(&I) -> bool + Send + Sync)>,
 ) -> io::Result<Vec<(I, f32)>> {
     // EF bounds traversal, not the number of external IDs to resolve.
+    let knn = Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
     let mut results = vec![Neighbor::new(I::default(), 0.0); k];
     let mut out = BackInserter::new(&mut results);
     if let Some(pred) = filter {
-        let params = InlineFilterSearch::new(
-            Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?,
-            Some(AdaptiveL::default()),
-        );
+        let params = InlineFilterSearch::new(knn, Some(AdaptiveL::default()));
         let mut s = r
             .filtered_inline(q, pred)
             .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
@@ -72,7 +70,6 @@ pub(super) fn search<
             .inline_filtered(params, &mut out)
             .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;
     } else {
-        let knn = Knn::new_default(ef).map_err(|e| io::Error::other(format!("{e:?}")))?;
         let _ = r
             .search(q, knn, &mut out)
             .map_err(|e| io::Error::other(format!("diskann search: {e:?}")))?;

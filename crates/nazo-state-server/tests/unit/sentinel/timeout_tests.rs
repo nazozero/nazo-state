@@ -1,24 +1,20 @@
 //! A committed promotion cannot become an aborted election when reconfiguration expires.
-use super::support::isolated;
+use super::directory::Directory;
+use super::support::{isolated, setup};
 use super::*;
 use crate::{
     resp::{self, Args},
     resp_codec::RespVersion,
-    sentinel::{CONFIG, Options},
 };
 use std::{
-    fs::{self, File},
+    fs,
     net::TcpListener,
-    path::PathBuf,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, atomic::Ordering},
 };
 
 struct Fixture {
     sentinel: Option<Sentinel>,
-    directory: PathBuf,
+    directory: Directory,
     listeners: [TcpListener; 3],
     old: Address,
     target: Address,
@@ -27,24 +23,6 @@ struct Fixture {
 
 impl Fixture {
     fn new(promoted: bool, expired: bool) -> Self {
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-sentinel-timeout-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&directory).unwrap();
-        let file = directory.join("state.json");
-        assert!(
-            CONFIG
-                .set(Options {
-                    file: file.clone(),
-                    deny_scripts: true,
-                })
-                .is_ok()
-        );
         // Reserve every address. An expired phase must finish without sending
         // another reconfiguration command to the available, still-pending peer.
         let listeners: [TcpListener; 3] = std::array::from_fn(|_| {
@@ -121,15 +99,7 @@ impl Fixture {
             ..State::default()
         };
         state.debug.insert("SLAVE-RECONF-TIMEOUT".into(), 60_000);
-        let sentinel = Sentinel {
-            state: Mutex::new(state),
-            address: "127.0.0.1:26379".parse().unwrap(),
-            channels: Default::default(),
-            scripts: Default::default(),
-            unsynced: AtomicBool::new(false),
-            _file_lock: File::create(file.with_extension("lock")).unwrap(),
-        };
-        sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
+        let (sentinel, directory) = setup(state);
         Self {
             sentinel: Some(sentinel),
             directory,
@@ -156,8 +126,8 @@ impl Fixture {
 
     fn advance_with_publication_blocked(&self) {
         // Fail publication without assuming any particular temporary name.
-        let target = self.directory.join("state.json");
-        let committed = self.directory.join("committed.json");
+        let target = self.directory.0.join("state.json");
+        let committed = self.directory.0.join("committed.json");
         fs::rename(&target, &committed).unwrap();
         fs::create_dir(&target).unwrap();
         advance(self.sentinel(), "group", &mut BTreeMap::new());
@@ -166,14 +136,7 @@ impl Fixture {
     }
 
     fn persisted(&self) -> State {
-        serde_json::from_slice(&fs::read(self.directory.join("state.json")).unwrap()).unwrap()
-    }
-}
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        self.sentinel.take();
-        let _ = fs::remove_dir_all(&self.directory);
+        serde_json::from_slice(&fs::read(self.directory.0.join("state.json")).unwrap()).unwrap()
     }
 }
 

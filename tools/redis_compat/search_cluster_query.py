@@ -11,18 +11,12 @@ from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import struct
-from search_cluster_catalog import primaries
 from tempfile import TemporaryDirectory
 
-from persistence import plain, redis_server
-from streams import server
+from persistence import plain
+from search_cluster_catalog import primaries, total
 from topology import wait_for
 from wire import Connection
-
-
-def total(response):
-    value = plain(response)
-    return value.get('total_results') if isinstance(value, dict) else value[0] if isinstance(value, list) else None
 
 
 def topology_queries(clients, protocol, q):

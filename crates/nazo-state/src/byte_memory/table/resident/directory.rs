@@ -520,6 +520,43 @@ impl<L> Directory<L> {
         self.terms.is_some()
     }
 
+    // Index offsets refer to the encoded records, including per-item bytes
+    // omitted from each resident leaf.
+    pub(super) fn write_header(
+        &self,
+        out: &mut impl io::Write,
+        tag: u8,
+        overhead: usize,
+        layout: impl Fn(&L) -> (usize, usize),
+        offset: impl Fn(&L, usize) -> usize,
+    ) -> io::Result<bool> {
+        use crate::native::ordered::{STRIDE, index_size};
+        let indexed = index_size(self.count) != 0;
+        let tag = if indexed {
+            tag.to_ascii_uppercase()
+        } else {
+            tag
+        };
+        out.write_all(&[crate::native::ESC, tag])?;
+        out.write_all(&(self.count as u32).to_le_bytes())?;
+        if indexed {
+            let mut base = 0;
+            let mut start = 0;
+            let mut next = STRIDE;
+            for leaf in &self.leaves {
+                let (count, bytes) = layout(leaf);
+                while next < start + count {
+                    let position = base + offset(leaf, next - start) + next * overhead;
+                    out.write_all(&(position as u64).to_le_bytes())?;
+                    next += STRIDE;
+                }
+                start += count;
+                base += bytes;
+            }
+        }
+        Ok(indexed)
+    }
+
     pub(in crate::byte_memory::table) fn allocated(&self) -> usize {
         self.owner_bytes() + self.image.get().map_or(0, |b| b.len())
     }
@@ -611,36 +648,14 @@ impl NativeSet {
         self.len() - self.suffix.len()
     }
     pub(crate) fn write_members(&self, mut out: impl std::io::Write) -> io::Result<()> {
-        use crate::native::ordered::{STRIDE, index_size};
-        let indexed = index_size(self.count) != 0;
         let timed = self.terms.is_some();
-        let tag: u8 = if timed { b'u' } else { b's' };
-        out.write_all(&[
-            crate::native::ESC,
-            if indexed {
-                tag.to_ascii_uppercase()
-            } else {
-                tag
-            },
-        ])?;
-        out.write_all(&(self.count as u32).to_le_bytes())?;
-        if indexed {
-            let mut base = 0;
-            let mut start = 0;
-            let mut next = STRIDE;
-            for leaf in &self.leaves {
-                while next < start + leaf.len() {
-                    out.write_all(
-                        &((base + leaf.start(next - start) + if timed { next * 12 } else { 0 })
-                            as u64)
-                            .to_le_bytes(),
-                    )?;
-                    next += STRIDE;
-                }
-                start += leaf.len();
-                base += leaf.data.len();
-            }
-        }
+        self.write_header(
+            &mut out,
+            if timed { b'u' } else { b's' },
+            if timed { 12 } else { 0 },
+            |leaf| (leaf.len(), leaf.data.len()),
+            Leaf::start,
+        )?;
         if let Some(terms) = &self.terms {
             for x in self.sorted() {
                 let ms = terms.get(x).unwrap_or(0);

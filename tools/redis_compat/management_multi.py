@@ -1,11 +1,11 @@
 """Administrative commands inside EXEC read the same staged keyspace."""
-import argparse
 from copy import deepcopy
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import management_parser, run_differences
 from persistence import redis_server, plain
 from streams import server
 from wire import Connection
@@ -101,15 +101,6 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--nazo-server', type=Path, required=True)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = management_parser()
     parser.add_argument('--mode', choices=('sync', 'write'))
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        result = run(args, output)
-    print(json.dumps(result, sort_keys=True))
-    if result['differences']:
-        raise SystemExit(1)
+    run_differences(parser, run)

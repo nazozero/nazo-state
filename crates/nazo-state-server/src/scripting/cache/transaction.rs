@@ -20,23 +20,14 @@ impl Control {
         if !args.at(0).eq_ignore_ascii_case(b"SCRIPT") {
             return None;
         }
-        let sub = args.get(1)?;
-        if sub.eq_ignore_ascii_case(b"EXISTS") {
-            Some(Self::Exists)
-        } else if sub.eq_ignore_ascii_case(b"LOAD") {
-            Some(Self::Load)
-        } else if sub.eq_ignore_ascii_case(b"FLUSH") {
-            Some(Self::Flush)
-        } else {
-            None
-        }
+        Self::from_lookup(crate::commands::metadata::resolve(args)?.1.lookup)
     }
 
-    // FLUSH validates its optional mode at execution, like Redis.
-    pub(crate) fn arity_error(self, n: usize) -> Option<&'static [u8]> {
-        match self {
-            Self::Exists if n < 3 => Some(b"script|exists"),
-            Self::Load if n != 3 => Some(b"script|load"),
+    pub(crate) fn from_lookup(lookup: &str) -> Option<Self> {
+        match lookup {
+            "script|exists" => Some(Self::Exists),
+            "script|load" => Some(Self::Load),
+            "script|flush" => Some(Self::Flush),
             _ => None,
         }
     }
@@ -159,7 +150,7 @@ impl ExecCache<'_> {
     }
 }
 
-pub(in crate::scripting) fn reclaim(scripts: Scripts, asynchronous: bool) {
+pub(super) fn reclaim(scripts: Scripts, asynchronous: bool) {
     if asynchronous {
         retire_scripts(scripts);
     } else {

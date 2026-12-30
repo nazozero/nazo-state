@@ -1,5 +1,7 @@
 //! Function registration and execution on the owning thread.
-use super::vm::{MAX_SOURCE, Policy, argument_table, bootstrap_interrupt, invalid, run_with_hooks};
+use super::vm::{
+    self, MAX_SOURCE, Policy, argument_table, bootstrap_interrupt, invalid, run_with_hooks,
+};
 use crate::resp_codec::RespVersion;
 use omnilua::{Function, Lua, Sandbox, Table, Value, Variadic};
 use std::collections::BTreeMap;
@@ -17,9 +19,7 @@ pub(super) struct LibraryVm {
     functions: BTreeMap<Vec<u8>, Registered>,
     sandbox: Sandbox,
     interrupt: super::vm::HookSlot,
-    json_budget: super::cjson::JsonBudget,
-    msgpack_budget: super::msgpack::Budget,
-    string_budget: super::strings::Budget,
+    budgets: vm::Budgets,
     hook_slot: Table,
     lua: Lua,
 }
@@ -202,19 +202,13 @@ impl LibraryVm {
             return Err(invalid("no functions registered"));
         }
         super::bit::install(&lua)?;
-        let json_budget = super::cjson::install(&lua)?;
-        let msgpack_budget = super::msgpack::install(&lua)?;
-        super::strings::install_existing(&lua, &string_budget)?;
-        super::tables::install(&lua, &string_budget)?;
-        super::utf8::install(&lua, &string_budget)?;
-        super::packing::install(&lua, &string_budget)?;
-        super::patterns::install(&lua, &string_budget)?;
+        let budgets = vm::Budgets::install(&lua, string_budget)?;
+        super::strings::install_existing(&lua, &budgets.strings)?;
+        vm::install_table_and_string_libraries(&lua, &budgets.strings)?;
         // Preserve the non-dumpable host-function contract of Redis callbacks.
         let private = lua.create_table()?;
-        super::loaders::install(&lua, &string_budget, Some(private.clone()))?;
-        super::coroutines::install(&lua)?;
-        super::os_clock::install(&lua)?;
-        super::lua_struct::install(&lua, &string_budget)?;
+        vm::install_runtime_libraries(&lua, &budgets.strings, Some(private.clone()))?;
+        super::lua_struct::install(&lua, &budgets.strings)?;
         let redis = lua.create_table()?;
         super::vm::version_fields(&redis)?;
         super::logging::expose(&lua, &redis)?;
@@ -248,9 +242,7 @@ impl LibraryVm {
             functions,
             sandbox,
             interrupt,
-            json_budget,
-            msgpack_budget,
-            string_budget,
+            budgets,
             hook_slot,
             lua,
         })
@@ -270,9 +262,7 @@ impl LibraryVm {
         finish: impl FnOnce(Value, RespVersion) -> omnilua::Result<T>,
     ) -> omnilua::Result<T> {
         self.sandbox.reset();
-        self.json_budget.reset();
-        self.msgpack_budget.reset();
-        self.string_budget.reset();
+        self.budgets.reset();
         let hooks = self.lua.create_table()?;
         self.hook_slot.raw_set(1, hooks.clone())?;
         self.interrupt.replace(turn);
@@ -281,15 +271,9 @@ impl LibraryVm {
             hooks,
             call,
             acl,
-            |_| {
-                let arguments = (
-                    argument_table(&self.lua, keys)?,
-                    argument_table(&self.lua, args)?,
-                );
-                self.lua.set_capture_tracebacks(true);
-                let result = function.callback.call(arguments);
-                self.lua.set_capture_tracebacks(false);
-                result
+            |lua| {
+                let arguments = (argument_table(lua, keys)?, argument_table(lua, args)?);
+                vm::call_with_traceback(lua, || function.callback.call(arguments))
             },
             finish,
         );
@@ -407,7 +391,7 @@ fn call_function(
         libraries.values().map(|l| l.functions.len()).sum(),
     );
     let mut out = Vec::new();
-    library.json_budget.bind_config(json_config.clone());
+    library.budgets.json.bind_config(json_config.clone());
     library.invoke_controlled(
         Some(turn.clone()),
         function,

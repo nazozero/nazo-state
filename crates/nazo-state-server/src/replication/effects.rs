@@ -95,23 +95,20 @@ pub(crate) fn canonical(args: &[&[u8]]) {
     canonical_sequence(&[args]);
 }
 pub(crate) fn canonical_sequence(commands: &[&[&[u8]]]) {
+    replace_commands(commands, Replacement::Command);
+}
+/// Commands such as TRIMSLOTS propagate even when their range is empty.
+pub(crate) fn force(args: &[&[u8]]) {
+    replace_commands(&[args], Replacement::ForcedCommand);
+}
+fn replace_commands(commands: &[&[&[u8]]], wrap: impl FnOnce(Vec<u8>) -> Replacement) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
             let mut frame = Vec::new();
             for args in commands {
                 crate::resp::command(&mut frame, args);
             }
-            current.replacement = Some(Replacement::Command(frame));
-        }
-    });
-}
-/// Commands such as TRIMSLOTS propagate even when their range is empty.
-pub(crate) fn force(args: &[&[u8]]) {
-    CURRENT.with_borrow_mut(|current| {
-        if current.keys.is_some() {
-            let mut frame = Vec::new();
-            crate::resp::command(&mut frame, args);
-            current.replacement = Some(Replacement::ForcedCommand(frame));
+            current.replacement = Some(wrap(frame));
         }
     });
 }
@@ -624,8 +621,7 @@ pub(super) fn encode_afterimage(
 ) -> io::Result<()> {
     if let Some(entry) = entry {
         let ttl = crate::rdb::deadline(entry.expires_at)?.unwrap_or(0);
-        let body = crate::rdb::object_at(entry.value, key, true)?;
-        let dump = crate::rdb::dump(&body);
+        let dump = crate::rdb::dump_at(entry.value, key, true)?;
         crate::resp::command(
             out,
             &[

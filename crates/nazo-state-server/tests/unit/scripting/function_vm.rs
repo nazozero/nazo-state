@@ -103,6 +103,65 @@ end)";
 }
 
 #[test]
+fn function_invocations_reset_budgets_and_hooks_even_after_errors() {
+    use crate::scripting::interrupt::Kind;
+
+    let library = LibraryVm::load(
+        br"#!lua name=budget
+redis.register_function('probe', function(keys, args)
+    if args[1] == 'stop' then
+        local n=0
+        for i=1,1000 do n=n+i end
+        return n
+    end
+    local n = #string.rep('z', 140000)
+    if args[1] == 'exceed' then return #string.rep('z', 140000) end
+    if args[1] == 'error' then error('ordinary error') end
+    return n
+end)",
+    )
+    .unwrap();
+    let registry = Registry::default();
+    for mode in [
+        b"ok".as_slice(),
+        b"exceed",
+        b"ok",
+        b"error",
+        b"ok",
+        b"stop",
+        b"ok",
+    ] {
+        let active = registry.begin(Kind::Function).unwrap();
+        if mode == b"stop" {
+            let mut out = Vec::new();
+            registry.kill(Kind::Function, &mut out);
+            assert_eq!(out, b"+OK\r\n");
+        }
+        let result = library.invoke_controlled(
+            Some(active.token().clone()),
+            &library.functions[b"probe".as_slice()],
+            [&[], &[mode]],
+            |_, _, _| unreachable!(),
+            |_| unreachable!(),
+            |value, _| Ok(value),
+        );
+        if mode == b"ok" {
+            assert!(matches!(
+                result.unwrap(),
+                Value::Integer(140000) | Value::Number(140000.)
+            ));
+        } else {
+            assert!(result.is_err(), "{mode:?}");
+        }
+        assert!(library.interrupt.borrow().is_none());
+        assert!(matches!(
+            library.hook_slot.raw_get::<_, Value>(1).unwrap(),
+            Value::Nil
+        ));
+    }
+}
+
+#[test]
 fn malformed_or_empty_registration_is_rejected() {
     assert!(LibraryVm::load(b"#!lua name=bad-name\nreturn 1").is_err());
     assert!(LibraryVm::load(b"#!lua name=empty\nreturn 1").is_err());

@@ -13,15 +13,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let valid = match name {
-        b"INCRBYFLOAT" => a.len() == 3,
-        b"INCREX" => a.len() >= 2,
-        b"LCS" => a.len() >= 3,
-        b"FLUSHALL" | b"FLUSHDB" => a.len() >= 1,
-        b"SWAPDB" => a.len() == 3,
-        _ => return Ok(false),
-    };
-    if !valid {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }
@@ -42,13 +34,7 @@ pub(super) fn run(
                 IncrementReply::Float { value, applied } => {
                     for number in [value, applied] {
                         let text = number.human();
-                        if ver == RespVersion::Resp3 {
-                            out.push(b',');
-                            out.extend_from_slice(text.as_bytes());
-                            out.extend_from_slice(b"\r\n");
-                        } else {
-                            bulk(out, Some(text.as_bytes()));
-                        }
+                        crate::resp::double(out, text.as_bytes(), ver == RespVersion::Resp3);
                     }
                 }
             }

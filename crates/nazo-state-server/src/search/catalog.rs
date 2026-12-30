@@ -374,6 +374,10 @@ impl State {
     pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {
         self.indices
             .get(self.resolve(name))
-            .map(|index| (index.schema().incarnation, self.epoch))
+            .map(|index| self.index_instance(index))
+    }
+
+    pub(super) fn index_instance(&self, index: &SearchIndex) -> (u64, u64) {
+        (index.schema().incarnation, self.epoch)
     }
 }

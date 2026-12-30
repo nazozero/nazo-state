@@ -1,20 +1,20 @@
-use super::wire::{Deadline, delta_deadline, write_deadline};
+use super::wire::{Deadline, can_reuse_preimage, delta_deadline, write_deadline};
 use super::{Bytes, Instant, Operation, PersistentStore, WalOp, invalid};
 use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn sequence_operation<'a>(
-        &self,
         key: &'a [u8],
         effects: &'a [u8],
         before: usize,
         after: usize,
         at: Option<Instant>,
         protect: bool,
+        times: impl FnOnce() -> io::Result<(super::SystemTime, Instant)>,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
-        let Deadline::Live(expires_at) = delta_deadline(after, at, || self.times())? else {
+        let Deadline::Live(expires_at) = delta_deadline(after, at, times)? else {
             return Ok(Operation::Delete { key });
         };
         Ok(Operation::SequenceDelta {
@@ -225,7 +225,10 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
             edit,
             |ops, before, after, at, protect| {
                 self.healthy()?;
-                self.append(&[self.sequence_operation(key, ops, before, after, at, protect)?])
+                let op = Self::sequence_operation(key, ops, before, after, at, protect, || {
+                    self.times()
+                })?;
+                self.append(&[op])
             },
         )
     }
@@ -246,7 +249,9 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
             },
             |ops, before, after, at, protect| {
                 self.healthy()?;
-                self.append(&[self.score_operation(key, ops, before, after, at, protect)?])
+                let op =
+                    Self::score_operation(key, ops, before, after, at, protect, || self.times())?;
+                self.append(&[op])
             },
         )
     }
@@ -389,10 +394,10 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
     }
 }
 
-// Only canonical Set images can be replaced by logical effects. Raw byte
+// Only canonical container images can be replaced by logical effects. Raw byte
 // updates (including unrecognized encodings) must round-trip byte for byte.
 impl<const SYNC: bool> PersistentStore<SYNC> {
-    pub(super) fn set_delta<'a>(
+    pub(super) fn container_delta<'a>(
         &self,
         old: Option<crate::EntryRef<'a, [u8]>>,
         op: &super::WalOp<'a>,
@@ -408,10 +413,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return None;
         };
         if matches!(value.0, [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..]) {
-            return self.hash_delta(old, op, at);
+            return self.hash_delta(old, key, value, expires_at, no_evict, at);
         }
         if matches!(value.0, [crate::native::ESC, b'z', ..]) {
-            return self.score_delta(old, op, at);
+            return self.score_delta(old, key, value, expires_at, no_evict, at);
         }
         if !matches!(value.0, [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..]) {
             return None;
@@ -427,7 +432,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return None;
         }
         let before = old
-            .filter(|r| r.expires_at == at && (at.is_none() || self.fixed_deadline_mapping()))
+            .filter(|r| can_reuse_preimage(r.expires_at, at, self.fixed_deadline_mapping()))
             .and_then(|r| {
                 crate::native::set_expirations(Some(r.value))
                     .ok()

@@ -1,6 +1,6 @@
 #[cfg(all(feature = "lua", feature = "search"))]
 use super::queued::Operation as Queued;
-use super::{AtomicRows, Keys, Transaction, Watches, client_control};
+use super::{AtomicRows, Keys, Transaction, Watches};
 use crate::{
     blocking_list::Operation,
     database::Database,
@@ -123,6 +123,7 @@ impl<'a> ScopeRows<'a> {
         waiters: &Waiters,
         publications: &dyn crate::pubsub::Source,
         selected: u64,
+        kind: crate::transfer::Kind,
         args: resp::Args<'_>,
         reply: &mut Vec<u8>,
         reply_start: usize,
@@ -130,6 +131,7 @@ impl<'a> ScopeRows<'a> {
         #[cfg(all(feature = "search", not(feature = "replication")))]
         let _ = reply_start;
         match crate::transfer::Transfer::parse(
+            kind,
             args,
             selected,
             waiters.databases,
@@ -448,12 +450,10 @@ impl Rows for ScopeRows<'_> {
         }
         Ok(changed)
     }
-    fn touch(&mut self, index: usize, live: bool) {
-        let tracking = live.then(|| Self::tracked_change(&self.indexes, index));
-        self.rows.touch(index, live);
-        if let Some(tracking) = tracking {
-            tracking.commit();
-        }
+    fn touch(&mut self, index: usize) {
+        let tracking = Self::tracked_change(&self.indexes, index);
+        self.rows.touch(index);
+        tracking.commit();
     }
     fn expire_live(&mut self, index: usize, at: Option<Instant>) {
         let tracking = Self::tracked_change(&self.indexes, index);
@@ -549,11 +549,7 @@ impl Transaction {
                 cluster_pending = Some(crate::cluster::Pending::begin(cluster, role)?);
             }
             if replies.enabled() {
-                reply.extend_from_slice(resp::numeric_line(
-                    &mut [0; 24],
-                    b'*',
-                    self.commands.len() as i64,
-                ));
+                resp::array(&mut reply, self.commands.len());
             }
             let mut reply_start = reply.len();
             let mut sets = nazo_state::native::ScopedSets::new(|key| {
@@ -633,10 +629,8 @@ impl Transaction {
                     }
                 }
                 let now = if !bases.is_empty() && db.lazy_expiry_enabled() {
-                    crate::engine::clock()
-                        .sample_at(read.command_time())
-                        .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(u64::MAX, |t| t.as_millis() as u64)
+                    crate::engine::epoch_millis(read.command_time())
+                        .map_or(u64::MAX, |ms| ms as u64)
                 } else {
                     0
                 };
@@ -698,16 +692,11 @@ impl Transaction {
                 {
                     continue;
                 }
-                #[cfg(feature = "replication")]
-                let replica_control = matches!(command.keys, Keys::Replica);
-                #[cfg(not(feature = "replication"))]
-                let replica_control = false;
-                if replica_control || client_control(args) || crate::persistence::deferred(args) {
-                    delayed.push((reply.len(), args, replies.enabled(), version));
+                if command.defer(&mut delayed, &reply, &replies, version) {
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
-                    match super::selected_database(args, waiters) {
+                    match waiters.selected_database(args.at(1)) {
                         Ok(id) => {
                             selected = id;
                             monitor.database(selected);
@@ -717,12 +706,13 @@ impl Transaction {
                     }
                     continue;
                 }
-                if matches!(command.keys, Keys::Transfer) {
+                if let Keys::Transfer(kind) = command.keys {
                     rows.execute_transfer(
                         db,
                         waiters,
                         &publications,
                         selected,
+                        kind,
                         args,
                         &mut reply,
                         reply_start,

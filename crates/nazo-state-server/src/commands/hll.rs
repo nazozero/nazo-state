@@ -1,5 +1,14 @@
 use super::{Adapter, Args, Change, Engine, Native, int, invalid, io, resp};
 use nazo_state::native::{HyperLogLog, encode_owned_string};
+
+fn merge<'a>(values: impl Iterator<Item = Option<&'a [u8]>>) -> io::Result<HyperLogLog> {
+    let mut result = HyperLogLog::decode(None)?;
+    for value in values.flatten() {
+        result.merge(&HyperLogLog::decode(Some(value))?);
+    }
+    Ok(result)
+}
+
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
@@ -57,11 +66,7 @@ pub(super) fn run<E: Engine>(
                     let mut sketch = HyperLogLog::decode(Some(entry.value))?;
                     let changed = sketch.make_dense();
                     if a.at(1).eq_ignore_ascii_case(b"GETREG") {
-                        out.extend_from_slice(resp::numeric_line(
-                            &mut [0; 24],
-                            b'*',
-                            sketch.registers().len() as i64,
-                        ));
+                        resp::array(out, sketch.registers().len());
                         for &value in sketch.registers() {
                             resp::int(out, i64::from(value));
                         }
@@ -120,16 +125,10 @@ pub(super) fn run<E: Engine>(
         if keys.len() > nazo_state::MAX_READ_KEYS {
             return Err(invalid("ERR too many keys"));
         }
-        let merge = |values: &[Option<&[u8]>]| -> io::Result<HyperLogLog> {
-            let mut result = HyperLogLog::decode(None)?;
-            for value in values {
-                result.merge(&HyperLogLog::decode(*value)?)
-            }
-            Ok(result)
-        };
         if name == b"PFCOUNT" {
-            let value =
-                engine.read_many_dyn(&keys, |values| merge(values).map(|h| h.estimate()))??;
+            let value = engine.read_many_dyn(&keys, |values| {
+                merge(values.iter().copied()).map(|h| h.estimate())
+            })??;
             int(out, value as i64);
         } else {
             if !engine.atomic_commands() {
@@ -138,8 +137,7 @@ pub(super) fn run<E: Engine>(
                 ));
             }
             engine.commit_commands(&keys, |original| {
-                let values: Vec<_> = original.iter().map(|v| v.map(|e| e.value)).collect();
-                let h = merge(&values)?;
+                let h = merge(original.iter().map(|v| v.map(|e| e.value)))?;
                 let dest = keys.binary_search(&a.at(1)).unwrap();
                 let mut edits: Vec<_> = original.iter().map(|_| Change::Keep.into()).collect();
                 edits[dest] = Change::Put {

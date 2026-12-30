@@ -15,17 +15,26 @@ impl Drop for Server {
     }
 }
 impl Server {
-    fn start(path: Option<&Path>, extra: &[&str]) -> Self {
+    fn launch(path: Option<&Path>, extra: &[&str]) -> (Child, String) {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
         cmd.arg("127.0.0.1:0");
         if let Some(path) = path {
             cmd.arg("--config").arg(path);
         }
-        let mut child = cmd.args(extra).stdout(Stdio::piped()).spawn().unwrap();
+        let mut child = cmd
+            .args(extra)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
         let mut line = String::new();
         BufReader::new(child.stdout.take().unwrap())
             .read_line(&mut line)
             .unwrap();
+        (child, line)
+    }
+    fn start(path: Option<&Path>, extra: &[&str]) -> Self {
+        let (child, line) = Self::launch(path, extra);
         let stream = TcpStream::connect(line.trim()).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -49,6 +58,50 @@ fn rewrite_requires_explicit_config_file() {
         b"CONFIG REWRITE\r\n",
         b"-ERR The server is running without a config file\r\n",
     );
+}
+
+#[test]
+fn timeout_bounds_match_startup_runtime_and_rewrite() {
+    const MAX: &[u8] = b"*2\r\n$7\r\ntimeout\r\n$10\r\n2147483647\r\n";
+    let path = std::env::temp_dir().join(format!("nazo-timeout-{}.conf", std::process::id()));
+    for invalid in ["2147483648", "-1"] {
+        fs::write(&path, format!("timeout {invalid}\n")).unwrap();
+        for (file, extra) in [
+            (Some(path.as_path()), &[][..]),
+            (None, &["--timeout", invalid][..]),
+        ] {
+            let (mut child, line) = Server::launch(file, extra);
+            if !line.is_empty() {
+                let _ = child.kill();
+            }
+            let output = child.wait_with_output().unwrap();
+            assert!(line.is_empty() && !output.status.success(), "{invalid}");
+            let error = String::from_utf8_lossy(&output.stderr);
+            assert!(error.contains("between 0 and 2147483647"), "{error}");
+        }
+    }
+    {
+        // The explicit CLI value wins over the invalid directive in the file.
+        let mut server = Server::start(Some(&path), &["--timeout", "2147483647"]);
+        server.check(b"CONFIG GET timeout\r\n", MAX);
+        server.check(b"CONFIG SET timeout 2147483647\r\n", b"+OK\r\n");
+        for invalid in ["2147483648", "-1"] {
+            server.check(
+                format!("CONFIG SET maxclients 123 timeout {invalid}\r\n").as_bytes(),
+                b"-ERR CONFIG SET failed (possibly related to argument 'timeout') - argument must be between 0 and 2147483647 inclusive\r\n",
+            );
+            server.check(
+                b"CONFIG GET maxclients\r\n",
+                b"*2\r\n$10\r\nmaxclients\r\n$5\r\n10000\r\n",
+            );
+            server.check(b"CONFIG GET timeout\r\n", MAX);
+        }
+        server.check(b"CONFIG REWRITE\r\n", b"+OK\r\n");
+    }
+    let mut server = Server::start(Some(&path), &[]);
+    server.check(b"CONFIG GET timeout\r\n", MAX);
+    server.check(b"CONFIG SET timeout 0\r\n", b"+OK\r\n");
+    fs::remove_file(path).unwrap();
 }
 
 #[test]

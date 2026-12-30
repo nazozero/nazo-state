@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, io};
 const MAGIC: &[u8] = b"FP\x03";
 pub(super) const SYNONYMS: usize = u32::MAX as usize;
 pub(super) const METADATA: usize = SYNONYMS - 1;
-const MAX: usize = 8 * 1024 * 1024;
+pub(super) const MAX_BYTES: usize = 8 * 1024 * 1024;
 
 /// These values came from a stored document, not fresh client input. Applying
 /// the client JSON parser again can round an already represented f64 by one ULP.
@@ -31,7 +31,17 @@ pub(super) struct Metadata<'a> {
     pub language: Option<&'a str>,
     pub payload: Option<&'a [u8]>,
 }
-impl Metadata<'_> {
+impl<'a> Metadata<'a> {
+    fn set_language(&mut self, schema: &Schema, language: Option<&'a str>) {
+        self.language =
+            language.filter(|lang| *lang != schema.language && text::stemmer(lang).is_ok());
+    }
+
+    fn rejected(&self, mut header: Vec<u8>) -> io::Result<Vec<u8>> {
+        self.append(&mut header)?;
+        Ok(header)
+    }
+
     fn new(score: f64) -> Self {
         Self {
             admitted: true,
@@ -152,19 +162,20 @@ fn column<'a>(raw: &mut &'a [u8], previous: Option<usize>) -> io::Result<Column<
     })
 }
 
-// Bulk sort needs only one key. Ingestion still validates the whole projection.
-pub(super) fn sort_key(mut raw: &[u8], target: usize) -> Option<&[u8]> {
-    indexing_options(raw).ok()?;
+/// Borrow one column without materializing its siblings. Ingestion validates
+/// the entire projection before a document can be returned to a query.
+pub(super) fn column_value(mut raw: &[u8], target: usize) -> io::Result<Option<&[u8]>> {
+    indexing_options(raw)?;
     raw = &raw[MAGIC.len() + 8..];
     let mut previous = None;
     while !raw.is_empty() {
-        let c = column(&mut raw, previous).ok()?;
+        let c = column(&mut raw, previous)?;
         if c.index >= target {
-            return (c.index == target).then_some(c.value);
+            return Ok((c.index == target).then_some(c.value));
         }
         previous = Some(c.index);
     }
-    None
+    Ok(None)
 }
 
 pub(super) fn decode(mut raw: &[u8]) -> io::Result<(IndexingOptions, Vec<Column<'_>>)> {
@@ -198,10 +209,16 @@ fn corrupt() -> io::Error {
     invalid("ERR invalid search index projection")
 }
 
-fn append(out: &mut Vec<u8>, index: usize, value: &[u8], expires: Option<u64>) -> io::Result<()> {
-    if out.len().saturating_add(value.len()).saturating_add(16) > MAX {
+fn column_end(out: &[u8], value: &[u8]) -> io::Result<usize> {
+    let end = out.len().saturating_add(value.len()).saturating_add(16);
+    if end > MAX_BYTES {
         return Err(invalid("ERR document exceeds search index limit"));
     }
+    Ok(end)
+}
+
+fn append(out: &mut Vec<u8>, index: usize, value: &[u8], expires: Option<u64>) -> io::Result<()> {
+    column_end(out, value)?;
     out.extend_from_slice(&(index as u32).to_le_bytes());
     out.extend_from_slice(&(value.len() as u32).to_le_bytes());
     out.extend_from_slice(&expires.unwrap_or(0).to_le_bytes());
@@ -226,24 +243,11 @@ pub(super) fn posting(
     now: u64,
     options: IndexingOptions,
 ) -> io::Result<Vec<u8>> {
-    let mut raw = capture_from(schema, key, source, now, options)?;
-    if schema.source == DocumentKind::Hash
-        && let [field] = schema.fields.as_slice()
-        && matches!(field.kind, FieldKind::Vector(_))
-        && field.source.len() + 32 < raw.len()
-        && let [
-            Column {
-                index: 0,
-                expires: None,
-                ..
-            },
-        ] = decode(&raw)?.1.as_slice()
-    {
-        raw.truncate(MAGIC.len() + 8);
-        raw[..MAGIC.len()].copy_from_slice(HASH_VECTOR);
-        raw.extend_from_slice(&field.source);
-    }
-    Ok(raw)
+    let single_vector = matches!(
+        schema.fields.as_slice(),
+        [field] if matches!(field.kind, FieldKind::Vector(_))
+    );
+    capture_from(schema, key, source, now, options, single_vector)
 }
 
 pub(super) fn is_reference(raw: &[u8]) -> bool {
@@ -283,17 +287,8 @@ fn hash_metadata<'a>(
     field: impl Fn(&[u8]) -> Option<&'a [u8]>,
 ) -> Metadata<'a> {
     let mut metadata = Metadata::new(schema.options.score());
-    metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
-        filter.evaluate(&|name| {
-            if name == b"__key" {
-                Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
-                    key,
-                )))
-            } else {
-                field(name)
-                    .map(|value| super::expression::Value::Bytes(std::borrow::Cow::Borrowed(value)))
-            }
-        })
+    metadata.admitted = schema.options.admits(key, |name| {
+        field(name).map(|value| super::expression::Value::Bytes(std::borrow::Cow::Borrowed(value)))
     });
     if !metadata.admitted {
         return metadata;
@@ -310,17 +305,15 @@ fn hash_metadata<'a>(
     {
         metadata.score = f64::from(score as f32);
     }
-    if let Some(value) = schema
-        .options
-        .language_field
-        .as_ref()
-        .and_then(|name| field(name))
-        && let Ok(language) = std::str::from_utf8(value)
-        && language != schema.language
-        && text::stemmer(language).is_ok()
-    {
-        metadata.language = Some(language);
-    }
+    metadata.set_language(
+        schema,
+        schema
+            .options
+            .language_field
+            .as_deref()
+            .and_then(&field)
+            .and_then(|value| std::str::from_utf8(value).ok()),
+    );
     metadata.payload = schema
         .options
         .payload_field
@@ -359,9 +352,7 @@ pub(super) fn observe_hash(
     // requires a capture. Preserve the original columns and synonym groups
     // across unrelated schema changes made with SKIPINITIALSCAN.
     let out = if !live.admitted {
-        let mut out = raw[..MAGIC.len() + 8].to_vec();
-        live.append(&mut out)?;
-        out
+        live.rejected(raw[..MAGIC.len() + 8].to_vec())?
     } else if !stored.admitted {
         capture_from(
             schema,
@@ -369,6 +360,7 @@ pub(super) fn observe_hash(
             Source::Encoded(hash),
             now,
             indexing_options(raw)?,
+            false,
         )?
     } else {
         let mut out = raw[..slot.start].to_vec();
@@ -386,6 +378,7 @@ fn capture_from(
     source: Source<'_>,
     now: u64,
     options: IndexingOptions,
+    allow_reference: bool,
 ) -> io::Result<Vec<u8>> {
     let mut out = MAGIC.to_vec();
     if !options.valid() {
@@ -394,7 +387,8 @@ fn capture_from(
     out.extend_from_slice(&options.min_stem.to_le_bytes());
     out.extend_from_slice(&options.min_phonetic.to_le_bytes());
     let mut groups = BTreeMap::<(usize, Vec<u8>), usize>::new();
-    match schema.source {
+    let document;
+    let metadata = match schema.source {
         DocumentKind::Hash => {
             let mut fields = BTreeMap::new();
             match source {
@@ -422,49 +416,50 @@ fn capture_from(
                 fields.get(name).map(|&(value, _)| value)
             });
             if !metadata.admitted {
-                metadata.append(&mut out)?;
-                return Ok(out);
+                return metadata.rejected(out);
             }
             for (index, field) in schema.fields.iter().enumerate() {
-                if field.options.noindex && !field.options.sortable {
+                if !field.options.projected() {
                     continue;
                 }
                 let Some(&(value, expires)) = fields.get(field.source.as_slice()) else {
                     continue;
                 };
+                // A single vector has no synonym groups. Enforce the full column
+                // limit before substituting its source name in a stored posting.
+                if allow_reference
+                    && expires.is_none()
+                    && metadata.matches(&Metadata::new(1.))
+                    && field.source.len() + 32 < column_end(&out, value)?
+                {
+                    out[..MAGIC.len()].copy_from_slice(HASH_VECTOR);
+                    out.extend_from_slice(&field.source);
+                    return Ok(out);
+                }
                 append(&mut out, index, value, expires)?;
                 synonyms(schema, index, value, metadata.language, &mut groups);
             }
-            metadata.append_if_needed(&mut out)?;
+            metadata
         }
         DocumentKind::Json => {
             let mut metadata = Metadata::new(schema.options.score());
             let Source::Encoded(raw) = source else {
                 return Err(corrupt());
             };
-            let value = json::document(raw)?;
+            document = json::document(raw)?;
             let lookup = |path: &[u8]| -> Option<&Value> {
                 DocumentPath::parse(path)
                     .ok()?
-                    .matches(&value)
+                    .matches(&document)
                     .ok()?
                     .first()
                     .copied()
             };
-            metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
-                filter.evaluate(&|name| {
-                    if name == b"__key" {
-                        Some(super::expression::Value::Bytes(std::borrow::Cow::Borrowed(
-                            key,
-                        )))
-                    } else {
-                        lookup(name).map(super::schema::json_value)
-                    }
-                })
-            });
+            metadata.admitted = schema
+                .options
+                .admits(key, |name| lookup(name).map(super::schema::json_value));
             if !metadata.admitted {
-                metadata.append(&mut out)?;
-                return Ok(out);
+                return metadata.rejected(out);
             }
             if let Some(score) = schema
                 .options
@@ -475,23 +470,21 @@ fn capture_from(
             {
                 metadata.score = f64::from(score as f32);
             }
-            if let Some(language) = schema
-                .options
-                .language_field
-                .as_deref()
-                .and_then(lookup)
-                .and_then(Value::as_str)
-                && language != schema.language
-                && text::stemmer(language).is_ok()
-            {
-                metadata.language = Some(language);
-            }
+            metadata.set_language(
+                schema,
+                schema
+                    .options
+                    .language_field
+                    .as_deref()
+                    .and_then(lookup)
+                    .and_then(Value::as_str),
+            );
             for (index, field) in schema.fields.iter().enumerate() {
-                if field.options.noindex && !field.options.sortable {
+                if !field.options.projected() {
                     continue;
                 }
                 let path = DocumentPath::parse(&field.source)?;
-                let values = path.matches(&value)?;
+                let values = path.matches(&document)?;
                 if !values.is_empty() {
                     append(
                         &mut out,
@@ -531,9 +524,10 @@ fn capture_from(
                     }
                 }
             }
-            metadata.append_if_needed(&mut out)?;
+            metadata
         }
-    }
+    };
+    metadata.append_if_needed(&mut out)?;
     if !groups.is_empty() {
         let groups: Vec<_> = groups
             .into_iter()

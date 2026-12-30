@@ -425,7 +425,7 @@ pub struct StreamEdit<'a> {
 }
 impl StreamEdit<'_> {
     pub(crate) fn promote(&self, raw: &[u8], compact: bool) -> Option<bool> {
-        let (_, pack) = open(Some(raw)).ok()?;
+        let pack = open(Some(raw)).ok()?.records;
         // Keep short append-only streams packed on the memory path. Durable edits log
         // their logical result independently of the in-memory threshold.
         if compact && pack.count < 96 && raw.len() < 16384 {
@@ -520,13 +520,13 @@ impl Pages {
     }
 
     pub(crate) fn load(raw: &[u8]) -> io::Result<Self> {
-        let (meta, pack) = open(Some(raw))?;
-        let (v, groups) = groups::split(Some(raw))?;
-        let spare = v.ok_or_else(corrupt)?.len() - HEADER - pack.data.len();
-        if v.unwrap()[HEADER + pack.data.len()..]
-            .iter()
-            .any(|&b| b != 0)
-        {
+        let super::Opened {
+            meta,
+            records: pack,
+            groups,
+            spare,
+        } = open(Some(raw))?;
+        if spare.iter().any(|&b| b != 0) {
             return Err(corrupt());
         }
         let (base, registry) = nodes::split(pack.data)?;
@@ -536,7 +536,7 @@ impl Pages {
             count: pack.count,
             layout: layout.len(),
             len: raw.len(),
-            spare,
+            spare: spare.len(),
             extra: 0,
             saved: 0,
         };
@@ -883,13 +883,10 @@ pub(super) fn addition(
     fields: &[(&[u8], &[u8])],
     config: StreamConfig,
 ) -> io::Result<Vec<u8>> {
-    // Tag, node limits, ID, record length and field count, then length-prefixed pairs.
-    let capacity = fields
-        .iter()
-        .try_fold(41usize, |n, (k, v)| {
-            n.checked_add(8)?.checked_add(k.len())?.checked_add(v.len())
-        })
-        .filter(|&n| n - 37 <= u32::MAX as usize)
+    // The page log prefixes the common record with its tag and two node limits.
+    let (_, record_size) = super::record_size(fields)?;
+    let capacity = record_size
+        .checked_add(17)
         .ok_or_else(|| invalid("stream record too large"))?;
     let mut out = Vec::with_capacity(capacity);
     out.push(1);
@@ -1043,10 +1040,7 @@ impl Patch {
         }
         let fields =
             stream_fields(&bytes[20..])?.collect::<io::Result<smallvec::SmallVec<[_; 4]>>>()?;
-        let payload = fields.iter().map(|(k, v)| k.len() + v.len()).sum();
-        if payload > 1 << 30 {
-            return Err(invalid("ERR Elements are too large to be stored"));
-        }
+        let payload = super::record_payload(&fields)?;
         let v = base.view(Some(self));
         let tail = if self.changed.is_empty() {
             base.pages.last_key_value().map(|(_, p)| p.as_ref())
@@ -1113,27 +1107,23 @@ impl Patch {
             match tag {
                 0 => self.delete(base, read_id(&mut input)?)?,
                 4 => {
-                    let n = u32::from_le_bytes(take_array(&mut input)?) as usize;
-                    let (dir, rest) = input.split_at_checked(n).ok_or_else(corrupt)?;
+                    let dir = crate::native::packed::take(&mut input)?;
                     idempotency::Registry::decode(dir)?;
                     let old = base.view(Some(self)).registry().len();
-                    self.head.len = self.head.len - self.head.spare - old + n;
+                    self.head.len = self.head.len - self.head.spare - old + dir.len();
                     self.head.spare = 0;
                     self.registry = Some(dir.into());
-                    input = rest;
                 }
                 3 => {
-                    let n = u32::from_le_bytes(take_array(&mut input)?) as usize;
-                    let (dir, rest) = input.split_at_checked(n).ok_or_else(corrupt)?;
+                    let dir = crate::native::packed::take(&mut input)?;
                     groups::open_directory(dir)?;
                     let old = base.view(Some(self)).groups().len();
                     self.head.len =
                         self.head.len - self.head.spare - old - usize::from(old != 0) * 4
-                            + n
-                            + usize::from(n != 0) * 4;
+                            + dir.len()
+                            + usize::from(!dir.is_empty()) * 4;
                     self.head.spare = 0;
                     self.groups = Some(dir.into());
-                    input = rest;
                 }
                 2 => {
                     self.trim_prefix(base, u32::from_le_bytes(take_array(&mut input)?) as usize)?

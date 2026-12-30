@@ -182,14 +182,15 @@ fn side(word: &[u8]) -> Result<bool, &'static str> {
     }
 }
 
-fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
+pub(super) fn positive(word: &[u8], message: &'static str) -> Result<usize, &'static str> {
     nazo_state::DecimalI64::decode(word)
         .ok()
         .filter(|number| *number > 0)
         .map(crate::commands::count_limit)
         .ok_or(message)
 }
-fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
+
+pub(super) fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
     if word.eq_ignore_ascii_case(b"MIN") {
         Ok(false)
     } else if word.eq_ignore_ascii_case(b"MAX") {
@@ -198,15 +199,36 @@ fn sorted_side(word: &[u8]) -> Result<bool, &'static str> {
         Err("-ERR syntax error")
     }
 }
-fn take(args: Args<'_>, at: usize) -> Result<usize, &'static str> {
+
+pub(super) fn take(args: Args<'_>, at: usize, default: usize) -> Result<usize, &'static str> {
     if at == args.len() {
-        return Ok(1);
+        return Ok(default);
     }
     if at + 2 != args.len() || !args.at(at).eq_ignore_ascii_case(b"COUNT") {
         return Err("-ERR syntax error");
     }
     positive(args.at(at + 1), "-ERR count should be greater than 0")
 }
+
+/// Shared MPOP grammar after any timeout. Callers validate command arity first.
+pub(super) fn pop_options(
+    args: Args<'_>,
+    number: usize,
+    sorted: bool,
+) -> Result<(usize, bool, usize), &'static str> {
+    let keys = positive(args.at(number), "-ERR numkeys should be greater than 0")?;
+    if keys >= args.len() - number - 1 {
+        return Err("-ERR syntax error");
+    }
+    let position = number + keys + 1;
+    let direction = if sorted {
+        sorted_side(args.at(position))?
+    } else {
+        side(args.at(position))?
+    };
+    Ok((keys, direction, take(args, position + 1, 1)?))
+}
+
 fn timeout(raw: &[u8]) -> Result<Option<Instant>, &'static str> {
     let seconds =
         LongDouble::parse(raw).map_err(|_| "-ERR timeout is not a float or out of range")?;
@@ -278,7 +300,7 @@ impl Operation {
         if word.eq_ignore_ascii_case(b"BZMOVE") {
             let max = sorted_side(args.at(3))?;
             let deadline = timeout(args.at(4))?;
-            let count = take(args, 5)?;
+            let count = take(args, 5, 1)?;
             return Ok(Self {
                 first: 1,
                 count: 1,
@@ -296,18 +318,8 @@ impl Operation {
         {
             let blocking = !word.eq_ignore_ascii_case(b"LMPOP");
             let number = 1 + usize::from(blocking);
-            let keys = positive(args.at(number), "-ERR numkeys should be greater than 0")?;
-            if keys >= n - number - 1 {
-                return Err("-ERR syntax error");
-            }
-            let position = number + keys + 1;
             let sorted = word.eq_ignore_ascii_case(b"BZMPOP");
-            let direction = if sorted {
-                sorted_side(args.at(position))?
-            } else {
-                side(args.at(position))?
-            };
-            let count = take(args, position + 1)?;
+            let (keys, direction, count) = pop_options(args, number, sorted)?;
             let action = if sorted {
                 Action::SortedPop {
                     max: direction,
@@ -952,11 +964,7 @@ impl Action {
                         out.extend_from_slice(b"*2\r\n");
                         resp::bulk(out, Some(key));
                     }
-                    out.extend_from_slice(resp::numeric_line(
-                        &mut [0; 24],
-                        b'*',
-                        values.len() as i64,
-                    ));
+                    resp::array(out, values.len());
                 }
                 for (member, score) in values {
                     if !flat {
@@ -978,8 +986,7 @@ impl Action {
                     out.extend_from_slice(b"*2\r\n");
                     resp::bulk(out, Some(key));
                 }
-                let mut header = [0; 24];
-                out.extend_from_slice(resp::numeric_line(&mut header, b'*', values.len() as i64));
+                resp::array(out, values.len());
                 for value in values {
                     resp::bulk(out, Some(value));
                 }

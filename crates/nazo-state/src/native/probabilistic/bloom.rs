@@ -1,4 +1,7 @@
-use super::{Cow, Reader, append, corrupt, hash32, hash64, invalid, io, take_array, zeros};
+use super::{
+    ChunkError, Cow, Reader, append, chunk_range, corrupt, hash32, hash64, invalid, io, take_array,
+    zeros,
+};
 pub struct Bloom<'a> {
     pub expansion: u32,
     pub scalable: bool,
@@ -106,9 +109,6 @@ impl<'a> BloomFilter<'a> {
             data: Cow::Owned(zeros(bytes)?),
         })
     }
-    fn validate(&self) -> io::Result<()> {
-        self.validate_size(self.data.len())
-    }
     fn validate_size(&self, bytes: usize) -> io::Result<()> {
         let expected = hashes(self.bits_per_element);
         if bytes == 0
@@ -177,28 +177,35 @@ impl<'a> Bloom<'a> {
         options: u32,
         filters: Vec<BloomFilter<'a>>,
     ) -> io::Result<Self> {
+        for filter in &filters {
+            filter.validate_size(filter.data.len())?;
+        }
+        Self::from_validated_layers(expansion, options, filters, None)
+    }
+    fn from_validated_layers(
+        expansion: u32,
+        options: u32,
+        filters: Vec<BloomFilter<'a>>,
+        expected_items: Option<u64>,
+    ) -> io::Result<Self> {
         let scalable = options & 8 == 0;
+        let mut items = 0u64;
+        let mut capacity = 0u64;
+        for filter in &filters {
+            items = items.checked_add(filter.items).ok_or_else(corrupt)?;
+            capacity = capacity.checked_add(filter.capacity).ok_or_else(corrupt)?;
+        }
         if filters.is_empty()
             || filters.len() > u32::MAX as usize
             || options & !15 != 0
             || (scalable && expansion == 0)
-            || filters
-                .iter()
-                .try_fold(0u64, |n, f| n.checked_add(f.items))
-                .is_none()
-            || filters
-                .iter()
-                .try_fold(0u64, |n, f| n.checked_add(f.capacity))
-                .is_none()
+            || expected_items.is_some_and(|expected| items != expected)
             || (scalable
                 && filters
                     .last()
                     .is_some_and(|f| f.capacity.checked_mul(u64::from(expansion)).is_none()))
         {
             return Err(corrupt());
-        }
-        for filter in &filters {
-            filter.validate()?;
         }
         Ok(Self {
             expansion,
@@ -404,31 +411,18 @@ impl Bloom<'_> {
             filter.data = Cow::Owned(zeros(bytes)?);
             filters.push(filter);
         }
-        if filters.iter().try_fold(0u64, |n, f| n.checked_add(f.items)) != Some(items) {
-            return Err(bad());
-        }
-        Bloom::from_parts(expansion, flags, filters).map_err(|_| bad())
+        Bloom::from_validated_layers(expansion, flags, filters, Some(items)).map_err(|_| bad())
     }
     pub fn load_chunk(&mut self, cursor: i64, bytes: &[u8]) -> io::Result<()> {
-        let offset = cursor
-            .checked_sub(bytes.len() as i64)
-            .and_then(|n| n.checked_sub(1));
-        let Some(mut offset) = offset.and_then(|n| usize::try_from(n).ok()) else {
-            return Err(invalid("ERR received bad data"));
-        };
-        for f in &mut self.filters {
-            if offset < f.data.len() {
-                let Some(end) = offset
-                    .checked_add(bytes.len())
-                    .filter(|n| *n <= f.data.len())
-                else {
-                    return Err(invalid("ERR invalid chunk - Too big for current filter"));
-                };
-                f.data.to_mut()[offset..end].copy_from_slice(bytes);
-                return Ok(());
-            }
-            offset -= f.data.len();
-        }
-        Err(invalid("ERR invalid offset - no link found"))
+        let layers = self.filters.iter().map(|filter| filter.data.len());
+        let (index, range) = chunk_range(cursor, bytes.len(), layers).map_err(|error| {
+            invalid(match error {
+                ChunkError::Cursor => "ERR received bad data",
+                ChunkError::CrossesLayer => "ERR invalid chunk - Too big for current filter",
+                ChunkError::Offset => "ERR invalid offset - no link found",
+            })
+        })?;
+        self.filters[index].data.to_mut()[range].copy_from_slice(bytes);
+        Ok(())
     }
 }

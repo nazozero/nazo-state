@@ -1,6 +1,6 @@
 //! RedisBloom MBbloomCF module encodings zero through four.
 use super::len;
-use super::module::{Module, put_bytes, put_unsigned};
+use super::module::{Module, put_bytes, put_unsigned, reserve_items};
 use nazo_state::native::probabilistic::{Cuckoo, Sketch};
 use std::{borrow::Cow, io};
 
@@ -34,14 +34,6 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = MODULE
-        .version(id)
-        .ok_or("Unsupported Cuckoo RDB encoding version")?;
-    load_version(version, input, budget)
-}
-
 pub(super) fn load_version(
     version: u64,
     input: &mut &[u8],
@@ -67,16 +59,7 @@ pub(super) fn load_version(
     if count == 0 || count > u16::MAX as usize || count > input.len() / 3 {
         return Err("Invalid Cuckoo subfilter count".into());
     }
-    let overhead = count
-        .checked_mul(std::mem::size_of::<Cow<'_, [u8]>>())
-        .ok_or("Cuckoo filter size overflow")?;
-    *budget = budget
-        .checked_sub(overhead)
-        .ok_or("Cuckoo filter exceeds decode budget")?;
-    let mut filters = Vec::new();
-    filters
-        .try_reserve_exact(count)
-        .map_err(|e| e.to_string())?;
+    let mut filters = reserve_items(count, budget, "Cuckoo filter")?;
     for _ in 0..count {
         let layer_buckets = if version >= 4 {
             MODULE.unsigned(input)?

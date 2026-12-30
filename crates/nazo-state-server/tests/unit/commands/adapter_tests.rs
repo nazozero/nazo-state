@@ -1,5 +1,69 @@
 use super::{Adapter, Change, Native, NativeBackend, io};
 use nazo_state::{ByteStore, native::WriteIntent};
+
+#[test]
+fn subkey_commands_preserve_error_priority_and_lfu_observations() -> io::Result<()> {
+    use super::{Args, RespVersion};
+    use nazo_state::{AccessConfig, AccessMode, AccessNoTouch};
+
+    let store = ByteStore::new(1);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let db = Native::new(&store);
+    db.hset(b"h", b"f", b"v")?;
+    db.sadd(b"s", &[b"f"])?;
+    db.set(b"wrong", b"value")?;
+    let run = |args: &[&[u8]]| -> io::Result<Vec<u8>> {
+        let mut out = Vec::new();
+        assert!(super::execute(
+            &store,
+            args[0],
+            Args::Borrowed(args),
+            &mut out,
+            RespVersion::Resp2
+        )?);
+        Ok(out)
+    };
+    let freq = |key: &[u8]| store.key_memory(key).unwrap().frequency;
+    for (command, key, keyword) in [
+        (b"HPTTL".as_slice(), b"h".as_slice(), b"FIELDS".as_slice()),
+        (b"SPTTL", b"s", b"MEMBERS"),
+    ] {
+        let before = freq(key);
+        let args = [command, key, keyword, b"1", b"f"];
+        assert_eq!(run(&args)?, b"*1\r\n:-1\r\n");
+        assert_eq!(freq(key), before + 2);
+        {
+            let _peek = AccessNoTouch::enter();
+            assert_eq!(run(&args)?, b"*1\r\n:-1\r\n");
+        }
+        assert_eq!(freq(key), before + 2);
+        assert!(run(&[command, key, keyword, b"bad", b"f"])?.starts_with(b"-ERR Number"));
+        assert_eq!(freq(key), before + 3);
+        let before = freq(b"wrong");
+        assert!(run(&[command, b"wrong"])?.starts_with(b"-ERR wrong number"));
+        assert_eq!(freq(b"wrong"), before);
+        assert!(run(&[command, b"wrong", keyword, b"bad", b"f"])?.starts_with(b"-WRONGTYPE"));
+        assert_eq!(freq(b"wrong"), before + 1);
+        assert_eq!(
+            run(&[command, b"missing", keyword, b"1", b"f"])?,
+            b"*1\r\n:-2\r\n"
+        );
+    }
+    let before = freq(b"wrong");
+    for command in [b"HSETEX", b"SADDEX"] {
+        assert!(
+            run(&[command, b"wrong", b"BAD", b"1", b"f", b"v"])?
+                .starts_with(b"-ERR unknown argument")
+        );
+    }
+    assert_eq!(freq(b"wrong"), before);
+    Ok(())
+}
+
 #[test]
 fn indexed_and_unindexed_replies() {
     let db = ByteStore::new(4);

@@ -29,10 +29,8 @@ pub(crate) mod retire;
 
 pub(crate) const MAGIC: &[u8; 8] = b"NZSTLOG1";
 pub(crate) const FRAME_HEADER_LEN: usize = 20;
-// A short Write frame uses this much staging space on the I/O leader's
-// stack, independent of queue length.
-const SMALL_FRAME: usize = 128;
-pub(crate) const SMALL_PAYLOAD: usize = SMALL_FRAME - FRAME_HEADER_LEN;
+// A short Write frame can take the idle journal without joining the queue.
+pub(crate) const SMALL_FRAME: usize = 128;
 pub(crate) const WAL_NAME: &str = "state.wal";
 pub(crate) const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
@@ -135,30 +133,7 @@ impl Journal {
     /// Append one atomic frame. An error may still have reached stable storage.
     #[cfg(test)]
     pub(crate) fn append(&mut self, payload: &[u8]) -> io::Result<()> {
-        self.append_batch(std::iter::once(payload))
-    }
-
-    /// Keep each transaction in its own frame, then synchronize the entire batch.
-    /// Callers may acknowledge only after this method returns success.
-    #[cfg(test)]
-    pub(crate) fn append_batch<'a>(
-        &mut self,
-        payloads: impl IntoIterator<Item = &'a [u8]>,
-    ) -> io::Result<()> {
-        self.append_batch_with_sync::<true>(payloads)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn append_batch_with_sync<const SYNC: bool>(
-        &mut self,
-        payloads: impl IntoIterator<Item = impl AsRef<[u8]>>,
-    ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(None, |file| {
-            for payload in payloads {
-                write_frame::<SYNC>(file, payload.as_ref())?;
-            }
-            Ok(())
-        })
+        self.append_framed_single::<true>(&wrap_frame(payload), None)
     }
 
     /// Write one already-framed `[20B header | payload]` buffer in a single syscall.
@@ -377,41 +352,6 @@ pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Resul
     }
 }
 
-/// Write two borrowed fields in order, finishing at the current file offset after a short write.
-#[cfg(test)]
-pub(crate) fn write_pair(file: &mut File, prefix: &[u8], field: &[u8]) -> io::Result<()> {
-    if field.is_empty() {
-        return file.write_all(prefix);
-    }
-    // Darwin regular files limit the sum of a writev to INT_MAX. Both prefixes are bounded.
-    #[cfg(target_os = "macos")]
-    let limit = i32::MAX as usize - prefix.len();
-    // One IoSlice on Windows accepts at most ULONG_MAX bytes.
-    #[cfg(not(target_os = "macos"))]
-    let limit = u32::MAX as usize;
-    let initial = &field[..field.len().min(limit)];
-    let sent = match file.write_vectored(&[io::IoSlice::new(prefix), io::IoSlice::new(initial)]) {
-        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-        Ok(n) => n,
-        Err(error) if error.kind() == io::ErrorKind::Interrupted => 0,
-        Err(error) => return Err(error),
-    };
-    file.write_all(&prefix[sent.min(prefix.len())..])?;
-    file.write_all(&field[sent.saturating_sub(prefix.len())..])
-}
-
-#[cfg(test)]
-fn write_frame<const SYNC: bool>(file: &mut File, payload: &[u8]) -> io::Result<()> {
-    if !SYNC && payload.len() <= SMALL_PAYLOAD {
-        write_small(file, payload)
-    } else if SYNC && !cfg!(target_os = "macos") {
-        file.write_all(&frame_header(payload))?;
-        file.write_all(payload)
-    } else {
-        write_pair(file, &frame_header(payload), payload)
-    }
-}
-
 // Bound the descriptor work space independently of the number or size of
 // queued frames. Complete short writes before taking the next chunk.
 fn write_framed_group<T: AsRef<[u8]>>(
@@ -459,15 +399,6 @@ fn write_framed_group<T: AsRef<[u8]>>(
             }
         }
     }
-}
-
-#[cfg(test)]
-fn write_small(file: &mut File, payload: &[u8]) -> io::Result<()> {
-    let mut frame = [0; SMALL_FRAME];
-    let end = FRAME_HEADER_LEN + payload.len();
-    frame[..FRAME_HEADER_LEN].copy_from_slice(&frame_header(payload));
-    frame[FRAME_HEADER_LEN..end].copy_from_slice(payload);
-    file.write_all(&frame[..end])
 }
 
 pub(crate) fn read_magic(reader: &mut impl Read, length: u64) -> io::Result<u64> {

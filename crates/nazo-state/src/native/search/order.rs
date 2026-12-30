@@ -1,7 +1,7 @@
 //! Document identifiers belong to an index and commit with the source mutation.
 //! Small reserved keys keep the metadata outside every logical database. Hash
 //! collisions share a bucket whose records retain their complete identities.
-use super::{DocumentKind, IndexingOptions, Schema, projection};
+use super::{DocumentKind, IndexingOptions, Schema, projection, wall_millis};
 use crate::native::{NativeBackend, WriteIntent as Intent};
 use crate::{Change, DatabaseId, EntryRef, TransactionEdit, TransactionRead};
 use arc_swap::ArcSwapOption;
@@ -122,7 +122,27 @@ struct Registry {
     generation: u64,
 }
 
+fn key_position(keys: &[Vec<u8>], key: &[u8]) -> usize {
+    keys.binary_search_by(|stored| stored.as_slice().cmp(key))
+        .unwrap()
+}
+
 impl Registry {
+    fn current(&self, raw: Option<&[u8]>) -> bool {
+        raw == Some(self.image.as_slice())
+    }
+
+    fn check_catalog(
+        &self,
+        keys: &[Vec<u8>],
+        rows: &[Option<EntryRef<'_, [u8]>>],
+    ) -> io::Result<()> {
+        if !self.current(rows[key_position(keys, CATALOG)].map(|e| e.value)) {
+            return Err(io::ErrorKind::WouldBlock.into());
+        }
+        Ok(())
+    }
+
     fn append_buckets(&self, source: &[u8], keys: &mut Vec<Vec<u8>>) {
         let logical = logical_key(source).unwrap();
         for (name, schema) in &self.indices {
@@ -401,14 +421,6 @@ fn matches_prefix(schema: &Schema, key: &[u8]) -> bool {
     schema.prefixes.iter().any(|prefix| key.starts_with(prefix))
 }
 
-fn wall_millis() -> u64 {
-    crate::time::SystemTime::now()
-        .duration_since(crate::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
-        .min(u64::MAX as u128) as u64
-}
-
 fn touches(schema: &Schema, intent: Intent<'_>) -> bool {
     match intent {
         Intent::All | Intent::PreserveType => true,
@@ -673,7 +685,7 @@ pub(super) fn visit(
 pub struct Plan {
     indexing: IndexingOptions,
     registry: Arc<Registry>,
-    source: Vec<u8>,
+    source_position: usize,
     keys: Vec<Vec<u8>>,
 }
 
@@ -697,7 +709,7 @@ impl Plan {
         })
     }
     pub(crate) fn current(&self, raw: Option<&[u8]>) -> bool {
-        raw == Some(self.registry.image.as_slice())
+        self.registry.current(raw)
     }
     pub(crate) fn field_changes(
         &self,
@@ -708,13 +720,7 @@ impl Plan {
         was_live: bool,
     ) -> io::Result<Vec<TransactionEdit>> {
         let names: Vec<_> = names.iter().map(Vec::as_slice).collect();
-        let catalog = self
-            .keys
-            .binary_search_by(|k| k.as_slice().cmp(CATALOG))
-            .unwrap();
-        if !self.current(rows[catalog].map(|e| e.value)) {
-            return Err(io::ErrorKind::WouldBlock.into());
-        }
+        self.registry.check_catalog(&self.keys, rows)?;
         let intent = if was_live {
             Intent::HashFields(&names)
         } else {
@@ -749,17 +755,13 @@ impl Plan {
         Self {
             indexing,
             registry,
-            source: source.to_vec(),
+            source_position: key_position(&keys, source),
             keys,
         }
     }
 
     pub fn keys(&self) -> Vec<&[u8]> {
         self.keys.iter().map(Vec::as_slice).collect()
-    }
-
-    fn source_position(&self) -> usize {
-        self.keys.binary_search(&self.source).unwrap()
     }
 
     pub fn apply<R>(
@@ -780,16 +782,8 @@ impl Plan {
         expired: bool,
         edit: &mut Option<impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R)>,
     ) -> io::Result<(Vec<TransactionEdit>, R)> {
-        let position = |key: &[u8]| {
-            self.keys
-                .binary_search_by(|k| k.as_slice().cmp(key))
-                .unwrap()
-        };
-        if entries[position(CATALOG)].map(|e| e.value) != Some(self.registry.image.as_slice()) {
-            return Err(io::ErrorKind::WouldBlock.into());
-        }
-        let source = position(&self.source);
-        let old = entries[source];
+        self.registry.check_catalog(&self.keys, entries)?;
+        let old = entries[self.source_position];
         let (change, result) = edit.take().unwrap()(old);
         let change = crate::native::expire_noop(change, expired);
         Ok((
@@ -814,28 +808,23 @@ impl Plan {
         preserved: &[Record],
         detected_type: Option<Option<DocumentKind>>,
     ) -> io::Result<Vec<TransactionEdit>> {
-        let position = |key: &[u8]| {
-            self.keys
-                .binary_search_by(|k| k.as_slice().cmp(key))
-                .unwrap()
-        };
-        let source = position(&self.source);
-        let old = entries[source];
+        let source = &self.keys[self.source_position];
+        let old = entries[self.source_position];
         let mut changes: Vec<_> = (0..entries.len()).map(|_| Change::Keep).collect();
         use projection::Source;
         if !matches!(change, SourceChange::Encoded(Change::Keep)) {
-            let logical = logical_key(&self.source).unwrap();
+            let logical = logical_key(source).unwrap();
             let new = match &change {
                 SourceChange::Encoded(Change::Put { value, .. }) => Some(Source::Encoded(value)),
                 SourceChange::LiveHash(v) => Some(Source::LiveHash(*v)),
                 _ => None,
             };
             for (name, schema) in &self.registry.indices {
-                let doc_position = position(&bucket(DOCUMENT, name, &self.source));
+                let doc_position = key_position(&self.keys, &bucket(DOCUMENT, name, source));
                 let mut docs = records(current(entries, &changes, doc_position))?;
                 let existing = docs
                     .iter()
-                    .position(|r| r.index == *name && r.document == self.source);
+                    .position(|r| r.index == *name && r.document == *source);
                 let live = match new {
                     Some(Source::LiveHash(_)) => schema.source == DocumentKind::Hash,
                     Some(Source::Encoded(v)) => schema.source.matches_live(Some(v), now_ms)?,
@@ -850,7 +839,7 @@ impl Plan {
                 }
                 if let Some(record) = preserved.iter().find(|record| record.index == *name) {
                     let mut record = record.clone();
-                    record.document = self.source.clone();
+                    record.document = source.clone();
                     if let Some(i) = existing {
                         docs[i] = record;
                     } else {
@@ -876,13 +865,13 @@ impl Plan {
                 {
                     continue;
                 }
-                let counter_position = position(&bucket(COUNTER, name, b""));
+                let counter_position = key_position(&self.keys, &bucket(COUNTER, name, b""));
                 let mut counters = records(current(entries, &changes, counter_position))?;
                 let sequence = increment(&mut counters, name)?;
                 changes[counter_position] = encode(&counters)?;
                 let record = Record {
                     index: name.clone(),
-                    document: self.source.clone(),
+                    document: source.clone(),
                     display: logical.to_vec(),
                     projection: projection::posting(
                         schema,
@@ -902,7 +891,7 @@ impl Plan {
             }
         }
         if let SourceChange::Encoded(change) = change {
-            changes[source] = change;
+            changes[self.source_position] = change;
         }
         Ok(changes.into_iter().map(Into::into).collect())
     }
@@ -1269,7 +1258,8 @@ enum Transfer {
 pub struct BatchPlan {
     indexing: IndexingOptions,
     registry: Arc<Registry>,
-    sources: Vec<Vec<u8>>,
+    // Source order is the command's argument order, independent of lock order.
+    source_positions: Vec<usize>,
     keys: Vec<Vec<u8>>,
     transfer: Transfer,
 }
@@ -1312,18 +1302,27 @@ impl BatchPlan {
         Ok(Self {
             indexing,
             registry,
-            sources: sources.iter().map(|s| s.to_vec()).collect(),
+            source_positions: sources.iter().map(|s| key_position(&keys, s)).collect(),
             keys,
             transfer: Transfer::None,
         })
     }
 
     fn with_type_probe(mut self) -> Self {
-        if let Some(destination) = self.sources.get(1).and_then(|source| logical_key(source)) {
-            self.keys
-                .push(DatabaseId(0).with_key(destination, <[u8]>::to_vec));
-            self.keys.sort_unstable();
-            self.keys.dedup();
+        if let Some(destination) = self
+            .source_positions
+            .get(1)
+            .and_then(|&i| logical_key(&self.keys[i]))
+        {
+            let probe = DatabaseId(0).with_key(destination, <[u8]>::to_vec);
+            if let Err(at) = self.keys.binary_search(&probe) {
+                self.keys.insert(at, probe);
+                for position in &mut self.source_positions {
+                    if *position >= at {
+                        *position += 1;
+                    }
+                }
+            }
         }
         self
     }
@@ -1350,6 +1349,13 @@ impl BatchPlan {
         self.keys.iter().map(Vec::as_slice).collect()
     }
 
+    fn originals<'a>(
+        &self,
+        entries: &[Option<EntryRef<'a, [u8]>>],
+    ) -> Vec<Option<EntryRef<'a, [u8]>>> {
+        self.source_positions.iter().map(|&i| entries[i]).collect()
+    }
+
     pub fn apply<R>(
         &self,
         entries: &[Option<EntryRef<'_, [u8]>>],
@@ -1358,19 +1364,8 @@ impl BatchPlan {
             impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<TransactionEdit>, R)>,
         >,
     ) -> io::Result<(Vec<TransactionEdit>, R)> {
-        let position = |key: &[u8]| {
-            self.keys
-                .binary_search_by(|k| k.as_slice().cmp(key))
-                .unwrap()
-        };
-        if entries[position(CATALOG)].map(|e| e.value) != Some(self.registry.image.as_slice()) {
-            return Err(io::ErrorKind::WouldBlock.into());
-        }
-        let originals: Vec<_> = self
-            .sources
-            .iter()
-            .map(|key| entries[position(key)])
-            .collect();
+        self.registry.check_catalog(&self.keys, entries)?;
+        let originals = self.originals(entries);
         let (edits, result) = run.take().unwrap()(&originals)?;
         TransactionEdit::validate(&edits, &originals)?;
         Ok((self.changes(entries, edits, now_ms, None)?, result))
@@ -1383,24 +1378,24 @@ impl BatchPlan {
         now_ms: u64,
         written_keys: Option<&[&[u8]]>,
     ) -> io::Result<Vec<TransactionEdit>> {
-        let position = |key: &[u8]| {
-            self.keys
-                .binary_search_by(|k| k.as_slice().cmp(key))
-                .unwrap()
-        };
+        let position = |key: &[u8]| key_position(&self.keys, key);
         let mut renamed = Vec::new();
         let mut detected_type = (self.transfer == Transfer::Move).then_some(None);
         if matches!(self.transfer, Transfer::Rename | Transfer::Copy)
-            && let [source, destination] = self.sources.as_slice()
+            && let &[source_at, destination_at] = self.source_positions.as_slice()
             && let [
                 source_edit,
                 TransactionEdit::Value(Change::Put { value, .. })
                 | TransactionEdit::Put { value, .. },
             ] = edits.as_slice()
-            && entries[position(source)].is_some_and(|old| old.value == value)
-            && let (Some(old_name), Some(new_name)) =
-                (logical_key(source), logical_key(destination))
+            && entries[source_at].is_some_and(|old| old.value == value)
+            && let (Some(old_name), Some(new_name)) = (
+                logical_key(&self.keys[source_at]),
+                logical_key(&self.keys[destination_at]),
+            )
         {
+            let source = &self.keys[source_at];
+            let destination = &self.keys[destination_at];
             let probe = DatabaseId(0).with_key(new_name, <[u8]>::to_vec);
             let probe_value = if probe == *destination {
                 Some(value.as_slice())
@@ -1435,7 +1430,7 @@ impl BatchPlan {
                         }
                         // An attachment can leave the prefix that updates it.
                         projection::resolve(&mut record.projection, || {
-                            entries[position(source)].map(|row| row.value)
+                            entries[source_at].map(|row| row.value)
                         })?;
                         record.document = destination.clone();
                         renamed.push(record);
@@ -1445,10 +1440,13 @@ impl BatchPlan {
         }
         let mut changes: Vec<TransactionEdit> =
             (0..entries.len()).map(|_| Change::Keep.into()).collect();
-        for (source_index, (source, edit)) in self.sources.iter().zip(edits).enumerate() {
+        for (source_index, (&source_at, edit)) in
+            self.source_positions.iter().zip(edits).enumerate()
+        {
+            let source = &self.keys[source_at];
             let edit = match edit {
                 TransactionEdit::Patch { patch, access } => {
-                    let row = entries[position(source)].expect("validated patch predecessor");
+                    let row = entries[source_at].expect("validated patch predecessor");
                     // Indexes admit only HASH/JSON. Unchanged type prefixes of
                     // other live values need neither a full image nor a new
                     // projection. Arbitrary document/type edits take the same
@@ -1457,7 +1455,7 @@ impl BatchPlan {
                         || (patch.preserves_prefix(2)
                             && Intent::PreserveType.non_document(Some(row)))
                     {
-                        changes[position(source)] = TransactionEdit::Patch { patch, access };
+                        changes[source_at] = TransactionEdit::Patch { patch, access };
                         continue;
                     }
                     let mut value = row.value.to_vec();
@@ -1482,7 +1480,7 @@ impl BatchPlan {
                 metadata => {
                     // Deadline/protection/representation edits retain the
                     // existing posting identity and captured projection.
-                    changes[position(source)] = metadata;
+                    changes[source_at] = metadata;
                     continue;
                 }
             };
@@ -1490,8 +1488,7 @@ impl BatchPlan {
                 continue;
             }
             if !self.registry.accepts(source) {
-                changes[position(source)] =
-                    transferred_protection(change.into(), protection, access);
+                changes[source_at] = transferred_protection(change.into(), protection, access);
                 continue;
             }
             let plan = Plan::new(self.registry.clone(), source, self.indexing);
@@ -1671,7 +1668,7 @@ pub fn scope_changes(
     };
     drop(keys);
     let entries: Vec<_> = plan.keys.iter().map(|key| read.entry(key)).collect();
-    let originals: Vec<_> = changes.iter().map(|(key, _)| read.entry(key)).collect();
+    let originals = plan.originals(&entries);
     let edits: Vec<_> = changes.into_iter().map(|(_, edit)| edit).collect();
     TransactionEdit::validate(&edits, &originals)?;
     let changes = plan.changes(&entries, edits, now_ms, Some(written_keys))?;
@@ -1910,7 +1907,7 @@ fn update_indexed_slow<B: NativeBackend + ?Sized>(
     if let Some(plan) = plan {
         let attempt = backend.native_transaction_observed(
             &plan.keys(),
-            plan.source_position(),
+            plan.source_position,
             |entries, expired| {
                 plan.apply_observed(
                     entries,

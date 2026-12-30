@@ -823,10 +823,11 @@ fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
         return None;
     }
     let mut out = Vec::new();
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', a.len() as i64));
-    resp::bulk(&mut out, Some(public));
-    for arg in a.tail(1) {
-        resp::bulk(&mut out, Some(arg));
-    }
+    resp::command_parts(
+        &mut out,
+        a.tail(0)
+            .enumerate()
+            .map(|(i, arg)| if i == 0 { public } else { arg }),
+    );
     Some(out)
 }

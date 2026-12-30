@@ -1,5 +1,11 @@
 use super::{Cow, Reader, append, corrupt, invalid, io};
 
+const MAX_COMPRESSION: u64 = (i32::MAX as u64 - 10) / 6;
+
+fn centroid_capacity(compression: u64) -> u64 {
+    6 * compression + 10
+}
+
 /// A bounded t-digest. Unmerged centroids retain input order until compression.
 pub struct Digest<'a> {
     pub compression: u64,
@@ -22,11 +28,7 @@ impl<'a> Digest<'a> {
                 "ERR T-Digest: compression parameter needs to be a positive integer",
             ));
         }
-        if compression
-            .checked_mul(6)
-            .and_then(|n| n.checked_add(10))
-            .is_none_or(|n| n > i32::MAX as u64)
-        {
+        if compression > MAX_COMPRESSION {
             return Err(invalid("ERR T-Digest: allocation failed"));
         }
         Ok(Self {
@@ -41,9 +43,14 @@ impl<'a> Digest<'a> {
             data: Cow::Owned(Vec::new()),
         })
     }
+    /// Snapshot compression may be fractional. Its integer part determines
+    /// the centroid capacity, including for settings below one.
+    pub fn capacity_for(compression: f64) -> Option<u64> {
+        let integral = compression as u64;
+        (compression.is_finite() && compression > 0. && integral <= MAX_COMPRESSION)
+            .then(|| centroid_capacity(integral))
+    }
     /// Restore the merged centroid image without re-sampling or recompressing it.
-    /// Redis snapshots can carry a fractional compression setting even though
-    /// the command that creates a digest accepts only an integer setting.
     pub fn from_parts(
         compression: f64,
         min: f64,
@@ -51,15 +58,12 @@ impl<'a> Digest<'a> {
         compressions: u64,
         data: Cow<'a, [u8]>,
     ) -> io::Result<Self> {
-        let integral = compression as u64;
-        if !compression.is_finite()
-            || compression <= 0.
-            || integral > (i32::MAX as u64 - 10) / 6
-            || !min.is_finite()
+        let capacity = Self::capacity_for(compression).ok_or_else(corrupt)?;
+        if !min.is_finite()
             || !max.is_finite()
             || compressions >= i64::MAX as u64
             || !data.len().is_multiple_of(16)
-            || data.len() / 16 > (6 * integral + 10) as usize
+            || data.len() / 16 > capacity as usize
         {
             return Err(corrupt());
         }
@@ -73,7 +77,7 @@ impl<'a> Digest<'a> {
             }
         }
         Ok(Self {
-            compression: integral,
+            compression: compression as u64,
             compression_value: compression,
             merged: (data.len() / 16) as u32,
             merged_weight: weight,
@@ -91,7 +95,7 @@ impl<'a> Digest<'a> {
         &self.data
     }
     pub fn capacity(&self) -> u64 {
-        6 * self.compression + 10
+        centroid_capacity(self.compression)
     }
     pub fn nodes(&self) -> usize {
         self.data.len() / 16
@@ -349,13 +353,11 @@ impl<'a> Digest<'a> {
         let min = rd.float()?;
         let max = rd.float()?;
         let data = Cow::Borrowed(rd.bytes()?);
-        if !compression_value.is_finite()
-            || compression_value <= 0.
-            || compression_value as u64 != compression
-            || compression > (i32::MAX as u64 - 10) / 6
+        let capacity = Self::capacity_for(compression_value).ok_or_else(corrupt)?;
+        if compression_value as u64 != compression
             || !data.len().is_multiple_of(16)
             || merged as usize > data.len() / 16
-            || data.len() / 16 > (6 * compression + 10) as usize
+            || data.len() / 16 > capacity as usize
         {
             return Err(corrupt());
         }

@@ -41,6 +41,68 @@ impl Default for Initial {
         }
     }
 }
+impl Initial {
+    // Parse one field on the candidate. The caller validates related fields
+    // and publishes the whole configuration only after all options succeed.
+    pub(crate) fn set(&mut self, name: &[u8], value: &[u8]) -> Option<Result<(), String>> {
+        let buffer_limit = || {
+            integer(value, 1024 * 1024, i64::MAX as u64, true).and_then(|n| {
+                usize::try_from(n).map_err(|_| "argument exceeds address space".to_owned())
+            })
+        };
+        Some(match name {
+            b"maxclients" => {
+                integer(value, 1, u32::MAX as u64, false).map(|n| self.max_clients = n as usize)
+            }
+            b"proto-max-bulk-len" => buffer_limit().map(|n| self.bulk_limit = n),
+            b"client-query-buffer-limit" => buffer_limit().map(|n| self.query_limit = n),
+            b"timeout" => integer(value, 0, i32::MAX as u64, false).map(|n| self.timeout = n),
+            b"bitmap-default-roaring" => {
+                if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
+                    self.bitmap_roaring = value.eq_ignore_ascii_case(b"yes");
+                    Ok(())
+                } else {
+                    Err("argument must be 'yes' or 'no'".to_owned())
+                }
+            }
+            b"array-slice-size" => {
+                integer(value, 256, 65536, false).map(|n| self.array.slice_size = n as u32)
+            }
+            b"array-sparse-kmax" => {
+                integer(value, 0, 256, false).map(|n| self.array.sparse_max = n as u32)
+            }
+            b"array-sparse-kmin" => {
+                integer(value, 0, 256, false).map(|n| self.array.sparse_min = n as u32)
+            }
+            b"stream-node-max-bytes" => {
+                integer(value, 0, i64::MAX as u64, true).map(|n| self.stream.node_max_bytes = n)
+            }
+            b"stream-node-max-entries" => {
+                integer(value, 0, i64::MAX as u64, false).map(|n| self.stream.node_max_entries = n)
+            }
+            b"stream-idmp-duration" => {
+                let range = StreamConfig::IDMP_DURATION;
+                integer(value, *range.start(), *range.end(), false)
+                    .map(|n| self.stream.idmp_duration = n)
+            }
+            b"stream-idmp-maxsize" => {
+                let range = StreamConfig::IDMP_MAX_SIZE;
+                integer(value, *range.start() as u64, *range.end() as u64, false)
+                    .map(|n| self.stream.idmp_max_size = n as usize)
+            }
+            _ => return None,
+        })
+    }
+}
+
+pub(crate) fn option_values(name: &[u8]) -> usize {
+    match name {
+        b"sentinel" => 0,
+        b"replicaof" => 2,
+        _ => 1,
+    }
+}
+
 pub(crate) static INITIAL: OnceLock<Initial> = OnceLock::new();
 pub(crate) struct Config {
     values: Mutex<Values>,
@@ -288,10 +350,8 @@ impl Config {
             }
             let values = self.values.lock().unwrap();
             let mut rows = self.rows(db, waiters, &values);
-            rows.retain(|(name, _)| {
-                args.tail(2)
-                    .any(|pattern| crate::commands::scan::config_pattern_matches(pattern, name))
-            });
+            drop(values);
+            crate::commands::scan::filter_config(&mut rows, args.tail(2));
             resp::map_header(out, rows.len(), version);
             for (name, value) in rows {
                 resp::bulk(out, Some(name));
@@ -351,66 +411,15 @@ impl Config {
                             Err("argument must be 'yes' or 'no'".to_owned())
                         }
                     }
-                    b"maxclients" => integer(value, 1, u32::MAX as u64, false)
-                        .map(|n| next.max_clients = n as usize),
-                    b"proto-max-bulk-len" => integer(value, 1024 * 1024, i64::MAX as u64, true)
-                        .and_then(|n| {
-                            usize::try_from(n)
-                                .map_err(|_| "argument exceeds address space".to_owned())
-                        })
-                        .map(|n| next.bulk_limit = n),
-                    b"client-query-buffer-limit" => {
-                        integer(value, 1024 * 1024, i64::MAX as u64, true)
-                            .and_then(|n| {
-                                usize::try_from(n)
-                                    .map_err(|_| "argument exceeds address space".to_owned())
-                            })
-                            .map(|n| next.query_limit = n)
-                    }
-
                     b"tracking-table-max-keys" => integer(value, 0, isize::MAX as u64, false)
                         .map(|n| tracking = Some(n as usize)),
-                    b"timeout" => {
-                        integer(value, 0, i32::MAX as u64, false).map(|n| next.timeout = n)
-                    }
-                    b"bitmap-default-roaring" => {
-                        if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
-                            next.bitmap_roaring = value.eq_ignore_ascii_case(b"yes");
-                            Ok(())
-                        } else {
-                            Err("argument must be 'yes' or 'no'".to_owned())
+                    _ if let Some(result) = next.set(&lower, value) => {
+                        if lower.starts_with(b"array-") {
+                            last_array = Some(name);
+                        } else if lower.starts_with(b"stream-") {
+                            stream_changed = true;
                         }
-                    }
-                    b"array-slice-size" => {
-                        last_array = Some(name);
-                        integer(value, 256, 65536, false).map(|n| next.array.slice_size = n as u32)
-                    }
-                    b"array-sparse-kmax" => {
-                        last_array = Some(name);
-                        integer(value, 0, 256, false).map(|n| next.array.sparse_max = n as u32)
-                    }
-                    b"array-sparse-kmin" => {
-                        last_array = Some(name);
-                        integer(value, 0, 256, false).map(|n| next.array.sparse_min = n as u32)
-                    }
-                    b"stream-node-max-bytes" => {
-                        stream_changed = true;
-                        integer(value, 0, i64::MAX as u64, true)
-                            .map(|n| next.stream.node_max_bytes = n)
-                    }
-                    b"stream-node-max-entries" => {
-                        stream_changed = true;
-                        integer(value, 0, i64::MAX as u64, false)
-                            .map(|n| next.stream.node_max_entries = n)
-                    }
-                    b"stream-idmp-duration" => {
-                        stream_changed = true;
-                        integer(value, 1, 86400, false).map(|n| next.stream.idmp_duration = n)
-                    }
-                    b"stream-idmp-maxsize" => {
-                        stream_changed = true;
-                        integer(value, 1, 10000, false)
-                            .map(|n| next.stream.idmp_max_size = n as usize)
+                        result
                     }
                     b"requirepass" => {
                         password = Some(value.to_vec());

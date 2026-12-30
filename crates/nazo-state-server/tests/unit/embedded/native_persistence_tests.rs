@@ -133,7 +133,7 @@ fn native_modes_restore_access_hints_in_commands_and_exec() {
     fn exercise(runtime: &EmbeddedCommands<'_>) {
         use crate::resp;
         let mut client = runtime.connect(RespVersion::Resp2);
-        let payload = crate::rdb::dump(b"\x00\x01v");
+        let payload = crate::rdb::dump(b"\x00\x01v".to_vec());
         let started = std::time::Instant::now();
         let idle = |reply: &[u8], age: u64| {
             let value = std::str::from_utf8(reply).unwrap();

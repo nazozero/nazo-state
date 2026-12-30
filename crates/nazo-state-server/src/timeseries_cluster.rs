@@ -94,6 +94,11 @@ struct Task {
     deadline: Instant,
     args: crate::query_queue::QueuedArgs,
 }
+pub(crate) enum Dispatch {
+    Local,
+    Embedded(Instant),
+    Pending(Pending),
+}
 pub(crate) struct Pending {
     reply: Arc<Mutex<Option<Vec<u8>>>>,
     deadline: Instant,
@@ -115,31 +120,48 @@ impl Pending {
         }
     }
 }
-pub(crate) struct Row {
+#[derive(Default)]
+pub(crate) struct Hit {
     pub(crate) key: Vec<u8>,
     pub(crate) labels: Vec<(Vec<u8>, Vec<u8>)>,
     pub(crate) samples: Vec<Sample>,
     pub(crate) columns: Option<Vec<Vec<Sample>>>,
-    pub(crate) encoded: Option<Vec<u8>>,
-    pub(crate) source: Option<Vec<u8>>,
 }
-impl Row {
-    fn owned_bytes(&self) -> usize {
-        let mut bytes = std::mem::size_of::<Self>() * 2 + self.key.capacity();
-        bytes = bytes
+impl Hit {
+    pub(crate) fn owned_bytes(&self) -> usize {
+        (2 * std::mem::size_of::<Self>()).saturating_add(self.payload_bytes())
+    }
+    fn payload_bytes(&self) -> usize {
+        let mut bytes = self
+            .key
+            .capacity()
             .saturating_add(self.labels.capacity() * std::mem::size_of::<(Vec<u8>, Vec<u8>)>());
         for (key, value) in &self.labels {
             bytes = bytes
                 .saturating_add(key.capacity())
                 .saturating_add(value.capacity());
         }
-        bytes = bytes.saturating_add(self.samples.capacity() * std::mem::size_of::<Sample>());
+        bytes.saturating_add(self.sample_bytes())
+    }
+    pub(crate) fn sample_bytes(&self) -> usize {
+        let mut bytes = self.samples.capacity() * std::mem::size_of::<Sample>();
         if let Some(columns) = &self.columns {
             bytes = bytes.saturating_add(columns.capacity() * std::mem::size_of::<Vec<Sample>>());
             for column in columns {
                 bytes = bytes.saturating_add(column.capacity() * std::mem::size_of::<Sample>());
             }
         }
+        bytes
+    }
+}
+pub(crate) struct Row {
+    pub(crate) hit: Hit,
+    pub(crate) encoded: Option<Vec<u8>>,
+    pub(crate) source: Option<Vec<u8>>,
+}
+impl Row {
+    fn owned_bytes(&self) -> usize {
+        let mut bytes = (2 * std::mem::size_of::<Self>()).saturating_add(self.hit.payload_bytes());
         for raw in [&self.encoded, &self.source].into_iter().flatten() {
             bytes = bytes.saturating_add(raw.capacity());
         }
@@ -176,6 +198,11 @@ pub(crate) fn permission(distributed: bool) -> io::Error {
     } else {
         PERMISSION
     })
+}
+fn query_deadline() -> Instant {
+    DEADLINE
+        .get()
+        .unwrap_or_else(|| Instant::now() + Duration::from_secs(5))
 }
 pub(crate) fn check_deadline() -> io::Result<()> {
     if DEADLINE
@@ -261,9 +288,6 @@ impl Coordinator {
             false
         }
     }
-    pub(crate) fn distributed(&self) -> bool {
-        self.topology().is_ok_and(|topology| topology.distributed())
-    }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>, blocked: Option<&str>) -> bool {
         if args
             .at(0)
@@ -311,15 +335,15 @@ impl Coordinator {
         args: Args<'_>,
         auth: Auth,
         client: &Arc<Record>,
-    ) -> io::Result<Option<Pending>> {
+    ) -> io::Result<Dispatch> {
         if !query(args.at(0)) || !self.topology()?.distributed() {
-            return Ok(None);
+            return Ok(Dispatch::Local);
         }
+        let deadline = query_deadline();
         let Some(execute) = self.execute.get() else {
-            return Ok(None);
+            return Ok(Dispatch::Embedded(deadline));
         };
         let reply = Arc::new(Mutex::new(None));
-        let deadline = Instant::now() + Duration::from_secs(5);
         let queued =
             crate::query_queue::QueuedArgs::capture(args, self.bytes.get_or_init(Arc::default))
                 .ok_or_else(|| error("ERR Time-series query queue is full"))?;
@@ -352,7 +376,7 @@ impl Coordinator {
             },
             || error("ERR Time-series query queue is full"),
         )?;
-        Ok(Some(Pending { reply, deadline }))
+        Ok(Dispatch::Pending(Pending { reply, deadline }))
     }
     pub(crate) fn collect(
         &self,
@@ -368,9 +392,7 @@ impl Coordinator {
             .iter()
             .filter(|s| s.id != topology.own)
             .collect::<Vec<_>>();
-        let deadline = DEADLINE
-            .get()
-            .unwrap_or_else(|| Instant::now() + Duration::from_secs(5));
+        let deadline = query_deadline();
         let user = USER.with(|current| current.borrow().clone());
         let mut rows = Vec::new();
         // A request has at most four simultaneous connections, independently
@@ -667,9 +689,9 @@ fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io:
                 let mut rows = parse_rows(frame, query)?;
                 if let Some(patterns) = patterns {
                     let allowed = |row: &Row| {
-                        patterns
-                            .iter()
-                            .any(|pattern| crate::commands::scan::member_matches(pattern, &row.key))
+                        patterns.iter().any(|pattern| {
+                            crate::commands::scan::member_matches(pattern, &row.hit.key)
+                        })
                     };
                     if query.skip_denied {
                         rows.retain(allowed);
@@ -826,10 +848,11 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                 return Err(error("ERR Invalid shard row"));
             }
             rows.push(Row {
-                key,
-                labels,
-                samples: Vec::new(),
-                columns: None,
+                hit: Hit {
+                    key,
+                    labels,
+                    ..Default::default()
+                },
                 encoded,
                 source,
             });
@@ -879,10 +902,12 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
             }
         }
         rows.push(Row {
-            key,
-            labels,
-            samples,
-            columns,
+            hit: Hit {
+                key,
+                labels,
+                samples,
+                columns,
+            },
             encoded: None,
             source: None,
         });

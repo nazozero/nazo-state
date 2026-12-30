@@ -1,10 +1,10 @@
 """Observe actual module read tracking, including aggregate key discovery."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser, run_differences
 from client_tracking import barrier
 from persistence import redis_server
 from streams import server
@@ -64,13 +64,4 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--redis-server', required=True, type=Path)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        result = run(args, output)
-    print(json.dumps(result, sort_keys=True))
-    if result['differences']: raise SystemExit(1)
+    run_differences(module_parser(), run)

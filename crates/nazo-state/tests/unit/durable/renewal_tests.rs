@@ -722,6 +722,56 @@ fn only_observed_edits_require_keys_to_fit_the_expiry_mask() -> io::Result<()> {
 }
 
 #[test]
+fn renewed_full_container_deltas_survive_expiry_and_checkpoint() -> io::Result<()> {
+    use crate::native::Native;
+    let dir = path("full-container-deltas");
+    let source = ByteStore::new(2);
+    let native = Native::new(&source);
+    native.sadd(b"s", &[b"m"])?;
+    native.hset(b"h", b"f", b"value")?;
+    native.zadd(b"z", b"m", 3.5)?;
+    let keys = [b"s".as_slice(), b"h", b"z"];
+    let db = WriteStore::open_with_shards(&dir, 2)?;
+    let now = Instant::now();
+    let expired = absolute_deadline(Some(now), SystemTime::UNIX_EPOCH, now)?;
+    for key in keys {
+        let value = source.get_owned(key).unwrap();
+        let put = Operation::Put {
+            key: Bytes(key),
+            value: Bytes(&value),
+            expires_at: expired,
+            no_evict: false,
+        };
+        let delta = db
+            .container_delta(None, &put, Some(now))
+            .expect("canonical container");
+        db.append(&[
+            delta,
+            Operation::Renew {
+                key: Bytes(key),
+                value_len: value.len(),
+                expires_at: None,
+                no_evict: false,
+            },
+        ])?;
+    }
+    db.durability_barrier()?;
+    drop(db);
+    for checkpoint in [true, false] {
+        let db = WriteStore::open_with_shards(&dir, 2)?;
+        for key in keys {
+            let expected = source.get_owned(key).unwrap();
+            db.read(key, |value| assert_eq!(value, Some(expected.as_slice())))?;
+            assert_eq!(db.ttl(key)?, Some(None));
+        }
+        if checkpoint {
+            db.checkpoint()?;
+        }
+    }
+    fs::remove_dir_all(dir)
+}
+
+#[test]
 fn renewed_expired_deltas_still_validate_the_physical_predecessor() -> io::Result<()> {
     let key = Bytes(b"k");
     let expires_at = Some(SystemTime::UNIX_EPOCH);

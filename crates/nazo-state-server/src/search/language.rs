@@ -220,9 +220,7 @@ pub(super) fn spell(
             if modern {
                 header(out, b'%', 1);
                 bulk(out, Some(term));
-                out.push(b',');
-                out.extend_from_slice(score.as_bytes());
-                out.extend_from_slice(b"\r\n");
+                crate::resp::double(out, score.as_bytes(), true);
             } else {
                 header(out, b'*', 2);
                 bulk(out, Some(score.as_bytes()));

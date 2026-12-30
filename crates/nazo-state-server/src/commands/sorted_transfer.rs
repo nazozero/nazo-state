@@ -1,35 +1,12 @@
 use super::{
-    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid,
-    io, resp, sorted,
+    Adapter, Args, Change, Engine, Native, RespVersion, bulk, count, float, int, invalid, io, resp,
+    sorted,
 };
+use crate::blocking_list::{pop_options, positive, sorted_side, take};
 use nazo_state::native::{ZMoveCondition, ZMoveSelection, encode_sorted_set};
 
-fn positive(raw: &[u8], message: &'static str) -> io::Result<usize> {
-    integer::<i64>(raw)
-        .ok()
-        .filter(|value| *value > 0)
-        .map(super::count_limit)
-        .ok_or_else(|| invalid(message))
-}
-
-fn reverse(raw: &[u8]) -> io::Result<bool> {
-    if raw.eq_ignore_ascii_case(b"MIN") {
-        Ok(false)
-    } else if raw.eq_ignore_ascii_case(b"MAX") {
-        Ok(true)
-    } else {
-        Err(invalid("ERR syntax error"))
-    }
-}
-
-fn take(a: Args<'_>, start: usize, default: usize) -> io::Result<usize> {
-    if a.len() == start {
-        return Ok(default);
-    }
-    if a.len() != start + 2 || !a.at(start).eq_ignore_ascii_case(b"COUNT") {
-        return Err(invalid("ERR syntax error"));
-    }
-    positive(a.at(start + 1), "ERR count should be greater than 0")
+fn parse_error(message: &'static str) -> io::Error {
+    invalid(message.trim_start_matches('-'))
 }
 
 pub(super) fn replace(
@@ -83,13 +60,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let minimum = match name {
-        b"ZRANGESTORE" => 5,
-        b"ZMOVE" | b"ZMPOP" => 4,
-        b"ZMOVEMEMBER" => 6,
-        _ => return Ok(false),
-    };
-    if a.len() < minimum {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }
@@ -102,12 +73,7 @@ pub(super) fn run(
         return Ok(true);
     }
     if name == b"ZMPOP" {
-        let number = positive(a.at(1), "ERR numkeys should be greater than 0")?;
-        if number >= a.len() - 2 {
-            return Err(invalid("ERR syntax error"));
-        }
-        let max = reverse(a.at(number + 2))?;
-        let count = take(a, number + 3, 1)?;
+        let (number, max, count) = pop_options(a, 1, true).map_err(parse_error)?;
         let source: Vec<_> = a.tail(2).take(number).collect();
         if let Some((key, members)) = db.zmpop(&source, count, max)? {
             count_reply(out, &key, &members, ver);
@@ -127,12 +93,12 @@ pub(super) fn run(
             ZMoveSelection::Score {
                 lower: sorted::score_bound(a.at(4))?,
                 upper: sorted::score_bound(a.at(5))?,
-                count: take(a, 6, usize::MAX)?,
+                count: take(a, 6, usize::MAX).map_err(parse_error)?,
             }
         } else {
             ZMoveSelection::Rank {
-                reverse: reverse(a.at(3))?,
-                count: take(a, 4, 1)?,
+                reverse: sorted_side(a.at(3)).map_err(parse_error)?,
+                count: take(a, 4, 1).map_err(parse_error)?,
             }
         }
     } else {
@@ -146,7 +112,8 @@ pub(super) fn run(
             } else if token.eq_ignore_ascii_case(b"XX") && !xx {
                 xx = true;
             } else if token.eq_ignore_ascii_case(b"MEMBERS") && !seen && i < a.len() {
-                let number = positive(a.at(i), "ERR Number of members must be a positive integer")?;
+                let number = positive(a.at(i), "ERR Number of members must be a positive integer")
+                    .map_err(invalid)?;
                 i += 1;
                 if number > a.len() - i {
                     return Err(invalid(

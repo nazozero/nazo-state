@@ -162,13 +162,7 @@ fn preflight(source: &str) -> io::Result<()> {
 }
 
 pub(in crate::native::json) fn parse(source: &str) -> io::Result<Expr> {
-    preflight(source)?;
-    let mut parser = Parser {
-        source,
-        position: 0,
-        depth: 0,
-        tail: Tail::Plain,
-    };
+    let mut parser = Parser::new(source)?;
     let result = parser.expression(0)?;
     parser.spaces();
     if parser.position != source.len() {
@@ -183,13 +177,7 @@ pub(in crate::native::json) fn parse_predicate(
     parse_predicate_inner(source).map_err(|error| shifted(error, offset))
 }
 fn parse_predicate_inner(source: &str) -> io::Result<Predicate> {
-    preflight(source)?;
-    let mut parser = Parser {
-        source,
-        position: 0,
-        depth: 0,
-        tail: Tail::Plain,
-    };
+    let mut parser = Parser::new(source)?;
     let result = parser.predicate_or()?;
     parser.spaces();
     if parser.position != source.len() {
@@ -199,6 +187,16 @@ fn parse_predicate_inner(source: &str) -> io::Result<Predicate> {
 }
 
 impl<'a> Parser<'a> {
+    fn new(source: &'a str) -> io::Result<Self> {
+        preflight(source)?;
+        Ok(Self {
+            source,
+            position: 0,
+            depth: 0,
+            tail: Tail::Plain,
+        })
+    }
+
     fn consume(&mut self, token: &str) -> bool {
         if self.source[self.position..].starts_with(token) {
             self.position += token.len();

@@ -32,6 +32,22 @@ struct Waiting {
     put: Put,
     reply: Reply,
 }
+
+// Indexed puts can complete individually before a later append fails.
+#[cold]
+fn fail_pending(waiters: &[Waiting], error: &io::Error) {
+    for waiter in waiters {
+        let mut reply = waiter.reply.lock();
+        if reply.is_none() {
+            let error = error.raw_os_error().map_or_else(
+                || io::Error::new(error.kind(), error.to_string()),
+                io::Error::from_raw_os_error,
+            );
+            *reply = Some(Err(error));
+        }
+    }
+}
+
 // Extracted waiters no longer belong to Queue. Keep their reply cells
 // reachable until each result is installed, including an unwinding writer.
 struct Followers<'a, const SYNC: bool> {
@@ -147,8 +163,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         let protected = table.protected_at(hash, key, Instant::now());
         if protected {
-            set_put_frame_metadata(&mut frame, true);
-            crate::journal::seal_frame(&mut frame);
+            wire::protect_put_frame(&mut frame);
         }
         self.journal.append_framed(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
@@ -186,8 +201,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let done = reply.lock().take();
             if let Some(res) = done {
                 drop(q);
-                self.healthy()?;
-                return res;
+                // Preserve the original I/O error. A concurrent fence still
+                // prevents any successful result from escaping.
+                return res.and(self.healthy());
             }
             if !q.active
                 && q.entries
@@ -260,8 +276,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
             let protected = table.protected_at(put.hash, key, now);
             if protected {
-                set_put_frame_metadata(&mut put.frame, true);
-                crate::journal::seal_frame(&mut put.frame);
+                wire::protect_put_frame(&mut put.frame);
             }
             protected
         };
@@ -277,14 +292,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))
                 .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
                 .collect();
-            self.journal.append_shared_framed(frames.clone())?;
+            if let Err(error) = self.journal.append_shared_framed(frames.clone()) {
+                self.journal.fence();
+                fail_pending(others, &error);
+                followers.armed = false;
+                return Err(error);
+            }
             let mut retired = Vec::new();
             let mut rows = std::iter::once(&first)
                 .chain(others.iter().map(|w| &w.put))
                 .zip(frames.iter())
                 .map(|(put, frame)| {
                     let (key, value) = put.fields(frame);
-                    (put.hash, key, value, *frame.last().unwrap() != 0)
+                    (put.hash, key, value, wire::put_frame_protected(frame))
                 })
                 .peekable();
             while let Some((hash, key, value, protected)) = rows.next() {
@@ -315,13 +335,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 )
             };
             if let Err(e) = result {
-                for Waiting { reply, .. } in others.iter() {
-                    let error = e.raw_os_error().map_or_else(
-                        || io::Error::new(e.kind(), e.to_string()),
-                        io::Error::from_raw_os_error,
-                    );
-                    *reply.lock() = Some(Err(error));
-                }
+                fail_pending(others, &e);
                 followers.armed = false;
                 drop(table);
                 return Err(e);
@@ -450,12 +464,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             Ok::<_, io::Error>(())
         })();
         if let Err(error) = &result {
-            for waiter in &followers.entries {
-                let mut reply = waiter.reply.lock();
-                if reply.is_none() {
-                    *reply = Some(Err(io::Error::new(error.kind(), error.to_string())));
-                }
-            }
+            fail_pending(&followers.entries, error);
         }
         followers.armed = false;
         result

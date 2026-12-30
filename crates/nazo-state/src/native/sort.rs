@@ -1,6 +1,6 @@
 //! Borrowed collection sorting and dynamic-key lookups under one transaction view.
 use super::{
-    Change, decode_string,
+    Change, c_string, decode_string,
     hash::expiry,
     invalid,
     list::{ListView, encode_list},
@@ -123,13 +123,6 @@ impl<'a> Lookup<'a> {
             })
             .collect()
     }
-}
-
-fn c_string(value: &[u8]) -> &[u8] {
-    &value[..value
-        .iter()
-        .position(|byte| *byte == 0)
-        .unwrap_or(value.len())]
 }
 
 /// Sort borrowed members and return all writes for the caller's atomic commit.

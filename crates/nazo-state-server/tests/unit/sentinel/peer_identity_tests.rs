@@ -1,16 +1,13 @@
 //! Real monitor scheduling against one loopback endpoint with two monitor identities.
-use super::support::{accept_connections, command_name, isolated, request, wait_until};
-use super::*;
-use crate::{
-    resp::{self, Args},
-    resp_codec::{self, RespVersion},
-    sentinel::{CONFIG, Options},
+use super::directory::Directory;
+use super::support::{
+    accept_connections, basic_reply, call, command_name, isolated, request, setup, wait_until,
 };
+use super::*;
+use crate::{resp, resp_codec};
 use std::{
-    fs::{self, File},
     io::Write,
     net::{TcpListener, TcpStream},
-    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -81,9 +78,6 @@ fn serve(mut socket: TcpStream, observations: Arc<Mutex<Observations>>, stop: Ar
         {
             connection.authenticate(String::from_utf8(words[1].clone()).unwrap());
             reply.extend_from_slice(b"+OK\r\n");
-        } else if words.len() == 1 && words[0] == command_name("PING", &connection.user).as_bytes()
-        {
-            reply.extend_from_slice(b"+PONG\r\n");
         } else if words.len() == 1 && words[0] == command_name("INFO", &connection.user).as_bytes()
         {
             *observations
@@ -97,17 +91,7 @@ fn serve(mut socket: TcpStream, observations: Arc<Mutex<Observations>>, stop: Ar
                 connection.user
             );
             resp::bulk(&mut reply, Some(info.as_bytes()));
-        } else if words.len() == 3
-            && words[0] == command_name("PUBLISH", &connection.user).as_bytes()
-        {
-            reply.extend_from_slice(b":0\r\n");
-        } else if words.len() == 2 && words[0] == b"SUBSCRIBE" && words[1] == b"__sentinel__:hello"
-        {
-            reply.extend_from_slice(b"*3\r\n");
-            resp::bulk(&mut reply, Some(b"subscribe"));
-            resp::bulk(&mut reply, Some(b"__sentinel__:hello"));
-            resp::int(&mut reply, 1);
-        } else {
+        } else if !basic_reply(&words, &connection.user, &mut reply) {
             observations.lock().unwrap().rejected += 1;
             reply.extend_from_slice(b"-ERR wrong monitor authentication or command rename\r\n");
         }
@@ -155,26 +139,7 @@ impl Drop for Node {
 struct Harness {
     sentinel: Option<Arc<Sentinel>>,
     node: Node,
-    directory: PathBuf,
-}
-
-fn call(this: &Sentinel, words: &[&str]) {
-    let mut bytes = Vec::new();
-    let spans = words
-        .iter()
-        .map(|word| {
-            let start = bytes.len();
-            bytes.extend_from_slice(word.as_bytes());
-            (start, bytes.len())
-        })
-        .collect::<Vec<_>>();
-    let mut reply = Vec::new();
-    assert!(this.command(
-        Args::from_spans(&bytes, &spans),
-        RespVersion::Resp2,
-        &mut reply
-    ));
-    assert_eq!(reply, b"+OK\r\n", "configuration command {words:?}");
+    _directory: Directory,
 }
 
 fn configure_identity(this: &Sentinel, monitor: &str, user: &str) {
@@ -198,39 +163,15 @@ fn configure_identity(this: &Sentinel, monitor: &str, user: &str) {
             "PUBLISH",
             &command_name("PUBLISH", user),
         ],
+        resp::OK,
     );
 }
 
 impl Harness {
     fn new(distinct_auth: bool) -> Self {
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-sentinel-peer-identity-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&directory).unwrap();
-        let file = directory.join("state.json");
-        assert!(
-            CONFIG
-                .set(Options {
-                    file: file.clone(),
-                    deny_scripts: true
-                })
-                .is_ok()
-        );
         let node = Node::new();
-        let sentinel = Arc::new(Sentinel {
-            state: Mutex::new(State::default()),
-            address: "127.0.0.1:26379".parse().unwrap(),
-            channels: Default::default(),
-            scripts: Default::default(),
-            unsynced: AtomicBool::new(false),
-            _file_lock: File::create(file.with_extension("lock")).unwrap(),
-        });
-        sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
+        let (sentinel, directory) = setup(State::default());
+        let sentinel = Arc::new(sentinel);
         let period = if distinct_auth { "50" } else { "60000" };
         call(
             &sentinel,
@@ -242,6 +183,7 @@ impl Harness {
                 "INFO-PERIOD",
                 period,
             ],
+            resp::OK,
         );
         for name in ["alpha", "beta"] {
             call(
@@ -254,10 +196,12 @@ impl Harness {
                     &node.address.port.to_string(),
                     "1",
                 ],
+                resp::OK,
             );
             call(
                 &sentinel,
                 &["SENTINEL", "SET", name, "down-after-milliseconds", "60000"],
+                resp::OK,
             );
             if distinct_auth {
                 configure_identity(&sentinel, name, name);
@@ -269,7 +213,7 @@ impl Harness {
         Self {
             sentinel: Some(sentinel),
             node,
-            directory,
+            _directory: directory,
         }
     }
 
@@ -288,6 +232,7 @@ impl Harness {
                 &self.node.address.port.to_string(),
                 "1",
             ],
+            resp::OK,
         );
         configure_identity(self.sentinel(), monitor, user);
     }
@@ -318,7 +263,6 @@ impl Drop for Harness {
             drop(sentinel);
             let _ = wait_until(|| weak.strong_count() == 0);
         }
-        let _ = fs::remove_dir_all(&self.directory);
     }
 }
 
@@ -410,7 +354,11 @@ fn same_address_monitors_keep_auth_rename_and_connection_reuse() {
             assert_eq!(observations.active.get("gamma"), Some(&2));
             assert_eq!(observations.rejected, 0);
 
-            call(harness.sentinel(), &["SENTINEL", "REMOVE", "beta"]);
+            call(
+                harness.sentinel(),
+                &["SENTINEL", "REMOVE", "beta"],
+                resp::OK,
+            );
             assert!(
                 wait_until(|| harness
                     .observations()
@@ -460,8 +408,16 @@ fn same_address_monitors_keep_auth_rename_and_connection_reuse() {
             );
             assert_eq!(reused.rejected, 0);
 
-            call(harness.sentinel(), &["SENTINEL", "REMOVE", "alpha"]);
-            call(harness.sentinel(), &["SENTINEL", "REMOVE", "beta"]);
+            call(
+                harness.sentinel(),
+                &["SENTINEL", "REMOVE", "alpha"],
+                resp::OK,
+            );
+            call(
+                harness.sentinel(),
+                &["SENTINEL", "REMOVE", "beta"],
+                resp::OK,
+            );
             assert!(
                 wait_until(|| harness.observations().active.values().sum::<usize>() == 0),
                 "all removed monitor caches must shrink while Sentinel itself remains alive"

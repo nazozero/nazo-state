@@ -1,16 +1,10 @@
-use super::{RespVersion, Server, frame, message};
-use std::{io::Write, net::TcpStream};
-
-fn request(peer: &mut TcpStream, args: &[&[u8]]) -> Vec<u8> {
-    peer.write_all(&frame(args)).unwrap();
-    message(peer, RespVersion::Resp2)
-}
+use super::{RespVersion, Server, frame, message, request, resp2_requests};
+use std::io::Write;
 
 #[test]
 fn scripting_cross_database_transfer_keeps_source_selection_and_observes_destination() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"SET", b"a", b"value"]), b"+OK\r\n");
     assert_eq!(
         req(&[
@@ -53,8 +47,7 @@ fn scripting_cross_database_transfer_keeps_source_selection_and_observes_destina
 #[test]
 fn scripting_schema_delete_requires_every_affected_document_to_be_declared() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -103,8 +96,7 @@ fn scripting_schema_delete_requires_every_affected_document_to_be_declared() {
 #[test]
 fn scripting_legacy_document_accepts_large_native_edits() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -138,8 +130,7 @@ fn scripting_legacy_document_accepts_large_native_edits() {
 #[test]
 fn scripting_index_refresh_sees_large_scoped_snapshots() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -187,8 +178,8 @@ fn scripting_catalog_only_effects_preserve_live_replication_history() {
     let replica = Server::start(None);
     let mut writer = primary.connect();
     let mut reader = replica.connect();
-    let mut src = |args: &[&[u8]]| request(&mut writer, args);
-    let mut dst = |args: &[&[u8]]| request(&mut reader, args);
+    let mut src = |args: &[&[u8]]| request(&mut writer, RespVersion::Resp2, args);
+    let mut dst = |args: &[&[u8]]| request(&mut reader, RespVersion::Resp2, args);
     let port = primary.address.port().to_string();
     assert_eq!(src(&[b"SET", b"seed", b"1"]), b"+OK\r\n");
     assert_eq!(
@@ -266,7 +257,7 @@ fn scripting_transfers_wake_destination_database_after_commit() {
         let directory = super::Directory::new();
         let server = Server::start_mode(mode.map(|_| directory.0.as_path()), mode);
         let mut source = server.connect();
-        let mut req = |args: &[&[u8]]| request(&mut source, args);
+        let mut req = |args: &[&[u8]]| request(&mut source, RespVersion::Resp2, args);
         assert_eq!(req(&[b"SELECT", b"2"]), b"+OK\r\n");
         for (kind, key) in [
             (0, b"wire".as_slice()),
@@ -276,7 +267,10 @@ fn scripting_transfers_wake_destination_database_after_commit() {
         ] {
             assert_eq!(req(&[b"RPUSH", key, b"item"]), b":1\r\n");
             let mut blocked = server.connect();
-            assert_eq!(request(&mut blocked, &[b"SELECT", b"3"]), b"+OK\r\n");
+            assert_eq!(
+                request(&mut blocked, RespVersion::Resp2, &[b"SELECT", b"3"]),
+                b"+OK\r\n"
+            );
             blocked.write_all(&frame(&[b"BLPOP", key, b"3"])).unwrap();
             let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
             loop {
@@ -336,8 +330,7 @@ fn scripting_transfers_wake_destination_database_after_commit() {
 #[test]
 fn scripting_catalog_image_can_exceed_one_mib() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     let mut words = Vec::new();
     for i in 0..90 {
         let mut word = format!("{i:03}").into_bytes();
@@ -361,8 +354,7 @@ fn scripting_catalog_image_can_exceed_one_mib() {
 #[test]
 fn scripting_getdel_returns_the_complete_bulk_across_the_old_frame_boundary() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     let library = b"#!lua name=boundary\nredis.register_function('take',function(keys) return redis.call('GETDEL',keys[1]) end)";
     assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$8\r\nboundary\r\n");
     let eval = [
@@ -401,8 +393,7 @@ fn scripting_getdel_returns_the_complete_bulk_across_the_old_frame_boundary() {
 #[test]
 fn scripting_set_work_uses_the_same_native_operations_as_tcp() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     let members: Vec<_> = (0..16_385).map(|i| i.to_string()).collect();
     let mut args = vec![b"SADD".as_slice(), b"set"];
     args.extend(members.iter().map(String::as_bytes));
@@ -436,8 +427,7 @@ fn scripting_set_work_uses_the_same_native_operations_as_tcp() {
 #[test]
 fn scripting_vm_failures_release_rows_and_keep_completed_writes() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     for failure in [
         "error('stop')",
         "while true do end",
@@ -457,8 +447,7 @@ fn scripting_vm_failures_release_rows_and_keep_completed_writes() {
 #[test]
 fn scripting_native_visits_keep_binary_boundaries_across_the_function_worker() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"RPUSH", b"l", b"x", b"", b"a\0b"]), b":3\r\n");
     assert_eq!(req(&[b"SADD", b"s", b"", b"a\0b"]), b":2\r\n");
     assert_eq!(req(&[b"HSET", b"h", b"", b"a\0b"]), b":1\r\n");
@@ -487,18 +476,15 @@ fn scripting_native_visits_keep_binary_boundaries_across_the_function_worker() {
 #[test]
 fn script_access_set_preserves_vm_key_order_and_duplicates() {
     let server = Server::start(None);
-    let mut peer = server.connect();
+    let mut req = resp2_requests(&server);
     let library = b"#!lua name=declared\nredis.register_function('ordered', function(keys, args) return keys end)";
-    assert_eq!(
-        request(&mut peer, &[b"FUNCTION", b"LOAD", library]),
-        b"$8\r\ndeclared\r\n"
-    );
+    assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$8\r\ndeclared\r\n");
     for (verb, body) in [
         (b"EVAL".as_slice(), b"return KEYS".as_slice()),
         (b"FCALL", b"ordered"),
     ] {
         assert_eq!(
-            request(&mut peer, &[verb, body, b"3", b"z", b"a", b"z"]),
+            req(&[verb, body, b"3", b"z", b"a", b"z"]),
             frame(&[b"z", b"a", b"z"])
         );
     }
@@ -507,14 +493,11 @@ fn script_access_set_preserves_vm_key_order_and_duplicates() {
 #[test]
 fn eval_and_evalsha_report_the_same_script_identity() {
     let server = Server::start(None);
-    let mut peer = server.connect();
+    let mut req = resp2_requests(&server);
     let source = b"error('identity')";
     let id = b"68d6f00b7e4b0d76e67d98c348c05eaffd78fd1c";
-    let error = request(&mut peer, &[b"EVAL", source, b"0"]);
+    let error = req(&[b"EVAL", source, b"0"]);
     assert!(error.starts_with(b"-ERR "));
     assert!(error.windows(id.len()).any(|part| part == id));
-    assert_eq!(
-        request(&mut peer, &[b"EVALSHA", &id.to_ascii_uppercase(), b"0"]),
-        error
-    );
+    assert_eq!(req(&[b"EVALSHA", &id.to_ascii_uppercase(), b"0"]), error);
 }

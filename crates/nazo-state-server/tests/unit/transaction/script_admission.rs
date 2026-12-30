@@ -233,7 +233,8 @@ fn queued_script_only_sees_its_own_declared_rows() -> io::Result<()> {
     for verb in [b"EVAL".as_slice(), b"FCALL"] {
         let argv = [verb, b"ignored", b"1", b"a", b"b"];
         let args = Args::Borrowed(&argv);
-        let op = super::queued::Operation::parse(verb, args).unwrap();
+        let metadata = crate::commands::acl_metadata(args).map(|(_, row)| row);
+        let op = super::queued::Operation::parse(verb, metadata).unwrap();
         let policy = ScopePolicy {
             declared: Some(DeclaredKeys::Queued {
                 keys: op.keys(args),

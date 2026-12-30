@@ -1147,14 +1147,14 @@ impl Hub {
         let resp3 = version == RespVersion::Resp3;
         resp::map_header(out, 3, version);
         resp::bulk(out, Some(b"flags"));
-        header(out, if resp3 { b'~' } else { b'*' }, flags.len());
+        resp::aggregate_header(out, if resp3 { b'~' } else { b'*' }, flags.len());
         for flag in flags {
             resp::bulk(out, Some(flag));
         }
         resp::bulk(out, Some(b"redirect"));
         resp::int(out, client.map_or(-1, |c| c.redirect));
         resp::bulk(out, Some(b"prefixes"));
-        header(out, b'*', client.map_or(0, |c| c.prefixes.len()));
+        resp::array(out, client.map_or(0, |c| c.prefixes.len()));
         if let Some(client) = client {
             for prefix in &client.prefixes {
                 resp::bulk(out, Some(prefix));
@@ -1188,9 +1188,6 @@ fn collision(a: &[u8], b: &[u8], existing: bool) -> Vec<u8> {
     );
     error.extend_from_slice(b"'. Prefixes for a single client must not overlap.");
     error
-}
-fn header(out: &mut Vec<u8>, tag: u8, count: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], tag, count as i64));
 }
 struct Delivery {
     record: Arc<Record>,
@@ -1240,7 +1237,7 @@ fn emit(client: &mut Client, keys: Option<&[&[u8]]>, output: &mut Vec<Delivery>)
     }
     drop(fields);
     if let Some(keys) = keys {
-        header(&mut bytes, b'*', keys.len());
+        resp::array(&mut bytes, keys.len());
         for key in keys {
             resp::bulk(&mut bytes, Some(key));
         }

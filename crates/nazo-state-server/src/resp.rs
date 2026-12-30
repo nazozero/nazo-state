@@ -426,16 +426,37 @@ pub(crate) fn aggregate_header(out: &mut Vec<u8>, marker: u8, count: usize) {
     out.extend_from_slice(numeric_line(&mut [0; 24], marker, count as i64));
 }
 
-pub(crate) fn map_header(out: &mut Vec<u8>, pairs: usize, version: crate::resp_codec::RespVersion) {
-    if version == crate::resp_codec::RespVersion::Resp3 {
-        aggregate_header(out, b'%', pairs);
-    } else {
-        array(out, pairs * 2);
+#[inline]
+pub(crate) fn map_shape(pairs: usize, version: crate::resp_codec::RespVersion) -> (u8, usize) {
+    match version {
+        crate::resp_codec::RespVersion::Resp3 => (b'%', pairs),
+        crate::resp_codec::RespVersion::Resp2 => (b'*', pairs * 2),
     }
+}
+
+pub(crate) fn map_header(out: &mut Vec<u8>, pairs: usize, version: crate::resp_codec::RespVersion) {
+    let (marker, count) = map_shape(pairs, version);
+    aggregate_header(out, marker, count);
 }
 
 pub(crate) fn array(out: &mut Vec<u8>, count: usize) {
     aggregate_header(out, b'*', count);
+}
+
+/// Callers own the command-specific rounding and spelling of infinities.
+pub(crate) fn double(out: &mut Vec<u8>, text: &[u8], resp3: bool) {
+    if resp3 {
+        out.push(b',');
+        out.extend_from_slice(text);
+        out.extend_from_slice(b"\r\n");
+    } else {
+        bulk(out, Some(text));
+    }
+}
+
+#[inline]
+pub(crate) fn bulk_size(bytes: &[u8]) -> usize {
+    bytes.len() + decimal_digits(bytes.len()) + 5
 }
 
 pub(crate) fn simple(out: &mut Vec<u8>, text: &str) {
@@ -476,6 +497,19 @@ pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
         b"_\r\n"
     } else {
         NIL
+    }
+}
+/// Normalize only a complete scalar reply. Earlier pipeline replies and
+/// nested bulk strings belong to their own encoders.
+#[inline]
+pub(crate) fn normalize_nil(
+    out: &mut Vec<u8>,
+    start: usize,
+    version: crate::resp_codec::RespVersion,
+) {
+    if version == crate::resp_codec::RespVersion::Resp3 && out.get(start..) == Some(NIL) {
+        out.truncate(start);
+        out.extend_from_slice(nil(version));
     }
 }
 #[inline(always)]
@@ -536,6 +570,14 @@ unsafe fn write_len_header_ptr(ptr: *mut u8, marker: u8, n: usize) -> usize {
     }
 }
 
+#[inline]
+pub(crate) fn check_bulk(value: &[u8]) -> Result<(), &'static str> {
+    if value.len() > MAX_BULK {
+        return Err("-ERR value exceeds service limit");
+    }
+    Ok(())
+}
+
 pub fn array_size_version<V: AsRef<[u8]> + ?Sized>(
     values: &[Option<&V>],
     version: crate::resp_codec::RespVersion,
@@ -544,12 +586,10 @@ pub fn array_size_version<V: AsRef<[u8]> + ?Sized>(
     let nil_len = nil(version).len();
     for value in values {
         size += match value {
-            Some(v) if v.as_ref().len() > MAX_BULK => {
-                return Err("-ERR value exceeds service limit");
-            }
             Some(v) => {
-                let len = v.as_ref().len();
-                len + decimal_digits(len) + 5
+                let bytes = v.as_ref();
+                check_bulk(bytes)?;
+                bulk_size(bytes)
             }
             None => nil_len,
         };
@@ -615,8 +655,8 @@ pub fn append_array<V: AsRef<[u8]> + ?Sized>(
 #[inline]
 pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
     if let Some(value) = value {
-        if value.len() > MAX_BULK {
-            error(out, "-ERR value exceeds service limit");
+        if let Err(message) = check_bulk(value) {
+            error(out, message);
             return false;
         }
         let hlen = decimal_digits(value.len()) + 3;

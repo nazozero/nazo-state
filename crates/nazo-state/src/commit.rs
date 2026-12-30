@@ -18,7 +18,7 @@ thread_local! {
 #[derive(Clone, Copy)]
 pub(crate) struct Cut {
     pub ticket: u64,
-    pub barrier: bool,
+    barrier: bool,
     pub checkpoint: bool,
     wait_for_write: bool,
     pub interleaved: bool,
@@ -38,10 +38,20 @@ impl Cut {
             ..Self::EMPTY
         }
     }
+
+    #[inline]
+    pub(crate) fn is_control(self) -> bool {
+        debug_assert!(!self.checkpoint || self.barrier);
+        self.barrier
+    }
+
+    #[inline]
+    pub(crate) fn pending(self) -> bool {
+        self.ticket != 0 || self.is_control()
+    }
 }
 pub(crate) fn outstanding() -> bool {
-    let c = CUT.get();
-    c.ticket != 0 || c.barrier || c.checkpoint
+    CUT.get().pending()
 }
 impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn identity(&self) -> usize {
@@ -87,7 +97,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     // own sole frame. Buffered Write can gather a bounded, ready prefix.
     pub(crate) fn finish_local(&self) -> io::Result<()> {
         let cut = CUT.get();
-        if cut.barrier || cut.ticket == 0 || !self.capturing() {
+        if cut.is_control() || cut.ticket == 0 || !self.capturing() {
             return Ok(());
         }
         let Some(mut state) = self.state.try_lock() else {
@@ -95,8 +105,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         };
         self.healthy()?;
         // Another worker may already have included our cut in its prefix.
-        let reached = if SYNC { state.durable } else { state.completed };
-        if reached >= cut.ticket {
+        if state.confirmed::<SYNC>() >= cut.ticket {
             CUT.set(Cut::EMPTY);
             return Ok(());
         }
@@ -184,7 +193,7 @@ pub(crate) fn capture<R>(
 // WAL owner. Explicit barriers always retain their completion callback.
 pub(crate) fn can_reply_early() -> bool {
     let cut = CUT.get();
-    cut.ticket != 0 && !cut.barrier && !cut.wait_for_write
+    cut.ticket != 0 && !cut.is_control() && !cut.wait_for_write
 }
 
 pub(crate) fn take_queued() -> Option<Cut> {
@@ -192,7 +201,7 @@ pub(crate) fn take_queued() -> Option<Cut> {
 }
 
 pub(crate) fn control_pending() -> bool {
-    CUT.get().barrier
+    CUT.get().is_control()
 }
 
 enum Payload {
@@ -223,6 +232,13 @@ struct State {
     completed: u64,
     durable: u64,
     queued_bytes: usize,
+}
+
+impl State {
+    #[inline]
+    fn confirmed<const SYNC: bool>(&self) -> u64 {
+        if SYNC { self.durable } else { self.completed }
+    }
 }
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
@@ -351,13 +367,12 @@ impl<const SYNC: bool> Committer<SYNC> {
             return self.defer(Payload::Single(frame));
         }
         let mut state = self.state.lock();
-        self.healthy()?;
         let ticket = self.claim_locked(&mut state, 1)?;
         // A fresh caller may acquire the mutex before a waiting follower.
         // Taking the journal directly is correct only when no older ticket
         // is queued. Large payloads take the ordinary group path.
         if !SYNC
-            && frame.len() <= crate::journal::SMALL_PAYLOAD + crate::journal::FRAME_HEADER_LEN
+            && frame.len() <= crate::journal::SMALL_FRAME
             && state.pending.is_empty()
             && let Some(journal) = state.journal.take()
         {
@@ -418,6 +433,18 @@ impl<const SYNC: bool> Committer<SYNC> {
     #[inline]
     pub(crate) fn completed_ticket(&self) -> u64 {
         self.ingress.completed.load(Ordering::Acquire)
+    }
+
+    // Only the prefix covered by this sync is proven durable. Writes on a
+    // cloned descriptor or a successor WAL may already be further ahead.
+    fn publish_durable(&self, state: &mut State, through: u64) {
+        debug_assert!(through <= state.completed);
+        state.durable = state.durable.max(through);
+        if SYNC {
+            self.ingress
+                .completed
+                .store(state.durable, Ordering::Release);
+        }
     }
 
     pub(crate) fn complete_visible(&self, ticket: u64, sample: SyncSample<'_>) -> io::Result<()> {
@@ -508,8 +535,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     ) -> io::Result<()> {
         loop {
             self.healthy()?;
-            let reached = if SYNC { state.durable } else { state.completed };
-            if reached >= ticket {
+            if state.confirmed::<SYNC>() >= ticket {
                 return Ok(());
             }
             if state.journal.is_some() {
@@ -642,7 +668,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
         let state = self.state.lock();
         self.healthy()?;
-        Ok(if SYNC { state.durable } else { state.completed })
+        Ok(state.confirmed::<SYNC>())
     }
 
     #[cold]
@@ -651,8 +677,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         self.complete_visible(self.issued(), None)?;
         let mut state = self.idle_journal()?;
         let end = state.journal.as_mut().unwrap().end()?;
-        let ticket = if SYNC { state.durable } else { state.completed };
-        Ok((end, state.completed, ticket))
+        Ok((end, state.completed, state.confirmed::<SYNC>()))
     }
 
     fn idle_journal(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
@@ -702,7 +727,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             self.fence();
             return Err(error);
         }
-        self.state.lock().durable = through;
+        self.publish_durable(&mut self.state.lock(), through);
         self.healthy()
     }
 
@@ -821,13 +846,8 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
             }
         } else {
             // Successful explicit sync or publication of a synced snapshot.
-            state.durable = state.completed;
-            if SYNC {
-                self.owner
-                    .ingress
-                    .completed
-                    .store(state.durable, Ordering::Release);
-            }
+            let through = state.completed;
+            self.owner.publish_durable(&mut state, through);
         }
         drop(state);
         self.owner.ready.notify_all();
@@ -893,13 +913,7 @@ impl<'a, const SYNC: bool> SyncGuard<'a, SYNC> {
                 self.owner.fence_locked(state);
                 Err(error)
             } else {
-                state.durable = state.durable.max(through);
-                if SYNC {
-                    self.owner
-                        .ingress
-                        .completed
-                        .store(state.durable, Ordering::Release);
-                }
+                self.owner.publish_durable(&mut state, through);
                 #[cfg(test)]
                 if let Some(journal) = state.journal.as_mut() {
                     journal.record_sync();

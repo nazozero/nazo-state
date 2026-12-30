@@ -87,10 +87,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             }
                             return Ok(());
                         }
-                        // A relative wall-clock mapping cannot prove that an
-                        // expired predecessor survives at every restart time.
-                        // Preserve the existing full-image contract in that mode.
-                        if entry.expires_at.is_some() && !self.fixed_deadline_mapping() {
+                        if !super::wire::use_patch_redo(
+                            entry,
+                            patch,
+                            self.fixed_deadline_mapping(),
+                            key.len(),
+                        ) {
                             let mut value = entry.value.to_vec();
                             patch.apply_validated(&mut value);
                             return self.append_change_with_metadata(

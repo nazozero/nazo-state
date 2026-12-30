@@ -1,18 +1,8 @@
-use super::{Frame, Limits, RespVersion, Server, decode, expect, hello};
-use super::{contains_pair, request};
-use std::collections::BTreeSet;
+use super::{Frame, Limits, RespVersion, Server, decode, expect, hello, request};
 
 #[test]
 fn search_capability_inventory_matches_its_documented_module() {
-    let documents: serde_json::Value =
-        serde_json::from_str(include_str!("../../src/commands/documentation.json")).unwrap();
-    let expected: BTreeSet<Vec<u8>> = documents
-        .as_object()
-        .unwrap()
-        .iter()
-        .filter(|(_, row)| row["module"] == "search")
-        .map(|(name, _)| name.as_bytes().to_vec())
-        .collect();
+    let expected = super::documented_commands("search");
     assert_eq!(expected.len(), 125);
     // The captured module also documents its two Cluster-only commands.
     // Check their absence individually when only local Search is compiled.
@@ -26,19 +16,10 @@ fn search_capability_inventory_matches_its_documented_module() {
         let mut socket = server.connect();
         hello(&mut socket, version);
         super::assert_inventory(&mut socket, version, b"search", &expected, enabled);
-        let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
-        let Frame::Array(modules) = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("MODULE LIST is not an array");
-        };
-        assert_eq!(
-            modules
-                .iter()
-                .any(|row| contains_pair(row, b"name", b"search")),
-            cfg!(feature = "search")
+        super::assert_modules(
+            &mut socket,
+            version,
+            &[(b"search", cfg!(feature = "search"))],
         );
     }
 }

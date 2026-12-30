@@ -303,17 +303,16 @@ pub(crate) fn unlocked(a: Args<'_>) -> bool {
         || name.eq_ignore_ascii_case(b"SHUTDOWN")
         || name.eq_ignore_ascii_case(b"CONFIG")
 }
+#[inline]
+pub(crate) fn is_command_word(word: &[u8]) -> bool {
+    matches!(
+        word,
+        b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE"
+    )
+}
 pub(crate) fn is_command(name: &[u8]) -> bool {
-    [
-        b"SAVE".as_slice(),
-        b"BGSAVE",
-        b"BGREWRITEAOF",
-        b"LASTSAVE",
-        b"BACKUP",
-        b"MODULE",
-    ]
-    .iter()
-    .any(|v| name.eq_ignore_ascii_case(v))
+    let mut scratch = [0; 32];
+    crate::engine::command_word(name, &mut scratch).is_some_and(is_command_word)
 }
 pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     if let Some((name, row)) = crate::commands::acl_metadata(a)
@@ -323,9 +322,6 @@ pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         return false;
     }
     true
-}
-pub(crate) fn deferred(a: Args<'_>) -> bool {
-    is_command(a.at(0))
 }
 
 // A BGSAVE queued by EXEC starts only after its native scope has released.

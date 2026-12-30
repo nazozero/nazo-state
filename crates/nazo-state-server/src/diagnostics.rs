@@ -376,14 +376,13 @@ pub(crate) struct InfoSections {
     pub(crate) stats: bool,
 }
 
-fn write_command_stat(
-    text: &mut String,
-    name: &str,
-    calls: u64,
-    nanos: u64,
-    rejected: u64,
-    failures: u64,
-) {
+fn write_command_stat(text: &mut String, name: &str, summary: &Summary) {
+    let Summary {
+        calls,
+        nanos,
+        rejected,
+        failures,
+    } = *summary;
     use std::fmt::Write;
     let _ = write!(
         text,
@@ -401,12 +400,48 @@ fn write_command_stat(
 }
 
 #[derive(Default)]
-struct Totals {
+struct Summary {
     calls: u64,
     nanos: u64,
     failures: u64,
     rejected: u64,
+}
+
+impl Summary {
+    fn add(&mut self, other: Self) {
+        self.calls = self.calls.saturating_add(other.calls);
+        self.nanos = self.nanos.saturating_add(other.nanos);
+        self.failures = self.failures.saturating_add(other.failures);
+        self.rejected = self.rejected.saturating_add(other.rejected);
+    }
+}
+
+#[derive(Default)]
+struct Totals {
+    summary: Summary,
     histogram: [u64; BUCKETS],
+}
+
+fn add_histogram(dst: &mut [u64; BUCKETS], first: u64, tail: &[AtomicU64]) {
+    dst[0] = dst[0].saturating_add(first);
+    for (to, from) in dst[1..].iter_mut().zip(tail) {
+        *to = to.saturating_add(from.load(Relaxed));
+    }
+}
+
+impl Counter {
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        let first = self.histogram[0].load(Relaxed);
+        dst.add(Summary {
+            calls: first.saturating_add(self.other_calls.load(Relaxed)),
+            nanos: self.nanos.load(Relaxed),
+            failures: self.failures.load(Relaxed),
+            rejected: self.rejected.load(Relaxed),
+        });
+        if let Some(histogram) = histogram {
+            add_histogram(histogram, first, &self.histogram[1..]);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -441,46 +476,41 @@ impl LocalCounter {
         }
     }
 
-    fn accumulate_into(&self, dst: &mut Totals, histogram: bool) {
-        let first = self.hist0.load(Relaxed);
-        dst.calls = dst
-            .calls
-            .saturating_add(first)
-            .saturating_add(self.other_calls.load(Relaxed));
-        let nanos = self
-            .nanos
+    fn elapsed_nanos(&self) -> u64 {
+        self.nanos
             .load(Relaxed)
-            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)));
-        dst.nanos = dst.nanos.saturating_add(nanos);
-        dst.failures = dst.failures.saturating_add(self.failures.load(Relaxed));
-        dst.rejected = dst.rejected.saturating_add(self.rejected.load(Relaxed));
-        if histogram {
-            dst.histogram[0] = dst.histogram[0].saturating_add(first);
-            if let Some(tail) = self.tail.get() {
-                for (to, from) in dst.histogram[1..].iter_mut().zip(tail.iter()) {
-                    *to = to.saturating_add(from.load(Relaxed));
-                }
-            }
+            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)))
+    }
+
+    fn add_histogram(&self, dst: &mut [u64; BUCKETS], first: u64) {
+        let tail = self
+            .tail
+            .get()
+            .map_or(&[][..], |buckets| buckets.as_slice());
+        add_histogram(dst, first, tail);
+    }
+
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        let first = self.hist0.load(Relaxed);
+        dst.add(Summary {
+            calls: first.saturating_add(self.other_calls.load(Relaxed)),
+            nanos: self.elapsed_nanos(),
+            failures: self.failures.load(Relaxed),
+            rejected: self.rejected.load(Relaxed),
+        });
+        if let Some(histogram) = histogram {
+            self.add_histogram(histogram, first);
         }
     }
 
     fn fold_into_retired(&self, dst: &mut RetiredCounter) {
-        let first = self.hist0.load(Relaxed);
         dst.other_calls = dst
             .other_calls
             .saturating_add(self.other_calls.load(Relaxed));
-        dst.nanos = dst
-            .nanos
-            .saturating_add(self.nanos.load(Relaxed))
-            .saturating_add(clock::ticks_to_nanos(self.ticks.load(Relaxed)));
+        dst.nanos = dst.nanos.saturating_add(self.elapsed_nanos());
         dst.failures = dst.failures.saturating_add(self.failures.load(Relaxed));
         dst.rejected = dst.rejected.saturating_add(self.rejected.load(Relaxed));
-        dst.histogram[0] = dst.histogram[0].saturating_add(first);
-        if let Some(tail) = self.tail.get() {
-            for (to, from) in dst.histogram[1..].iter_mut().zip(tail.iter()) {
-                *to = to.saturating_add(from.load(Relaxed));
-            }
-        }
+        self.add_histogram(&mut dst.histogram, self.hist0.load(Relaxed));
     }
 }
 
@@ -494,17 +524,15 @@ struct RetiredCounter {
 }
 
 impl RetiredCounter {
-    fn accumulate_into(&self, dst: &mut Totals, histogram: bool) {
-        let first = self.histogram[0];
-        dst.calls = dst
-            .calls
-            .saturating_add(first)
-            .saturating_add(self.other_calls);
-        dst.nanos = dst.nanos.saturating_add(self.nanos);
-        dst.failures = dst.failures.saturating_add(self.failures);
-        dst.rejected = dst.rejected.saturating_add(self.rejected);
-        if histogram {
-            for (to, from) in dst.histogram.iter_mut().zip(&self.histogram) {
+    fn accumulate_into(&self, dst: &mut Summary, histogram: Option<&mut [u64; BUCKETS]>) {
+        dst.add(Summary {
+            calls: self.histogram[0].saturating_add(self.other_calls),
+            nanos: self.nanos,
+            failures: self.failures,
+            rejected: self.rejected,
+        });
+        if let Some(histogram) = histogram {
+            for (to, from) in histogram.iter_mut().zip(&self.histogram) {
                 *to = to.saturating_add(*from);
             }
         }
@@ -663,14 +691,6 @@ impl Drop for ThreadShardStore {
             }
         }
     }
-}
-
-#[derive(Default)]
-struct Summary {
-    calls: u64,
-    nanos: u64,
-    failures: u64,
-    rejected: u64,
 }
 
 #[derive(Default)]
@@ -1525,6 +1545,16 @@ impl Stats {
         });
         *guard = options;
     }
+    #[inline]
+    fn counter(&self, index: usize) -> &Counter {
+        let counters = self
+            .counters
+            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
+        let stripes =
+            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+        &stripes[STRIPE.with(|stripe| *stripe)]
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn record(
         &self,
@@ -1546,12 +1576,7 @@ impl Stats {
         else {
             return;
         };
-        let counters = self
-            .counters
-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        let c = &stripes[STRIPE.with(|stripe| *stripe)];
+        let c = self.counter(index);
         let nanos = if duration.as_secs() == 0 {
             u64::from(duration.subsec_nanos())
         } else {
@@ -1696,14 +1721,7 @@ impl Stats {
         let Some(index) = command_index(args) else {
             return;
         };
-        let counters = self
-            .counters
-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        STRIPE.with(|stripe| {
-            stripes[*stripe].rejected.fetch_add(1, Relaxed);
-        });
+        self.counter(index).rejected.fetch_add(1, Relaxed);
     }
     #[cold]
     fn error(&self, reply: &[u8]) {
@@ -1802,55 +1820,24 @@ impl Stats {
             let locals = self.locals.lock().unwrap();
             let target_gen = self.reset_gen.load(Acquire);
             for &(index, ref retired) in &locals.retired {
-                let t = entry(&mut rows, index);
-                t.calls = t
-                    .calls
-                    .saturating_add(retired.histogram[0])
-                    .saturating_add(retired.other_calls);
-                t.nanos = t.nanos.saturating_add(retired.nanos);
-                t.failures = t.failures.saturating_add(retired.failures);
-                t.rejected = t.rejected.saturating_add(retired.rejected);
+                retired.accumulate_into(entry(&mut rows, index), None);
             }
             for shard in &locals.shards {
                 if shard.generation.load(Acquire) != target_gen {
                     continue;
                 }
-                shard.visit(|index, c| {
-                    let t = entry(&mut rows, index);
-                    t.calls = t
-                        .calls
-                        .saturating_add(c.hist0.load(Relaxed))
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    t.nanos = t
-                        .nanos
-                        .saturating_add(c.nanos.load(Relaxed))
-                        .saturating_add(clock::ticks_to_nanos(c.ticks.load(Relaxed)));
-                    t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                    t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                });
+                shard.visit(|index, c| c.accumulate_into(entry(&mut rows, index), None));
             }
         }
         if let Some(all) = self.counters.get() {
             for (index, slot) in all.iter().enumerate() {
                 let Some(stripes) = slot.get() else { continue };
-                let mut calls = 0_u64;
-                let mut nanos = 0_u64;
-                let mut failures = 0_u64;
-                let mut rejected = 0_u64;
+                let mut summary = Summary::default();
                 for c in stripes.iter() {
-                    calls = calls
-                        .saturating_add(c.histogram[0].load(Relaxed))
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    nanos = nanos.saturating_add(c.nanos.load(Relaxed));
-                    failures = failures.saturating_add(c.failures.load(Relaxed));
-                    rejected = rejected.saturating_add(c.rejected.load(Relaxed));
+                    c.accumulate_into(&mut summary, None);
                 }
-                if calls != 0 || rejected != 0 {
-                    let t = entry(&mut rows, index);
-                    t.calls = t.calls.saturating_add(calls);
-                    t.nanos = t.nanos.saturating_add(nanos);
-                    t.failures = t.failures.saturating_add(failures);
-                    t.rejected = t.rejected.saturating_add(rejected);
+                if summary.calls != 0 || summary.rejected != 0 {
+                    entry(&mut rows, index).add(summary);
                 }
             }
         }
@@ -1877,7 +1864,8 @@ impl Stats {
                 if !include(name) {
                     continue;
                 }
-                retired.accumulate_into(entry(&mut combined, index), histogram);
+                let t = entry(&mut combined, index);
+                retired.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
             }
             for shard in &locals.shards {
                 if shard.generation.load(Acquire) != target_gen {
@@ -1885,7 +1873,8 @@ impl Stats {
                 }
                 shard.visit(|index, c| {
                     if include(catalog[index].display) {
-                        c.accumulate_into(entry(&mut combined, index), histogram);
+                        let t = entry(&mut combined, index);
+                        c.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
                     }
                 });
             }
@@ -1899,20 +1888,7 @@ impl Stats {
                 }
                 let t = entry(&mut combined, index);
                 for c in stripes.iter() {
-                    let first = c.histogram[0].load(Relaxed);
-                    t.calls = t
-                        .calls
-                        .saturating_add(first)
-                        .saturating_add(c.other_calls.load(Relaxed));
-                    t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
-                    t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
-                    t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                    if histogram {
-                        t.histogram[0] = t.histogram[0].saturating_add(first);
-                        for (to, from) in t.histogram[1..].iter_mut().zip(&c.histogram[1..]) {
-                            *to = to.saturating_add(from.load(Relaxed));
-                        }
-                    }
+                    c.accumulate_into(&mut t.summary, histogram.then_some(&mut t.histogram));
                 }
             }
         }
@@ -1920,7 +1896,8 @@ impl Stats {
         combined
             .into_iter()
             .filter_map(|(index, t)| {
-                (t.calls != 0 || t.rejected != 0).then_some((catalog[index].display, t))
+                (t.summary.calls != 0 || t.summary.rejected != 0)
+                    .then_some((catalog[index].display, t))
             })
             .collect()
     }
@@ -1982,15 +1959,11 @@ impl Stats {
         };
         let rows = summaries
             .iter()
-            .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures))
-            .chain(
-                totals
-                    .iter()
-                    .map(|(name, t)| (*name, t.calls, t.nanos, t.rejected, t.failures)),
-            );
+            .map(|(name, summary)| (*name, summary))
+            .chain(totals.iter().map(|(name, t)| (*name, &t.summary)));
         if stats {
             let calls = if commands || latency {
-                rows.clone().map(|row| row.1).sum()
+                rows.clone().map(|(_, summary)| summary.calls).sum()
             } else {
                 self.total_calls_only()
             };
@@ -2010,8 +1983,8 @@ impl Stats {
         }
         if commands {
             text.push_str("# Commandstats\r\n");
-            for (name, calls, nanos, rejected, failures) in rows {
-                write_command_stat(text, name, calls, nanos, rejected, failures);
+            for (name, summary) in rows {
+                write_command_stat(text, name, summary);
             }
         }
         if latency && self.obs_flags() & OBS_TRACKING != 0 {

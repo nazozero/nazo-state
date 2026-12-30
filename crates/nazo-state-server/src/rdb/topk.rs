@@ -1,6 +1,6 @@
 //! RedisBloom TopK-TYPE module encoding zero.
 use super::len;
-use super::module::{Module, put_bytes, put_double, put_unsigned};
+use super::module::{Module, put_bytes, put_double, put_terminated, put_unsigned, reserve_items};
 use nazo_state::native::probabilistic::{Sketch, TopK, TopKMember};
 use std::{borrow::Cow, io};
 
@@ -34,23 +34,12 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     }
     for member in sketch.members() {
         let item = member.item.as_deref().unwrap_or_default();
-        len(out, 5);
-        len(out, item.len() as u64 + 1);
         // Redis can load binary members, although its strlen-based saver loses
         // the suffix after NUL. Keep the complete member in our exported image.
-        out.extend_from_slice(item);
-        out.push(0);
+        put_terminated(out, item)?;
     }
     len(out, 0);
     Ok(())
-}
-
-#[cfg(test)]
-fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = MODULE
-        .version(id)
-        .ok_or("Unsupported TopK RDB encoding version")?;
-    load_version(version, input, budget)
 }
 
 pub(super) fn load_version(
@@ -84,16 +73,7 @@ pub(super) fn load_version(
     if !matches!(size, 16 | 24) || (k as usize).checked_mul(size) != Some(heap.len()) {
         return Err("Invalid TopK heap size".into());
     }
-    let overhead = (k as usize)
-        .checked_mul(std::mem::size_of::<TopKMember<'_>>())
-        .ok_or("TopK heap size overflow")?;
-    *budget = budget
-        .checked_sub(overhead)
-        .ok_or("TopK heap exceeds decode budget")?;
-    let mut members = Vec::new();
-    members
-        .try_reserve_exact(k as usize)
-        .map_err(|e| e.to_string())?;
+    let mut members = reserve_items(k as usize, budget, "TopK heap")?;
     for slot in heap.chunks_exact(size) {
         let fingerprint = u32::from_le_bytes(slot[..4].try_into().unwrap());
         let count_at = if size == 24 { 16 } else { 12 };

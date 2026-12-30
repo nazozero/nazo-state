@@ -2,6 +2,45 @@ use super::*;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+#[path = "../../../build/command_source.rs"]
+mod command_source;
+
+fn validate_edited_family(edit: impl FnOnce(&mut [Value], &mut Vec<Value>)) {
+    let mut catalog: BTreeMap<String, Vec<Value>> =
+        serde_json::from_str(include_str!("../../../src/commands/catalog.json")).unwrap();
+    let mut docs: BTreeMap<String, Value> =
+        serde_json::from_str(include_str!("../../../src/commands/documentation.json")).unwrap();
+    let children = docs.get_mut("bless").unwrap()["subcommands"]
+        .as_array_mut()
+        .unwrap();
+    edit(catalog.get_mut("bless").unwrap(), children);
+    command_source::validate(&catalog, &docs);
+}
+
+#[test]
+#[should_panic(expected = "missing documented subcommands")]
+fn missing_documented_child_is_rejected_before_filtering() {
+    validate_edited_family(|_, children| {
+        children.pop().unwrap();
+    });
+}
+
+#[test]
+#[should_panic(expected = "duplicate documented subcommand")]
+fn repeated_documented_child_is_rejected_case_insensitively() {
+    validate_edited_family(|_, children| {
+        children.push(Value::String(
+            children[0].as_str().unwrap().to_ascii_uppercase(),
+        ));
+    });
+}
+
+#[test]
+#[should_panic(expected = "embedded INFO")]
+fn embedded_child_cannot_disagree_with_the_standalone_row() {
+    validate_edited_family(|row, _| row[9][0][1] = Value::from(999));
+}
+
 #[test]
 fn compact_metadata_preserves_compiled_catalogs() {
     for (all, slots, maximum, source) in [
@@ -78,6 +117,76 @@ fn compact_metadata_preserves_compiled_catalogs() {
             // including collisions inside the same probe chain.
             let unknown = format!("{name}\0");
             assert!(find_in(all, slots, maximum, unknown.bytes(), unknown.len()).is_none());
+        }
+    }
+}
+
+#[test]
+fn documented_children_keep_mode_specific_order_after_filtering() {
+    use crate::resp_codec::{Frame, Limits, RespVersion, decode};
+
+    fn pairs<'a>(value: &'a Frame<'a>) -> Vec<(&'a Frame<'a>, &'a Frame<'a>)> {
+        match value {
+            Frame::Map(rows) => rows.iter().map(|(key, value)| (key, value)).collect(),
+            Frame::Array(rows) => {
+                let (pairs, tail) = rows.as_chunks::<2>();
+                assert!(tail.is_empty());
+                pairs.iter().map(|[key, value]| (key, value)).collect()
+            }
+            other => panic!("expected a documentation map, got {other:?}"),
+        }
+    }
+
+    assert!(COMMANDS.iter().any(|row| row.lookup == "client|no-touch"));
+    #[cfg(feature = "sentinel")]
+    assert!(
+        !SENTINEL_COMMANDS
+            .iter()
+            .any(|row| row.lookup == "client|no-touch")
+    );
+
+    for (all, source) in [
+        (
+            COMMANDS,
+            include_str!("../../../src/commands/documentation.json"),
+        ),
+        #[cfg(feature = "sentinel")]
+        (
+            SENTINEL_COMMANDS,
+            include_str!("../../../src/sentinel/documentation.json"),
+        ),
+    ] {
+        let docs: BTreeMap<String, Value> = serde_json::from_str(source).unwrap();
+        for command in all {
+            let Some(order) = docs[command.lookup].get("subcommands") else {
+                continue;
+            };
+            let registered = &all[command.details().children()];
+            let expected: Vec<_> = order
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|name| {
+                    let name = name.as_str().unwrap();
+                    registered
+                        .iter()
+                        .find(|row| row.lookup.eq_ignore_ascii_case(name))
+                        .map(|row| Frame::Bulk(row.display.as_bytes()))
+                })
+                .collect();
+            assert_eq!(expected.len(), registered.len(), "{}", command.lookup);
+            for version in [RespVersion::Resp2, RespVersion::Resp3] {
+                let mut bytes = Vec::new();
+                command.document(&mut bytes, version == RespVersion::Resp3);
+                let (doc, used) = decode(&bytes, version, Limits::default()).unwrap().unwrap();
+                assert_eq!(used, bytes.len());
+                let (_, children) = pairs(&doc)
+                    .into_iter()
+                    .find(|(name, _)| **name == Frame::Bulk(b"subcommands"))
+                    .unwrap();
+                let names = pairs(children).into_iter().map(|(key, _)| key);
+                assert!(names.eq(&expected), "{} {version:?}", command.lookup);
+            }
         }
     }
 }

@@ -9,7 +9,7 @@ use crate::native::{
     VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     vector::{
         DiskAnnBackend,
-        diskann_store::{NativeVector, check_add, is_vector_image},
+        diskann_store::{NativeVector, is_vector_image},
     },
 };
 use std::{io, sync::Arc, time::Instant};
@@ -137,9 +137,8 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
 
         let apply = |nv: &NativeVector, deadline, no_evict| {
-            check_add(nv.dim, nv.input_dim, nv.enc, nv.m, vector, opt)?;
             // Encoding validates the projected norm before the WAL can record it.
-            let encoded = nv.encode_input(vector)?;
+            let encoded = nv.encode_add(vector, opt)?;
             commit_wal(deadline, no_evict)?;
             nv.add_encoded(member, encoded, opt.attr)
                 .inspect_err(&on_post_wal_err)

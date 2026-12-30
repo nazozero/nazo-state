@@ -163,6 +163,43 @@ const INNER_FRAME: &[u8] =
     b"*2\r\n$6\r\nSELECT\r\n$1\r\n0\r\n*3\r\n$3\r\nSET\r\n$5\r\ninner\r\n$5\r\nvalue\r\n";
 
 #[test]
+fn canonical_frames_preserve_sequence_and_only_force_propagates_empty_writes() {
+    let _context = IsolatedContext::new();
+    let db = Probe::default();
+    let trim = &[b"TRIMSLOTS".as_slice(), b"1", b"0", b"0"];
+    canonical(trim);
+    force(trim);
+    assert!(snapshot().replacement.is_none());
+
+    let args = Args::Borrowed(trim);
+    let command = Command::begin_enabled(&db, 0, args, true);
+    canonical(trim);
+    command.finish(&db, 0, args, b"+OK\r\n");
+    assert!(db.events.borrow().is_empty());
+
+    let command = Command::begin_enabled(&db, 0, args, true);
+    force(trim);
+    command.finish(&db, 0, args, b"+OK\r\n");
+    let Event::Effect { frame, keys, .. } = db.events.borrow_mut().remove(0) else {
+        panic!("missing forced frame");
+    };
+    assert!(keys.is_empty());
+    assert_eq!(frame, b"*2\r\n$6\r\nSELECT\r\n$1\r\n0\r\n*4\r\n$9\r\nTRIMSLOTS\r\n$1\r\n1\r\n$1\r\n0\r\n$1\r\n0\r\n");
+
+    let command = Command::begin_enabled(&db, 0, inner_args(), true);
+    written(b"inner");
+    canonical_sequence(&[&[b"SET", b"inner", b"value"], &[b"DEL", b"inner"]]);
+    command.finish(&db, 0, inner_args(), b"+OK\r\n");
+    let Event::Effect { frame, .. } = db.events.borrow_mut().remove(0) else {
+        panic!("missing ordered frames");
+    };
+    assert_eq!(
+        frame,
+        [INNER_FRAME, b"*2\r\n$3\r\nDEL\r\n$5\r\ninner\r\n"].concat()
+    );
+}
+
+#[test]
 fn root_metadata_panic_restores_the_inactive_effect_context() {
     let _context = IsolatedContext::new();
     let baseline = snapshot();

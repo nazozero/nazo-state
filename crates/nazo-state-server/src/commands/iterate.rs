@@ -278,12 +278,6 @@ pub(super) fn run(
     let mut payload = Vec::new();
     let mut returned = 0;
     let stop = cursor.saturating_add(limit);
-    let mut position = 0;
-    let mut in_page = || {
-        let i = position;
-        position += 1;
-        (cursor..stop).contains(&i)
-    };
     let mut emit = |k: &[u8], v: &[u8], score: Option<f64>| {
         if pattern
             .as_ref()
@@ -307,16 +301,7 @@ pub(super) fn run(
         Ok(())
     };
     let more = if name == b"HSCAN" {
-        db.visit_hgetall(
-            a.at(1),
-            #[inline(always)]
-            |k, v| {
-                if in_page() {
-                    emit(k, v, None)?;
-                }
-                Ok(())
-            },
-        )? > stop
+        db.visit_hash_page(a.at(1), cursor..stop, |key, value| emit(key, value, None))? > stop
     } else if name == b"ZSCAN" {
         // The inclusive stop rank probes for another page. Release the
         // read guard before matching members or formatting scores.
@@ -334,11 +319,13 @@ pub(super) fn run(
         // Sets have no rank seek. Keep only this page in one byte buffer.
         let mut page = Vec::new();
         let mut ends = Vec::new();
+        let mut position = 0;
         let total = db.visit_smembers(a.at(1), |key| {
-            if in_page() {
+            if (cursor..stop).contains(&position) {
                 page.extend_from_slice(key);
                 ends.push(page.len());
             }
+            position += 1;
             Ok(())
         })?;
         let mut start = 0;

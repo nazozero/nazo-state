@@ -20,7 +20,7 @@ mod catalog;
 mod collections;
 
 pub(crate) use catalog::{acl_metadata, key_range};
-pub(super) use catalog::{key_arguments, replica_write, validate_family};
+pub(super) use catalog::{key_arguments, replica_write, validate_family, validate_known_family};
 
 pub(crate) mod geo;
 pub(crate) mod groups;
@@ -172,10 +172,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         self.0.command_time()
     }
     fn native_time_millis(&self) -> u64 {
-        crate::engine::clock()
-            .sample_at(self.0.command_time())
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_millis() as u64)
+        crate::engine::epoch_millis(self.0.command_time()).map_or(0, |ms| ms as u64)
     }
     fn native_transaction<R>(
         &self,
@@ -306,13 +303,7 @@ fn emit_members<'a, T>(
 
 fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
     let text = nazo_state::native::format_float(v);
-    if ver == RespVersion::Resp3 {
-        out.push(b',');
-        out.extend_from_slice(text.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        bulk(out, Some(text.as_bytes()));
-    }
+    crate::resp::double(out, text.as_bytes(), ver == RespVersion::Resp3);
 }
 fn item(out: &mut Vec<u8>, value: Option<&[u8]>, ver: RespVersion) {
     if let Some(b) = value {
@@ -344,19 +335,27 @@ impl<'a> Aggregate<'a> {
         if bytes.len() > resp::MAX_BULK {
             return Err(invalid("ERR value exceeds service limit"));
         }
-        self.room(bytes.len() + resp::decimal_digits(bytes.len()) + 5)?;
+        self.room(resp::bulk_size(bytes))?;
         resp::bulk(self.out, Some(bytes));
         Ok(())
     }
     fn header(&mut self, n: usize) -> io::Result<()> {
-        if n < 10 {
+        self.checked_header(b'*', n)
+    }
+    fn map_header(&mut self, pairs: usize, version: RespVersion) -> io::Result<()> {
+        let (marker, count) = resp::map_shape(pairs, version);
+        self.checked_header(marker, count)
+    }
+    #[inline]
+    fn checked_header(&mut self, marker: u8, count: usize) -> io::Result<()> {
+        if count < 10 {
             self.room(4)?;
             self.out
-                .extend_from_slice(&[b'*', b'0' + n as u8, b'\r', b'\n']);
+                .extend_from_slice(&[marker, b'0' + count as u8, b'\r', b'\n']);
             return Ok(());
         }
         let mut buf = [0; 24];
-        let line = resp::numeric_line(&mut buf, b'*', n as i64);
+        let line = resp::numeric_line(&mut buf, marker, count as i64);
         self.room(line.len())?;
         self.out.extend_from_slice(line);
         Ok(())
@@ -369,9 +368,7 @@ impl<'a> Aggregate<'a> {
             return self.bytes(s);
         }
         self.room(3 + s.len())?;
-        self.out.push(b',');
-        self.out.extend_from_slice(s);
-        self.out.extend_from_slice(b"\r\n");
+        resp::double(self.out, s, true);
         Ok(())
     }
     fn stream_entry(
@@ -534,30 +531,36 @@ impl<'a> PlainRead<'a> {
         let req = stream_request::<false>(a)?;
         Ok(Self {
             limits: req.limits,
-            keys: req.keys().collect(),
-            ids: a.tail(req.keys_at + req.streams).collect(),
+            keys: req.streams.keys().collect(),
+            ids: req.streams.ids().collect(),
             count: req.count,
             block: req.block,
         })
     }
 }
 
+/// The validated tail after STREAMS contains all keys followed by all IDs.
+#[derive(Clone, Copy)]
+pub(crate) struct StreamInputs<'a>(Args<'a>);
+
+impl<'a> StreamInputs<'a> {
+    pub(crate) fn keys(self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        self.0.tail(0).take(self.0.len() / 2)
+    }
+
+    fn ids(self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        self.0.tail(self.0.len() / 2)
+    }
+}
+
 pub(crate) struct StreamRequest<'a> {
-    args: Args<'a>,
-    keys_at: usize,
-    streams: usize,
+    pub(crate) streams: StreamInputs<'a>,
     count: Option<usize>,
     block: Option<u64>,
     limits: StreamLimits,
     group: Option<(&'a [u8], &'a [u8])>,
     no_ack: bool,
     claim: Option<u64>,
-}
-
-impl<'a> StreamRequest<'a> {
-    pub(crate) fn keys(&self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
-        self.args.tail(self.keys_at).take(self.streams)
-    }
 }
 
 // GROUP consumes two arbitrary names, either of which may itself be STREAMS.
@@ -621,9 +624,7 @@ pub(crate) fn stream_request<const GROUP: bool>(args: Args<'_>) -> io::Result<St
         limits.validate(count.unwrap_or_default())?;
     }
     Ok(StreamRequest {
-        args,
-        keys_at: i + 1,
-        streams: tail / 2,
+        streams: StreamInputs(args.skip(i + 1)),
         count,
         limits,
         block,
@@ -793,16 +794,7 @@ fn dispatch<E: Engine>(
         | b"GEORADIUS"
         | b"GEORADIUS_RO"
         | b"GEORADIUSBYMEMBER"
-        | b"GEORADIUSBYMEMBER_RO" => {
-            let handled = geo::run(adapter.0, name, a, out, v)?;
-            if handled
-                && name == b"GEOADD"
-                && let Some(key) = a.get(1)
-            {
-                adapter.0.list_pushed(key);
-            }
-            return Ok(handled);
-        }
+        | b"GEORADIUSBYMEMBER_RO" => return geo::run(adapter.0, name, a, out, v),
         b"PFSELFTEST" | b"PFDEBUG" | b"PFADD" | b"PFCOUNT" | b"PFMERGE" => {
             return hll::run(adapter.0, name, a, out);
         }
@@ -810,14 +802,7 @@ fn dispatch<E: Engine>(
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
         | b"ZREMRANGEBYRANK" | b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE"
         | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => {
-            let handled = sorted::run(&db, name, a, out, v)?;
-            if handled
-                && matches!(name, b"ZADD" | b"ZINCRBY")
-                && let Some(key) = a.get(1)
-            {
-                adapter.0.list_pushed(key);
-            }
-            return Ok(handled);
+            return sorted::run(adapter.0, name, a, out, v);
         }
         b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE"
         | b"ZINTERCARD" => return multi_sorted::run(adapter.0, name, a, out, v),
@@ -1124,13 +1109,6 @@ fn dispatch<E: Engine>(
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" | b"XREVRANGE" => {
             let descending = name == b"XREVRANGE";
-            if n < 4 {
-                return Err(invalid(if descending {
-                    "ERR wrong number of arguments for 'xrevrange' command"
-                } else {
-                    "ERR wrong number of arguments for 'xrange' command"
-                }));
-            }
             let (min, max) = if descending {
                 (a.at(3), a.at(2))
             } else {

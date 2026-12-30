@@ -334,11 +334,28 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()?;
         Ok(deadline)
     }
+    /// Inspect a deadline at the command's observation time without touching LRU/LFU.
+    pub fn peek_expiration_at(
+        &self,
+        key: &[u8],
+        now: Instant,
+    ) -> io::Result<Option<Option<Instant>>> {
+        self.healthy()?;
+        let deadline = self.inner.peek_expiration_at(key, now);
+        self.healthy()?;
+        Ok(deadline)
+    }
     pub fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.healthy()?;
         let ttl = self.inner.ttl(key);
         self.healthy()?;
         Ok(ttl)
+    }
+    pub(crate) fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        self.healthy()?;
+        let present = self.inner.contains_key(key);
+        self.healthy()?;
+        Ok(present)
     }
     /// Count live keys under the same guards as a multi-key read.
     pub fn count_existing(&self, keys: &[&[u8]]) -> io::Result<usize> {

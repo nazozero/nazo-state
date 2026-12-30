@@ -4,6 +4,11 @@ use crate::resp::{self, error, int};
 use nazo_state::{Change, native::encode_string};
 use std::io;
 
+#[inline]
+pub(super) fn has_pairs(argc: usize) -> bool {
+    argc >= 3 && !argc.is_multiple_of(2)
+}
+
 pub(crate) fn count(a: Args<'_>) -> Result<usize, &'static str> {
     let n = number(a.at(1)).map_err(|_| "-ERR invalid numkeys value")?;
     if !(1..=i64::from(i32::MAX)).contains(&n) {
@@ -18,7 +23,12 @@ pub(crate) fn count(a: Args<'_>) -> Result<usize, &'static str> {
 
 pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     let extended = is(a.at(0), b"MSETEX");
-    if a.len() < if extended { 4 } else { 3 } || !extended && a.len().is_multiple_of(2) {
+    let valid = if extended {
+        a.len() >= 4
+    } else {
+        has_pairs(a.len())
+    };
+    if !valid {
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }

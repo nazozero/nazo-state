@@ -91,40 +91,54 @@ fn gathered_short_and_interrupted_writes_cross_frame_and_chunk_boundaries() {
 }
 
 #[test]
-fn write_matches_sync_bytes_across_the_stack_frame_boundary() {
+fn write_and_sync_match_wire_bytes_across_gather_boundaries() {
     let payloads = [
         0,
         1,
-        SMALL_PAYLOAD - 1,
-        SMALL_PAYLOAD,
-        SMALL_PAYLOAD + 1,
+        SMALL_FRAME - FRAME_HEADER_LEN - 1,
+        SMALL_FRAME - FRAME_HEADER_LEN,
+        SMALL_FRAME - FRAME_HEADER_LEN + 1,
+        2048 - FRAME_HEADER_LEN,
+        2048 - FRAME_HEADER_LEN + 1,
         65536,
     ]
     .map(|len| vec![0xa5; len]);
+    let frames = payloads.each_ref().map(|p| wrap_frame(p));
     let sync_dir = TestDirectory::new();
     let write_dir = TestDirectory::new();
     {
         let mut sync = sync_dir.open();
         let mut write = write_dir.open();
-        sync.append_batch(payloads.iter().map(Vec::as_slice))
+        sync.append_framed_gathered::<true>(frames.iter(), None)
             .unwrap();
-        write.append_batch_with_sync::<false>(&payloads).unwrap();
+        write
+            .append_framed_gathered::<false>(frames.iter(), None)
+            .unwrap();
         assert_eq!(sync.sync_count(), 1);
         assert_eq!(write.sync_count(), 0);
     }
-    assert_eq!(
-        fs::read(sync_dir.wal()).unwrap(),
-        fs::read(write_dir.wal()).unwrap()
-    );
-    assert_eq!(write_dir.replay().unwrap(), payloads);
+    // Build the expected wire bytes independently of wrap_frame and seal_frame.
+    let mut expected = b"NZSTLOG1".to_vec();
+    for payload in &payloads {
+        let length = payload.len() as u64;
+        expected.extend(length.to_le_bytes());
+        expected.extend((!length).to_le_bytes());
+        expected.extend(crc32fast::hash(payload).to_le_bytes());
+        expected.extend(payload);
+    }
+    for dir in [sync_dir, write_dir] {
+        assert_eq!(fs::read(dir.wal()).unwrap(), expected);
+        assert_eq!(dir.replay().unwrap(), payloads);
+    }
 }
 
 #[test]
 fn batch_keeps_frame_boundaries_and_uses_one_sync() {
     let dir = TestDirectory::new();
     let mut journal = dir.open();
+    let frames = [b"first".as_slice(), b"", b"last"].map(wrap_frame);
     journal
-        .append_batch([b"first".as_slice(), b"", b"last"])
+        .append_framed_gathered::<true>(frames.iter(), None)
         .unwrap();
     assert_eq!(journal.sync_count(), 1);
     drop(journal);

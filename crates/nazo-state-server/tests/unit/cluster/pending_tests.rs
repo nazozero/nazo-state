@@ -1,4 +1,4 @@
-use super::{Cluster, Node, State, slot};
+use super::{Cluster, Node, State, slot, support};
 use crate::{
     engine::{Engine, Memory},
     resp_codec::{Decoder, Frame, Limits, RespVersion},
@@ -7,14 +7,13 @@ use crate::{
 };
 use std::{
     cell::Cell,
-    collections::{BTreeMap, BTreeSet},
     io,
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const KEY: &[u8] = b"{pending-slot}:value";
@@ -34,55 +33,15 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&directory).unwrap();
-        let node = |id: u8, epoch, assigned| Node {
-            id: format!("{id:040x}"),
-            shard_id: format!("{id:040x}"),
-            address: ([127, 0, 0, 1], 6379 + u16::from(id)).into(),
-            bus: 16379 + u16::from(id),
-            epoch,
-            offset: 0,
-            slots: vec![assigned; 2048],
-            last: Instant::now(),
-            master: None,
-            failed: false,
+        let own = support::node_with_bus(1, 0..=16383);
+        let peer = Node {
+            epoch: 2,
+            ..support::node_with_bus(2, [])
         };
-        let own = node(1, 1, 255);
-        let peer = node(2, 2, 0);
         let (own_id, peer_id) = (own.id.clone(), peer.id.clone());
         let mut waiters = Waiters::default();
-        let cluster = Arc::new(Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(State {
-                own,
-                internal_secret: [0; 40],
-                nodes: [(peer.id.clone(), peer)].into(),
-                seeds: BTreeSet::new(),
-                released_task: None,
-                forgotten: BTreeMap::new(),
-                importing: BTreeMap::new(),
-                migrating: BTreeMap::new(),
-                owners: vec![None; 16384],
-                unclaimed: BTreeSet::new(),
-                epoch: 2,
-                voted_epoch: 0,
-                election: None,
-                manual: None,
-                paused_until: None,
-                paused_offset: None,
-                reports: BTreeMap::new(),
-                sent: 0,
-                received: 0,
-                fenced: false,
-            }),
-            file: directory.join("nodes.conf"),
-            timeout: Duration::from_secs(3600),
-            broker: waiters.channels.clone(),
-            shards: waiters.shards.clone(),
-            _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
-            primary: waiters.primary.clone(),
-            follower: waiters.follower.clone(),
-        });
+        let state = support::state(own, [peer], 2);
+        let cluster = Arc::new(support::view(&directory, "nodes", state, &waiters));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         waiters.cluster = Some(cluster);
         Self {

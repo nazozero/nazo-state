@@ -35,13 +35,7 @@ fn floating(out: &mut Vec<u8>, modern: bool, value: f64) {
     } else {
         super::query::score(value)
     };
-    if modern {
-        out.push(b',');
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        bulk(out, Some(value.as_bytes()));
-    }
+    crate::resp::double(out, value.as_bytes(), modern);
 }
 
 fn errors(out: &mut Vec<u8>, v: RespVersion, errors: Option<&IndexErrors>, background: bool) {
@@ -184,13 +178,7 @@ pub(super) fn write(
                 pair(out, b"type", b"TEXT");
                 simple(out, b"WEIGHT");
                 let weight = super::query::score(f.options.weight);
-                if modern {
-                    out.push(b',');
-                    out.extend_from_slice(weight.as_bytes());
-                    out.extend_from_slice(b"\r\n");
-                } else {
-                    bulk(out, Some(weight.as_bytes()));
-                }
+                crate::resp::double(out, weight.as_bytes(), modern);
             }
             FieldKind::Tag(sep) => {
                 pair(out, b"type", b"TAG");

@@ -87,12 +87,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             old.sync_data().inspect_err(|_| self.fence())?;
             let mut state = self.state.lock();
             debug_assert!(state.durable <= ticket && ticket <= state.completed);
-            state.durable = state.durable.max(ticket);
-            if SYNC {
-                self.ingress
-                    .completed
-                    .store(state.durable, Ordering::Release);
-            }
+            self.publish_durable(&mut state, ticket);
         }
         // Here the entire old file is durable. A retry in snapshot_end
         // may still have a written prefix ahead of its durable ticket.

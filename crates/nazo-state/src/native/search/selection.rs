@@ -227,6 +227,23 @@ struct Attributes {
     in_order: Option<bool>,
     phonetic: Option<bool>,
 }
+
+impl Attributes {
+    fn apply(self, options: &mut QueryOptions, child: &Node<'_>) {
+        if let Some(slop) = self.slop {
+            options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+        }
+        if let Some(in_order) = self.in_order {
+            options.in_order = in_order;
+        }
+        if let Some(phonetic) = self.phonetic
+            && child.is_term()
+        {
+            options.phonetic = Some(phonetic);
+        }
+    }
+}
+
 enum Node<'q> {
     Ignore,
     Empty,
@@ -522,12 +539,7 @@ impl SearchIndex {
                 QueryFilter::Numeric { field, .. } => (*field, false),
                 QueryFilter::Geo { field, .. } => (*field, true),
             };
-            let field = self
-                .schema
-                .fields
-                .iter()
-                .position(|field| field.name == name);
-            let Some(field) = field else {
+            let Some((field, definition)) = self.schema.field(name) else {
                 if options.dialect == 1 {
                     children.push(Node::Empty);
                     continue;
@@ -540,7 +552,7 @@ impl SearchIndex {
                 }));
             };
             let compatible = matches!(
-                (geo, &self.schema.fields[field].kind),
+                (geo, &definition.kind),
                 (true, FieldKind::Geo) | (false, FieldKind::Numeric)
             );
             if !compatible {
@@ -927,17 +939,7 @@ impl<'i> Evaluation<'i> {
             }
             Node::Attributes(attributes, child) => {
                 let saved = self.options;
-                if let Some(slop) = attributes.slop {
-                    self.options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
-                }
-                if let Some(in_order) = attributes.in_order {
-                    self.options.in_order = in_order;
-                }
-                if let Some(phonetic) = attributes.phonetic
-                    && child.is_term()
-                {
-                    self.options.phonetic = Some(phonetic);
-                }
+                attributes.apply(&mut self.options, child);
                 let first = self.scoring.len();
                 let result = self.node(child, scope, gated);
                 self.options = saved;

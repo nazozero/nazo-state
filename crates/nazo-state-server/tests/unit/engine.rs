@@ -161,6 +161,41 @@ fn mget_serializes_one_snapshot_in_argument_order() {
 }
 
 #[test]
+fn mget_decodes_escaped_and_non_string_values_across_the_inline_limit() {
+    let db = Memory::new(4);
+    db.put(b"a", &encode_string(b"\xffx"), None).unwrap();
+    nazo_state::native::Native::new(&db)
+        .hset(b"h", b"f", b"v")
+        .unwrap();
+    db.put(b"e", b"", None).unwrap();
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        for n in [
+            1,
+            8,
+            9,
+            nazo_state::MAX_READ_KEYS,
+            nazo_state::MAX_READ_KEYS + 1,
+        ] {
+            let mut args = vec![b"MGET".as_slice()];
+            let mut expected = format!("*{n}\r\n").into_bytes();
+            for i in 0..n {
+                let (key, bytes): (&[u8], &[u8]) = match i % 4 {
+                    0 => (b"a", b"$2\r\n\xffx\r\n"),
+                    1 => (b"h", crate::resp::nil(version)),
+                    2 => (b"e", b"$0\r\n\r\n"),
+                    _ => (b"absent", crate::resp::nil(version)),
+                };
+                args.push(key);
+                expected.extend_from_slice(bytes);
+            }
+            let mut reply = Vec::new();
+            execute_version(&db, Args::Borrowed(&args), &mut reply, version).unwrap();
+            assert_eq!(reply, expected);
+        }
+    }
+}
+
+#[test]
 fn mget_checks_the_entire_reply_before_appending() {
     use crate::resp::{MAX_BULK, MAX_FRAME, bulk_array};
     let large = vec![0; MAX_BULK];

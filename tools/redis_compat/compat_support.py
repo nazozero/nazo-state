@@ -68,6 +68,15 @@ def check_snapshots(description, cross_load, full_snapshot):
     full_snapshot(args, True)
 
 
+def record_group(summary, output, mode, protocol, group, expected, rows):
+    diff = [dict(reference=want, candidate=got)
+            for want, got in zip(expected, rows, strict=True) if want != got]
+    summary['checks'] += len(rows)
+    summary['differences'] += len(diff)
+    print(json.dumps(dict(implementation=mode, protocol=protocol, group=group,
+                          observations=rows, differences=diff)), file=output, flush=True)
+
+
 def record_check(summary, output, label, *, actual, expected, **context):
     summary['checks'] += 1
     equal = actual == expected
@@ -77,14 +86,35 @@ def record_check(summary, output, label, *, actual, expected, **context):
     output.flush()
 
 
-def run_checks(description, run):
+def module_parser(description=None, *, server_type=Path, require_nazo=False):
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('--redis-server', type=Path, required=True)
+    parser.add_argument('--redis-server', type=server_type, required=True)
     parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
+    parser.add_argument('--nazo-server', type=server_type, required=require_nazo)
     parser.add_argument('--output', type=Path, required=True)
+    return parser
+
+
+def management_parser():
+    parser = argparse.ArgumentParser()
+    for name in ('nazo-server', 'redis-server', 'modules', 'output'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    return parser
+
+
+def write_report(parser, run):
     args = parser.parse_args()
     with args.output.open('w') as output:
-        summary = run(args, output)
-    print(json.dumps(summary, sort_keys=True))
+        result = run(args, output)
+    print(json.dumps(result, sort_keys=True))
+    return result
+
+
+def run_differences(parser, run):
+    if write_report(parser, run)['differences']:
+        raise SystemExit(1)
+
+
+def run_checks(description, run):
+    summary = write_report(module_parser(description), run)
     raise SystemExit(bool(summary['failures']))

@@ -229,6 +229,47 @@ fn query_lexer_diagnostics_use_the_same_exact_tokens_and_error_offsets() {
 }
 
 #[test]
+fn parser_preserves_raw_limits_and_scoped_attribute_errors() {
+    let index = index(&[b"hello"]);
+    let mut oversized = b"hello\0".to_vec();
+    oversized.resize(64 * 1024 + 1, b'x');
+    for dialect in 1..=4 {
+        let options = QueryOptions {
+            dialect,
+            ..Default::default()
+        };
+        for (query, expected) in [
+            (oversized.as_slice(), "ERR search expression exceeds limit"),
+            (
+                b"hello|  ",
+                "SEARCH_SYNTAX Syntax error at offset 5 near hello",
+            ),
+            (
+                b"(@t:hello)=>{$phonetic:false}",
+                "SEARCH_QUERY_BAD field does not support phonetics",
+            ),
+            (
+                b"@t:(hello=>{$phonetic:true})",
+                "SEARCH_QUERY_BAD field does not support phonetics",
+            ),
+        ] {
+            assert_eq!(
+                index.explain(query, options).unwrap_err().to_string(),
+                expected
+            );
+            assert_eq!(
+                index
+                    .query_with_options(query, None, options)
+                    .err()
+                    .unwrap()
+                    .to_string(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
 fn wide_slop_keeps_the_query_distance_in_matches_and_explain() {
     let index = index(&[b"apple blue orange"]);
     let query = b"(apple orange)=>{$slop:4294967296}";
@@ -483,6 +524,7 @@ fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
             (b"p", b"hello|world"),
             (b"lo", b"2"),
             (b"hi", b"5"),
+            (b"nul", b"5\0ignored"),
             (b"lon", b"0"),
             (b"lat", b"0"),
             (b"radius", b"10"),
@@ -503,6 +545,10 @@ fn parameter_binding_keeps_typed_filters_and_syntax_error_precedence() {
         assert_eq!(
             explain(b"@n:[$lo$hi]").unwrap(),
             "NUMERIC {2.000000 <= @n <= 5.000000}\n"
+        );
+        assert_eq!(
+            explain(b"@n:[$lo $nul]").unwrap(),
+            explain(b"@n:[$lo $hi]").unwrap()
         );
         assert_eq!(
             explain(b"@n:[- $lo($hi]").unwrap(),

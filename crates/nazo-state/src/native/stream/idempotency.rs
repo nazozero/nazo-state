@@ -15,14 +15,19 @@ pub struct StreamProducer<'a> {
 }
 
 impl<'a> StreamProducer<'a> {
-    pub(super) fn token(self, fields: &[(&[u8], &[u8])]) -> io::Result<Cow<'a, [u8]>> {
+    pub(super) fn validate(self) -> io::Result<()> {
         if self.producer.is_empty() {
             return Err(invalid("ERR producer ID must be non-empty"));
         }
+        if self.id.is_some_and(<[u8]>::is_empty) {
+            return Err(invalid("ERR idempotent ID must be non-empty"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn token(self, fields: &[(&[u8], &[u8])]) -> io::Result<Cow<'a, [u8]>> {
+        self.validate()?;
         if let Some(id) = self.id {
-            if id.is_empty() {
-                return Err(invalid("ERR idempotent ID must be non-empty"));
-            }
             return Ok(Cow::Borrowed(id));
         }
         // Redis combines 128-bit hashes of individual field/value pairs, so
@@ -84,7 +89,9 @@ impl<'a> Registry<'a> {
         state.max_size = u32::from_le_bytes(take_array(&mut raw)?) as usize;
         state.added = u64::from_le_bytes(take_array(&mut raw)?);
         state.duplicates = u64::from_le_bytes(take_array(&mut raw)?);
-        if !(1..=86400).contains(&state.duration) || !(1..=10000).contains(&state.max_size) {
+        if !StreamConfig::IDMP_DURATION.contains(&state.duration)
+            || !StreamConfig::IDMP_MAX_SIZE.contains(&state.max_size)
+        {
             return Err(corrupt());
         }
         while !raw.is_empty() {
@@ -199,26 +206,25 @@ pub(super) fn registry_tracked(registry: &[u8]) -> bool {
 #[inline(never)]
 pub(in crate::native) fn tracked(value: &[u8]) -> bool {
     open(Some(value))
-        .and_then(|(_, pack)| nodes::split(pack.data))
+        .and_then(|image| nodes::split(image.records.data))
         .is_ok_and(|(_, registry)| registry_tracked(registry))
 }
 
-pub(in crate::native) fn next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
-    let (_, pack) = open(Some(value))?;
-    Ok(Registry::decode(nodes::split(pack.data)?.1)?.next_expiration())
-}
-
-pub(in crate::native) fn expire(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
-    let (meta, pack) = open(Some(value))?;
+pub(in crate::native) fn expire(
+    value: &[u8],
+    now: u64,
+) -> io::Result<(Change<Vec<u8>>, Option<u64>)> {
+    let super::Opened {
+        meta,
+        records: pack,
+        groups,
+        ..
+    } = open(Some(value))?;
     let mut registry = Registry::decode(nodes::split(pack.data)?.1)?;
-    if registry.expire(now) {
-        Ok(Change::set(replace(
-            meta,
-            pack,
-            groups::split(Some(value))?.1,
-            &registry,
-        )?))
+    let change = if registry.expire(now) {
+        Change::set(replace(meta, pack, groups, &registry)?)
     } else {
-        Ok(Change::Keep)
-    }
+        Change::Keep
+    };
+    Ok((change, registry.next_expiration()))
 }

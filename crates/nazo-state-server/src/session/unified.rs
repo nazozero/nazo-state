@@ -277,27 +277,34 @@ impl Session {
         let Some(name) = engine::command_word(args.at(0), &mut scratch) else {
             return Ok(false);
         };
-        if super::route::classify_word(name) != super::route::Route::Native
-            || matches!(name, b"MIGRATE" | b"PSYNC" | b"SYNC")
-        {
+        // The previous ID comes from a core or native command. Slow-path
+        // handoffs clear it. Only reuse the route for the same complete verb
+        // in the same catalog. Admission and execution still run on every call.
+        #[cfg(feature = "sentinel")]
+        if crate::sentinel::enabled() {
             return Ok(false);
         }
-        // The previous ID is a hint only. Check the complete verb in the
-        // active catalog. Families still need their subcommand resolved.
         let last = *ctx.last_cmd_id;
         let previous = crate::commands::metadata::names()
             .get(usize::from(last))
             .filter(|m| !m.family && m.lookup.as_bytes().eq_ignore_ascii_case(name));
-        let Some((cmd_id, metadata)) = previous
-            .map(|m| (last, m))
-            .or_else(|| crate::commands::metadata::resolve(args))
-        else {
-            return Ok(false);
+        let (cmd_id, metadata) = if let Some(row) = previous {
+            (last, row)
+        } else {
+            if super::route::classify_word(name) != super::route::Route::Native
+                || matches!(name, b"MIGRATE" | b"PSYNC" | b"SYNC")
+            {
+                return Ok(false);
+            }
+            let Some((id, row)) = crate::commands::metadata::resolve(args) else {
+                return Ok(false);
+            };
+            // Unknown family subcommands use the slow path's error and stats rules.
+            if row.family && !row.lookup.contains('|') {
+                return Ok(false);
+            }
+            (id, row)
         };
-        // Bare or unknown family subcommands keep the slow path's error/stats rules.
-        if metadata.family && !metadata.lookup.contains('|') {
-            return Ok(false);
-        }
         let waiters = ctx.waiters;
         let Self {
             record,

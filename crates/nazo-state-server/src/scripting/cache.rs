@@ -8,7 +8,6 @@ use std::{
     io,
     sync::{Arc, Mutex, OnceLock, RwLock, mpsc},
 };
-pub(super) use transaction::reclaim;
 pub(crate) use transaction::{Control, ExecCache};
 
 const MAX_LOADED: usize = 128;
@@ -170,7 +169,28 @@ impl Cache {
         Ok(())
     }
 
-    pub(super) fn command(
+    pub(super) fn dispatch(&self, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+        let _admission = self.admit()?;
+        let control = super::resolve_control(a, Control::from_lookup);
+        if let Some((control, row)) = control
+            && !row.accepts_arity(a.len())
+        {
+            if control == Control::Exists {
+                resp::wrong_arity(out, row.lookup.as_bytes());
+            } else {
+                resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
+            }
+            return Ok(());
+        }
+        self.command(
+            a,
+            out,
+            control.map(|(control, _)| control),
+            transaction::reclaim,
+        )
+    }
+
+    fn command(
         &self,
         a: Args<'_>,
         out: &mut Vec<u8>,
@@ -207,14 +227,6 @@ impl Cache {
                 resp::error(out, "-ERR Use SCRIPT DEBUG YES/SYNC/NO");
             }
         } else if let Some(control) = control {
-            if let Some(label) = control.arity_error(a.len()) {
-                if control == Control::Exists {
-                    resp::wrong_arity(out, label);
-                } else {
-                    resp::error(out, "-ERR invalid SCRIPT subcommand or arguments");
-                }
-                return Ok(());
-            }
             match control {
                 Control::Load => match Script::compile(a.at(2), &[], &[]) {
                     Ok(_) => {

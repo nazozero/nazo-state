@@ -30,7 +30,7 @@ mod trim;
 use crate::topology;
 use crate::{
     engine::Engine,
-    hash_slot::slot,
+    hash_slot::{SLOT_COUNT, slot},
     resp::{self, Args},
     resp_codec::RespVersion,
 };
@@ -160,6 +160,11 @@ struct Node {
     master: Option<String>,
     failed: bool,
 }
+impl Node {
+    fn is_slot_primary(&self) -> bool {
+        self.master.is_none() && self.slots.iter().any(|&bits| bits != 0)
+    }
+}
 #[derive(Clone)]
 struct State {
     own: Node,
@@ -199,6 +204,21 @@ pub(crate) struct Cluster {
     _lock: std::fs::File,
     primary: Arc<crate::replication::primary::Primary>,
     follower: Arc<crate::replication::follower::Follower>,
+}
+fn valid_node_id(id: &[u8]) -> bool {
+    id.len() == 40 && id.iter().all(u8::is_ascii_hexdigit)
+}
+fn slot_mask(ranges: &[(u16, u16)]) -> Option<[bool; SLOT_COUNT]> {
+    let mut selected = [false; SLOT_COUNT];
+    for &(first, last) in ranges {
+        if first > last {
+            return None;
+        }
+        selected
+            .get_mut(usize::from(first)..=usize::from(last))?
+            .fill(true);
+    }
+    Some(selected)
 }
 fn owns(node: &Node, slot: u16) -> bool {
     node.slots[usize::from(slot) / 8] & (1 << (slot % 8)) != 0
@@ -312,17 +332,14 @@ impl State {
                 {
                     let id = entry["id"]
                         .as_str()
-                        .filter(|v| v.len() == 40 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+                        .filter(|id| valid_node_id(id.as_bytes()))
                         .ok_or_else(|| io::Error::other("invalid node id"))?
                         .to_owned();
                     let mut node = Node {
                         id: id.clone(),
                         shard_id: entry["shard_id"]
                             .as_str()
-                            .filter(|value| {
-                                value.len() == 40
-                                    && value.bytes().all(|byte| byte.is_ascii_hexdigit())
-                            })
+                            .filter(|id| valid_node_id(id.as_bytes()))
                             .ok_or_else(|| io::Error::other("invalid shard id"))?
                             .to_owned(),
                         address: entry["address"]
@@ -337,7 +354,7 @@ impl State {
                             .as_u64()
                             .ok_or_else(|| io::Error::other("invalid node epoch"))?,
                         offset: 0,
-                        slots: vec![0; 2048],
+                        slots: vec![0; SLOT_COUNT / 8],
                         last: Instant::now(),
                         master: match entry.get("master") {
                             Some(serde_json::Value::Null) => None,
@@ -352,7 +369,7 @@ impl State {
                     {
                         let i = slot
                             .as_u64()
-                            .filter(|n| *n < 16384)
+                            .filter(|n| *n < SLOT_COUNT as u64)
                             .ok_or_else(|| io::Error::other("invalid cluster slot"))?
                             as usize;
                         node.slots[i / 8] |= 1 << (i % 8);
@@ -379,7 +396,7 @@ impl State {
                     bus: bus_port,
                     epoch: 0,
                     offset: 0,
-                    slots: vec![0; 2048],
+                    slots: vec![0; SLOT_COUNT / 8],
                     last: Instant::now(),
                     master: None,
                     failed: false,
@@ -399,7 +416,7 @@ impl State {
             importing: BTreeMap::new(),
             migrating: BTreeMap::new(),
             epoch,
-            owners: vec![None; 16384],
+            owners: vec![None; SLOT_COUNT],
             unclaimed: BTreeSet::new(),
             voted_epoch,
             election: None,
@@ -414,6 +431,9 @@ impl State {
     }
     fn nodes(&self) -> impl Iterator<Item = &Node> {
         std::iter::once(&self.own).chain(self.nodes.values())
+    }
+    fn slot_primaries(&self) -> impl Iterator<Item = &Node> {
+        self.nodes().filter(|node| node.is_slot_primary())
     }
     fn refresh(&mut self) {
         let inherited = self
@@ -433,7 +453,7 @@ impl State {
                 node.shard_id = shard_id;
             }
         }
-        let mut owners = vec![None; 16384];
+        let mut owners = vec![None; SLOT_COUNT];
         for n in self.nodes().filter(|n| n.master.is_none()) {
             for (slot, owner) in owners.iter_mut().enumerate() {
                 if owns(n, slot as u16)
@@ -482,7 +502,7 @@ impl State {
             return false;
         }
         if node.master.is_none() {
-            for slot in 0..16384_u16 {
+            for slot in 0..SLOT_COUNT as u16 {
                 let index = usize::from(slot);
                 let byte = index / 8;
                 let mask = 1 << (slot % 8);
@@ -565,7 +585,7 @@ impl State {
     }
     fn ranges(&self) -> Vec<(u16, u16, String)> {
         let mut ranges = Vec::new();
-        for i in 0..16384_u16 {
+        for i in 0..SLOT_COUNT as u16 {
             if let Some(n) = self.owner(i) {
                 if let Some((_, end, id)) = ranges.last_mut()
                     && *end + 1 == i
@@ -580,11 +600,7 @@ impl State {
         ranges
     }
     fn quorum(&self) -> usize {
-        self.nodes()
-            .filter(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0))
-            .count()
-            / 2
-            + 1
+        self.slot_primaries().count() / 2 + 1
     }
     fn check_persistence(&self) -> io::Result<()> {
         if self.fenced {
@@ -596,17 +612,14 @@ impl State {
         }
     }
     fn healthy(&self, timeout: Duration) -> bool {
-        if self.fenced || self.covered() != 16384 {
+        if self.fenced || self.covered() != SLOT_COUNT {
             return false;
         }
         // Primary slot bitmaps mirror owners after refresh/observe. Checking
         // their failure flags once is equivalent to looking up every slot owner.
         let mut primaries = 0_usize;
         let mut live = 0_usize;
-        for node in self
-            .nodes()
-            .filter(|node| node.master.is_none() && node.slots.iter().any(|byte| *byte != 0))
-        {
+        for node in self.slot_primaries() {
             primaries += 1;
             if node.id == self.own.id {
                 live += 1;
@@ -644,11 +657,7 @@ impl Cluster {
     pub(crate) fn has_multiple_shards(&self) -> bool {
         let source = self.state_source();
         let state = source.lock().unwrap();
-        std::iter::once(&state.own)
-            .chain(state.nodes.values())
-            .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
-            .nth(1)
-            .is_some()
+        state.slot_primaries().nth(1).is_some()
     }
     #[cfg(any(feature = "search", feature = "timeseries"))]
     pub(crate) fn query_topology(&self) -> Option<topology::Topology> {
@@ -658,9 +667,8 @@ impl Cluster {
     }
     #[cfg(any(feature = "search", feature = "timeseries"))]
     fn primary_topology(state: &State) -> topology::Topology {
-        let shards = std::iter::once(&state.own)
-            .chain(state.nodes.values())
-            .filter(|node| node.master.is_none() && node.slots.iter().any(|&bits| bits != 0))
+        let shards = state
+            .slot_primaries()
             .map(|node| topology::Shard {
                 id: node.id.clone(),
                 address: node.address,
@@ -718,7 +726,9 @@ impl Cluster {
     pub(crate) fn local_slots(&self) -> Vec<u16> {
         let source = self.state_source();
         let state = source.lock().unwrap();
-        (0..16384).filter(|slot| owns(&state.own, *slot)).collect()
+        (0..SLOT_COUNT as u16)
+            .filter(|slot| owns(&state.own, *slot))
+            .collect()
     }
     #[cold]
     pub(crate) fn open(
@@ -1030,18 +1040,15 @@ impl Cluster {
             resp::int(out, i64::from(slot(a.at(2))));
         } else if sub.eq_ignore_ascii_case(b"INFO") && a.len() == 2 {
             let assigned = s.covered();
-            let masters = s
-                .nodes()
-                .filter(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0))
-                .count();
-            let pfail = (0..16384)
+            let masters = s.slot_primaries().count();
+            let pfail = (0..SLOT_COUNT as u16)
                 .filter(|slot| {
                     s.owner(*slot).is_some_and(|n| {
                         n.id != s.own.id && !n.failed && n.last.elapsed() >= self.timeout
                     })
                 })
                 .count();
-            let failed = (0..16384)
+            let failed = (0..SLOT_COUNT as u16)
                 .filter(|slot| s.owner(*slot).is_some_and(|n| n.failed))
                 .count();
             let ok = assigned - pfail - failed;
@@ -1251,7 +1258,7 @@ impl Cluster {
                     std::str::from_utf8(raw)
                         .ok()
                         .and_then(|s| s.parse::<u16>().ok())
-                        .filter(|i| *i < 16384)
+                        .filter(|i| usize::from(*i) < SLOT_COUNT)
                 })
                 .collect::<Option<Vec<_>>>();
             let mut requested = BTreeSet::new();
@@ -1300,7 +1307,7 @@ impl Cluster {
                 fail(out, "Unknown node or invalid master");
                 return Ok(true);
             };
-            if s.own.master.is_none() && s.own.slots.iter().any(|b| *b != 0) {
+            if s.own.is_slot_primary() {
                 fail(
                     out,
                     "To set a master the node must be empty and without assigned slots.",
@@ -1409,7 +1416,7 @@ impl Cluster {
             fail(out, "value is not an integer or out of range");
             return Ok(());
         };
-        if !(0..16384).contains(&target) || limit < 0 {
+        if !(0..SLOT_COUNT as i64).contains(&target) || limit < 0 {
             fail(
                 out,
                 if get {
@@ -1452,7 +1459,7 @@ impl Cluster {
         let target = DecimalI64::decode(a.at(2))
             .ok()
             .and_then(|value| u16::try_from(value).ok())
-            .filter(|value| *value < 16384);
+            .filter(|value| usize::from(*value) < SLOT_COUNT);
         let Some(target) = target else {
             fail(out, "Invalid or out of range slot");
             return Ok(());

@@ -45,6 +45,34 @@ pub(super) fn node(number: u8, slots: impl IntoIterator<Item = u16>) -> Node {
     }
 }
 
+pub(super) fn state(own: Node, peers: impl IntoIterator<Item = Node>, epoch: u64) -> State {
+    State {
+        own,
+        internal_secret: [0; 40],
+        nodes: peers
+            .into_iter()
+            .map(|node| (node.id.clone(), node))
+            .collect(),
+        seeds: Default::default(),
+        released_task: None,
+        forgotten: Default::default(),
+        importing: Default::default(),
+        migrating: Default::default(),
+        owners: vec![None; super::SLOT_COUNT],
+        unclaimed: Default::default(),
+        epoch,
+        voted_epoch: 0,
+        election: None,
+        manual: None,
+        paused_until: None,
+        paused_offset: None,
+        reports: Default::default(),
+        sent: 0,
+        received: 0,
+        fenced: false,
+    }
+}
+
 pub(super) fn view(directory: &Path, name: &str, state: State, shared: &Waiters) -> Cluster {
     Cluster {
         links: Default::default(),

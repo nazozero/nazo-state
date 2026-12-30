@@ -1,5 +1,5 @@
 use super::{
-    Change, Native, NativeBackend, invalid,
+    Change, Native, NativeBackend, field_expiry, invalid,
     ordered::{self, Ordered},
     packed::Pack,
 };
@@ -80,12 +80,9 @@ pub(super) fn stage<R>(
             physical: keys,
             bound,
             resident_only: !matches!(scope, Scope::Edit),
-            millis: &|| {
-                if !matches!(scope, Scope::Purge) && backend.native_lazy_expiry_enabled() {
-                    backend.native_time_millis()
-                } else {
-                    0
-                }
+            millis: &|| match scope {
+                Scope::Purge => 0,
+                Scope::Edit => field_expiry::lazy_now(backend),
             },
             changed: |_| {},
             published: || {},
@@ -133,11 +130,7 @@ impl<B: NativeBackend> Native<B> {
         }
         self.edit_set(key, |v| {
             if expiry::timed(v) {
-                let now = if self.0.native_lazy_expiry_enabled() {
-                    self.0.native_time_millis()
-                } else {
-                    0
-                };
+                let now = field_expiry::lazy_now(&self.0);
                 return expiry::change(v, members, add, now);
             }
             let old = Ordered::open(v, SET)?;
@@ -146,12 +139,7 @@ impl<B: NativeBackend> Native<B> {
                     .edit_one(SET, member, add.then_some([*member]))
                     .map(|(change, result)| (change, result, false));
             }
-            let mut data = old.pack;
-            let mut all = BTreeSet::new();
-            for _ in 0..data.count {
-                all.insert(data.one()?);
-            }
-            data.done()?;
+            let mut all = unpack_members(old.pack)?;
             let before = all.len();
             for &member in members {
                 if add {
@@ -171,17 +159,31 @@ impl<B: NativeBackend> Native<B> {
             ))
         })
     }
-    pub fn scard(&self, key: &[u8]) -> io::Result<usize> {
+    fn read_members<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(MemberView<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
         self.0.native_set_read(key, |view| {
-            let v = match view {
-                SetView::Overlay(_, _, n) => return Ok(n),
-                SetView::Resident(s) => return Ok(s.count()),
+            read(match view {
+                SetView::Bytes(bytes) => MemberView::Bytes(bytes),
+                SetView::Resident(set) => MemberView::Resident(set),
+                SetView::Overlay(set, edits, count) => MemberView::Overlay(set, edits, count),
                 SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
                     return Err(super::wrong_type());
                 }
                 #[cfg(feature = "vector")]
                 SetView::Vector(_) => return Err(super::wrong_type()),
-                SetView::Bytes(v) => v,
+            })
+        })
+    }
+
+    pub fn scard(&self, key: &[u8]) -> io::Result<usize> {
+        self.read_members(key, |view| {
+            let v = match view {
+                MemberView::Overlay(_, _, n) => return Ok(n),
+                MemberView::Resident(s) => return Ok(s.count()),
+                MemberView::Bytes(v) => v,
             };
             Ok(Ordered::open(v, if expiry::timed(v) { b'u' } else { SET })?
                 .pack
@@ -195,13 +197,13 @@ impl<B: NativeBackend> Native<B> {
         }
     }
     pub fn sismember(&self, key: &[u8], member: &[u8]) -> io::Result<bool> {
-        let found = self.0.native_set_read(key, |view| {
+        let found = self.read_members(key, |view| {
             let v = match view {
-                SetView::Overlay(s, d, _) => {
+                MemberView::Overlay(s, d, _) => {
                     let state = d.get(member).copied().unwrap_or_else(|| s.state(member));
                     return Ok(self.member_visible(state));
                 }
-                SetView::Resident(s) => {
+                MemberView::Resident(s) => {
                     if s.has_terms()
                         && s.deadline(member)
                             .is_some_and(|at| at < self.0.native_time_millis())
@@ -210,12 +212,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(s.contains(member)));
                 }
-                SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
-                    return Err(super::wrong_type());
-                }
-                #[cfg(feature = "vector")]
-                SetView::Vector(_) => return Err(super::wrong_type()),
-                SetView::Bytes(v) => v,
+                MemberView::Bytes(v) => v,
             };
             if expiry::timed(v) {
                 return Ok(match expiry::find(v, member)? {
@@ -246,16 +243,15 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         mut visit: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0
-            .native_set_read(key, |view| self.visit_view(view, &mut visit))
+        self.read_members(key, |view| self.visit_view(view, &mut visit))
     }
     fn visit_view(
         &self,
-        view: SetView,
+        view: MemberView<'_>,
         mut visit: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
         let v = match view {
-            SetView::Overlay(s, d, n) => {
+            MemberView::Overlay(s, d, n) => {
                 if !s.has_terms() && !d.values().any(|v| matches!(v, MemberState::Until(_))) {
                     s.visit_overlay(d, &mut visit)?;
                     return Ok(n);
@@ -268,7 +264,7 @@ impl<B: NativeBackend> Native<B> {
                         .copied()
                         .and_then(MemberState::stamp)
                         .or_else(|| s.deadline(m));
-                    if at.is_none_or(|at| at == 0 || at >= now) {
+                    if at.is_none_or(|at| !field_expiry::expired(at, now)) {
                         visit(m)?;
                         visible += 1;
                     }
@@ -276,7 +272,7 @@ impl<B: NativeBackend> Native<B> {
                 })?;
                 return Ok(visible);
             }
-            SetView::Resident(s) => {
+            MemberView::Resident(s) => {
                 let now = if s.has_terms() {
                     self.0.native_time_millis()
                 } else {
@@ -291,12 +287,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 return Ok(n);
             }
-            SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
-                return Err(super::wrong_type());
-            }
-            #[cfg(feature = "vector")]
-            SetView::Vector(_) => return Err(super::wrong_type()),
-            SetView::Bytes(v) => v,
+            MemberView::Bytes(v) => v,
         };
         if expiry::timed(v) {
             return expiry::visit_set_members(v, self.0.native_time_millis(), |member, _| {
@@ -311,11 +302,11 @@ impl<B: NativeBackend> Native<B> {
         Ok(data.count)
     }
     pub fn smembers(&self, key: &[u8]) -> io::Result<Vec<Vec<u8>>> {
-        self.0.native_set_read(key, |view| {
+        self.read_members(key, |view| {
             let mut members = match view {
-                SetView::Resident(s) => Vec::with_capacity(s.count()),
-                SetView::Overlay(_, _, n) => Vec::with_capacity(n),
-                _ => Vec::new(),
+                MemberView::Resident(s) => Vec::with_capacity(s.count()),
+                MemberView::Overlay(_, _, n) => Vec::with_capacity(n),
+                MemberView::Bytes(_) => Vec::new(),
             };
             self.visit_view(view, |member| {
                 members.push(member.to_vec());
@@ -335,7 +326,10 @@ pub fn set_members(value: Option<&[u8]>) -> io::Result<BTreeSet<&[u8]>> {
             .as_millis() as u64;
         return expiry::set_members_at(value, now);
     }
-    let mut data = Ordered::open(value, SET)?.pack;
+    unpack_members(Ordered::open(value, SET)?.pack)
+}
+
+fn unpack_members(mut data: Pack<'_>) -> io::Result<BTreeSet<&[u8]>> {
     let mut members = BTreeSet::new();
     for _ in 0..data.count {
         members.insert(data.one()?);
@@ -351,9 +345,9 @@ pub fn encode_set(members: &BTreeSet<&[u8]>) -> io::Result<Change<Vec<u8>>> {
 
 impl<B: NativeBackend> Native<B> {
     pub fn smismember(&self, key: &[u8], members: &[&[u8]]) -> io::Result<Vec<bool>> {
-        let result = self.0.native_set_read(key, |view| {
+        let result = self.read_members(key, |view| {
             let raw = match view {
-                SetView::Overlay(s, d, _) => {
+                MemberView::Overlay(s, d, _) => {
                     return Ok(members
                         .iter()
                         .map(|m| {
@@ -361,7 +355,7 @@ impl<B: NativeBackend> Native<B> {
                         })
                         .collect());
                 }
-                SetView::Resident(s) => {
+                MemberView::Resident(s) => {
                     if s.has_terms() {
                         let now = self.0.native_time_millis();
                         if members
@@ -373,19 +367,14 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(members.iter().map(|m| s.contains(m)).collect()));
                 }
-                SetView::List(_) | SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
-                    return Err(super::wrong_type());
-                }
-                #[cfg(feature = "vector")]
-                SetView::Vector(_) => return Err(super::wrong_type()),
-                SetView::Bytes(raw) => raw,
+                MemberView::Bytes(raw) => raw,
             };
             if expiry::timed(raw) {
                 let now = self.0.native_time_millis();
                 let mut found = Vec::with_capacity(members.len());
                 for member in members {
                     match expiry::find(raw, member)? {
-                        Some(at) if at != 0 && at < now => return Ok(None),
+                        Some(at) if field_expiry::expired(at, now) => return Ok(None),
                         at => found.push(at.is_some()),
                     }
                 }
@@ -430,12 +419,8 @@ impl<B: NativeBackend> Native<B> {
                 if count == 0 {
                     return Ok((Change::Keep, Vec::new()));
                 }
-                let now = if self.0.native_lazy_expiry_enabled() {
-                    self.0.native_time_millis()
-                } else {
-                    0
-                };
-                members.retain(|_, at| *at == 0 || *at >= now);
+                let now = field_expiry::lazy_now(&self.0);
+                members.retain(|_, at| !field_expiry::expired(*at, now));
                 let mut values: Vec<_> = members.keys().copied().collect();
                 let count = count.min(values.len());
                 for i in 0..count {
@@ -505,6 +490,16 @@ pub trait StagedMembers {
     fn state(&self, member: &[u8]) -> MemberState;
     fn assign(&self, member: &[u8], state: MemberState) -> bool;
 }
+enum MemberView<'a> {
+    Bytes(Option<&'a [u8]>),
+    Resident(&'a super::NativeSet),
+    Overlay(
+        &'a super::NativeSet,
+        &'a std::collections::BTreeMap<Vec<u8>, MemberState>,
+        usize,
+    ),
+}
+
 #[doc(hidden)]
 pub enum SetView<'a> {
     List(super::ListPages<'a>),

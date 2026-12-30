@@ -263,12 +263,7 @@ impl SearchIndex {
         work_limit: usize,
     ) -> io::Result<Vec<TextSpan>> {
         super::check_deadline(query.deadline)?;
-        let Some(field) = self
-            .schema
-            .fields
-            .iter()
-            .find(|field| field.name == field_name)
-        else {
+        let Some((_, field)) = self.schema.field(field_name) else {
             return Ok(Vec::new());
         };
         if !matches!(field.kind, FieldKind::Text) || field.options.noindex {

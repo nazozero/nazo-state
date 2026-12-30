@@ -4,10 +4,133 @@ use nazo_state::{
     ByteStore,
     native::{
         Native,
-        timeseries::{Duplicate, SeriesOptions, SeriesWrite, TimeSeries},
+        timeseries::{
+            Duplicate, SeriesOptions, SeriesWrite, TimeSeries,
+            aggregate::{aggregate_samples, aggregate_values, weighted_average},
+        },
     },
 };
 use std::io;
+
+#[test]
+fn count_distinguishes_empty_buckets_from_missing_groups() {
+    let rows = [(1, 1.), (2, f64::NAN), (3, 2.)];
+    for (samples, count, nans) in [
+        (&rows[..], 2., 1.),
+        (&rows[1..2], 0., 1.),
+        (&rows[..0], 0., 0.),
+    ] {
+        assert_eq!(aggregate_samples(b"count", samples), count);
+        assert_eq!(aggregate_samples(b"countnan", samples), nans);
+        assert_eq!(aggregate_samples(b"countall", samples), count + nans);
+        let grouped = aggregate_values(b"count", samples.iter().map(|s| s.1));
+        if count == 0. {
+            assert!(grouped.is_nan());
+        } else {
+            assert_eq!(grouped, count);
+        }
+    }
+}
+
+#[test]
+fn creation_preserves_policy_bytes_and_requested_chunk_geometry() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for (byte, name) in ["block", "first", "last", "min", "max", "sum"]
+        .into_iter()
+        .enumerate()
+    {
+        let key = name.as_bytes();
+        let duplicate = Duplicate::parse(&key.to_ascii_uppercase())?;
+        let compressed = byte % 2 == 0;
+        let options = SeriesOptions {
+            chunk_size: Some(96),
+            compressed: Some(compressed),
+            duplicate: Some(duplicate),
+            ..Default::default()
+        };
+        if byte < 3 {
+            db.ts_configure(key, &options, true)?;
+        }
+        db.ts_add(key, (1, 2.), &options, None, SeriesWrite::Add)?;
+        let mut raw = store.get_owned(key).unwrap();
+        assert_eq!(&raw[14..16], &[0x20 | u8::from(compressed), byte as u8]);
+        let series = TimeSeries::open(&raw)?;
+        assert_eq!(series.meta.duplicate.name(), name);
+        assert_eq!(series.chunks[0].compressed, compressed);
+        assert_eq!(series.chunks[0].size(), 96);
+        assert_eq!(TimeSeries::related(&raw)?.count(), 0);
+        raw[15] = 6;
+        assert!(TimeSeries::open(&raw).is_err());
+    }
+    assert!(Duplicate::parse(b"unknown").is_err());
+    Ok(())
+}
+
+#[test]
+fn rule_edits_keep_dependency_flags_and_both_expirations() -> io::Result<()> {
+    use std::time::{Duration, Instant};
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for key in [b"s", b"d"] {
+        db.ts_configure(key, &Default::default(), true)?;
+        assert!(store.expire(key, Some(Instant::now() + Duration::from_secs(60)))?);
+    }
+    assert!(db.ts_rule(b"s", b"d", Some((b"unknown", 10, 0))).is_err());
+    db.ts_rule(b"s", b"d", Some((b"count", 10, 0)))?;
+    let src = store.get_owned(b"s").unwrap();
+    let dst = store.get_owned(b"d").unwrap();
+    assert_eq!(src[14] & 0xc0, 0x80);
+    assert_eq!(dst[14] & 0xc0, 0x40);
+    assert!(TimeSeries::destinations(&src)?.eq([b"d".as_slice()]));
+    assert_eq!(TimeSeries::destinations(&dst)?.count(), 0);
+    assert!(TimeSeries::related(&dst)?.eq([b"s".as_slice()]));
+    assert_eq!(TimeSeries::related(&src[..14])?.count(), 0);
+    assert!(TimeSeries::related(&src[..15]).is_err());
+    for (ts, value) in [(1, 1.), (2, f64::NAN), (3, 2.), (10, 3.)] {
+        db.ts_add(
+            b"s",
+            (ts, value),
+            &Default::default(),
+            None,
+            SeriesWrite::Add,
+        )?;
+    }
+    assert_eq!(db.ts_read_samples(b"d", |s| Ok(s.last))?, Some((0, 2.)));
+    db.ts_rule(b"s", b"d", None)?;
+    for key in [b"s", b"d"] {
+        assert!(matches!(store.ttl(key), Some(Some(_))));
+        let raw = store.get_owned(key).unwrap();
+        assert_eq!(TimeSeries::related(&raw)?.count(), 0);
+        assert!(TimeSeries::open(&raw)?.meta.latest.is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn time_weighted_buckets_interpolate_between_the_same_neighbors_as_streaming_rules()
+-> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for key in [b"s", b"d"] {
+        db.ts_configure(key, &Default::default(), true)?;
+    }
+    db.ts_rule(b"s", b"d", Some((b"twa", 10, 0)))?;
+    let rows = [(5, 5.), (12, 12.), (16, f64::NAN), (17, 17.), (25, 25.)];
+    for row in rows {
+        db.ts_add(b"s", row, &Default::default(), None, SeriesWrite::Add)?;
+    }
+    let expected = [(0, 7.5), (10, 15.)];
+    db.ts_read_samples(b"d", |s| {
+        assert_eq!(s.samples().collect::<io::Result<Vec<_>>>()?, expected);
+        Ok(())
+    })?;
+    assert_eq!(weighted_average(&rows, 0, 1, 0, 10), expected[0].1);
+    assert_eq!(weighted_average(&rows, 1, 4, 10, 20), expected[1].1);
+    assert_eq!(weighted_average(&rows, 2, 3, 14, 14), 14.);
+    assert_eq!(weighted_average(&rows[..1], 0, 1, 5, 9), 5.);
+    Ok(())
+}
 
 #[test]
 fn deletion_checks_retention_only_for_live_compaction_rules() -> io::Result<()> {

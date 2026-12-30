@@ -1,6 +1,8 @@
 //! Redis-compatible key hash tags and single-database routing validation.
 use crate::resp::Args;
 
+pub(crate) const SLOT_COUNT: usize = 16_384;
+
 pub(crate) fn slot(key: &[u8]) -> u16 {
     let mut hashed = key;
     if let Some(i) = key.iter().position(|b| *b == b'{')
@@ -16,7 +18,7 @@ pub(crate) fn slot(key: &[u8]) -> u16 {
             crc = (crc << 1) ^ if crc & 0x8000 != 0 { 0x1021 } else { 0 };
         }
     }
-    crc & 16383
+    crc & (SLOT_COUNT as u16 - 1)
 }
 pub(crate) fn pattern_slot(pattern: &[u8]) -> Option<u16> {
     let mut start = None;

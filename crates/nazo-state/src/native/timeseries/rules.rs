@@ -2,8 +2,8 @@
 //! destination carries the open bucket separately so ordinary reads see only
 //! completed buckets. Both parts survive checkpointing and WAL replay.
 use super::{
-    Change, Context, NO_KEY, Native, NativeBackend, OpenBucket, Sample, TAG, TimeSeries, corrupt,
-    invalid, io,
+    Change, Context, NO_KEY, NOT_SERIES, Native, NativeBackend, OpenBucket, Sample, SeriesOptions,
+    TAG, TimeSeries, corrupt, invalid, io,
 };
 use crate::{EntryRef, TransactionEdit};
 use std::collections::BTreeSet;
@@ -92,6 +92,22 @@ impl Rule<'_> {
 pub(super) enum SampleEdit {
     Add(u64),
     Delete(u64, u64),
+}
+impl SampleEdit {
+    fn open<'a>(
+        self,
+        value: Option<&'a [u8]>,
+        create: Option<&'a SeriesOptions>,
+    ) -> io::Result<TimeSeries<'a>> {
+        match (self, value) {
+            (Self::Delete(..), value) => TimeSeries::open(value.ok_or_else(|| invalid(NO_KEY))?),
+            (Self::Add(_), Some(value)) => TimeSeries::open(value).map_err(|e| match e.kind() {
+                io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
+                _ => e,
+            }),
+            (Self::Add(_), None) => TimeSeries::empty(create.ok_or_else(|| invalid(NOT_SERIES))?),
+        }
+    }
 }
 enum Edit<R> {
     Applied(R),
@@ -322,28 +338,13 @@ impl<B: NativeBackend> Native<B> {
                 "ERR TSDB: bucketDuration must be greater than zero",
             ));
         }
-        if create.is_some_and(|(op, _, _)| {
-            !matches!(
-                op,
-                b"avg"
-                    | b"sum"
-                    | b"min"
-                    | b"max"
-                    | b"range"
-                    | b"first"
-                    | b"last"
-                    | b"count"
-                    | b"countall"
-                    | b"countnan"
-                    | b"var.p"
-                    | b"var.s"
-                    | b"std.p"
-                    | b"std.s"
-                    | b"twa"
-            )
-        }) {
-            return Err(invalid("ERR TSDB: Unknown aggregation type"));
-        }
+        let create = if let Some((op, width, align)) = create {
+            let context =
+                Context::new(op).map_err(|_| invalid("ERR TSDB: Unknown aggregation type"))?;
+            Some((op, width, align, context))
+        } else {
+            None
+        };
         let mut extra = Vec::<Vec<u8>>::new();
         loop {
             let mut keys = vec![source, dest];
@@ -370,7 +371,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 let mut dst = TimeSeries::open(entries[1].ok_or_else(|| invalid(NO_KEY))?.value)?;
                 reconcile(&mut dst, dest, &keys, &values)?;
-                if let Some((op, width, align)) = create {
+                if let Some((op, width, align, context)) = create {
                     if src.meta.source.is_some() {
                         return Err(invalid(
                             "ERR TSDB: the source key already has a source rule",
@@ -396,7 +397,7 @@ impl<B: NativeBackend> Native<B> {
                         state: OpenBucket {
                             start: None,
                             valid: false,
-                            context: Context::new(op)?,
+                            context,
                         },
                     });
                     dst.meta.source = Some(source);
@@ -405,8 +406,8 @@ impl<B: NativeBackend> Native<B> {
                     dst.meta.source = None;
                     dst.meta.latest = None;
                 }
-                edits[0] = keep_ttl(entries[0], src.with_payload()?);
-                edits[1] = keep_ttl(entries[1], dst.with_payload()?);
+                edits[0] = keep_ttl(entries[0], src.encode()?);
+                edits[1] = keep_ttl(entries[1], dst.encode()?);
                 Ok((edits, missing))
             })?;
             if missing.is_empty() {
@@ -419,22 +420,23 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         edit: SampleEdit,
-        apply: impl Fn(Option<&[u8]>, &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Change<Vec<u8>>, R)>,
+        create: Option<&SeriesOptions>,
+        apply: impl Fn(&mut TimeSeries<'_>, &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(bool, R)>,
     ) -> io::Result<R> {
-        let affected = |v: Option<&[u8]>| -> io::Result<Vec<Vec<u8>>> {
-            let Some(data) = v else { return Ok(Vec::new()) };
-            Ok(TimeSeries::destinations(data)?
-                .map(<[u8]>::to_vec)
-                .collect())
-        };
+        let destinations =
+            |source: &TimeSeries<'_>| source.meta.rules.iter().map(|r| r.dest.to_vec()).collect();
         let mut progress = self.edit(key, |v| {
-            let dests = affected(v)?;
-            if dests.is_empty() {
-                let (ch, r) = apply(v, &[])?;
-                Ok((ch, Edit::Applied(r)))
-            } else {
-                Ok((Change::Keep, Edit::Discover(dests)))
+            let mut source = edit.open(v, create)?;
+            if !source.meta.rules.is_empty() {
+                return Ok((Change::Keep, Edit::Discover(destinations(&source))));
             }
+            let (changed, result) = apply(&mut source, &[])?;
+            let change = if changed {
+                Change::set(source.encode()?)
+            } else {
+                Change::Keep
+            };
+            Ok((change, Edit::Applied(result)))
         })?;
         loop {
             let dests = match progress {
@@ -444,31 +446,30 @@ impl<B: NativeBackend> Native<B> {
             let mut keys = vec![key];
             keys.extend(dests.iter().map(Vec::as_slice));
             progress = self.0.native_transaction(&keys, |old| {
-                let original = old[0].map(|e| e.value);
-                let destinations = affected(original)?;
+                let mut source = edit.open(old[0].map(|e| e.value), create)?;
                 let mut changes: Vec<TransactionEdit> =
                     (0..keys.len()).map(|_| Change::Keep.into()).collect();
-                if destinations != dests {
-                    return Ok((changes, Edit::Discover(destinations)));
+                if !source.meta.rules.iter().map(|r| r.dest).eq(keys[1..].iter().copied()) {
+                    return Ok((changes, Edit::Discover(destinations(&source))));
                 }
                 // The locked destinations now follow the source's rule order.
-                let (ch, result) = apply(original, &old[1..])?;
-                if let Change::Put { value, .. } = ch {
-                    let mut source = TimeSeries::open(&value)?;
-                    let prev = original
-                        .map(TimeSeries::open)
-                        .transpose()?
-                        .and_then(|s| s.last);
+                let prev = source.last;
+                let (changed, result) = apply(&mut source, &old[1..])?;
+                if changed {
+                    let collected;
                     let samples = if matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0)) {
-                        source.last.into_iter().collect::<Vec<_>>()
-                    } else { source.samples().collect::<io::Result<Vec<_>>>()? };
+                        source.last.as_slice()
+                    } else {
+                        collected = source.samples().collect::<io::Result<Vec<_>>>()?;
+                        &collected
+                    };
                     let cutoff = source.cutoff();
                     for (i, rule) in source.meta.rules.iter_mut().enumerate() {
                         let Some(mut dst) = destination(key, old[i + 1])? else {
                             continue;
                         };
                         let updated =
-                            update_destination(rule, prev, &samples, cutoff, edit, &mut dst)?;
+                            update_destination(rule, prev, samples, cutoff, edit, &mut dst)?;
                         changes[i + 1] = keep_ttl(old[i + 1], updated);
                     }
                     changes[0] = keep_ttl(old[0], source.encode()?);

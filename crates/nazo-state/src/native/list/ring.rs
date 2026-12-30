@@ -323,13 +323,35 @@ fn records<V: AsRef<[u8]>>(out: &mut [u8], values: impl IntoIterator<Item = V>) 
     }
     Ok(())
 }
+// Match a single RPUSH into an empty memory store, including the capacity
+// used by the resident pages that large input batches create directly.
+pub fn encode_new_list(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
+    if values.is_empty() {
+        return Err(invalid("push requires at least one element"));
+    }
+    encode_image(values, values.len() >= super::pages::PROMOTE)
+}
+
 pub(crate) fn encode(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
+    encode_image(values, false)
+}
+
+fn encode_image(values: &[impl AsRef<[u8]>], resident: bool) -> io::Result<Vec<u8>> {
     let used = values.iter().try_fold(0usize, |n, v| {
-        n.checked_add(v.as_ref().len())
+        let len = v.as_ref().len();
+        u32::try_from(len).map_err(|_| invalid("list element too large"))?;
+        n.checked_add(len)
             .and_then(|n| n.checked_add(8))
             .ok_or_else(|| invalid("list too large"))
     })?;
-    let cap = capacity(used, 0)?;
+    let cap = if resident {
+        if used > isize::MAX as usize - HEADER {
+            return Err(invalid("list too large"));
+        }
+        super::pages::capacity(used)
+    } else {
+        capacity(used, 0)?
+    };
     let mut out = allocate(HEADER + cap)?;
     let h = Head {
         count: values.len(),

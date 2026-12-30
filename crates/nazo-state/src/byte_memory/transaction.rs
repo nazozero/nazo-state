@@ -213,6 +213,24 @@ impl ByteStore {
         (hash, self.shard_id(hash))
     }
 
+    // Callers sort by shard first and retain each guard through the snapshot.
+    // WATCH permits duplicate keys, while transactions reject them before locking.
+    pub(super) fn lock_write_routes<'a>(
+        &'a self,
+        routes: &[(u64, usize)],
+        order: &[usize],
+        positions: &mut [usize],
+        mut retain: impl FnMut(super::TableWrite<'a>),
+    ) {
+        let groups = order.chunk_by(|&a, &b| routes[a].1 == routes[b].1);
+        for (slot, group) in groups.enumerate() {
+            retain(self.shards[routes[group[0]].1].table.write());
+            for &i in group {
+                positions[i] = slot;
+            }
+        }
+    }
+
     /// Adaptive contention-free multi-put: locks shard 0 blocking, then greedily acquires
     /// additional shards for `entries[1..]` via non-blocking `try_write()`. Stops immediately
     /// on the first contended shard (zero deadlock risk, zero shard-lock convoying).
@@ -320,12 +338,7 @@ impl ByteStore {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
         self.try_transaction(keys, edit)
     }
 
@@ -348,19 +361,7 @@ impl ByteStore {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        let mut rejected = None;
-        self.try_transaction_with_publish(
-            keys,
-            |entries| {
-                let (edits, result) = edit(entries)?;
-                if let Err(error) = crate::TransactionEdit::validate(&edits, entries) {
-                    rejected = Some(result);
-                    return Err(error);
-                }
-                Ok((edits, result))
-            },
-            published,
-        )
+        self.commit_edits(keys, |entries, _| edit(entries), published)
     }
 
     /// Observe which declared keys have a physical row whose deadline has passed.
@@ -376,12 +377,20 @@ impl ByteStore {
         ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
+        self.commit_edits(keys, edit, published)
+    }
+
+    fn commit_edits<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            u64,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        // Drop a rejected callback result only after releasing the shard guards.
         let mut rejected = None;
         self.try_transaction_observed_with_publish(
             keys,
@@ -728,13 +737,7 @@ impl ByteStore {
         let mut locks: SmallVec<[_; 4]> =
             SmallVec::with_capacity(keys.len().min(self.shards.len()));
         let mut positions = SmallVec::<[usize; 4]>::from_elem(0, keys.len());
-        for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
-            let pos = locks.len();
-            locks.push(self.shards[routes[group[0]].1].table.write());
-            for &i in group {
-                positions[i] = pos;
-            }
-        }
+        self.lock_write_routes(&routes, &order, &mut positions, |guard| locks.push(guard));
         let mut now = None;
         let mut expired = 0u64;
         let entries: SmallVec<[_; 4]> = keys

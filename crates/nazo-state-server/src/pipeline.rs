@@ -119,7 +119,9 @@ pub(super) trait Rows {
             }
             TransactionEdit::Touch => {
                 let live = self.entry(index).is_some();
-                self.touch(index, live);
+                // A write-open invalidates even a cached miss. Only live rows
+                // have access metadata to update after the observer event.
+                self.touch(index);
                 live
             }
             TransactionEdit::Expiration(at) => {
@@ -142,7 +144,7 @@ pub(super) trait Rows {
         expires_at: Option<Instant>,
         no_evict: bool,
     ) -> io::Result<()>;
-    fn touch(&mut self, index: usize, live: bool);
+    fn touch(&mut self, index: usize);
     fn expire_live(&mut self, index: usize, at: Option<Instant>);
     fn representation(
         &mut self,
@@ -462,6 +464,15 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
         ))
     }
 
+    #[inline]
+    fn track_batch_access(&self, indexes: &[usize]) -> io::Result<()> {
+        let mut rows = self.batch.borrow_mut();
+        for &index in indexes {
+            rows.track_access(index, self.memory)?;
+        }
+        Ok(())
+    }
+
     fn commit_raw<R>(
         &self,
         keys: &[&[u8]],
@@ -474,12 +485,7 @@ impl<'a, B: Rows, P: ScopeAccess> Staged<'a, B, P> {
             .map(|key| self.index(key))
             .collect::<io::Result<Vec<_>>>()?;
         let (edits, result) = {
-            {
-                let mut rows = self.batch.borrow_mut();
-                for &index in &indexes {
-                    rows.track_access(index, self.memory)?;
-                }
-            }
+            self.track_batch_access(&indexes)?;
             let batch = self.batch.borrow();
             let originals: Vec<_> = indexes
                 .iter()
@@ -1259,12 +1265,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             .map(|key| self.resolve_index(key))
             .collect::<io::Result<Vec<_>>>()?;
         let (edits, result) = {
-            {
-                let mut rows = self.batch.borrow_mut();
-                for &index in &indexes {
-                    rows.track_access(index, self.memory)?;
-                }
-            }
+            self.track_batch_access(&indexes)?;
             let rows = self.batch.borrow();
             let originals: Vec<_> = indexes.iter().map(|&index| rows.entry(index)).collect();
             run(&originals, &|index| {
@@ -1320,10 +1321,8 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         // Redis subtracts two epoch-millisecond counters. Rounding the
         // duration after subtraction would lose one millisecond inside EXEC.
         let millis = |at| {
-            crate::engine::clock()
-                .sample_at(at)
-                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                .and_then(|d| u64::try_from(d.as_millis()).ok())
+            crate::engine::epoch_millis(at)
+                .and_then(|ms| u64::try_from(ms).ok())
                 .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))
         };
         let remaining =
@@ -1597,9 +1596,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
         let index = self.public_access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         let entry = self.observe(batch.entry(index));
-        if crate::engine::string_bulk(out, entry.map(|e| e.value))
-            && entry.is_some_and(|e| at.is_some() || e.expires_at.is_some())
-        {
+        if crate::engine::getex_change(out, entry, at) {
             batch.expire_live(index, at);
             self.access_changed(&mut **batch, index)?;
             #[cfg(feature = "replication")]

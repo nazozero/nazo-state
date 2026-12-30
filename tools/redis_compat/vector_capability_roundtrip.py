@@ -8,14 +8,13 @@ Raw requests, replies, server logs and the actual binary hashes are retained.
 """
 import argparse
 from contextlib import closing
-import json
 from pathlib import Path
 import time
 
-from capability_support import (bulk, command, failed_memory_import, info_text, native_images,
-                                rejected, require, sha256)
+from capability_support import (bulk, capability_report, command, failed_memory_import,
+                                info_text, native_images, rejected, require, sha256)
 from matrix import running
-from wire import Connection, recording
+from wire import Connection
 
 
 def observe(connection, key):
@@ -174,23 +173,15 @@ def main():
                           (Path(__file__).name, "native_observe.rs", "capability_support.py")},
               "probe_source_sha256": sha256(Path(__file__).with_name("native_vector_observe.rs")),
               "cases": []}
-    try:
-        with recording() as requests:
-            report["observations"] = requests
-            for name in selected:
-                mode, protocol = name.split(":")
-                protocol = int(protocol)
-                directory = output / f"{mode}-resp{protocol}"
-                directory.mkdir()
-                case = {"complete": False}
-                report["cases"].append(case)
-                exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol, case)
-        report["complete"] = True
-    except BaseException as error:
-        report["failure"] = {"type": type(error).__name__, "message": str(error)}
-        raise
-    finally:
-        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    with capability_report(output, report):
+        for name in selected:
+            mode, protocol = name.split(":")
+            protocol = int(protocol)
+            directory = output / f"{mode}-resp{protocol}"
+            directory.mkdir()
+            case = {"complete": False}
+            report["cases"].append(case)
+            exercise(full, reduced, full_probe, reduced_probe, directory, mode, protocol, case)
 
 
 if __name__ == "__main__":

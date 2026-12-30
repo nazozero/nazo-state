@@ -191,6 +191,39 @@ fn fixed_and_scoped_exec_only_invalidate_written_rows() {
     }
 }
 
+#[cfg(feature = "json")]
+#[test]
+fn missing_json_write_open_invalidates_an_earlier_read_in_both_exec_paths() {
+    for scoped in [false, true] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp3);
+        client.command(&[b"CLIENT", b"TRACKING", b"ON"]).unwrap();
+        client.command(&[b"MULTI"]).unwrap();
+        if scoped {
+            client.command(&[b"DBSIZE"]).unwrap();
+        }
+        client.command(&[b"GET", b"missing"]).unwrap();
+        // XX keeps the missing value but the JSON write-open invalidates observers.
+        client
+            .command(&[b"JSON.SET", b"missing", b"$", b"1", b"XX"])
+            .unwrap();
+        let expected: &[u8] = if scoped {
+            b"*3\r\n:0\r\n_\r\n_\r\n"
+        } else {
+            b"*2\r\n_\r\n_\r\n"
+        };
+        assert_eq!(client.command(&[b"EXEC"]).unwrap(), expected);
+        assert_eq!(
+            client.drain_pushes().unwrap(),
+            invalidate(b"missing"),
+            "scoped={scoped}"
+        );
+        store.insert(b"missing", b"after");
+        assert!(client.drain_pushes().unwrap().is_empty());
+    }
+}
+
 #[test]
 fn exec_transfer_replaces_an_expired_destination_and_invalidates_it_once() {
     for scoped in [false, true] {

@@ -1,18 +1,16 @@
 //! Shared parent/candidate oracles. Real loopback transports, production worker
 //! caches, public management commands, and the production observation appliers.
-use super::support::{accept_connections, command_name, isolated, request, wait_until};
-use super::*;
-use crate::{
-    resp::{self, Args},
-    resp_codec::{self, RespVersion},
-    sentinel::{CONFIG, Options},
+use super::directory::Directory;
+use super::support::{
+    accept_connections, basic_reply, call, command_name, isolated, request, setup, wait_until,
 };
+use super::*;
+use crate::{resp, resp_codec};
 use std::{
     collections::BTreeSet,
-    fs::{self, File},
+    fs,
     io::Write,
     net::{TcpListener, TcpStream},
-    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -95,9 +93,6 @@ fn serve(mut socket: TcpStream, id: usize, shared: Arc<Shared>) {
                 .active
                 .insert(id, connection.user.clone());
             reply.extend_from_slice(b"+OK\r\n");
-        } else if words.len() == 1 && words[0] == command_name("PING", &connection.user).as_bytes()
-        {
-            reply.extend_from_slice(b"+PONG\r\n");
         } else if words.len() == 1 && words[0] == command_name("INFO", &connection.user).as_bytes()
         {
             shared
@@ -117,17 +112,8 @@ fn serve(mut socket: TcpStream, id: usize, shared: Arc<Shared>) {
                 ));
             }
             resp::bulk(&mut reply, Some(info.as_bytes()));
-        } else if words.len() == 3
-            && words[0] == command_name("PUBLISH", &connection.user).as_bytes()
-        {
-            resp::int(&mut reply, 0);
-        } else if words.len() == 2 && words[0] == b"SUBSCRIBE" && words[1] == b"__sentinel__:hello"
-        {
-            reply.extend_from_slice(b"*3\r\n");
-            resp::bulk(&mut reply, Some(b"subscribe"));
-            resp::bulk(&mut reply, Some(b"__sentinel__:hello"));
-            resp::int(&mut reply, 1);
-            subscribed = true;
+        } else if basic_reply(&words, &connection.user, &mut reply) {
+            subscribed = words[0] == b"SUBSCRIBE";
         } else if words.len() == 6
             && words[0] == b"SENTINEL"
             && words[1] == b"IS-MASTER-DOWN-BY-ADDR"
@@ -218,64 +204,19 @@ impl Drop for Node {
     }
 }
 
-fn call(this: &Sentinel, words: &[&str], expected: &[u8]) {
-    let mut bytes = Vec::new();
-    let spans = words
-        .iter()
-        .map(|word| {
-            let begin = bytes.len();
-            bytes.extend_from_slice(word.as_bytes());
-            (begin, bytes.len())
-        })
-        .collect::<Vec<_>>();
-    let mut reply = Vec::new();
-    assert!(this.command(
-        Args::from_spans(&bytes, &spans),
-        RespVersion::Resp2,
-        &mut reply
-    ));
-    assert_eq!(reply, expected, "real management command {words:?}");
-}
-
 struct Harness {
     worker: Worker,
     sentinel: Sentinel,
     node: Node,
     voter: Node,
-    directory: PathBuf,
+    directory: Directory,
 }
 impl Harness {
     fn new() -> Self {
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-sentinel-incarnation-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&directory).unwrap();
-        let file = directory.join("state.json");
-        assert!(
-            CONFIG
-                .set(Options {
-                    file: file.clone(),
-                    deny_scripts: true
-                })
-                .is_ok()
-        );
-        let sentinel = Sentinel {
-            state: Mutex::new(State {
-                id: "a".repeat(40),
-                ..State::default()
-            }),
-            address: "127.0.0.1:26379".parse().unwrap(),
-            channels: Default::default(),
-            scripts: Default::default(),
-            unsynced: AtomicBool::new(false),
-            _file_lock: File::create(file.with_extension("lock")).unwrap(),
-        };
-        sentinel.save(&sentinel.state.lock().unwrap()).unwrap();
+        let (sentinel, directory) = setup(State {
+            id: "a".repeat(40),
+            ..State::default()
+        });
         let harness = Self {
             worker: Worker::default(),
             sentinel,
@@ -355,7 +296,7 @@ impl Harness {
         self.sentinel.state.lock().unwrap().clone()
     }
     fn saved(&self) -> Vec<u8> {
-        fs::read(self.directory.join("state.json")).unwrap()
+        fs::read(self.directory.0.join("state.json")).unwrap()
     }
     fn round(&mut self) {
         let state = self.snapshot();
@@ -462,13 +403,6 @@ impl Harness {
         );
     }
 }
-impl Drop for Harness {
-    fn drop(&mut self) {
-        drop(std::mem::take(&mut self.worker));
-        let _ = fs::remove_dir_all(&self.directory);
-    }
-}
-
 fn peer_unobserved(state: &State) -> bool {
     let peer = &state.masters[NAME].sentinels[PEER_ID];
     peer.last_ok.is_none() && peer.disconnected && peer.leader.is_empty() && peer.leader_epoch == 0

@@ -1,7 +1,6 @@
 use super::{
     Bytes, Change, EntryRef, Instant, Operation, PersistentStore, Serialize, SystemTime, WalOp,
-    can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation,
-    set_put_frame_metadata,
+    can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation, wire,
 };
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
@@ -74,7 +73,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let op = operation(key, change, times)?
             .map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
         if let (Some(op), Change::Put { expires_at, .. }) = (&op, change)
-            && let Some(delta) = self.set_delta(old, op, *expires_at)
+            && let Some(delta) = self.container_delta(old, op, *expires_at)
         {
             return Ok(Some(delta));
         }
@@ -91,8 +90,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
         ) = (old, &op, change)
             && value.0.len() >= 1024
-            && row.expires_at == *new_at
-            && (new_at.is_none() || self.fixed_deadline_mapping())
+            && wire::can_reuse_preimage(row.expires_at, *new_at, self.fixed_deadline_mapping())
             && let Some(prefix) = crate::native::stream_directory_offset(value.0)
             && prefix >= 512
             && crate::native::stream_directory_offset(row.value) == Some(prefix)
@@ -216,12 +214,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     #[cfg(feature = "search")]
     pub(crate) fn replace_many_borrowed(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.healthy()?;
-        if pairs.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(pairs.len())?;
         if pairs.is_empty() {
             return Ok(());
         }
@@ -326,8 +319,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.native_expiry_note(key);
             }
             if entry.is_some_and(|row| row.no_evict) {
-                set_put_frame_metadata(&mut frame, true);
-                crate::journal::seal_frame(&mut frame);
+                wire::protect_put_frame(&mut frame);
             }
             match self.journal.append_framed(frame) {
                 Ok(()) => (Change::set(value), Ok(true)),
@@ -479,12 +471,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(feature = "search"))] native: bool,
     ) -> io::Result<()> {
         self.healthy()?;
-        if entries.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(entries.len())?;
         if entries.is_empty() {
             return Ok(());
         }
@@ -564,12 +551,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 
     fn dedup_delete_keys<K: Ord>(&self, keys: &mut Vec<K>) -> io::Result<()> {
         self.healthy()?;
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
         keys.sort_unstable();
         keys.dedup();
         Ok(())

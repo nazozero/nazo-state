@@ -12,11 +12,7 @@ fn check_space(out: &[u8], additional: usize) -> io::Result<()> {
 }
 
 fn expanded_bulk(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
-    let digits = value
-        .len()
-        .checked_ilog10()
-        .map_or(1, |log| log as usize + 1);
-    check_space(out, value.len().saturating_add(digits + 5))?;
+    check_space(out, crate::resp::bulk_size(value))?;
     crate::resp::bulk(out, Some(value));
     Ok(())
 }
@@ -57,9 +53,11 @@ fn expanded_number(number: f64, out: &mut Vec<u8>) -> io::Result<()> {
     if number.fract() == 0. && number >= i64::MIN as f64 && number < i64::MAX as f64 {
         crate::resp::int(out, number as i64);
     } else {
-        out.push(b',');
-        out.extend_from_slice(nazo_state::native::format_float(number).as_bytes());
-        out.extend_from_slice(b"\r\n");
+        crate::resp::double(
+            out,
+            nazo_state::native::format_float(number).as_bytes(),
+            true,
+        );
     }
     Ok(())
 }
@@ -136,13 +134,7 @@ impl Emit for Value<'_> {
             }
             Self::Number(n) if expand => {
                 let number = nazo_state::native::format_float(*n);
-                if version == RespVersion::Resp3 {
-                    out.push(b',');
-                    out.extend_from_slice(number.as_bytes());
-                    out.extend_from_slice(b"\r\n");
-                } else {
-                    resp::bulk(out, Some(number.as_bytes()));
-                }
+                crate::resp::double(out, number.as_bytes(), version == RespVersion::Resp3);
             }
             Self::Number(n) => {
                 resp::bulk(out, Some(&Self::Number(*n).output().unwrap()));

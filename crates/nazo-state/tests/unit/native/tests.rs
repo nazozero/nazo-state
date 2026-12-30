@@ -447,6 +447,93 @@ fn scores_use_numeric_then_binary_order_and_reject_nan_atomically() -> io::Resul
 }
 
 #[test]
+fn hash_pages_match_live_ranks_across_encodings_and_leaf_boundaries() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let names: Vec<_> = (0..640u32).map(u32::to_be_bytes).collect();
+    let large = vec![0x7f; 70_000];
+    for (count, timed, mixed) in [
+        (8, false, false),
+        (64, true, false),
+        (640, false, false),
+        (640, false, true),
+        (640, true, true),
+    ] {
+        let fields = names[..count].iter().enumerate().map(|(i, name)| {
+            let value = if mixed && i == 129 {
+                large.as_slice()
+            } else {
+                name.as_slice()
+            };
+            (name.as_slice(), value, (timed && i % 3 == 2).then_some(1))
+        });
+        let hash = encode_hash_expirations(fields)?;
+        store.native_update(b"h", |_| (hash, ()))?;
+        db.hset(b"h", &names[0], &names[0])?;
+        assert_eq!(
+            store.native_set_read(b"h", |v| Ok(matches!(v, SetView::Hash(_))))?,
+            count == 640
+        );
+        let all = db.hgetall(b"h")?;
+        assert_eq!(all.len(), count - if timed { count / 3 } else { 0 });
+        for page in [
+            0..0,
+            0..10,
+            121..133,
+            250..520,
+            639..usize::MAX,
+            usize::MAX..usize::MAX,
+            0..usize::MAX,
+        ] {
+            let mut next = page.start.min(all.len());
+            let total = db.visit_hash_page(b"h", page.clone(), |k, v| {
+                assert_eq!((k, v), (all[next].0.as_slice(), all[next].1.as_slice()));
+                next += 1;
+                Ok(())
+            })?;
+            assert_eq!(next, page.end.min(all.len()));
+            assert_eq!(total, all.len());
+        }
+        let failed = db.visit_hash_page(b"h", 2..3, |_, _| Err(io::ErrorKind::Interrupted.into()));
+        assert_eq!(failed.unwrap_err().kind(), io::ErrorKind::Interrupted);
+    }
+    let fields = [(b"a".as_slice(), b"v".as_slice(), None), (b"b", b"w", None)];
+    let Change::Put { mut value, .. } = encode_hash_expirations(fields)? else {
+        panic!()
+    };
+    value.pop();
+    store.set(b"h", &value);
+    let mut seen = 0;
+    let result = db.visit_hash_page(b"h", 0..1, |_, _| {
+        seen += 1;
+        Ok(())
+    });
+    assert_eq!(seen, 1);
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert!(db.visit_hash_page(b"h", 0..0, |_, _| Ok(())).is_err());
+    Ok(())
+}
+
+#[test]
+fn array_deletes_count_unique_positions_and_keep_misses_unchanged() -> io::Result<()> {
+    let raw = ByteStore::new(1);
+    let db = Native::new(&raw);
+    db.arset(b"a", 10, &[b"a", b"b", b"c", b"d", b"e"])?;
+    #[cfg(feature = "key-watch")]
+    let watch = raw.watch_keys(&[b"a"])?;
+    assert_eq!(db.ardel(b"a", &[0, 1, 1])?, 0);
+    assert_eq!(db.ardelrange(b"a", &[(2, 7), (8, 9)])?, 0);
+    #[cfg(feature = "key-watch")]
+    assert!(watch[0].unchanged_at(Instant::now()));
+    assert_eq!(db.ardel(b"a", &[10, 10, u64::MAX])?, 1);
+    assert_eq!(db.ardelrange(b"a", &[(12, 11), (12, 13)])?, 3);
+    assert!(raw.contains_key(b"a"));
+    assert_eq!(db.ardelrange(b"a", &[(13, 14)])?, 1);
+    assert!(!raw.contains_key(b"a"));
+    Ok(())
+}
+
+#[test]
 fn stream_id_order_ranges_and_empty_stream_high_water_mark() -> io::Result<()> {
     let db = Native::new(ByteStore::new(1));
     let fields: &[(&[u8], &[u8])] = &[(b"f", b"one"), (b"f", b"two")];
@@ -476,12 +563,19 @@ fn stream_id_order_ranges_and_empty_stream_high_water_mark() -> io::Result<()> {
         .is_err()
     );
     assert!(db.xrange(b"x", b"-", b"(0-0", None).is_err());
+    assert!(db.xsetid(b"x", b"1-0", None, None).is_err());
     assert_eq!(db.xdel(b"x", &[b"0-1", b"1", b"1", b"1-1"])?, 3);
     assert_eq!(db.key_type(b"x")?, "stream");
     assert_eq!(db.xlen(b"x")?, 0);
     assert!(db.xadd(b"x", b"1-0", fields).is_err());
     assert_eq!(db.xadd(b"x", b"1-*", fields)?, b"1-2");
     db.xadd(b"x", b"18446744073709551615-18446744073709551615", fields)?;
+    db.xsetid(
+        b"x",
+        b"18446744073709551615-18446744073709551615",
+        None,
+        None,
+    )?;
     assert!(db.xadd(b"x", b"*", fields).is_err());
     assert_eq!(db.xlen(b"x")?, 2);
     Ok(())
@@ -836,6 +930,36 @@ fn competing_getdel_calls_transfer_exactly_one_owner() -> io::Result<()> {
         });
         assert_eq!(store.memory_usage().keys, 0);
         assert_eq!(store.memory_usage().payload_bytes, 0);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "key-watch")]
+#[test]
+fn equal_length_hash_writes_publish_even_empty_or_unchanged_fields() -> io::Result<()> {
+    for key in [b"h".as_slice(), &[b'k'; 256]] {
+        for len in [0, 1, 48, 49, 64, 4096] {
+            let store = ByteStore::new(1);
+            let db = Native::new(&store);
+            let deadline = Instant::now() + Duration::from_secs(60);
+            db.hset(key, b"a", b"before")?;
+            db.hset(key, b"b", &vec![1; len])?;
+            db.hset(key, b"c", b"after")?;
+            store.expire(key, Some(deadline))?;
+            let before = store.memory_usage();
+            for byte in [1, 2] {
+                let watch = store.watch_keys(&[key])?;
+                let mut value = vec![byte; len];
+                assert_eq!(db.hset(key, b"b", &value)?, 0);
+                value.fill(0);
+                assert!(!watch[0].unchanged_at(Instant::now()));
+                assert_eq!(db.hget(key, b"b")?, Some(vec![byte; len]));
+                assert_eq!(db.hget(key, b"a")?.as_deref(), Some(b"before".as_slice()));
+                assert_eq!(db.hget(key, b"c")?.as_deref(), Some(b"after".as_slice()));
+                assert_eq!(store.expiration(key), Some(Some(deadline)));
+                assert_eq!(store.memory_usage().payload_bytes, before.payload_bytes);
+            }
+        }
     }
     Ok(())
 }

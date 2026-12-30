@@ -1,20 +1,12 @@
 #[cfg(any(not(feature = "json"), feature = "search"))]
 use super::expect;
-use super::{Frame, Limits, RespVersion, Server, decode, hello};
-use super::{contains_pair, request};
-use std::collections::BTreeSet;
+#[cfg(not(feature = "json"))]
+use super::request;
+use super::{RespVersion, Server, hello};
 
 #[test]
 fn json_capability_discovery_covers_every_documented_command() {
-    let documents: serde_json::Value =
-        serde_json::from_str(include_str!("../../src/commands/documentation.json")).unwrap();
-    let expected: BTreeSet<Vec<u8>> = documents
-        .as_object()
-        .unwrap()
-        .iter()
-        .filter(|(_, row)| row["module"] == "ReJSON")
-        .map(|(name, _)| name.as_bytes().to_vec())
-        .collect();
+    let expected = super::documented_commands("ReJSON");
     assert_eq!(expected.len(), 25);
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -23,20 +15,7 @@ fn json_capability_discovery_covers_every_documented_command() {
         super::assert_inventory(&mut socket, version, b"ReJSON", &expected, |_| {
             cfg!(feature = "json")
         });
-        let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
-        let Frame::Array(modules) = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("MODULE LIST is not an array");
-        };
-        assert_eq!(
-            modules
-                .iter()
-                .any(|row| contains_pair(row, b"name", b"ReJSON")),
-            cfg!(feature = "json")
-        );
+        super::assert_modules(&mut socket, version, &[(b"ReJSON", cfg!(feature = "json"))]);
     }
 }
 

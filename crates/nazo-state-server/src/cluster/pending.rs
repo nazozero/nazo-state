@@ -285,7 +285,7 @@ pub(super) fn prepare_config(target: &Path, state: &State) -> io::Result<AtomicF
     let nodes = state
         .nodes()
         .map(|node| {
-            let slots = (0..16384)
+            let slots = (0..super::SLOT_COUNT as u16)
                 .filter(|slot| super::owns(node, *slot))
                 .collect::<Vec<_>>();
             serde_json::json!({

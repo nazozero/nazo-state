@@ -128,7 +128,7 @@ impl Block {
             db,
             wake,
             slot,
-            request.keys(),
+            request.streams.keys(),
             request.delivery,
             None,
             timeout_ms,

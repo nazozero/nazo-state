@@ -291,6 +291,55 @@ fn save_owns_the_snapshot_until_publication_and_releases_it_on_error() {
     .unwrap();
 }
 
+#[cfg(any(feature = "replication", feature = "lua"))]
+#[test]
+fn exec_rejects_save_and_defers_bgsave_until_later_writes_commit() {
+    use crate::transaction::test_support;
+    let directory = Directory::new();
+    let options = Options {
+        directory: directory.0.clone(),
+        ..Options::default()
+    };
+    let shared = Arc::new(Waiters::default());
+    let db = Arc::new(Memory::default());
+    shared.persistence.configure(options.clone());
+    bind(&db, &shared).unwrap();
+    let mut session = test_support::session(&shared);
+    let mut run = |args: &[&[u8]]| {
+        let mut out = Vec::new();
+        test_support::command(&*db, &mut session, &shared, args, &mut out).unwrap();
+        out
+    };
+    assert_eq!(run(&[b"MULTI"]), resp::OK);
+    assert_eq!(
+        run(&[b"sAvE"]),
+        b"-ERR Command not allowed inside a transaction\r\n"
+    );
+    assert_eq!(run(&[b"DISCARD"]), resp::OK);
+    assert_eq!(run(&[b"MULTI"]), resp::OK);
+    assert_eq!(run(&[b"bGsAvE"]), b"+QUEUED\r\n");
+    assert_eq!(run(&[b"SET", b"later", b"v"]), b"+QUEUED\r\n");
+    assert_eq!(
+        run(&[b"EXEC"]),
+        b"*2\r\n+Background saving scheduled\r\n+OK\r\n"
+    );
+
+    let owner = &shared.persistence;
+    let (active, _) = owner
+        .background_done
+        .wait_timeout_while(
+            owner.background.lock().unwrap(),
+            std::time::Duration::from_secs(5),
+            |jobs| *jobs != 0,
+        )
+        .unwrap();
+    assert_eq!(*active, 0);
+    drop(active);
+    let restored = Memory::default();
+    recover(&restored, &shared, &options).unwrap();
+    assert!(Engine::contains_key(&restored, b"later").unwrap());
+}
+
 #[test]
 fn memory_recovery_rejects_a_directory_at_the_optional_snapshot_path() {
     let directory = Directory::new();

@@ -53,6 +53,8 @@ pub use json::{
 };
 mod list;
 pub(crate) mod sequence;
+#[doc(hidden)]
+pub use list::encode_new_list;
 pub use list::pages::View as ListPages;
 pub use sequence::SequenceEdit;
 #[cfg(any(feature = "search", feature = "vector"))]
@@ -88,7 +90,9 @@ mod sort;
 pub(crate) mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};
 #[doc(hidden)]
-pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
+pub use sorted_set::{
+    ScoreEdit, ScoreEdits, ScoreView, SortedSetIter, SortedSetLookup, encode_new_sorted_set,
+};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
     sorted_set_members, sorted_set_rows, sorted_set_stream,
@@ -119,7 +123,7 @@ pub use stream::{
     StreamInfo, StreamNackMode, StreamProducer, StreamProducerInfo, StreamRange, StreamRead,
     StreamRecords, StreamThreshold, StreamTrim,
 };
-pub use string::counter_value;
+pub use string::{counter_value, with_mget_rows};
 #[cfg(feature = "vector")]
 pub use vector::{
     Quantization, VectorAdd, VectorFilter, VectorHit, VectorInfo, VectorNeighbors, VectorQuery,
@@ -484,14 +488,7 @@ pub trait NativeBackend {
 }
 
 fn owned(change: Change<&[u8]>) -> Change<Vec<u8>> {
-    match change {
-        Change::Keep => Change::Keep,
-        Change::Delete => Change::Delete,
-        Change::Put { value, expires_at } => Change::Put {
-            value: value.to_vec(),
-            expires_at,
-        },
-    }
+    change.map(<[u8]>::to_vec)
 }
 
 macro_rules! forward_backend {
@@ -1362,6 +1359,13 @@ impl<B> Native<B> {
 
 pub(crate) const ESC: u8 = 0xff;
 
+fn c_string(value: &[u8]) -> &[u8] {
+    &value[..value
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(value.len())]
+}
+
 #[cold]
 #[inline(never)]
 fn invalid(message: &'static str) -> io::Error {
@@ -1407,10 +1411,17 @@ pub fn encode_owned_string(mut value: Vec<u8>) -> Vec<u8> {
     value
 }
 pub fn decode_string(value: &[u8]) -> io::Result<&[u8]> {
+    string_bytes(value).ok_or_else(wrong_type)
+}
+
+/// Borrow the string payload without allocating a type error for other rows.
+#[doc(hidden)]
+#[inline]
+pub fn string_bytes(value: &[u8]) -> Option<&[u8]> {
     match value {
-        [ESC, ESC, ..] => Ok(&value[1..]),
-        [ESC, ..] => Err(wrong_type()),
-        _ => Ok(value),
+        [ESC, ESC, ..] => Some(&value[1..]),
+        [ESC, ..] => None,
+        _ => Some(value),
     }
 }
 

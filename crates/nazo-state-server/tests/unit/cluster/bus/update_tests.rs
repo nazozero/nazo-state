@@ -1,7 +1,7 @@
 //! Real native bus packets through accept, followed by the same durable-state
 //! decoder as ordinary startup. These tests do not hand-implement acceptance.
 use super::{HEADER, accept, packet};
-use crate::cluster::support::{bitmap, id, node_with_bus as node, view};
+use crate::cluster::support::{self, bitmap, id, node_with_bus as node, view};
 use crate::{
     client::pause::Admission,
     cluster::{Cluster, Node, Route, State},
@@ -12,7 +12,6 @@ use crate::{
     transaction::test_support,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
     net::{SocketAddr, TcpListener},
     path::{Path, PathBuf},
     sync::{
@@ -87,29 +86,8 @@ impl Fixture {
         let target_address = target.address;
         let changed_reporter_address = endpoints[2].local_addr().unwrap();
         let state = State {
-            own,
             internal_secret: [b'0'; 40],
-            nodes: [second, reporter, target]
-                .into_iter()
-                .map(|node| (node.id.clone(), node))
-                .collect(),
-            seeds: BTreeSet::new(),
-            released_task: None,
-            forgotten: BTreeMap::new(),
-            importing: BTreeMap::new(),
-            migrating: BTreeMap::new(),
-            owners: vec![None; 16384],
-            unclaimed: BTreeSet::new(),
-            epoch: 1,
-            voted_epoch: 0,
-            election: None,
-            manual: None,
-            paused_until: None,
-            paused_offset: None,
-            reports: BTreeMap::new(),
-            sent: 0,
-            received: 0,
-            fenced: false,
+            ..support::state(own, [second, reporter, target], 1)
         };
         let cluster = Arc::new(view(&directory, "local", state, &runtime.shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
@@ -537,4 +515,27 @@ fn seed_reply_consumes_the_dialled_alias_before_forget() {
     let state = cluster.state.lock().unwrap();
     assert!(state.seeds.is_empty());
     assert!(state.nodes.is_empty());
+}
+
+#[test]
+fn node_ids_have_the_same_bounds_on_the_bus_and_in_saved_configuration() {
+    let fixture = Fixture::new();
+    let file = &fixture.cluster.file;
+    let original: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    for (id, valid) in [
+        ("aF".repeat(20), true),
+        ("0".repeat(39), false),
+        ("f".repeat(41), false),
+        ("12g4".repeat(10), false),
+    ] {
+        assert_eq!(super::nodeid(id.as_bytes()).is_some(), valid);
+        for field in ["id", "shard_id"] {
+            let mut image = original.clone();
+            image["nodes"][1][field] = id.clone().into();
+            std::fs::write(file, serde_json::to_vec(&image).unwrap()).unwrap();
+            let restored = State::restore(file, ([127, 0, 0, 1], 6380).into(), 16380);
+            assert_eq!(restored.is_ok(), valid, "{field} {id}");
+        }
+    }
 }

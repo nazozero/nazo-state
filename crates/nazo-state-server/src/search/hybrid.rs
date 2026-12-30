@@ -750,12 +750,6 @@ fn emit(
     query::emit_warnings(out, result.prefix_expansions_limited);
     out.extend_from_slice(b"+execution_time\r\n");
     let elapsed = nazo_state::native::format_float(started.elapsed().as_secs_f64() * 1000.);
-    if modern {
-        out.push(b',');
-        out.extend_from_slice(elapsed.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        resp::bulk(out, Some(elapsed.as_bytes()));
-    }
+    crate::resp::double(out, elapsed.as_bytes(), modern);
     Ok(())
 }

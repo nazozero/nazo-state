@@ -3,6 +3,81 @@ use crate::native::bytes_only::BytesOnly;
 use std::time::Duration;
 
 #[test]
+fn packed_sweeps_return_the_next_live_deadline_at_the_same_instant() -> io::Result<()> {
+    use crate::native::{
+        encode_hash_expirations, encode_set_expirations, hash_next_expiration, set_next_expiration,
+    };
+
+    let stamps = BTreeMap::from([(b"a".as_slice(), 99), (b"b", 100), (b"c", 101), (b"d", 0)]);
+    for (hash, initial) in [
+        (
+            true,
+            encode_hash_expirations(stamps.iter().map(|(&k, &t)| (k, k, Some(t))))?,
+        ),
+        (false, encode_set_expirations(&stamps)?),
+    ] {
+        let Change::Put { mut value, .. } = initial else {
+            panic!()
+        };
+        for (now, expected, kept) in [
+            (0, Some(99), true),
+            (99, Some(99), true),
+            (100, Some(100), false),
+            (101, Some(101), false),
+            (102, None, false),
+            (u64::MAX, None, true),
+        ] {
+            let (change, next) = expire_subkeys(&value, now)?;
+            assert_eq!(next, expected);
+            assert_eq!(matches!(change, Change::Keep), kept);
+            match change {
+                Change::Put { value: new, .. } => value = new,
+                Change::Keep => {}
+                Change::Delete => panic!("permanent member removed"),
+            }
+            let decoded = if hash {
+                hash_next_expiration(&value)?
+            } else {
+                set_next_expiration(&value)?
+            };
+            assert_eq!(decoded, next);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn expired_hash_fields_and_set_members_keep_their_distinct_condition_rules() -> io::Result<()> {
+    use crate::native::{Native, encode_hash_expirations, encode_set_expirations};
+    use HashExpireCondition::{Always, Gt, Lt, Nx, Xx};
+
+    let raw = ByteStore::new(2);
+    raw.native_set_active_expiry(false);
+    let db = Native::new(&raw);
+    let later = Some((1u64 << 48) - 1);
+    let names: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    for padding in [&names[..0], &names[..]] {
+        let mut old = BTreeMap::from([(b"a".as_slice(), 1), (b"b", 0)]);
+        old.extend(padding.iter().map(|name| (name.as_slice(), 0)));
+        for (condition, at, hash_code) in [
+            (Nx, later, 0),
+            (Xx, later, 1),
+            (Gt, later, 1),
+            (Lt, later, 0),
+            (Always, None, -2),
+        ] {
+            let hash = encode_hash_expirations(old.iter().map(|(&k, &t)| (k, k, Some(t))))?;
+            let set = encode_set_expirations(&old)?;
+            raw.native_update(b"h", |_| (hash, ()))?;
+            raw.native_update(b"s", |_| (set, ()))?;
+            assert_eq!(db.hfield_expire(b"h", &[b"a"], at, condition)?, [hash_code]);
+            assert_eq!(db.smember_expire(b"s", &[b"a"], at, condition)?, [-2]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn xadd_registers_the_first_producer_on_packed_and_resident_streams() -> io::Result<()> {
     use crate::native::{Native, SetView, StreamAddOptions, StreamProducer};
 

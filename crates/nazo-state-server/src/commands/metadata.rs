@@ -2,6 +2,9 @@
 //! a command does not decode key specifications or copy arbitrary key bytes.
 use crate::resp::Args;
 
+#[path = "../../build/command_slots.rs"]
+mod command_slots;
+
 struct Spec(&'static str, std::sync::OnceLock<serde_json::Value>);
 
 // No pointers per row. Dormant capability metadata stays file-backed rather
@@ -65,16 +68,17 @@ impl Metadata {
         self.writes || matches!(self.lookup, "pfcount" | "publish" | "spublish")
     }
 
-    // The public catalog represents a fixed or minimum count. Preserve its
-    // wire description while checking bounded option lists and tuples in
-    // the same way for standalone commands, MULTI and scripts.
+    // Only the evaluator and its diagnostics need these extra constraints.
+    // Applying them when queuing MULTI would abort unrelated writes.
     pub(crate) fn accepts_execution_arity(&self, argc: usize) -> bool {
         self.accepts_arity(argc)
             && match self.lookup {
                 "json.arrappend" => argc >= 4,
                 "json.arrindex" => argc <= 6,
                 "json.objkeys" | "json.resp" | "json.clear" | "json.del" | "json.forget"
-                | "json.type" | "json.arrlen" | "json.strlen" | "json.objlen" => argc <= 3,
+                | "json.type" | "json.arrlen" | "json.strlen" | "json.objlen" | "ts.get" => {
+                    argc <= 3
+                }
                 "json.mset" | "ts.madd" => (argc - 1).is_multiple_of(3),
                 "ts.createrule" => argc <= 7,
                 _ => true,
@@ -146,10 +150,7 @@ fn find_in(
     if len > maximum {
         return None;
     }
-    let hash = raw.clone().fold(0xcbf29ce484222325u64, |hash, byte| {
-        (hash ^ u64::from(byte.to_ascii_lowercase())).wrapping_mul(0x100000001b3)
-    });
-    let mut at = hash as usize & (slots.len() - 1);
+    let mut at = command_slots::first(raw.clone(), slots.len());
     loop {
         let index = slots[at];
         if index == u16::MAX {
@@ -164,13 +165,18 @@ fn find_in(
         {
             return Some((index, metadata));
         }
-        at = (at + 1) & (slots.len() - 1);
+        at = command_slots::next(at, slots.len());
     }
 }
 
 #[inline]
 pub(crate) fn named(raw: &[u8]) -> Option<(u16, &'static Metadata)> {
     find(raw.iter().copied(), raw.len())
+}
+
+/// For exact command routes without subcommands or execution-only arity rules.
+pub(super) fn accepts_arity(name: &[u8], argc: usize) -> bool {
+    named(name).is_some_and(|(_, row)| row.accepts_arity(argc))
 }
 
 #[inline]

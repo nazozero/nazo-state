@@ -1,14 +1,16 @@
 use super::{
     Args, Engine, GeoPoint, RespVersion, bulk, count, int, integer, invalid, io, point, position,
-    resp, score, unit,
+    score, unit,
 };
-use nazo_state::native::sorted_set_rows;
+use nazo_state::native::SortedSetLookup;
 
 pub(crate) fn destination<'a>(name: &[u8], a: Args<'a>) -> Option<&'a [u8]> {
     if name.eq_ignore_ascii_case(b"GEOSEARCHSTORE") {
         return a.get(1);
     }
-    if name.eq_ignore_ascii_case(b"GEOSEARCH") || name.to_ascii_uppercase().ends_with(b"_RO") {
+    if name.eq_ignore_ascii_case(b"GEOSEARCH")
+        || name[name.len().saturating_sub(3)..].eq_ignore_ascii_case(b"_RO")
+    {
         return None;
     }
     let start = if name.eq_ignore_ascii_case(b"GEORADIUSBYMEMBER") {
@@ -38,21 +40,10 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let minimum = match name {
-        b"GEOSEARCH" => 7,
-        b"GEOSEARCHSTORE" => 8,
-        b"GEORADIUS" | b"GEORADIUS_RO" => 6,
-        b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => 5,
-        _ => return Ok(false),
-    };
-    if a.len() < minimum {
-        resp::wrong_arity(out, name);
-        return Ok(true);
-    }
     let source = a.at(if name == b"GEOSEARCHSTORE" { 2 } else { 1 });
     if let Some(target) = destination(name, a) {
         crate::commands::sorted_transfer::replace(engine, source, target, out, |value| {
-            let result = select(value, name, a)?;
+            let result = select(value, name, a, true)?;
             Ok(result
                 .hits
                 .iter()
@@ -70,7 +61,7 @@ pub(super) fn run(
         })?;
     } else {
         engine.get(source, |value| -> io::Result<()> {
-            let result = select(value, name, a)?;
+            let result = select(value, name, a, false)?;
             count(out, b'*', result.hits.len());
             for hit in result.hits {
                 if result.withdist || result.withhash || result.withcoord {
@@ -124,17 +115,20 @@ fn radius(raw: &[u8], units: &[u8]) -> io::Result<(f64, Option<f64>, f64)> {
     let scale = unit(units)?;
     Ok((radius * scale, None, scale))
 }
-fn member(rows: &[(&[u8], f64)], name: &[u8]) -> io::Result<GeoPoint> {
-    rows.iter()
-        .find(|(m, _)| *m == name)
-        .map(|(_, s)| GeoPoint::decode(*s))
+fn member(rows: &SortedSetLookup<'_>, name: &[u8]) -> io::Result<GeoPoint> {
+    rows.score(name)?
+        .map(GeoPoint::decode)
         .ok_or_else(|| invalid("ERR could not decode requested zset member"))
 }
-fn select<'a>(value: Option<&'a [u8]>, name: &[u8], a: Args<'_>) -> io::Result<Selected<'a>> {
+fn select<'a>(
+    value: Option<&'a [u8]>,
+    name: &[u8],
+    a: Args<'_>,
+    store: bool,
+) -> io::Result<Selected<'a>> {
     // Type precedence and all membership reads refer to this same snapshot.
-    let points = sorted_set_rows(value)?;
+    let points = SortedSetLookup::open(value)?;
     let search = name == b"GEOSEARCH" || name == b"GEOSEARCHSTORE";
-    let store = destination(name, a).is_some();
     let mut result = Selected {
         hits: Vec::new(),
         scale: 1.,
@@ -259,9 +253,8 @@ fn select<'a>(value: Option<&'a [u8]>, name: &[u8], a: Args<'_>) -> io::Result<S
     let (width, height, scale) = shape.unwrap();
     result.scale = scale;
     'cells: for (lower, upper) in center.query_ranges(width, height).into_iter().flatten() {
-        let start = points.partition_point(|(_, score)| *score < lower);
-        let end = points.partition_point(|(_, score)| *score < upper);
-        for &(member, score) in &points[start..end] {
+        for row in points.range(lower, upper)? {
+            let (member, score) = row?;
             let point = GeoPoint::decode(score);
             let distance = center.distance(point);
             if height.map_or(distance <= width, |h| center.within_box(point, width, h)) {

@@ -37,14 +37,39 @@ fn validate_capability_options(options: &[std::ffi::OsString]) -> Result<(), &'s
         ) {
             return Err("replication capability is disabled in this build");
         }
-        if name == b"--sentinel" {
-            continue;
-        }
-        if name.starts_with(b"--") {
-            remaining.next();
-            if name == b"--replicaof" {
+        if let Some(name) = name.strip_prefix(b"--") {
+            for _ in 0..config::option_values(name) {
                 remaining.next();
             }
+        }
+    }
+    Ok(())
+}
+
+fn take_initial_options(
+    initial: &mut config::Initial,
+    options: &mut Vec<std::ffi::OsString>,
+) -> Result<(), String> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut index = 0;
+    while index < options.len() {
+        let Some(name) = options[index].as_encoded_bytes().strip_prefix(b"--") else {
+            index += 1;
+            continue;
+        };
+        let value = options.get(index + 1).map(|arg| arg.as_encoded_bytes());
+        let Some(result) = initial.set(name, value.unwrap_or_default()) else {
+            index += 1 + config::option_values(name);
+            continue;
+        };
+        value.ok_or("missing configuration option value")?;
+        if result.is_err() && name == b"bitmap-default-roaring" {
+            return Err("bitmap-default-roaring must be 'yes' or 'no'".into());
+        }
+        result?;
+        let flag = options.drain(index..index + 2).next().unwrap();
+        if !seen.insert(flag) {
+            return Err("duplicate server option".into());
         }
     }
     Ok(())
@@ -199,83 +224,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         return Err("address must be loopback, connection limit 1..=4294967295".into());
     }
-    for name in [
-        "--maxclients",
-        "--proto-max-bulk-len",
-        "--client-query-buffer-limit",
-        "--timeout",
-        "--stream-node-max-bytes",
-        "--stream-node-max-entries",
-        "--stream-idmp-duration",
-        "--stream-idmp-maxsize",
-        "--bitmap-default-roaring",
-        "--array-slice-size",
-        "--array-sparse-kmax",
-        "--array-sparse-kmin",
-    ] {
-        if let Some(index) = options.iter().position(|arg| arg == name) {
-            let value = options
-                .get(index + 1)
-                .ok_or("missing configuration option value")?
-                .as_encoded_bytes();
-            match name {
-                "--maxclients" => {
-                    initial.max_clients =
-                        config::integer(value, 1, u32::MAX as u64, false)? as usize
-                }
-                "--proto-max-bulk-len" => {
-                    initial.bulk_limit = usize::try_from(config::integer(
-                        value,
-                        1024 * 1024,
-                        i64::MAX as u64,
-                        true,
-                    )?)?
-                }
-                "--client-query-buffer-limit" => {
-                    initial.query_limit = usize::try_from(config::integer(
-                        value,
-                        1024 * 1024,
-                        i64::MAX as u64,
-                        true,
-                    )?)?
-                }
-
-                "--timeout" => initial.timeout = config::integer(value, 0, i64::MAX as u64, false)?,
-                "--stream-node-max-bytes" => {
-                    initial.stream.node_max_bytes =
-                        config::integer(value, 0, i64::MAX as u64, true)?
-                }
-                "--stream-node-max-entries" => {
-                    initial.stream.node_max_entries =
-                        config::integer(value, 0, i64::MAX as u64, false)?
-                }
-                "--stream-idmp-duration" => {
-                    initial.stream.idmp_duration = config::integer(value, 1, 86400, false)?
-                }
-                "--stream-idmp-maxsize" => {
-                    initial.stream.idmp_max_size = config::integer(value, 1, 10000, false)? as usize
-                }
-                "--bitmap-default-roaring" => {
-                    if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
-                        initial.bitmap_roaring = value.eq_ignore_ascii_case(b"yes");
-                    } else {
-                        return Err("bitmap-default-roaring must be 'yes' or 'no'".into());
-                    }
-                }
-                "--array-slice-size" => {
-                    initial.array.slice_size = config::integer(value, 256, 65536, false)? as u32
-                }
-                "--array-sparse-kmax" => {
-                    initial.array.sparse_max = config::integer(value, 0, 256, false)? as u32
-                }
-                "--array-sparse-kmin" => {
-                    initial.array.sparse_min = config::integer(value, 0, 256, false)? as u32
-                }
-                _ => unreachable!(),
-            }
-            options.drain(index..index + 2);
-        }
-    }
+    take_initial_options(&mut initial, &mut options)?;
     initial.array.validate()?;
     initial.stream.validate()?;
     let clients = initial.max_clients;

@@ -460,13 +460,19 @@ fn schema_edits_only_repair_load_failures_for_reindexed_documents() {
     }
 }
 
-fn cursor(reply: &[u8]) -> String {
-    use nazo_state_server::resp_codec::{Decoder, Frame, Limits};
+fn decode(reply: &[u8]) -> nazo_state_server::resp_codec::Frame<'_> {
+    use nazo_state_server::resp_codec::{Decoder, Limits};
     let (frame, size) = Decoder::default()
         .decode(reply, RespVersion::Resp2, Limits::default())
         .unwrap()
         .unwrap();
     assert_eq!(size, reply.len());
+    frame
+}
+
+fn cursor(reply: &[u8]) -> String {
+    use nazo_state_server::resp_codec::Frame;
+    let frame = decode(reply);
     let Frame::Array(page) = frame else {
         panic!("not a cursor page: {frame:?}")
     };
@@ -525,6 +531,274 @@ fn scoped_command(
 
         _ => connection.command(request).unwrap(),
     }
+}
+
+#[test]
+fn legacy_drop_arity_keeps_queue_and_execution_errors_distinct() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for (verb, excess_name, needs_index) in [
+        ("FT.DROP", "_FT.DROP", false),
+        ("FT._DROPIFX", "_FT.DROP", false),
+        ("FT.DROPINDEX", "_FT.DROPINDEX", true),
+        ("FT._DROPINDEXIFX", "_FT.DROPINDEX", true),
+    ] {
+        let missing = [verb.as_bytes()];
+        let excess = [verb.as_bytes(), b"idx", b"x", b"y"];
+        for (args, error_name, queue_error) in [
+            (missing.as_slice(), verb, needs_index),
+            (excess.as_slice(), excess_name, false),
+        ] {
+            let error = format!("-ERR wrong number of arguments for '{error_name}' command\r\n");
+            assert_eq!(client.command(args).unwrap(), error.as_bytes());
+            assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+            if queue_error {
+                assert_eq!(client.command(args).unwrap(), error.as_bytes());
+                assert!(
+                    client
+                        .command(&[b"EXEC"])
+                        .unwrap()
+                        .starts_with(b"-EXECABORT")
+                );
+            } else {
+                assert_eq!(client.command(args).unwrap(), b"+QUEUED\r\n");
+                assert_eq!(
+                    client.command(&[b"EXEC"]).unwrap(),
+                    format!("*1\r\n{error}").as_bytes()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn aggregate_vector_columns_use_the_index_owner_but_load_uses_the_selected_database() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        c.command(&[
+            b"FT.CREATE",
+            b"idx",
+            b"SCHEMA",
+            b"raw",
+            b"AS",
+            b"v",
+            b"VECTOR",
+            b"FLAT",
+            b"6",
+            b"TYPE",
+            b"FLOAT32",
+            b"DIM",
+            b"16",
+            b"DISTANCE_METRIC",
+            b"L2",
+            b"team",
+            b"AS",
+            b"label",
+            b"TAG",
+            b"city",
+            b"TAG",
+            b"missing",
+            b"TAG",
+        ])
+        .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        c.command(&[
+            b"HSET", b"doc", b"raw", &[0; 64], b"team", b"blue", b"city", b"X"
+        ])
+        .unwrap(),
+        b":3\r\n"
+    );
+    assert_eq!(c.command(&[b"SELECT", b"1"]).unwrap(), b"+OK\r\n");
+    assert_eq!(
+        c.command(&[b"HSET", b"doc", b"team", b"other", b"city", b"Y"])
+            .unwrap(),
+        b":2\r\n"
+    );
+    // Both writes reach the index. Select the blue posting while DB 1
+    // supplies different content for the same display key.
+    let query = b"@label:{blue}";
+    assert_eq!(
+        c.command(&[
+            b"FT.AGGREGATE",
+            b"idx",
+            query,
+            b"GROUPBY",
+            b"2",
+            b"@label",
+            b"@city"
+        ])
+        .unwrap(),
+        b"*2\r\n:1\r\n*4\r\n$5\r\nlabel\r\n$4\r\nblue\r\n$4\r\ncity\r\n$1\r\nX\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"FT.AGGREGATE", b"idx", query, b"LOAD", b"1", b"@label"])
+            .unwrap(),
+        b"*2\r\n:1\r\n*2\r\n$5\r\nlabel\r\n$5\r\nother\r\n"
+    );
+}
+
+#[test]
+fn aggregate_cursor_preserves_projection_order_aliases_and_missing_fields() {
+    use nazo_state_server::resp_codec::Frame;
+
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    cursor_setup(&mut client);
+    for key in [b"1", b"2", b"3"] {
+        client.command(&[b"HSET", key, b"raw", b"\0\xff"]).unwrap();
+    }
+    // Sorting materializes the input. All later stages resume on each page.
+    let mut args: Vec<&[u8]> = vec![
+        b"FT.AGGREGATE",
+        b"i",
+        b"*",
+        b"SORTBY",
+        b"2",
+        b"@n",
+        b"ASC",
+        b"LOAD",
+        b"7",
+        b"@n",
+        b"AS",
+        b"alias",
+        b"@raw",
+        b"AS",
+        b"alias",
+        b"@missing",
+        b"FILTER",
+        b"!exists(@missing)",
+        b"FILTER",
+        b"@n > 1",
+        b"APPLY",
+        b"@n + 1",
+        b"AS",
+        b"score",
+        b"LOAD",
+        b"3",
+        b"@n",
+        b"AS",
+        b"alias",
+        b"LOAD",
+        b"*",
+        b"APPLY",
+        b"@score + 1",
+        b"AS",
+        b"score",
+    ];
+    let reply = client.command(&args).unwrap();
+    let Frame::Array(rows) = decode(&reply) else {
+        panic!("expected aggregate rows, got {reply:?}");
+    };
+    let row = |n: &'static [u8], score: &'static [u8]| {
+        Frame::Array(vec![
+            Frame::Bulk(b"n"),
+            Frame::Bulk(n),
+            Frame::Bulk(b"alias"),
+            Frame::Bulk(b"\0\xff"),
+            Frame::Bulk(b"score"),
+            Frame::Bulk(score),
+            Frame::Bulk(b"raw"),
+            Frame::Bulk(b"\0\xff"),
+        ])
+    };
+    assert_eq!(rows, [Frame::Integer(2), row(b"2", b"4"), row(b"3", b"5")]);
+    args.extend([b"WITHCURSOR".as_slice(), b"COUNT", b"1"]);
+    let mut page = client.command(&args).unwrap();
+    for (expected, total) in rows[1..].iter().zip([2, 0]) {
+        let id = cursor(&page);
+        let Frame::Array(parts) = decode(&page) else {
+            unreachable!()
+        };
+        assert_eq!(
+            parts[0],
+            Frame::Array(vec![Frame::Integer(total), expected.clone()])
+        );
+        page = client
+            .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes()])
+            .unwrap();
+    }
+    assert_eq!(page, b"*2\r\n*1\r\n:0\r\n:0\r\n");
+}
+
+#[test]
+fn safeadd_preserves_custom_metadata_when_installing_an_internal_field() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        client
+            .command(&[
+                b"FT.CREATE",
+                b"i",
+                b"SCORE_FIELD",
+                b"weight",
+                b"PAYLOAD_FIELD",
+                b"data",
+                b"SCHEMA",
+                b"n",
+                b"NUMERIC",
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        client
+            .command(&[
+                b"FT.SAFEADD",
+                b"i",
+                b"d",
+                b"0.75",
+                b"PAYLOAD",
+                b"internal",
+                b"LANGUAGE",
+                b"english",
+                b"FIELDS",
+                b"n",
+                b"2",
+                b"weight",
+                b"0.5",
+                b"data",
+                b"custom",
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        client
+            .command(&[
+                b"FT.ADD", b"i", b"d", b"1", b"REPLACE", b"PARTIAL", b"IF", b"@n == 2", b"FIELDS",
+                b"n", b"3",
+            ])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        client
+            .command(&[
+                b"FT.SEARCH",
+                b"i",
+                b"@n:[3 3]",
+                b"WITHSCORES",
+                b"SCORER",
+                b"DOCSCORE",
+                b"WITHPAYLOADS",
+                b"NOCONTENT",
+            ])
+            .unwrap(),
+        b"*4\r\n:1\r\n$1\r\nd\r\n$3\r\n0.5\r\n$6\r\ncustom\r\n"
+    );
+    assert_eq!(
+        client
+            .command(&[b"HMGET", b"d", b"__score", b"__payload", b"__language"])
+            .unwrap(),
+        b"*3\r\n$1\r\n1\r\n$8\r\ninternal\r\n$7\r\nenglish\r\n"
+    );
 }
 
 #[test]

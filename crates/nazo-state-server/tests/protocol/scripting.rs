@@ -1,15 +1,23 @@
-use super::{RespVersion, Server, frame, hello, message};
+use super::{RespVersion, Server, frame, hello, message, request, resp2_requests};
 use std::io::Write;
 
-use super::request;
+fn script_clients(
+    server: &Server,
+) -> impl Iterator<Item = (RespVersion, impl FnMut(&[&[u8]]) -> Vec<u8>)> {
+    [RespVersion::Resp2, RespVersion::Resp3]
+        .into_iter()
+        .map(move |version| {
+            let mut peer = server.connect();
+            hello(&mut peer, version);
+            let req = move |args: &[&[u8]]| request(&mut peer, version, args);
+            (version, req)
+        })
+}
 
 #[test]
 fn scripting_resp_and_commit_prefix() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         assert_eq!(
             req(&[
                 b"EVAL",
@@ -144,10 +152,7 @@ fn scripting_control_catalog_and_acl_share_exact_subcommand_identity() {
 #[test]
 fn scripting_direct_cache_isolation_across_args_flush_and_read_only() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         assert_eq!(req(&[b"SET", b"cache:a", b"A"]), b"+OK\r\n");
         assert_eq!(req(&[b"SET", b"cache:b", b"B"]), b"+OK\r\n");
         let source = b"return redis.call('GET',KEYS[1])";
@@ -188,10 +193,7 @@ fn scripting_os_clock_only_exposes_bounded_cpu_time() {
 #[test]
 fn scripting_coroutines_share_native_dispatch_and_transaction_budget() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let yields = b"local c=coroutine.create(function(x) local y=coroutine.yield(x+1);return y+2 end);local a,b=coroutine.resume(c,3);local f,g=coroutine.resume(c,5);return {a and 1 or 0,b,f and 1 or 0,g,coroutine.status(c)}";
         assert_eq!(
             req(&[b"EVAL", yields, b"0"]),
@@ -384,10 +386,7 @@ fn scripting_direct_call_does_not_change_general_library_environment() {
 #[test]
 fn scripting_native_read_replies_preserve_binary_values_and_nulls() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let value = b"a\0\xff";
         assert_eq!(req(&[b"SET", b"lua:hit", value]), b"+OK\r\n");
         let src = br"
@@ -440,10 +439,7 @@ fn scripting_core_scalars_preserve_status_null_and_integer_types() {
         b"end)",
     ]
     .concat();
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let expected = b"*5\r\n$4\r\nPONG\r\n$2\r\nOK\r\n:10\r\n:1\r\n:1\r\n";
         assert_eq!(req(&[b"EVAL", source, b"1", b"scala", b"v"]), expected);
         assert_eq!(
@@ -531,10 +527,7 @@ redis.register_function{function_name='vector_meta',flags={'no-writes'},callback
         b"end}",
     ]
     .concat();
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let added = req(&[b"VADD", b"vectors", b"VALUES", b"2", b"1", b"0", b"member"]);
         assert!(
             matches!(
@@ -811,8 +804,7 @@ fn scripting_timeseries_latest_obeys_staged_compaction_source() {
 #[test]
 fn scripting_fixed_exec_keeps_each_invocations_implicit_reads_declared() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let raw = b"{ts}:source";
     let rollup = b"{ts}:rollup";
     let code = b"return redis.call('TS.GET',KEYS[1],'LATEST')";
@@ -856,8 +848,7 @@ fn scripting_fixed_exec_keeps_each_invocations_implicit_reads_declared() {
 #[test]
 fn scripting_indexed_documents_publish_successful_prefix_on_error() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let key = b"doc:script";
     assert_eq!(
         req(&[
@@ -929,8 +920,7 @@ fn scripting_indexed_documents_publish_successful_prefix_on_error() {
 #[test]
 fn scripting_search_observes_indexed_writes_in_the_same_scope() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let key = b"doc:same";
     let missing = b"return redis.call('FT.SEARCH','missing','*','NOCONTENT')";
     let response = req(&[b"EVAL_RO", missing, b"0"]);
@@ -1000,8 +990,7 @@ fn scripting_search_observes_indexed_writes_in_the_same_scope() {
 #[test]
 fn scripting_json_large_writes_publish_all_fields() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let script = b"return redis.call('JSON.SET',KEYS[1],'$',ARGV[1])";
     assert_eq!(
         req(&[b"EVAL", script, b"1", b"doc:one", br#"{"state":"old"}"#]),
@@ -1057,8 +1046,7 @@ fn scripting_json_large_writes_publish_all_fields() {
 #[test]
 fn scripting_json_batch_publishes_large_edits_together() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let old = format!("{{\"a\":\"{}\"}}", "a".repeat(600_000));
     assert_eq!(
         req(&[b"JSON.SET", b"doc:a", b"$", br#"{"n":1}"#]),
@@ -1086,8 +1074,7 @@ fn scripting_json_batch_publishes_large_edits_together() {
 #[test]
 fn scripting_indexed_scope_keeps_implicit_data_reads_declared() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -1155,8 +1142,7 @@ fn scripting_indexed_scope_keeps_implicit_data_reads_declared() {
 #[test]
 fn scripting_bounded_cache() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let response = req(&[b"SCRIPT", b"LOAD", b"return ARGV[1]"]);
     let digest = response
         .strip_prefix(b"$40\r\n")
@@ -1205,8 +1191,7 @@ fn scripting_embedded_sync_reopen_preserves_the_successful_prefix() {
 #[test]
 fn scripting_lua_55_version_and_numbers() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"EVAL", b"return _VERSION", b"0"]),
         b"$7\r\nLua 5.5\r\n"
@@ -1249,10 +1234,7 @@ fn scripting_lua_55_version_and_numbers() {
 #[test]
 fn scripting_lua_55_utf8_standard_library_is_bounded() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         assert_eq!(
             req(&[
                 b"EVAL",
@@ -1284,8 +1266,7 @@ fn scripting_lua_55_utf8_standard_library_is_bounded() {
 #[test]
 fn scripting_lua_55_binary_string_primitives_are_bounded() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let roundtrip = b"local data=string.pack('>I2s1',258,'a'..string.char(0)..'b');return {string.unpack('>I2s1',data)}";
     assert_eq!(
         req(&[b"EVAL", roundtrip, b"0"]),
@@ -1301,8 +1282,7 @@ fn scripting_lua_55_binary_string_primitives_are_bounded() {
 #[test]
 fn scripting_lua_55_random_has_native_integer_range_and_isolated_seed() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let seeded = b"local a,b=math.randomseed(1,2);return {a,b,math.random(0),math.random(1,10),math.random(-10,10),math.random()==0.23904414453772493 and 1 or 0}";
     let expected = b"*6\r\n:1\r\n:2\r\n:8291693048688576641\r\n:9\r\n:5\r\n:1\r\n";
     assert_eq!(req(&[b"EVAL", seeded, b"0"]), expected);
@@ -1317,8 +1297,7 @@ fn scripting_lua_55_random_has_native_integer_range_and_isolated_seed() {
 #[test]
 fn scripting_lua_55_host_extensions_preserve_exact_integer_values() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let body=b"local n=9223372036854775807;return {cjson.encode(n),cjson.decode('9223372036854775807'),cmsgpack.unpack(cmsgpack.pack(n)),struct.unpack('>i8',struct.pack('>i8',n)),bit.tobit(n)}";
     assert_eq!(req(&[b"EVAL", body, b"0"]), b"*5\r\n$19\r\n9223372036854775807\r\n:9223372036854775807\r\n:9223372036854775807\r\n:9223372036854775807\r\n:-1\r\n");
     assert_eq!(req(&[b"EVAL", b"local ok=pcall(cmsgpack.unpack,string.char(207)..string.rep(string.char(255),8));return ok and 1 or 0", b"0"]), b":0\r\n");
@@ -1351,8 +1330,7 @@ fn scripting_client_resp_and_script_resp_are_independent() {
 #[test]
 fn scripting_redis_reply_helpers_and_protected_error_tags() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"EVAL", b"return redis.status_reply('ready')", b"0"]),
         b"+ready\r\n"
@@ -1380,8 +1358,7 @@ fn scripting_redis_reply_helpers_and_protected_error_tags() {
 #[test]
 fn scripting_function_uses_whole_store_transaction_state() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let library = br#"#!lua name=scope
 redis.register_function('prefix',function(keys)
     local v=redis.call('GET',keys[1])
@@ -1407,6 +1384,102 @@ callback=function(keys) return redis.call('GET',keys[1]) end}
         b"*4\r\n+OK\r\n:1\r\n-ERR after write\r\n$6\r\nstaged\r\n"
     );
     assert_eq!(req(&[b"GET", b"out"]), b"$6\r\nstaged\r\n");
+}
+
+#[test]
+fn scripting_catalog_arity_and_execution_errors_keep_their_stage() {
+    let server = Server::start(None);
+    for (_, mut req) in script_clients(&server) {
+        let invalid: &[(&[&[u8]], &str)] = &[
+            (&[b"fUnCtIoN", b"LoAd"], "function|load"),
+            (&[b"FUNCTION", b"RESTORE"], "function|restore"),
+            (&[b"FUNCTION", b"DELETE", b"x", b"extra"], "function|delete"),
+            (&[b"FUNCTION", b"HELP", b"extra"], "function|help"),
+            (&[b"FUNCTION", b"STATS", b"extra"], "function|stats"),
+            (&[b"FUNCTION", b"DuMp", b"extra"], "function|dump"),
+            (&[b"sCrIpT", b"ExIsTs"], "script|exists"),
+            (&[b"SCRIPT", b"LOAD", b"return 1", b"extra"], "script|load"),
+        ];
+        for &(args, label) in invalid {
+            let error = format!("-ERR wrong number of arguments for '{label}' command\r\n");
+            let direct = if label == "script|load" {
+                b"-ERR invalid SCRIPT subcommand or arguments\r\n".as_slice()
+            } else {
+                error.as_bytes()
+            };
+            assert_eq!(req(args), direct, "{label}");
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(args), error.as_bytes(), "{label}");
+            assert!(req(&[b"EXEC"]).starts_with(b"-EXECABORT"));
+        }
+        for args in [
+            &[b"FUNCTION".as_slice(), b"LIST", b"LIBRARYNAME"][..],
+            &[b"FUNCTION", b"FLUSH", b"invalid"],
+            &[b"FUNCTION", b"RESTORE", b"data", b"wrong"],
+            &[b"SCRIPT", b"FLUSH", b"invalid"],
+        ] {
+            let error = req(args);
+            assert!(error.starts_with(b"-ERR "), "{args:?}");
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(args), b"+QUEUED\r\n");
+            assert_eq!(req(&[b"SET", b"marker", b"ok"]), b"+QUEUED\r\n");
+            assert_eq!(
+                req(&[b"EXEC"]),
+                [b"*2\r\n".as_slice(), &error, b"+OK\r\n"].concat()
+            );
+            assert_eq!(req(&[b"GETDEL", b"marker"]), b"$2\r\nok\r\n");
+        }
+        assert_eq!(
+            req(&[b"FUNCTION", b"unknown"]),
+            b"-ERR invalid or unsupported FUNCTION subcommand or arguments\r\n"
+        );
+        let help = req(&[b"FuNcTiOn", b"HeLp"]);
+        assert!(help.starts_with(b"*"));
+        assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(req(&[b"FUNCTION", b"HELP"]), b"+QUEUED\r\n");
+        assert_eq!(req(&[b"EXEC"]), [b"*1\r\n".as_slice(), &help].concat());
+    }
+}
+
+#[test]
+fn scripting_mixed_case_invocations_rebind_keys_and_check_counts_at_exec() {
+    let server = Server::start(None);
+    let source = b"return redis.call('GET',KEYS[1])";
+    let library = br"#!lua name=variants
+redis.register_function{function_name='fetch',flags={'no-writes'},
+    callback=function(keys) return redis.call('GET',keys[1]) end}";
+    for (_, mut req) in script_clients(&server) {
+        assert_eq!(req(&[b"SET", b"x", b"one"]), b"+OK\r\n");
+        assert_eq!(req(&[b"SET", b"y", b"two"]), b"+OK\r\n");
+        assert_eq!(
+            req(&[b"FuNcTiOn", b"lOaD", b"REPLACE", library]),
+            b"$8\r\nvariants\r\n"
+        );
+        let loaded = req(&[b"sCrIpT", b"lOaD", source]);
+        let id = loaded
+            .strip_prefix(b"$40\r\n")
+            .unwrap()
+            .strip_suffix(b"\r\n")
+            .unwrap();
+        for (verb, body) in [
+            (b"eVaL".as_slice(), source.as_slice()),
+            (b"EvAl_Ro", source),
+            (b"EvalSha", id),
+            (b"eVaLsHa_rO", id),
+            (b"fCaLl", b"fetch"),
+            (b"fCaLl_rO", b"fetch"),
+        ] {
+            assert_eq!(req(&[verb, body, b"1", b"x"]), b"$3\r\none\r\n");
+            assert_eq!(req(&[b"MULTI"]), b"+OK\r\n");
+            assert_eq!(req(&[verb, body, b"1", b"y"]), b"+QUEUED\r\n");
+            assert_eq!(req(&[verb, body, b"2", b"y"]), b"+QUEUED\r\n");
+            assert_eq!(
+                req(&[b"EXEC"]),
+                b"*2\r\n$3\r\ntwo\r\n-ERR Number of keys can't be greater than number of args\r\n",
+                "{verb:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -1502,10 +1575,7 @@ fn scripting_function_reads_share_the_exec_owner() {
 #[test]
 fn scripting_sorted_set_rank_and_score_ranges() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let key = b"lua:ordered";
         req(&[b"DEL", key]);
         assert_eq!(
@@ -1546,8 +1616,7 @@ fn scripting_sorted_set_rank_and_score_ranges() {
 #[test]
 fn scripting_sorted_set_range_matches_tcp_and_checks_key_scope() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let key = b"lua:budget";
     let members: Vec<_> = (0..128).map(|i| format!("member-{i:03}")).collect();
     let mut add = vec![b"ZADD".as_slice(), key];
@@ -1590,10 +1659,7 @@ fn scripting_declared_keys_are_lazy_and_large_edits_commit() {
     for mode in [None, Some("write"), Some("sync")] {
         let dir = root.0.join(mode.unwrap_or("memory"));
         let server = Server::start_mode(mode.map(|_| dir.as_path()), mode);
-        for version in [RespVersion::Resp2, RespVersion::Resp3] {
-            let mut peer = server.connect();
-            hello(&mut peer, version);
-            let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for (version, mut req) in script_clients(&server) {
             let key = b"lua:large";
             let marker = b"lua:marker";
             let a = vec![b'a'; 540_000];
@@ -1635,10 +1701,7 @@ fn scripting_declared_keys_are_lazy_and_large_edits_commit() {
 #[test]
 fn scripting_large_raw_values_support_bounded_projections_without_full_value_copy() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (version, mut req) in script_clients(&server) {
         let large = vec![0xff; 1_048_577];
         assert_eq!(req(&[b"SET", b"large", &large]), b"+OK\r\n");
         for (body, expected) in [
@@ -1713,10 +1776,7 @@ fn scripting_large_raw_values_support_bounded_projections_without_full_value_cop
 #[test]
 fn scripting_collection_reads_respect_inner_resp_and_repeated_fields() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         req(&[b"DEL", b"lua:h", b"lua:s", b"lua:l"]);
         assert_eq!(
             req(&[b"HSET", b"lua:h", b"a", b"42", b"b", b"43"]),
@@ -1762,8 +1822,7 @@ fn scripting_collection_reads_respect_inner_resp_and_repeated_fields() {
 #[test]
 fn scripting_collections_share_function_and_exec_reply_boundaries() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let key = b"lua:many-fields";
     let fields: Vec<_> = (0..64).map(|i| format!("field:{i}")).collect();
     let mut write = vec![b"HSET".as_slice(), key];
@@ -1790,12 +1849,34 @@ fn scripting_collections_share_function_and_exec_reply_boundaries() {
 }
 
 #[test]
+fn scripting_common_libraries_are_available_at_invocation() {
+    let server = Server::start(None);
+    let code = "return table.concat({utf8.char(65), string.pack('B',66), string.match('xyz','x'), load('return 7')(), type(coroutine.create), type(os.clock)})";
+    let library =
+        format!("#!lua name=libs\nredis.register_function('probe', function() {code} end)");
+    let source = code.as_bytes();
+    let expected = b"$20\r\nABx7functionfunction\r\n";
+    for (_, mut req) in script_clients(&server) {
+        assert_eq!(req(&[b"EVAL", source, b"0"]), expected);
+        let loaded = req(&[b"SCRIPT", b"LOAD", source]);
+        let id = loaded
+            .strip_prefix(b"$40\r\n")
+            .unwrap()
+            .strip_suffix(b"\r\n")
+            .unwrap();
+        assert_eq!(req(&[b"EVALSHA", id, b"0"]), expected);
+        assert_eq!(
+            req(&[b"FUNCTION", b"LOAD", b"REPLACE", library.as_bytes()]),
+            b"$4\r\nlibs\r\n"
+        );
+        assert_eq!(req(&[b"FCALL", b"probe", b"0"]), expected);
+    }
+}
+
+#[test]
 fn scripting_table_functions_match_lua_55() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         for (script, expected) in [
             (b"local t={1,2}; return {pcall(table.insert,t,5,9) and 1 or 0,t[1],t[2]}".as_slice(), b"*3\r\n:0\r\n:1\r\n:2\r\n".as_slice()),
             (b"local t={1,2}; return {pcall(table.insert,t,0,9) and 1 or 0,t[1],t[2]}", b"*3\r\n:0\r\n:1\r\n:2\r\n"),
@@ -1846,10 +1927,7 @@ fn scripting_table_functions_match_lua_55() {
 #[test]
 fn scripting_table_sort_and_traversal_match_lua_55() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         for (script, expected) in [
             (b"local t={6,3,3,1,8,-1,2,9,7}; table.sort(t); return t".as_slice(), b"*9\r\n:-1\r\n:1\r\n:2\r\n:3\r\n:3\r\n:6\r\n:7\r\n:8\r\n:9\r\n".as_slice()),
             (b"local t={'bb','a','cc','aa','b'}; table.sort(t,function(a,b) return a>b end); return t", b"*5\r\n$2\r\ncc\r\n$2\r\nbb\r\n$1\r\nb\r\n$2\r\naa\r\n$1\r\na\r\n"),
@@ -1896,10 +1974,7 @@ fn scripting_table_sort_and_traversal_match_lua_55() {
 #[test]
 fn scripting_string_patterns_match_lua_55() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         for (script, expected) in [
             (b"return {string.find('a12z','(%d+)')}".as_slice(), b"*3\r\n:2\r\n:3\r\n$2\r\n12\r\n".as_slice()),
             (b"return {('a.b.c'):find('.',1,true)}", b"*2\r\n:2\r\n:2\r\n"),
@@ -1945,10 +2020,7 @@ fn scripting_collection_writes_keep_their_read_only_and_prefix_contracts() {
     for mode in [None, Some("write"), Some("sync")] {
         let path = directory.0.join(mode.unwrap_or("memory"));
         let server = Server::start_mode(mode.map(|_| path.as_path()), mode);
-        for version in [RespVersion::Resp2, RespVersion::Resp3] {
-            let mut peer = server.connect();
-            hello(&mut peer, version);
-            let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+        for (_, mut req) in script_clients(&server) {
             assert_eq!(req(&[b"SELECT", b"3"]), b"+OK\r\n");
             assert_eq!(req(&[b"DEL", b"lua:list", b"lua:set", b"lua:z"]), b":0\r\n");
             let source = b"local l=redis.call('LPUSH',KEYS[1],'a','b'); local r=redis.call('RPUSH',KEYS[1],'c'); local s=redis.call('SADD',KEYS[2],'x','x','y'); local d=redis.call('SREM',KEYS[2],'x'); local z=redis.call('ZADD',KEYS[3],1,'u',2,'v'); local e=redis.call('ZREM',KEYS[3],'u'); return {l,r,s,d,z,e}";
@@ -2008,10 +2080,7 @@ fn scripting_collection_writes_keep_their_read_only_and_prefix_contracts() {
 #[test]
 fn scripting_collection_writes_share_function_and_exec_staging() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let library = b"#!lua name=collections_write\nredis.register_function('push_one', function(k,a) return redis.call('RPUSH', k[1], a[1]) end)";
         assert_eq!(
             req(&[b"FUNCTION", b"LOAD", b"REPLACE", library]),
@@ -2068,10 +2137,7 @@ fn scripting_string_gmatch_preserves_lua_55_iteration() {
         (b"local n=0 for _ in string.gmatch(string.rep('a',512),'.') do n=n+1 end return n", b":512\r\n"),
         (b"local it=string.gmatch('','()'); return {it(),select('#',it())}", b"*2\r\n:1\r\n:0\r\n"),
     ];
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         for &(code, expected) in cases {
             assert_eq!(req(&[b"EVAL", code, b"0"]), expected, "{code:?}");
         }
@@ -2134,10 +2200,7 @@ fn scripting_string_gsub_preserves_lua_55_replacements() {
         (b"return {string.gsub('abc','z','?')}", b"*2\r\n$3\r\nabc\r\n:0\r\n"),
         (b"return {string.gsub('abc','z','%')}", b"*2\r\n$3\r\nabc\r\n:0\r\n"),
     ];
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         for &(code, expected) in cases {
             assert_eq!(req(&[b"EVAL", code, b"0"]), expected, "{code:?}");
         }
@@ -2178,10 +2241,7 @@ fn scripting_string_gsub_preserves_lua_55_replacements() {
 #[test]
 fn scripting_list_pop_uses_ordinary_replies_in_staged_scopes() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let key = b"lua:pop";
         assert_eq!(req(&[b"RPUSH", key, b"a", b"b", b"c", b"d"]), b":4\r\n");
         assert_eq!(req(&[b"PEXPIREAT", key, b"4102444800000"]), b":1\r\n");
@@ -2417,10 +2477,7 @@ fn scripting_numeric_edits_preserve_ttl_replies_and_failed_prefixes() {
 #[test]
 fn scripting_string_range_writes_preserve_ttl_across_one_mib() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let key = b"lua:range-write";
         let missing = b"lua:range-write-missing";
         req(&[b"DEL", key, missing]);
@@ -2653,6 +2710,64 @@ fn scripting_standalone_primary_propagates_committed_prefix_to_replica() {
 }
 
 #[test]
+fn scripting_debug_eval_and_redis_match_at_entry_and_while_paused() {
+    let server = Server::start(None);
+    let mut client = server.connect();
+    let version = RespVersion::Resp2;
+    let key = b"key with spaces";
+    assert_eq!(
+        request(&mut client, version, &[b"SET", key, b"ok"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        request(&mut client, version, &[b"SCRIPT", b"DEBUG", b"YES"]),
+        b"+OK\r\n"
+    );
+    let program = b"local n=4\nreturn n + 2";
+    for start in [&[b"EVAL".as_slice(), program, b"1", key][..], &[b"step"]] {
+        let stop = request(&mut client, version, start);
+        assert!(stop.starts_with(b"*2\r\n+* Stopped at "), "{stop:?}");
+        for (expr, expected) in [
+            (
+                &[b"eval".as_slice(), b"19", b"+", b"23"][..],
+                "*1\r\n+<retval> 42\r\n",
+            ),
+            (&[b"eval", b"local t=6; return t"], "*1\r\n+<retval> 6\r\n"),
+            (&[b"eval", b"{}"], "*1\r\n+<retval> <table>\r\n"),
+            (&[b"eval", b"''"], "*1\r\n+<retval> \"\"\r\n"),
+            (
+                &[b"redis", b"GET", key],
+                "*2\r\n+<redis> GET key with spaces\r\n+<reply> \"ok\"\r\n",
+            ),
+        ] {
+            assert_eq!(
+                request(&mut client, version, expr),
+                expected.as_bytes(),
+                "{expr:?}"
+            );
+        }
+        let raw = b"string.rep('x',125)..string.char(10,255,195,169)";
+        let expected = format!("*1\r\n+<retval> \"{}\\n\\xff\\xc3\"\r\n", "x".repeat(125));
+        assert_eq!(
+            request(&mut client, version, &[b"eval", raw]),
+            expected.as_bytes()
+        );
+        assert!(
+            request(&mut client, version, &[b"eval", b"local ="]).starts_with(b"*1\r\n+<error> ")
+        );
+    }
+    assert_eq!(
+        request(&mut client, version, &[b"print", b"n"]),
+        b"*1\r\n+<value> 4\r\n"
+    );
+    assert_eq!(
+        request(&mut client, version, &[b"continue"]),
+        b"*1\r\n+<endsession>\r\n"
+    );
+    assert_eq!(message(&mut client, version), b":6\r\n");
+}
+
+#[test]
 fn scripting_loopback_debug_steps_and_respects_commit_mode() {
     use std::io::Read;
     let server = Server::start(None);
@@ -2702,8 +2817,7 @@ fn scripting_loopback_debug_steps_and_respects_commit_mode() {
 #[test]
 fn scripting_json_pop_commits_large_expanded_array() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let doc = serde_json::json!({"a": [vec![1; 129]]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
@@ -2724,8 +2838,7 @@ fn scripting_json_pop_commits_large_expanded_array() {
 #[test]
 fn scripting_json_large_object_and_array_reads_match_tcp() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let object: serde_json::Map<String, serde_json::Value> = (0..129)
         .map(|i| (i.to_string(), serde_json::json!(1)))
         .collect();
@@ -2751,8 +2864,7 @@ fn scripting_json_large_object_and_array_reads_match_tcp() {
 #[test]
 fn scripting_json_format_supports_large_indented_replies() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", br#"{"a":[1,2]}"#]),
         b"+OK\r\n"
@@ -2824,8 +2936,7 @@ fn scripting_json_format_supports_large_indented_replies() {
 #[test]
 fn scripting_json_document_returns_large_arrays() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let doc = serde_json::json!({"a": vec![1; 129]}).to_string();
     assert_eq!(
         req(&[b"JSON.SET", b"doc", b"$", doc.as_bytes()]),
@@ -2854,8 +2965,7 @@ fn scripting_json_document_returns_large_arrays() {
 #[test]
 fn scripting_json_dynamic_mutations_publish_large_results() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let doc = br#"{"rows":[{"n":1},{"n":2},{"n":3}]}"#;
     assert_eq!(req(&[b"JSON.SET", b"a", b"$", doc]), b"+OK\r\n");
     assert_eq!(req(&[b"JSON.SET", b"b", b"$", doc]), b"+OK\r\n");
@@ -2888,8 +2998,7 @@ fn scripting_json_dynamic_mutations_publish_large_results() {
 #[test]
 fn scripting_hyperloglog_uses_shared_operations_and_bounds_merge_work() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let add = b"return redis.call('PFADD',KEYS[1],'a','b','a')";
     assert_eq!(req(&[b"EVAL", add, b"1", b"a"]), b":1\r\n");
     assert_eq!(req(&[b"EVAL", add, b"1", b"a"]), b":0\r\n");
@@ -2925,8 +3034,7 @@ fn scripting_hyperloglog_uses_shared_operations_and_bounds_merge_work() {
 #[test]
 fn scripting_bitfields_and_bitop_publish_large_values() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let body = b"return redis.call('BITFIELD',KEYS[1],'SET','u8','0','255','OVERFLOW','FAIL','INCRBY','u8','0','1','GET','u8','0')";
     assert_eq!(
         req(&[b"EVAL", body, b"1", b"a"]),
@@ -2964,8 +3072,7 @@ fn scripting_bitfields_and_bitop_publish_large_values() {
 #[test]
 fn scripting_hash_and_set_expiry_share_native_projections_before_publication() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let large = vec![b'x'; 600_000];
     assert_eq!(req(&[b"HSET", b"h", b"f", &large]), b":1\r\n");
     assert_eq!(
@@ -2997,8 +3104,7 @@ fn scripting_hash_and_set_expiry_share_native_projections_before_publication() {
 #[test]
 fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"RPUSH", b"l", b"a", b"b", b"a", b"a"]), b":4\r\n");
     let pos = b"return redis.call('LPOS',KEYS[1],'a','RANK','-1','COUNT','0')";
     assert_eq!(
@@ -3053,8 +3159,7 @@ fn scripting_list_positions_and_immediate_selections_use_shared_bounded_paths() 
 #[test]
 fn scripting_sorted_pop_move_and_remove_accept_large_results() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"ZADD", b"z", b"1.5", b"a", b"2", b"b", b"3.25", b"c"]),
         b":3\r\n"
@@ -3098,8 +3203,7 @@ fn scripting_sorted_pop_move_and_remove_accept_large_results() {
 #[test]
 fn scripting_tagged_double_uses_the_shared_redis_number_format() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"EVAL", b"return {double=1e-10}", b"0"]),
         b"$5\r\n1e-10\r\n"
@@ -3113,8 +3217,7 @@ fn scripting_tagged_double_uses_the_shared_redis_number_format() {
 #[test]
 fn scripting_msetex_reuses_atomic_native_counted_write() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let body = b"return redis.call('MSETEX','2',KEYS[1],ARGV[1],KEYS[2],ARGV[2],'NX','PX','60000')";
     assert_eq!(
         req(&[b"EVAL", body, b"2", b"a", b"b", b"x", b"y"]),
@@ -3139,8 +3242,7 @@ fn scripting_msetex_reuses_atomic_native_counted_write() {
 #[test]
 fn scripting_sorted_read_and_algebra_share_borrowed_projection() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"ZADD", b"z", b"1e-10", b"a", b"1e20", b"b"]),
         b":2\r\n"
@@ -3178,8 +3280,7 @@ fn scripting_sorted_read_and_algebra_share_borrowed_projection() {
 #[test]
 fn scripting_set_algebra_preserves_member_expiry_and_atomic_store() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"SADD", b"a", b"x", b"y"]), b":2\r\n");
     assert_eq!(req(&[b"SADD", b"b", b"x", b"z"]), b":2\r\n");
     assert_eq!(
@@ -3228,8 +3329,7 @@ fn scripting_set_algebra_preserves_member_expiry_and_atomic_store() {
 #[test]
 fn scripting_counted_keys_reuse_native_msetex_validation() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let invalid = b"return redis.pcall('MSETEX','3',KEYS[1],'x',KEYS[2],'y')";
     assert_eq!(
         req(&[b"EVAL", invalid, b"2", b"a", b"b"]),
@@ -3247,8 +3347,7 @@ fn scripting_counted_keys_reuse_native_msetex_validation() {
 #[test]
 fn scripting_sparse_arrays_project_selected_values_and_unsigned_indices() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"ARSET", b"array", b"9223372036854775808", b"hi"]),
         b":1\r\n"
@@ -3278,8 +3377,7 @@ fn scripting_sparse_arrays_project_selected_values_and_unsigned_indices() {
 #[test]
 fn scripting_array_queries_project_rows_info_and_bound_predicates() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"ARSET", b"arr", b"0", b"alpha", b"beta", b"alphabet"]),
         b":3\r\n"
@@ -3312,8 +3410,7 @@ fn scripting_array_queries_project_rows_info_and_bound_predicates() {
 #[test]
 fn scripting_geo_points_share_single_native_view_and_direct_replies() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let add = b"return redis.call('GEOADD',KEYS[1],13.361389,38.115556,'Palermo',15.087269,37.502669,'Catania')";
     assert_eq!(req(&[b"EVAL", add, b"1", b"geo"]), b":2\r\n");
     let dist = b"return redis.call('GEODIST',KEYS[1],'Palermo','Catania','km')";
@@ -3334,8 +3431,7 @@ fn scripting_geo_points_share_single_native_view_and_direct_replies() {
 #[test]
 fn scripting_geo_search_uses_rank_windows_and_shared_store_transaction() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"GEOADD", b"geo", b"13.361389", b"38.115556", b"Palermo"]),
         b":1\r\n"
@@ -3392,8 +3488,7 @@ fn scripting_geo_search_uses_rank_windows_and_shared_store_transaction() {
 #[test]
 fn scripting_bloom_shares_native_creation_and_update() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let huge = b"return redis.pcall('BF.RESERVE',KEYS[1],0.001,10000000)";
     assert!(req(&[b"EVAL", huge, b"1", b"large"]).starts_with(b"+OK"));
     assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
@@ -3417,8 +3512,7 @@ fn scripting_bloom_shares_native_creation_and_update() {
 #[test]
 fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let huge = b"return redis.pcall('CF.RESERVE',KEYS[1],10000000)";
     assert_eq!(req(&[b"EVAL", huge, b"1", b"large"]), b"+OK\r\n");
     assert_eq!(req(&[b"EXISTS", b"large"]), b":1\r\n");
@@ -3456,8 +3550,7 @@ fn scripting_cuckoo_shares_native_updates_and_typed_insert_replies() {
 #[test]
 fn scripting_cms_large_reads_and_atomic_merge() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"CMS.INITBYDIM", b"wide", b"200000", b"2"]),
         b"+OK\r\n"
@@ -3563,8 +3656,7 @@ fn scripting_topk_uses_seeded_native_updates_and_direct_list_replies() {
 #[test]
 fn scripting_digest_reuses_compression_and_merge_with_direct_numbers() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let seed = b"redis.call('TDIGEST.CREATE',KEYS[1]); redis.call('TDIGEST.ADD',KEYS[1],1,2,3,4,5); return redis.call('TDIGEST.MIN',KEYS[1])";
     assert_eq!(req(&[b"EVAL", seed, b"1", b"digest"]), b"$1\r\n1\r\n");
     let read=b"redis.setresp(3); local r=redis.call('TDIGEST.QUANTILE',KEYS[1],0,1); return {r[1].double,r[2].double}";
@@ -3595,8 +3687,7 @@ fn scripting_digest_reuses_compression_and_merge_with_direct_numbers() {
 #[test]
 fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[b"BF.RESERVE", b"source", b"0.01", b"100"]),
         b"+OK\r\n"
@@ -3625,8 +3716,7 @@ fn scripting_sketch_dump_and_load_borrow_chunks_and_share_native_state() {
 #[test]
 fn scripting_vectors_share_native_mutation_and_projected_members() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let seed=b"redis.call('VADD',KEYS[1],'VALUES',2,1,0,'alpha','NOQUANT','SETATTR','{\"x\":1}'); return redis.call('VADD',KEYS[1],'VALUES',2,0,1,'beta','NOQUANT')";
     assert_eq!(req(&[b"EVAL", seed, b"1", b"vectors"]), b":1\r\n");
     let range = b"return redis.call('VRANGE',KEYS[1],'[alpha','+',1)";
@@ -3674,8 +3764,7 @@ fn scripting_vectors_share_native_mutation_and_projected_members() {
 #[test]
 fn scripting_vector_search_returns_native_hits() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"VADD",
@@ -3719,8 +3808,7 @@ fn scripting_vector_search_returns_native_hits() {
 #[test]
 fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
@@ -3763,8 +3851,7 @@ fn scripting_vector_random_shares_sampler_and_bounds_actual_count() {
 #[test]
 fn scripting_vector_embedding_returns_full_dimension() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
@@ -3800,8 +3887,7 @@ fn scripting_vector_embedding_returns_full_dimension() {
 #[test]
 fn scripting_vector_links_projects_native_layers_and_scores() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"VADD", b"vec", b"VALUES", b"2", b"1", b"0", b"alpha", b"NOQUANT"
@@ -3828,8 +3914,7 @@ fn scripting_vector_links_projects_native_layers_and_scores() {
 #[test]
 fn scripting_timeseries_writes_share_compaction_transactions_and_scope() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let source = b"{ts}:raw";
     let dest = b"{ts}:agg";
     let setup=b"redis.call('TS.CREATE',KEYS[1]);redis.call('TS.CREATE',KEYS[2]);return redis.call('TS.CREATERULE',KEYS[1],KEYS[2],'AGGREGATION','sum',10)";
@@ -3873,8 +3958,7 @@ fn scripting_timeseries_writes_share_compaction_transactions_and_scope() {
 #[test]
 fn scripting_timeseries_madd_projects_shared_integer_and_error_results() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"TS.CREATE", b"source"]), b"+OK\r\n");
     let code=b"local r=redis.call('TS.MADD',KEYS[1],1,3,KEYS[2],2,4,KEYS[1],3,5);return {r[1],r[2].err,r[3]}";
     assert_eq!(
@@ -3888,8 +3972,7 @@ fn scripting_timeseries_madd_projects_shared_integer_and_error_results() {
 #[test]
 fn scripting_timeseries_ranges_and_immediate_reads_project_samples() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"TS.CREATE", b"series"]), b"+OK\r\n");
     for (t, v) in [(b"1".as_slice(), b"2".as_slice()), (b"11", b"4")] {
         assert_eq!(req(&[b"TS.ADD", b"series", t, v])[0], b':');
@@ -3947,8 +4030,7 @@ fn scripting_timeseries_ranges_and_immediate_reads_project_samples() {
 #[test]
 fn scripting_timeseries_nrange_aligns_declared_series_without_resp_bridge() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"TS.ADD", b"s", b"1", b"2"]), b":1\r\n");
     assert_eq!(req(&[b"TS.ADD", b"d", b"2", b"4"]), b":2\r\n");
     let range = b"return redis.call('TS.NRANGE',2,KEYS[1],KEYS[2],'-','+')";
@@ -4828,10 +4910,7 @@ fn scripting_legacy_document_access_preserves_declarations() {
 #[test]
 fn scripting_search_info_uses_native_diagnostic_projection() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (version, mut req) in script_clients(&server) {
         let index = if version == RespVersion::Resp2 {
             b"info2".as_slice()
         } else {
@@ -4890,10 +4969,7 @@ fn scripting_search_info_uses_native_diagnostic_projection() {
 #[test]
 fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (version, mut req) in script_clients(&server) {
         let index = if version == RespVersion::Resp2 {
             b"prof2".as_slice()
         } else {
@@ -4997,8 +5073,7 @@ fn scripting_profile_projects_shared_search_aggregate_and_hybrid() {
 #[test]
 fn scripting_decorated_search_and_profile_share_the_native_projection() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     // This test verifies result projection, not the wall-clock search deadline.
     // The service timeout can be disabled, but Lua retains its own work deadline.
     // Make deadlines explicit and rerun only timed-out read-only requests, never
@@ -5085,8 +5160,7 @@ fn scripting_decorated_search_and_profile_share_the_native_projection() {
 #[test]
 fn scripting_expanded_profile_preserves_native_json_nulls_and_types() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(
         req(&[
             b"FT.CREATE",
@@ -5123,8 +5197,7 @@ fn scripting_expanded_profile_preserves_native_json_nulls_and_types() {
 #[test]
 fn scripting_oom_uses_native_command_pressure_and_explicit_policy() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     assert_eq!(req(&[b"SET", b"oom:key", b"before"]), b"+OK\r\n");
     let library=b"#!lua name=oom_test\nredis.register_function('oom_plain',function(KEYS) return redis.call('SET',KEYS[1],'plain') end);redis.register_function{function_name='oom_allowed',flags={'allow-oom'},callback=function(KEYS) return redis.call('SET',KEYS[1],'allowed') end};redis.register_function{function_name='oom_reader',flags={'no-writes'},callback=function(KEYS) return redis.call('GET',KEYS[1]) end}";
     assert_eq!(req(&[b"FUNCTION", b"LOAD", library]), b"$8\r\noom_test\r\n");
@@ -5234,8 +5307,7 @@ fn scripting_allow_stale_admits_computation_but_not_stale_data() {
 #[test]
 fn scripting_recognizes_cross_slot_flag_without_relaxing_declared_keys() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let math = b"#!lua flags=allow-cross-slot-keys\nreturn 7";
     let library=b"#!lua name=cross_test\nredis.register_function{function_name='cross_math',flags={'allow-cross-slot-keys'},callback=function() return 7 end}";
     assert_eq!(req(&[b"EVAL", math, b"0"]), b":7\r\n");
@@ -5314,10 +5386,7 @@ fn scripting_json_debug_uses_native_bounded_size_projection() {
 #[test]
 fn scripting_sorted_rank_direct_and_typed_paths_match() {
     let server = Server::start(None);
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let mut peer = server.connect();
-        hello(&mut peer, version);
-        let mut req = |args: &[&[u8]]| request(&mut peer, version, args);
+    for (_, mut req) in script_clients(&server) {
         let key = b"rank:shared";
         req(&[b"DEL", key]);
         let members: Vec<_> = (0..256).map(|i| format!("member-{i:03}")).collect();
@@ -5362,8 +5431,7 @@ fn scripting_sorted_rank_direct_and_typed_paths_match() {
 #[test]
 fn scripting_dynamic_json_edits_apply_to_all_matches() {
     let server = Server::start(None);
-    let mut peer = server.connect();
-    let mut req = |args: &[&[u8]]| request(&mut peer, RespVersion::Resp2, args);
+    let mut req = resp2_requests(&server);
     let doc = br#"{"rows":[{"n":1,"a":[1,2]},{"n":2,"a":[3,4]},{"n":3,"a":[6]}]}"#;
     assert_eq!(req(&[b"JSON.SET", b"doc", b"$", doc]), b"+OK\r\n");
     let incr = b"return redis.call('JSON.NUMINCRBY',KEYS[1],'$.rows[*].n','1')";

@@ -14,6 +14,25 @@ fn native_routes_preserve_transactions_and_subscribed_admission() {
                 .unwrap(),
             b":1\r\n"
         );
+        // A repeated verb can have a different spelling, arity, or target.
+        assert!(
+            client
+                .command(&[b"HSET", b"hash", b"field"])
+                .unwrap()
+                .starts_with(b"-ERR wrong number")
+        );
+        assert_eq!(
+            client
+                .command(&[b"hset", b"other", b"field", b"value"])
+                .unwrap(),
+            b":1\r\n"
+        );
+        assert!(
+            client
+                .command(&[b"HSET\0", b"hash", b"field", b"bad"])
+                .unwrap()
+                .starts_with(b"-ERR unknown command")
+        );
         assert_eq!(client.command(&[b"mUlTi"]).unwrap(), b"+OK\r\n");
         for command in [
             &[b"hSeT".as_slice(), b"hash", b"field", b"new"][..],
@@ -72,6 +91,43 @@ fn native_routes_preserve_transactions_and_subscribed_admission() {
 }
 
 #[test]
+fn reset_checks_arity_before_discarding_a_transaction_and_its_selected_database() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let bad_reset = b"-ERR wrong number of arguments for 'reset' command\r\n";
+    assert_eq!(client.command(&[b"SELECT", b"37"]).unwrap(), b"+OK\r\n");
+    assert_eq!(client.command(&[b"SET", b"k", b"v"]).unwrap(), b"+OK\r\n");
+    assert_eq!(client.command(&[b"RESET", b"x"]).unwrap(), bad_reset);
+    assert_eq!(client.command(&[b"GET", b"k"]).unwrap(), b"$1\r\nv\r\n");
+    assert_eq!(client.command(&[b"RESET"]).unwrap(), b"+RESET\r\n");
+
+    assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+    for cmd in [
+        &[b"SELECT".as_slice(), b"37"][..],
+        &[b"SELECT", b"-1"],
+        &[b"GET", b"k"],
+    ] {
+        assert_eq!(client.command(cmd).unwrap(), b"+QUEUED\r\n");
+    }
+    assert_eq!(client.command(&[b"rEsEt", b"x"]).unwrap(), bad_reset);
+    assert_eq!(
+        client.command(&[b"EXEC"]).unwrap(),
+        b"*3\r\n+OK\r\n-ERR invalid DB index\r\n$1\r\nv\r\n"
+    );
+    assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+    assert_eq!(client.command(&[b"DEL", b"k"]).unwrap(), b"+QUEUED\r\n");
+    assert_eq!(client.command(&[b"RESET"]).unwrap(), b"+RESET\r\n");
+    assert_eq!(
+        client.command(&[b"EXEC"]).unwrap(),
+        b"-ERR EXEC without MULTI\r\n"
+    );
+    assert_eq!(client.command(&[b"GET", b"k"]).unwrap(), b"$-1\r\n");
+    assert_eq!(client.command(&[b"SELECT", b"37"]).unwrap(), b"+OK\r\n");
+    assert_eq!(client.command(&[b"GET", b"k"]).unwrap(), b"$1\r\nv\r\n");
+}
+
+#[test]
 fn native_reads_keep_tracking_across_control_transitions() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
@@ -100,6 +156,14 @@ fn native_reads_keep_tracking_across_control_transitions() {
         }
         writer
             .command(&[b"hSeT", b"hash", b"field", b"new"])
+            .unwrap();
+        assert_eq!(reader.drain_pushes().unwrap(), invalidate);
+        assert_eq!(
+            reader.command(&[b"HGET", b"hash", b"field"]).unwrap(),
+            b"$3\r\nnew\r\n"
+        );
+        writer
+            .command(&[b"HSET", b"hash", b"field", b"new"])
             .unwrap();
         assert_eq!(reader.drain_pushes().unwrap(), invalidate);
         assert_eq!(

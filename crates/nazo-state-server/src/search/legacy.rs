@@ -13,6 +13,9 @@ use nazo_state::{
 use std::io;
 
 pub(super) fn canonical(verb: &[u8]) -> &[u8] {
+    if verb.get(3) != Some(&b'_') {
+        return verb;
+    }
     for (internal, public) in [
         (b"FT._CREATEIFNX".as_slice(), b"FT.CREATE".as_slice()),
         (b"FT._ALTERIFNX", b"FT.ALTER"),
@@ -36,24 +39,23 @@ pub(super) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::wrong_arity(out, verb);
         return false;
     }
-    if (verb.eq_ignore_ascii_case(b"FT.DROP") || verb.eq_ignore_ascii_case(b"FT.DROPINDEX"))
-        && a.len() < 2
-    {
-        resp::wrong_arity(out, a.at(0));
-        return false;
-    }
-    if (verb.eq_ignore_ascii_case(b"FT.DROP") || verb.eq_ignore_ascii_case(b"FT.DROPINDEX"))
-        && !(2..=3).contains(&a.len())
-    {
-        resp::error(
-            out,
-            if verb.eq_ignore_ascii_case(b"FT.DROP") {
-                "-ERR wrong number of arguments for '_FT.DROP' command"
-            } else {
-                "-ERR wrong number of arguments for '_FT.DROPINDEX' command"
-            },
-        );
-        return false;
+    let drop = verb.eq_ignore_ascii_case(b"FT.DROP");
+    if drop || verb.eq_ignore_ascii_case(b"FT.DROPINDEX") {
+        if a.len() < 2 {
+            resp::wrong_arity(out, a.at(0));
+            return false;
+        }
+        if a.len() > 3 {
+            resp::error(
+                out,
+                if drop {
+                    "-ERR wrong number of arguments for '_FT.DROP' command"
+                } else {
+                    "-ERR wrong number of arguments for '_FT.DROPINDEX' command"
+                },
+            );
+            return false;
+        }
     }
     let valid = if verb.eq_ignore_ascii_case(b"FT.GET") {
         a.len() == 3

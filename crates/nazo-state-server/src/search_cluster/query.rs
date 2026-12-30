@@ -6,7 +6,10 @@ use super::{Budget, Coordinator, Outcome, Progress, Waiters};
 use crate::resp_codec::{self, Frame};
 #[cfg(feature = "cluster")]
 use crate::{engine::Engine, resp::Args};
-use crate::{resp, resp_codec::RespVersion};
+use crate::{
+    resp::{self, array},
+    resp_codec::RespVersion,
+};
 #[cfg(feature = "cluster")]
 use nazo_state::native::search::expression::DualValue;
 use nazo_state::native::search::expression::Value;
@@ -65,9 +68,6 @@ pub(crate) struct Batch {
 }
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.to_owned())
-}
-fn array(out: &mut Vec<u8>, count: usize) {
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', count as i64));
 }
 fn bulk(out: &mut Vec<u8>, bytes: &[u8]) -> io::Result<()> {
     if bytes.len() > resp::MAX_BULK || bytes.len() > resp::MAX_FRAME.saturating_sub(out.len()) {
@@ -561,7 +561,7 @@ pub(crate) fn run(
         } else {
             b"2"
         };
-        for peers in topology.shards.chunks(4) {
+        for peers in topology.shards.chunks(super::SHARDS_PER_BATCH) {
             let milliseconds = deadline
                 .saturating_duration_since(Instant::now())
                 .as_millis()

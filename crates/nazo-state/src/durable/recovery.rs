@@ -627,21 +627,29 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
 impl Pending {
     // A full container delta starts a new history. Incremental deltas
     // must match the physical predecessor even when it is not materialized.
-    fn begin_delta(
+    fn rebuild_delta(
         &mut self,
         prior: Option<usize>,
+        len: usize,
         stamp: Stamp,
         seq: u64,
         mismatch: &'static str,
+        apply: impl FnOnce() -> io::Result<()>,
     ) -> io::Result<()> {
-        if let Some(before) = prior {
-            if self.history != History::Present(before, stamp) {
-                return Err(invalid(mismatch));
-            }
-        } else {
+        if let Some(before) = prior
+            && self.history != History::Present(before, stamp)
+        {
+            return Err(invalid(mismatch));
+        }
+        let full = prior.is_none();
+        if full || self.materialized {
+            apply()?;
+        }
+        if full {
             self.last_put = seq;
             self.materialized = true;
         }
+        self.history = History::Present(len, stamp);
         Ok(())
     }
 }
@@ -736,13 +744,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "set delta predecessor mismatch")?;
-            if row.materialized {
-                super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "set delta predecessor mismatch",
+            || super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::HashDelta {
             key,
             prior,
@@ -750,13 +759,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "hash delta predecessor mismatch")?;
-            if row.materialized {
-                super::hash_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "hash delta predecessor mismatch",
+            || super::hash_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::SequenceDelta {
             key,
             before,
@@ -780,13 +790,14 @@ fn rebuild(
             edits,
             expires_at,
             no_evict,
-        } => {
-            row.begin_delta(prior, expires_at, seq, "score delta predecessor mismatch")?;
-            if row.materialized {
-                super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
-            }
-            row.history = History::Present(len, expires_at);
-        }
+        } => row.rebuild_delta(
+            prior,
+            len,
+            expires_at,
+            seq,
+            "score delta predecessor mismatch",
+            || super::zset_redo::apply_delta(table, key, prior, len, &edits, None, no_evict),
+        )?,
         Operation::VectorDelta { .. }
         | Operation::VectorBegin { .. }
         | Operation::VectorChunk { .. } => {
@@ -874,3 +885,7 @@ fn rebuild_field(
 }
 
 pub(super) const RENEW_BASE_BYTES: usize = size_of::<(Vec<u8>, Pending)>();
+
+#[cfg(test)]
+#[path = "../../tests/unit/durable/recovery.rs"]
+mod tests;

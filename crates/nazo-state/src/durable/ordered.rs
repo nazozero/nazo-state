@@ -277,7 +277,7 @@ impl OrderedBatch<'_> {
     }
 
     /// Reuse the first private value for subsequent small edits. Each completed
-    /// command retains its own field-redo frame; abort still drops the complete
+    /// command retains its own WAL frame; abort still drops the complete
     /// private view without touching the original rows.
     pub fn edit_bytes(&mut self, index: usize, edit: crate::ByteEdit) -> io::Result<()> {
         let crate::ByteEdit::Patch(patch) = edit else {
@@ -289,19 +289,23 @@ impl OrderedBatch<'_> {
         let entry = self
             .entry(index)
             .ok_or_else(|| invalid("byte patch requires a live value"))?;
+        // Validate even an empty patch against this command's live view. The
+        // branches below reuse those exact bytes or copy them from the original.
         patch.validate(entry.value)?;
         if patch.is_empty() {
             return Ok(());
         }
         let bit = 1u64 << index;
         let no_evict = entry.no_evict;
-        let relative = self.dirty & bit == 0 && (entry.expires_at.is_none() || self.fixed_clock);
+        let expires_at = entry.expires_at;
+        let relative = self.dirty & bit == 0
+            && super::wire::use_patch_redo(entry, &patch, self.fixed_clock, self.keys[index].len());
         match &mut self.changes[index] {
             RowChange::Value(Change::Put { value, .. }) | RowChange::Put { value, .. } => {
-                patch.apply(value)?
+                patch.apply_validated(value)
             }
             RowChange::Representation { value, expires_at } => {
-                patch.apply(value)?;
+                patch.apply_validated(value);
                 self.changes[index] = RowChange::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
@@ -310,10 +314,8 @@ impl OrderedBatch<'_> {
                 };
             }
             _ => {
-                let entry = self.entry(index).unwrap();
-                let expires_at = entry.expires_at;
-                let mut value = entry.value.to_vec();
-                patch.apply(&mut value)?;
+                let mut value = self.original[index].unwrap().value.to_vec();
+                patch.apply_validated(&mut value);
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 self.changes[index] = RowChange::Put {
                     value,
@@ -455,14 +457,11 @@ impl OrderedBatch<'_> {
         if self.dirty != 0 {
             let mut dirty = self.dirty;
             let mut operations = SmallVec::<[WalOp<'_>; 2]>::new();
-            let mut sample = None;
+            let mut sample = super::wire::frame_times(self.times);
             while dirty != 0 {
                 let i = dirty.trailing_zeros() as usize;
                 dirty &= dirty - 1;
-                let times = || match sample {
-                    Some(pair) => Ok(pair),
-                    None => Ok(*sample.insert((self.times)()?)),
-                };
+                let times = &mut sample;
                 let op = match &self.changes[i] {
                     RowChange::ContainerDelta(_) | RowChange::Patch { .. } => {
                         unreachable!("unmaterialized ordered row")
@@ -592,12 +591,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
         self.healthy()?;
-        if keys.len() > MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                TooManyWriteKeys,
-            ));
-        }
+        TooManyWriteKeys::check(keys.len())?;
         let mut callback = Some(run);
         let mut rejected = None;
         let result = self.inner.try_transaction_observed_with_publish(

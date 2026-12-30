@@ -5,10 +5,8 @@ use nazo_state::{Change, DatabaseId};
 
 impl Cluster {
     pub(crate) fn trim(&self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
-        let mut selected = [false; 16384];
-        for &(first, last) in ranges {
-            selected[usize::from(first)..=usize::from(last)].fill(true);
-        }
+        let selected = super::slot_mask(ranges)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid slot range"))?;
         #[cfg(feature = "search")]
         let now = crate::commands::Adapter(db).native_time_millis();
         db.command_scope(|read| {

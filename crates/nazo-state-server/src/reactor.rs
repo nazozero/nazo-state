@@ -685,7 +685,9 @@ where
                     }
                 }
                 Ok(false) => {
-                    let mut pending_peers = Vec::with_capacity(group_peers.len());
+                    // Keep the common one- and two-peer groups inside the callback.
+                    let mut pending_peers: smallvec::SmallVec<[_; 2]> =
+                        smallvec::SmallVec::with_capacity(group_peers.len());
                     for index in group_peers.drain(..) {
                         if let Some((peer, _)) = peers[index].as_ref() {
                             pending_peers.push((peer.session.record.clone(), index));

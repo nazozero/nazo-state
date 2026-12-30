@@ -50,14 +50,14 @@ impl Candidate {
     fn offer(
         heap: &mut BinaryHeap<Self>,
         k: usize,
-        min_sim: f64,
+        opt: &VectorSearch<'_>,
         id: u64,
         rank: f32,
         dist: f32,
         hidden: &[u64],
     ) {
         if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
-            || 1.0 - f64::from(dist) / 2.0 < min_sim
+            || opt.excludes(dist)
             || !hidden.is_empty() && hidden.binary_search(&id).is_ok()
         {
             return;
@@ -81,6 +81,19 @@ pub struct VectorAdd<'a> {
     pub m: usize,
     pub ef: usize,
     pub attr: Option<&'a [u8]>,
+}
+impl VectorAdd<'_> {
+    pub const M_RANGE: std::ops::RangeInclusive<usize> = 4..=4096;
+    pub const EF_RANGE: std::ops::RangeInclusive<usize> = 1..=1_000_000;
+
+    // An omitted SETATTR inherits the old value. An explicit empty value clears it.
+    pub(crate) fn resolve_attr<T: AsRef<[u8]>>(
+        attr: Option<T>,
+        previous: impl FnOnce() -> Option<T>,
+    ) -> Option<T> {
+        attr.or_else(previous)
+            .filter(|value| !value.as_ref().is_empty())
+    }
 }
 impl Default for VectorAdd<'_> {
     fn default() -> Self {
@@ -108,6 +121,13 @@ pub struct VectorSearch<'a> {
     pub filter: Option<&'a VectorFilter>,
     pub filter_ef: Option<usize>,
     pub attributes: bool,
+}
+impl VectorSearch<'_> {
+    // VSIM compares the half-distance and EPSILON as floats. Only the
+    // returned similarity is computed in double precision.
+    fn excludes(&self, distance: f32) -> bool {
+        distance / 2.0 > self.epsilon as f32
+    }
 }
 impl Default for VectorSearch<'_> {
     fn default() -> Self {
@@ -213,11 +233,11 @@ impl<'a> PreparedQuery<'a> {
         Ok(Self { embedding, tie })
     }
 
-    pub(crate) fn score(&self, dim: usize, row: VectorRaw) -> f64 {
-        1.0 - f64::from(
-            row.encoding
-                .distance(dim, &self.embedding, &row.into_embedding()),
-        ) / 2.0
+    pub(crate) fn score(&self, dim: usize, row: VectorRaw, opt: &VectorSearch<'_>) -> Option<f64> {
+        let distance = row
+            .encoding
+            .distance(dim, &self.embedding, &row.into_embedding());
+        (!opt.excludes(distance)).then(|| encoding::similarity(distance))
     }
     pub(crate) fn limits(&self, opt: &VectorSearch<'_>) -> (usize, usize) {
         let l_search = if opt.filter.is_some() {
@@ -333,6 +353,18 @@ impl<B: NativeBackend> Native<B> {
             .native_read(key, |bytes| f(bytes.map(View::open).transpose()?))?
     }
 
+    fn with_vector_row<R>(
+        &self,
+        key: &[u8],
+        name: &[u8],
+        read: impl FnOnce(Config, image::Row<'_>) -> R,
+    ) -> io::Result<Option<R>> {
+        self.with_vectors(key, |view| {
+            let Some(view) = view else { return Ok(None) };
+            Ok(view.find(name)?.map(|(_, row)| read(view.config, row)))
+        })
+    }
+
     pub fn vadd(&self, key: &[u8], member: &[u8], vector: &[f32]) -> io::Result<bool> {
         self.vadd_with(key, member, vector, VectorAdd::default())
     }
@@ -345,10 +377,10 @@ impl<B: NativeBackend> Native<B> {
         opt: VectorAdd<'_>,
     ) -> io::Result<bool> {
         check_dims(vector)?;
-        if !(4..=4096).contains(&opt.m) {
+        if !VectorAdd::M_RANGE.contains(&opt.m) {
             return Err(invalid("ERR invalid M"));
         }
-        if !(1..=1000000).contains(&opt.ef) {
+        if !VectorAdd::EF_RANGE.contains(&opt.ef) {
             return Err(invalid("ERR invalid EF"));
         }
         if opt.reduce.is_some_and(|n| n == 0 || n > vector.len()) {
@@ -379,22 +411,17 @@ impl<B: NativeBackend> Native<B> {
             // operation can promote it without inheriting a packed graph.
             let Some(view) = view else {
                 c.serial = 1;
-                let attr = opt.attr.filter(|a| !a.is_empty());
+                let attr = VectorAdd::resolve_attr(opt.attr, || None);
                 c.attrs = usize::from(attr.is_some());
                 let mut image = LogicalImage::new(c, 1, opt.ef, None)?;
                 image.push(1, member, attr, &embedding)?;
                 return Ok((Change::set(image.finish()), true));
             };
             let existing = view.find(member)?;
-            let old = existing.map(|id| view.row(id)).transpose()?;
-            let attr = match &old {
-                None => opt.attr,
-                Some(n) => match opt.attr {
-                    None => n.attr,
-                    Some(v) => (!v.is_empty()).then_some(v),
-                },
-            };
-            let image = view.edit_logical(member, existing, Some(&embedding), attr)?;
+            let attr = VectorAdd::resolve_attr(opt.attr, || {
+                existing.as_ref().and_then(|(_, row)| row.attr)
+            });
+            let image = view.edit_logical(member, existing.as_ref(), Some(&embedding), attr)?;
             Ok((Change::set(image), existing.is_none()))
         })
     }
@@ -410,13 +437,13 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, false));
             };
             let v = View::open(bytes)?;
-            let Some(id) = v.find(member)? else {
+            let Some(previous) = v.find(member)? else {
                 return Ok((Change::Keep, false));
             };
             if v.count == 1 {
                 return Ok((Change::Delete, true));
             }
-            let image = v.edit_logical(member, Some(id), None, None)?;
+            let image = v.edit_logical(member, Some(&previous), None, None)?;
             Ok((Change::set(image), true))
         })
     }
@@ -426,22 +453,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(Some(info));
         }
-        self.with_vectors(key, |v| {
-            Ok(v.map(|v| {
-                let c = v.config;
-                VectorInfo {
-                    encoding: c.enc,
-                    m: c.m,
-                    dim: c.dim,
-                    input: c.input_dim.max(c.dim),
-                    count: v.count,
-                    level: 1,
-                    attrs: c.attrs,
-                    uid: c.uid,
-                    serial: c.serial,
-                }
-            }))
-        })
+        self.with_vectors(key, |v| Ok(v.map(|v| v.info())))
     }
     pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -465,9 +477,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(ok);
         }
-        self.with_vectors(key, |v| {
-            Ok(v.map(|v| v.find(name)).transpose()?.flatten().is_some())
-        })
+        Ok(self.with_vector_row(key, name, |_, _| ())?.is_some())
     }
     pub fn vsetattr(&self, key: &[u8], name: &[u8], attr: &[u8]) -> io::Result<bool> {
         if attr.len() > MAX_SET_BYTES {
@@ -483,11 +493,11 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, false));
             };
             let v = View::open(bytes)?;
-            let Some(id) = v.find(name)? else {
+            let Some(previous) = v.find(name)? else {
                 return Ok((Change::Keep, false));
             };
             let attr = (!attr.is_empty()).then_some(attr);
-            let image = v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?;
+            let image = v.edit_logical(name, Some(&previous), Some(&previous.1.embedding), attr)?;
             Ok((Change::set(image), true))
         })
     }
@@ -497,13 +507,9 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            Ok(v.row(id)?.attr.map(<[u8]>::to_vec))
-        })
+        Ok(self
+            .with_vector_row(key, name, |_, row| row.attr.map(<[u8]>::to_vec))?
+            .flatten())
     }
     pub fn vemb(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<f32>>> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -511,15 +517,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            Ok(Some(
-                v.config.enc.decode(v.config.dim, &v.row(id)?.embedding),
-            ))
-        })
+        self.with_vector_row(key, name, |c, row| c.enc.decode(c.dim, &row.embedding))
     }
     pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -527,15 +525,8 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            Ok(Some(VectorRaw::from_row(
-                v.config.enc,
-                v.row(id)?.embedding,
-            )))
+        self.with_vector_row(key, name, |c, row| {
+            VectorRaw::from_row(c.enc, row.embedding)
         })
     }
     pub fn vlinks(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorNeighbors>> {
@@ -672,11 +663,7 @@ impl<B: NativeBackend> Native<B> {
                 c.input_dim.max(c.dim),
                 c.enc,
                 v.projection,
-                |name| {
-                    v.find(name)?
-                        .map(|id| v.row(id).map(|r| r.embedding))
-                        .transpose()
-                },
+                |name| Ok(v.find(name)?.map(|(_, row)| row.embedding)),
             )?;
             let (k, _) = q.limits(opt);
             let mut best = BinaryHeap::with_capacity(k.min(v.count));
@@ -688,7 +675,7 @@ impl<B: NativeBackend> Native<B> {
                     continue;
                 }
                 let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
-                Candidate::offer(&mut best, k, 1.0 - opt.epsilon, id as u64, dist, dist, &[]);
+                Candidate::offer(&mut best, k, opt, id as u64, dist, dist, &[]);
             }
             let mut rows = best.into_sorted_vec();
             if let Some(values) = q.tie {
@@ -709,7 +696,7 @@ impl<B: NativeBackend> Native<B> {
                     let row = v.row(id as usize)?;
                     Ok(VectorHit {
                         member: row.member.to_vec(),
-                        score: 1.0 - f64::from(dist) / 2.0,
+                        score: encoding::similarity(dist),
                         attr: if opt.attributes {
                             row.attr.map(<[u8]>::to_vec)
                         } else {

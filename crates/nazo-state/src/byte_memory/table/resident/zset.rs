@@ -1,7 +1,8 @@
 use super::super::RetiredPayload;
 use super::ranks::Ranks;
+use super::transaction::{DeltaSource, PendingRow};
 use super::{
-    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
+    Arc, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
     ResidentEdit, Table, Totals, io,
 };
 use crate::native::{ScoreEdit, ScoreEdits, ScoreView};
@@ -337,13 +338,8 @@ impl ByteStore {
 // positions for removals and the final positions for insertions.
 type Changes = std::collections::BTreeMap<Vec<u8>, Option<f64>>;
 pub(super) struct Pending<'a> {
-    pub(super) row: usize,
-    key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     base: &'a NativeZSet,
-    deadline: Option<Instant>,
-    protected: bool,
-    access: Option<crate::AccessState>,
-    notify: fn(&[u8]),
     edits: std::cell::RefCell<Changes>,
     changed: std::cell::Cell<bool>,
     count: std::cell::Cell<usize>,
@@ -396,43 +392,18 @@ impl ScoreView for View<'_> {
         self.base.nth(r)
     }
 }
-impl<'a> Batch<'a> {
-    pub(super) fn score_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (a, b) = self.score_range.get();
-        let rows = &self.scores[a..b];
-        rows.binary_search_by_key(&k, |p| p.key)
-            .ok()
-            .map(|i| &rows[i])
-    }
-}
 impl<'a> Pending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: &'a NativeZSet,
-        deadline: Option<Instant>,
-        protected: bool,
-        access: Option<crate::AccessState>,
-        notify: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: &'a NativeZSet) -> Self {
         Self {
             row,
-            key,
             base,
-            deadline,
-            protected,
-            access,
-            notify,
             edits: Default::default(),
             changed: false.into(),
             count: base.count().into(),
         }
     }
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        if let Some(a) = &self.access {
-            a.reference().observe();
-        }
-        (self.count.get(), self.deadline)
+        self.row.metadata(self.count.get())
     }
     pub(super) fn with<R>(&self, f: impl FnOnce(&dyn ScoreView) -> R) -> R {
         f(&View {
@@ -442,7 +413,7 @@ impl<'a> Pending<'a> {
         })
     }
     pub(super) fn edit(&self, edit: &mut ScoreEdit<'_>) -> io::Result<()> {
-        let ops = self.with(|v| edit(v, self.deadline))?;
+        let ops = self.with(|v| edit(v, self.row.deadline))?;
         if ops.is_empty() {
             self.metadata();
             return Ok(());
@@ -459,43 +430,33 @@ impl<'a> Pending<'a> {
                 edits.insert(k, v);
             }
         }
-        if let Some(a) = &self.access {
-            a.reference().modified()
-        }
         self.changed.set(true);
-        (self.notify)(self.key);
+        self.row.modified();
         Ok(())
     }
-    pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+    pub(super) fn effect(&self, source: DeltaSource) -> io::Result<Option<crate::TransactionEdit>> {
         let changed = self.changed.get();
-        let access = self.access.as_ref().map(|a| a.word());
-        if !changed && access.is_none() {
-            return Ok(None);
-        }
-        if self.count.get() == 0 {
-            return Ok(Some(crate::Change::Delete.into()));
-        }
-        let ops: ScoreEdits = self.edits.take().into_iter().collect();
-        let previous = ops.iter().map(|(k, _)| self.base.score(k)).collect();
-        let after = self.base.projected(&ops)?;
-        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
-            ContainerDelta {
+        self.row.member_effect(changed, self.count.get(), |access| {
+            let ops: ScoreEdits = self.edits.take().into_iter().collect();
+            let previous = source.previous(ops.iter().map(|(k, _)| self.base.score(k)));
+            let after = self.base.projected(&ops)?;
+            Ok(ContainerDelta {
                 effects: Effects::Scores {
                     ops,
                     after,
                     previous,
                 },
-                previous: self.deadline,
-                deadline: self.deadline,
-                protected: self.protected,
+                previous: self.row.deadline,
+                deadline: self.row.deadline,
+                protected: self.row.protected,
                 timed: false,
                 len: self.base.canonical_len(),
                 count: self.base.count(),
                 terms: 0,
                 changed,
                 access,
-            },
-        ))))
+            })
+        })
     }
 }
 

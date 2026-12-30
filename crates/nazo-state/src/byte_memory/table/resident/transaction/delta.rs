@@ -69,6 +69,7 @@ impl ContainerDelta {
                 && base.count() == self.count
                 && self.previous == expires_at
                 && self.protected == no_evict
+                && ops.len() == previous.len()
                 && ops
                     .iter()
                     .zip(previous)
@@ -99,6 +100,7 @@ impl ContainerDelta {
                 && base.count == self.count
                 && self.previous == expires_at
                 && self.protected == no_evict
+                && ops.len() == previous.len()
                 && ops
                     .iter()
                     .zip(previous)

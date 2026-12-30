@@ -9,17 +9,25 @@ use std::{collections::BTreeMap, io};
 const MAX_EXPIRATION: u64 = (1 << 48) - 1;
 pub(super) type Templates = BTreeMap<u64, Vec<Vec<u8>>>;
 
-pub(super) fn hash(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
-    let earliest = hash_next_expiration(value)?;
-    out.push(if earliest.is_some() { 24 } else { 4 });
+fn header(out: &mut Vec<u8>, count: usize, earliest: Option<u64>, plain: u8, timed: u8) {
+    out.push(if earliest.is_some() { timed } else { plain });
     if let Some(at) = earliest {
         out.extend_from_slice(&at.to_le_bytes());
     }
     len(out, count as u64);
+}
+
+fn write_expiration(out: &mut Vec<u8>, earliest: Option<u64>, expires: Option<u64>) {
+    if let Some(minimum) = earliest {
+        len(out, expires.map_or(0, |at| at - minimum + 1));
+    }
+}
+
+pub(super) fn hash(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
+    let earliest = hash_next_expiration(value)?;
+    header(out, count, earliest, 4, 24);
     visit_hash_fields(value, 0, |field, value, expires| {
-        if let Some(minimum) = earliest {
-            len(out, expires.map_or(0, |at| at - minimum + 1));
-        }
+        write_expiration(out, earliest, expires);
         string_out(out, field);
         string_out(out, value);
         Ok(())
@@ -29,15 +37,9 @@ pub(super) fn hash(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<
 
 pub(super) fn set(value: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()> {
     let earliest = set_next_expiration(value)?;
-    out.push(if earliest.is_some() { 35 } else { 2 });
-    if let Some(at) = earliest {
-        out.extend_from_slice(&at.to_le_bytes());
-    }
-    len(out, count as u64);
+    header(out, count, earliest, 2, 35);
     visit_set_members(Some(value), 0, |member, expires| {
-        if let Some(minimum) = earliest {
-            len(out, expires.map_or(0, |at| at - minimum + 1));
-        }
+        write_expiration(out, earliest, expires);
         string_out(out, member);
         Ok(())
     })?;
@@ -109,7 +111,7 @@ fn metadata(op: u8, s: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String
     }
 }
 
-fn encode_members<'a>(
+pub(super) fn encode_members<'a>(
     members: impl IntoIterator<Item = (&'a [u8], u64)>,
 ) -> Result<Vec<u8>, String> {
     let mut unique = BTreeMap::new();

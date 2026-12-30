@@ -1,7 +1,24 @@
 """Shared checks for full and reduced server builds."""
+from contextlib import contextmanager
 import hashlib
 import json
 import subprocess
+
+from wire import recording
+
+
+@contextmanager
+def capability_report(output, report):
+    try:
+        with recording() as requests:
+            report["observations"] = requests
+            yield
+        report["complete"] = True
+    except BaseException as error:
+        report["failure"] = {"type": type(error).__name__, "message": str(error)}
+        raise
+    finally:
+        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
 def sha256(path):

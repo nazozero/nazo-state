@@ -1,5 +1,5 @@
 //! Per-store advisory timers. Publication signals invalidate stale deadlines.
-use super::{HashExpireCondition, NativeBackend, expire_hash_fields, hash_next_expiration};
+use super::{HashExpireCondition, NativeBackend};
 use crate::{ByteStore, Change, TransactionEdit, byte_memory::signals::ChangeSignal};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -13,6 +13,28 @@ use std::{
 struct Alarm {
     at: u64,
     _signal: Option<Arc<ChangeSignal>>,
+}
+
+pub(super) fn expired(at: u64, now: u64) -> bool {
+    at != 0 && at < now
+}
+
+pub(super) fn lazy_now(backend: &impl NativeBackend) -> u64 {
+    if backend.native_lazy_expiry_enabled() {
+        backend.native_time_millis()
+    } else {
+        0
+    }
+}
+
+pub(super) fn retain_live(at: u64, now: u64, next: &mut Option<u64>) -> bool {
+    if expired(at, now) {
+        return false;
+    }
+    if at != 0 {
+        *next = Some(next.map_or(at, |old| old.min(at)));
+    }
+    true
 }
 
 pub(super) fn ttl(at: Option<u64>, now: u64, absolute: bool, seconds: bool) -> i64 {
@@ -40,22 +62,13 @@ pub(super) fn condition_allows(old: u64, new: u64, condition: HashExpireConditio
         HashExpireCondition::Lt => old == 0 || new < old,
     }
 }
-fn next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
-    if matches!(value, [super::ESC, b'y' | b'Y', ..]) {
-        super::stream::idempotency::next_expiration(value)
-    } else if super::set::expiry::timed(Some(value)) {
-        super::set_next_expiration(value)
-    } else {
-        hash_next_expiration(value)
-    }
-}
-fn expire_subkeys(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
+fn expire_subkeys(value: &[u8], now: u64) -> io::Result<(Change<Vec<u8>>, Option<u64>)> {
     if matches!(value, [super::ESC, b'y' | b'Y', ..]) {
         super::stream::idempotency::expire(value, now)
     } else if super::set::expiry::timed(Some(value)) {
-        super::expire_set_members(value, now)
+        super::set::expiry::sweep(value, now)
     } else {
-        expire_hash_fields(value, now)
+        super::hash::expiry::sweep(value, now)
     }
 }
 #[derive(Default)]
@@ -204,6 +217,14 @@ impl Scheduler {
         if idmp_due {
             self.next_idmp.store(idmp_next, Ordering::Relaxed);
         }
+        let wake_at = |at: u64, deadline: Option<crate::time::Instant>| {
+            // A field is still live at the exact deadline. A key is not.
+            let next = at.saturating_add(1);
+            deadline.map_or(next, |d| {
+                let left = d.saturating_duration_since(backend.native_time_instant());
+                next.min(now.saturating_add(left.as_millis() as u64))
+            })
+        };
         let keys = self.ready(now, budget);
         let mut count = 0;
         for (index, key) in keys.iter().enumerate() {
@@ -219,20 +240,7 @@ impl Scheduler {
                             view.due(now, &mut |k| {
                                 ops.push((k.to_vec(), super::FieldState::Absent))
                             })
-                            .map(|at| {
-                                let next = at.saturating_add(1);
-                                deadline.map_or(next, |d| {
-                                    next.min(
-                                        now.saturating_add(
-                                            d.saturating_duration_since(
-                                                backend.native_time_instant(),
-                                            )
-                                            .as_millis()
-                                                as u64,
-                                        ),
-                                    )
-                                })
-                            })
+                            .map(|at| wake_at(at, deadline))
                         } else {
                             Some(ordinary_resume)
                         };
@@ -246,18 +254,11 @@ impl Scheduler {
                             return Ok((Some(ordinary_resume), false));
                         }
                         let deadline = store.staged_set(key).unwrap().1;
-                        let next = store.staged_members(key).unwrap().purge(now).map(|at| {
-                            let next = at.saturating_add(1);
-                            deadline.map_or(next, |d| {
-                                next.min(
-                                    now.saturating_add(
-                                        d.saturating_duration_since(backend.native_time_instant())
-                                            .as_millis()
-                                            as u64,
-                                    ),
-                                )
-                            })
-                        });
+                        let next = store
+                            .staged_members(key)
+                            .unwrap()
+                            .purge(now)
+                            .map(|at| wake_at(at, deadline));
                         Ok((next, true))
                     })
                 });
@@ -278,29 +279,11 @@ impl Scheduler {
                             if !stream && !ordinary {
                                 return Ok((Change::Keep, (Some(ordinary_resume), false)));
                             }
-                            let mut change = expire_subkeys(entry.value, now)?;
-                            let next = match &change {
-                                Change::Keep => next_expiration(entry.value)?,
-                                Change::Delete => None,
-                                Change::Put { value, .. } => next_expiration(value)?,
-                            }
-                            .map(|at| at.saturating_add(1));
+                            let (mut change, next) = expire_subkeys(entry.value, now)?;
                             if let Change::Put { expires_at, .. } = &mut change {
                                 *expires_at = entry.expires_at;
                             }
-                            let next = next.map(|at| match entry.expires_at {
-                                Some(key_deadline) => at.min(
-                                    now.saturating_add(
-                                        key_deadline
-                                            .saturating_duration_since(
-                                                backend.native_time_instant(),
-                                            )
-                                            .as_millis()
-                                            as u64,
-                                    ),
-                                ),
-                                None => at,
-                            });
+                            let next = next.map(|at| wake_at(at, entry.expires_at));
                             Ok((change, (next, true)))
                         })();
                         match result {

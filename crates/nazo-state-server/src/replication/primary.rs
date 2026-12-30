@@ -623,7 +623,7 @@ impl Primary {
         out.extend_from_slice(b"*3\r\n");
         resp::bulk(out, Some(b"master"));
         resp::int(out, self.published_offset.load(Ordering::Acquire));
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', online.len() as i64));
+        resp::array(out, online.len());
         for p in online {
             out.extend_from_slice(b"*3\r\n");
             resp::bulk(out, Some(&p.ip));

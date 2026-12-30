@@ -706,15 +706,12 @@ impl Acl {
                     resp::map_header(out, 6, version);
                     bulk(out, b"flags");
                     let flags = flags(&settings);
-                    out.extend_from_slice(resp::numeric_line(
-                        &mut [0; 24],
-                        if version == RespVersion::Resp3 {
-                            b'~'
-                        } else {
-                            b'*'
-                        },
-                        flags.len() as i64,
-                    ));
+                    let tag = if version == RespVersion::Resp3 {
+                        b'~'
+                    } else {
+                        b'*'
+                    };
+                    resp::aggregate_header(out, tag, flags.len());
                     for flag in flags {
                         bulk(out, flag);
                     }

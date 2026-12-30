@@ -156,15 +156,17 @@ pub(crate) fn script_requires_scope(args: Args<'_>) -> bool {
     {
         return true;
     }
-    matches!(
-        plan_word(
-            args,
-            name,
-            &mut false,
-            crate::commands::metadata::resolve(args).map(|(_, row)| row)
-        ),
-        Err(_) | Ok(Keys::Scope | Keys::DocumentQuery | Keys::Extension(_))
-    )
+    match plan_word(
+        args,
+        name,
+        &mut false,
+        crate::commands::metadata::resolve(args).map(|(_, row)| row),
+    ) {
+        Err(_) | Ok(Keys::Scope | Keys::Extension(_)) => true,
+        #[cfg(feature = "search")]
+        Ok(Keys::DocumentQuery) => true,
+        _ => false,
+    }
 }
 
 pub(crate) fn script_scope_supports(
@@ -178,6 +180,10 @@ pub(crate) fn script_scope_supports(
     let Ok(keys) = plan_word(args, name, &mut scriptable, Some(metadata)) else {
         return false;
     };
+    #[cfg(feature = "search")]
+    if matches!(keys, Keys::DocumentQuery) {
+        return true;
+    }
     scriptable
         || matches!(
             keys,
@@ -188,6 +194,5 @@ pub(crate) fn script_scope_supports(
                 | Keys::Deadline
                 | Keys::Range(_)
                 | Keys::Store { .. }
-                | Keys::DocumentQuery
         )
 }

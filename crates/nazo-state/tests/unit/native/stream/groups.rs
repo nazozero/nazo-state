@@ -1,5 +1,15 @@
 use super::*;
 
+fn delivery(consumer: &[u8], count: usize) -> StreamDelivery<'_> {
+    StreamDelivery {
+        group: b"g",
+        consumer,
+        after: b">",
+        count,
+        no_ack: false,
+    }
+}
+
 #[test]
 fn empty_reactor_retry_does_not_publish_activity() {
     let store = crate::ByteStore::new(1);
@@ -7,8 +17,13 @@ fn empty_reactor_retry_does_not_publish_activity() {
     db.xgroup_create(b"s", b"g", b"0", true).unwrap();
     db.xgroup_consumer(b"s", b"g", b"c", false).unwrap();
     db.edit(b"s", |value| {
-        let (meta, records) = open(value)?;
-        let mut groups = open_directory(split(value)?.1)?;
+        let super::super::Opened {
+            meta,
+            records,
+            groups,
+            ..
+        } = open(value)?;
+        let mut groups = open_directory(groups)?;
         groups
             .get_mut(b"g".as_slice())
             .unwrap()
@@ -19,13 +34,7 @@ fn empty_reactor_retry_does_not_publish_activity() {
         Ok((Change::set(encode(meta, records, &groups)?), ()))
     })
     .unwrap();
-    let request = || StreamDelivery {
-        group: b"g",
-        consumer: b"c",
-        after: b">",
-        count: 1,
-        no_ack: false,
-    };
+    let request = || delivery(b"c", 1);
     let seen = || {
         db.0.native_read(b"s", |v| {
             let directory = open_directory(split(v)?.1)?;
@@ -57,18 +66,8 @@ fn autoclaim_bounds_its_scan_and_rolls_back_reply_failure() {
         let id = format!("{i}-0");
         db.xadd(b"s", id.as_bytes(), &[(b"f", b"v")]).unwrap();
     }
-    db.visit_xreadgroup(
-        b"s",
-        StreamDelivery {
-            group: b"g",
-            consumer: b"old",
-            after: b">",
-            count: 0,
-            no_ack: false,
-        },
-        |_, _| Ok(()),
-    )
-    .unwrap();
+    db.visit_xreadgroup(b"s", delivery(b"old", 0), |_, _| Ok(()))
+        .unwrap();
     let request = |min_idle_ms| StreamAutoClaim {
         group: b"g",
         consumer: b"other",
@@ -116,13 +115,7 @@ fn reply_failure_is_non_mutating_and_groups_preserve_entry_order_and_ttl() {
     db.xadd(b"s", b"2-0", &[(b"field", b"2")]).unwrap();
     store.expire(b"s", Some(future)).unwrap();
     db.xgroup_create(b"s", b"g", b"0", false).unwrap();
-    let read = || StreamDelivery {
-        group: b"g",
-        consumer: b"one",
-        after: b">",
-        count: 2,
-        no_ack: false,
-    };
+    let read = || delivery(b"one", 2);
     assert!(
         db.visit_xreadgroup(b"s", read(), |_, _| Err(invalid("reply too large")))
             .is_err()
@@ -216,26 +209,68 @@ fn reply_failure_is_non_mutating_and_groups_preserve_entry_order_and_ttl() {
     assert_eq!(db.xpending(b"s", b"g").unwrap().count, 0);
     assert_eq!(db.xlen(b"s").unwrap(), 2);
 }
+
+fn pending_group(db: &Native<&crate::ByteStore>, entries: usize, count: usize) {
+    for id in 1..=entries {
+        db.xadd(b"s", format!("{id}-0").as_bytes(), &[(b"f", b"v")])
+            .unwrap();
+    }
+    db.xgroup_create(b"s", b"g", b"0", false).unwrap();
+    let delivered = db
+        .visit_xreadgroup(b"s", delivery(b"old", count), |_, _| Ok(()))
+        .unwrap();
+    assert_eq!(delivered, count);
+}
+
+#[test]
+fn trimming_and_explicit_deletes_respect_every_groups_pending_entries() -> io::Result<()> {
+    use crate::native::{StreamThreshold, StreamTrim};
+    use StreamDeletePolicy::{Acked, DeleteReferences};
+
+    let raw = crate::ByteStore::new(1);
+    let db = Native::new(&raw);
+    pending_group(&db, 3, 3);
+    db.xgroup_create(b"s", b"other", b"0", false)?;
+    let read = StreamDelivery {
+        group: b"other",
+        ..delivery(b"two", 3)
+    };
+    assert_eq!(db.visit_xreadgroup(b"s", read, |_, _| Ok(()))?, 3);
+    let trim = StreamTrim {
+        threshold: StreamThreshold::MaxLen(0),
+        approximate_limit: None,
+    };
+
+    // The ACK survives a blocked deletion. The repeated ID has no entry left to ACK.
+    assert_eq!(db.xackdel(b"s", b"g", &[b"1-0", b"1-0"], Acked)?, [2, -1]);
+    assert_eq!(db.xtrim(b"s", trim, Acked)?, 0);
+    assert_eq!(db.xack(b"s", b"other", &[b"1-0"])?, 1);
+    assert_eq!(db.xtrim(b"s", trim, Acked)?, 1);
+
+    // A missing body can still have pending references in both groups.
+    assert_eq!(db.xdel(b"s", &[b"2-0"])?, 1);
+    assert_eq!(
+        db.xdelex(b"s", &[b"2-0", b"2-0"], DeleteReferences)?,
+        [-1, -1]
+    );
+    for group in [b"g".as_slice(), b"other"] {
+        assert_eq!(db.xpending(b"s", group)?.count, 1);
+    }
+    assert_eq!(db.xtrim(b"s", trim, DeleteReferences)?, 1);
+    for group in [b"g".as_slice(), b"other"] {
+        assert_eq!(db.xpending(b"s", group)?.count, 0);
+    }
+    Ok(())
+}
+
 #[test]
 fn stopped_idle_claim_preserves_rejected_pending_and_leaves_new_messages_unread() {
     let store = crate::ByteStore::new(1);
     let db = Native::new(&store);
-    for id in [b"1-0", b"2-0", b"3-0"] {
-        db.xadd(b"s", id, &[(b"f", b"v")]).unwrap();
-    }
-    db.xgroup_create(b"s", b"g", b"0", false).unwrap();
-    let read = |consumer, count| StreamDelivery {
-        group: b"g",
-        consumer,
-        after: b">",
-        count,
-        no_ack: false,
-    };
-    db.visit_xreadgroup(b"s", read(b"old", 2), |_, _| Ok(()))
-        .unwrap();
+    pending_group(&db, 3, 2);
     let mut seen = Vec::new();
     let (accepted, _) = db
-        .visit_xreadgroup_bounded(b"s", read(b"new", 3), false, Some(0), |id, _, _| {
+        .visit_xreadgroup_bounded(b"s", delivery(b"new", 3), false, Some(0), |id, _, _| {
             seen.push(id.to_vec());
             Ok(id == b"1-0")
         })
@@ -261,7 +296,7 @@ fn stopped_idle_claim_preserves_rejected_pending_and_leaves_new_messages_unread(
         assert_eq!(rows[0].deliveries, deliveries);
     }
     assert_eq!(
-        db.visit_xreadgroup(b"s", read(b"new", 1), |id, _| {
+        db.visit_xreadgroup(b"s", delivery(b"new", 1), |id, _| {
             assert_eq!(id, b"3-0");
             Ok(())
         })
@@ -274,23 +309,15 @@ fn stopped_idle_claim_preserves_rejected_pending_and_leaves_new_messages_unread(
 fn bounded_claim_keeps_unowned_priority_fifo_and_next_deadline() {
     let store = crate::ByteStore::new(1);
     let db = Native::new(&store);
-    for id in 1..=10 {
-        db.xadd(b"s", format!("{id}-0").as_bytes(), &[(b"f", b"v")])
-            .unwrap();
-    }
-    db.xgroup_create(b"s", b"g", b"0", false).unwrap();
-    let read = |consumer, count| StreamDelivery {
-        group: b"g",
-        consumer,
-        after: b">",
-        count,
-        no_ack: false,
-    };
-    db.visit_xreadgroup(b"s", read(b"old", 10), |_, _| Ok(()))
-        .unwrap();
+    pending_group(&db, 10, 10);
     db.edit(b"s", |value| {
-        let (meta, records) = open(value)?;
-        let mut groups = open_directory(split(value)?.1)?;
+        let super::super::Opened {
+            meta,
+            records,
+            groups,
+            ..
+        } = open(value)?;
+        let mut groups = open_directory(groups)?;
         let g = groups.get_mut(b"g".as_slice()).unwrap();
         for (&(id, _), p) in &mut g.pending {
             p.at_ms = if id == 10 { u64::MAX } else { 1 };
@@ -305,7 +332,7 @@ fn bounded_claim_keeps_unowned_priority_fifo_and_next_deadline() {
     .unwrap();
     let mut seen = Vec::new();
     let result = db
-        .visit_xreadgroup_bounded(b"s", read(b"new", 2), false, Some(100), |id, _, _| {
+        .visit_xreadgroup_bounded(b"s", delivery(b"new", 2), false, Some(100), |id, _, _| {
             seen.push(id.to_vec());
             Ok(true)
         })

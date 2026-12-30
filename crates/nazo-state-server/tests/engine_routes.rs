@@ -72,6 +72,54 @@ fn conditional_set_get_emits_one_reply_per_command_even_in_exec() {
     }
 }
 
+#[test]
+fn conditional_set_observes_live_and_emptied_collections_in_both_exec_paths() {
+    for scoped in [false, true] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(RespVersion::Resp2);
+        let mut ask = |args: &[&[u8]]| client.command(args).unwrap();
+        for member in 0u32..128 {
+            ask(&[b"SADD", b"s", &member.to_be_bytes()]);
+        }
+        assert_eq!(ask(&[b"PEXPIRE", b"s", b"60000"]), b":1\r\n");
+        let deadline = ask(&[b"PEXPIRETIME", b"s"]);
+        assert_eq!(ask(&[b"MULTI"]), b"+OK\r\n");
+        if scoped {
+            assert_eq!(ask(&[b"DBSIZE"]), b"+QUEUED\r\n");
+        }
+        for command in [
+            "SADD s extra",
+            "SET s ignored NX",
+            "SET s ignored NX GET",
+            "SET s ignored IFNE other",
+            "SET s kept XX KEEPTTL",
+            "SADD e item",
+            "SREM e item",
+            "SET e ignored XX",
+            "SET e made IFNE other GET",
+            "SET e ignored NX PXAT 1",
+            "SET e gone IFEQ made GET PXAT 1",
+            "EXISTS e",
+        ] {
+            let args: Vec<_> = command
+                .split_ascii_whitespace()
+                .map(str::as_bytes)
+                .collect();
+            assert_eq!(ask(&args), b"+QUEUED\r\n", "{command}");
+        }
+        let header = if scoped { "*13\r\n:1\r\n" } else { "*12\r\n" };
+        let wrong_type = "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        let expected = format!(
+            "{header}:1\r\n$-1\r\n{wrong_type}{wrong_type}+OK\r\n:1\r\n:1\r\n$-1\r\n$-1\r\n$-1\r\n$4\r\nmade\r\n:0\r\n"
+        );
+        assert_eq!(ask(&[b"EXEC"]), expected.as_bytes(), "scoped={scoped}");
+        assert_eq!(ask(&[b"GET", b"s"]), b"$4\r\nkept\r\n");
+        assert_eq!(ask(&[b"PEXPIRETIME", b"s"]), deadline);
+        assert_eq!(ask(&[b"GET", b"e"]), b"$-1\r\n");
+    }
+}
+
 fn bulk_payload(frame: &[u8]) -> &[u8] {
     assert_eq!(frame[0], b'$');
     let end = frame.windows(2).position(|pair| pair == b"\r\n").unwrap();

@@ -1,6 +1,6 @@
 use super::{
-    Args, Native, NativeBackend, RespVersion, bulk, count, float, int, integer, invalid, io, resp,
-    score,
+    Adapter, Args, Engine, Native, RespVersion, bulk, count, float, int, integer, invalid, io,
+    resp, score,
 };
 use nazo_state::native::ZAddOptions;
 
@@ -62,49 +62,54 @@ pub(super) fn emit_rows(
     );
 }
 
+pub(super) fn add_options(name: &[u8], a: Args<'_>) -> io::Result<(usize, ZAddOptions, bool)> {
+    let mut opt = ZAddOptions::default();
+    let mut changed = false;
+    let mut i = 2;
+    while let Some(word) = a.get(i) {
+        if word.eq_ignore_ascii_case(b"NX") {
+            opt.nx = true
+        } else if word.eq_ignore_ascii_case(b"XX") {
+            opt.xx = true
+        } else if word.eq_ignore_ascii_case(b"CH") {
+            changed = true
+        } else if name == b"ZADD" && word.eq_ignore_ascii_case(b"GT") {
+            opt.gt = true
+        } else if name == b"ZADD" && word.eq_ignore_ascii_case(b"LT") {
+            opt.lt = true
+        } else if name == b"ZADD" && word.eq_ignore_ascii_case(b"INCR") {
+            opt.increment = true
+        } else {
+            break;
+        }
+        i += 1;
+    }
+    if opt.nx && opt.xx {
+        return Err(invalid(
+            "ERR XX and NX options at the same time are not compatible",
+        ));
+    }
+    if opt.gt && opt.lt || opt.nx && (opt.gt || opt.lt) {
+        return Err(invalid(
+            "ERR GT, LT, and/or NX options at the same time are not compatible",
+        ));
+    }
+    Ok((i, opt, changed))
+}
+
 pub(super) fn run(
-    db: &Native<impl NativeBackend>,
+    engine: &impl Engine,
     name: &[u8],
     a: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
     let n = a.len();
     let key = a.get(1).unwrap_or(b"");
     match name {
         b"ZADD" if n >= 4 => {
-            let mut opt = ZAddOptions::default();
-            let mut changed = false;
-            let mut i = 2;
-            while i < n {
-                let word = a.at(i);
-                if word.eq_ignore_ascii_case(b"NX") {
-                    opt.nx = true
-                } else if word.eq_ignore_ascii_case(b"XX") {
-                    opt.xx = true
-                } else if word.eq_ignore_ascii_case(b"GT") {
-                    opt.gt = true
-                } else if word.eq_ignore_ascii_case(b"LT") {
-                    opt.lt = true
-                } else if word.eq_ignore_ascii_case(b"CH") {
-                    changed = true
-                } else if word.eq_ignore_ascii_case(b"INCR") {
-                    opt.increment = true
-                } else {
-                    break;
-                }
-                i += 1;
-            }
-            if opt.nx && opt.xx {
-                return Err(invalid(
-                    "ERR XX and NX options at the same time are not compatible",
-                ));
-            }
-            if opt.gt && opt.lt || opt.nx && (opt.gt || opt.lt) {
-                return Err(invalid(
-                    "ERR GT, LT, and/or NX options at the same time are not compatible",
-                ));
-            }
+            let (i, opt, changed) = add_options(name, a)?;
             if i == n || !(n - i).is_multiple_of(2) {
                 return Err(invalid("ERR syntax error"));
             }
@@ -131,6 +136,7 @@ pub(super) fn run(
                     int(out, if changed { updated } else { added } as i64)
                 }
             }
+            engine.list_pushed(key);
         }
         b"ZINCRBY" if n == 4 => {
             let (_, _, value) = db.zadd_options(
@@ -142,6 +148,7 @@ pub(super) fn run(
                 },
             )?;
             float(out, value.unwrap(), ver);
+            engine.list_pushed(key);
         }
         b"ZMSCORE" if n >= 3 => {
             // A single native read returns one consistent source snapshot without cloning members.
@@ -230,12 +237,7 @@ pub(super) fn run(
         b"ZREMRANGEBYRANK" if n == 4 => {
             let first = integer::<i64>(a.at(2))?;
             let last = integer::<i64>(a.at(3))?;
-            int(
-                out,
-                db.zremove_where(key, |i, _, _, len| {
-                    rank_range(len, first, last).contains(&i)
-                })? as i64,
-            );
+            int(out, db.zremrange_by_rank(key, first, last)? as i64);
         }
         b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
         | b"ZREVRANGEBYLEX"
@@ -244,28 +246,10 @@ pub(super) fn run(
             let selection = RangeSelection::parse(name, a, 2, false)?;
             db.with_sorted_set(key, |iter| selection.emit(iter, out, ver))?;
         }
-        b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
-        | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
-        | b"ZREMRANGEBYRANK" | b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE"
-        | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => resp::wrong_arity(out, name),
-        _ => return Ok(false),
+        _ => resp::wrong_arity(out, name),
     }
     Ok(true)
 }
-fn rank_range(len: usize, first: i64, last: i64) -> std::ops::Range<usize> {
-    let l = len as i128;
-    let at = |n: i64| {
-        if n < 0 {
-            l + i128::from(n)
-        } else {
-            i128::from(n)
-        }
-    };
-    let lo = at(first).clamp(0, l) as usize;
-    let hi = (at(last) + 1).clamp(0, l) as usize;
-    lo..hi.max(lo)
-}
-
 pub(super) struct RangeSelection<'a> {
     reverse: bool,
     bounds: RangeBounds<'a>,
@@ -332,66 +316,20 @@ impl<'a> RangeSelection<'a> {
 
     pub(super) fn emit(
         &self,
-        mut iter: nazo_state::native::SortedSetIter<'_>,
+        iter: nazo_state::native::SortedSetIter<'_>,
         out: &mut Vec<u8>,
         ver: RespVersion,
     ) -> io::Result<()> {
         if let RangeBounds::Rank(lo, hi) = self.bounds {
-            let total = iter.len();
-            let range = rank_range(total, lo, hi);
+            let rows = iter.rank_window(lo, hi, self.reverse)?;
             let nested = self.withscores && ver == RespVersion::Resp3;
-            let len = range.len();
-            if len == 0 {
-                count(out, b'*', 0);
-                return Ok(());
-            }
-            if !self.reverse {
-                if range.start <= total - range.end {
-                    iter.skip_n(range.start)?;
-                } else {
-                    iter.skip_back(total - range.end)?;
-                    iter.narrow_tail(len)?;
-                }
-                count(
-                    out,
-                    b'*',
-                    len * if self.withscores && !nested { 2 } else { 1 },
-                );
-                for _ in 0..len {
-                    let Some((member, score)) = iter.next_entry()? else {
-                        return Err(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            "corrupt sorted set",
-                        ));
-                    };
-                    if nested {
-                        count(out, b'*', 2);
-                    }
-                    bulk(out, Some(member));
-                    if self.withscores {
-                        float(out, score, ver);
-                    }
-                }
-                return Ok(());
-            }
-            if range.start <= total - range.end {
-                iter.skip_back(range.start)?;
-            } else {
-                iter.skip_n(total - range.end)?;
-                iter.narrow_head(len)?;
-            }
             count(
                 out,
                 b'*',
-                len * if self.withscores && !nested { 2 } else { 1 },
+                rows.len() * if self.withscores && !nested { 2 } else { 1 },
             );
-            for _ in 0..len {
-                let Some((member, score)) = iter.prev_entry()? else {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "corrupt sorted set",
-                    ));
-                };
+            for row in rows {
+                let (member, score) = row?;
                 if nested {
                     count(out, b'*', 2);
                 }
@@ -415,45 +353,10 @@ impl<'a> RangeSelection<'a> {
         mut iter: nazo_state::native::SortedSetIter<'v>,
     ) -> io::Result<Vec<(&'v [u8], f64)>> {
         if let RangeBounds::Rank(lo, hi) = self.bounds {
-            let total = iter.len();
-            let range = rank_range(total, lo, hi);
-            let len = range.len();
-            if len == 0 {
-                return Ok(Vec::new());
-            }
-            let mut rows = Vec::with_capacity(len);
-            if !self.reverse {
-                if range.start <= total - range.end {
-                    iter.skip_n(range.start)?;
-                } else {
-                    iter.skip_back(total - range.end)?;
-                    iter.narrow_tail(len)?;
-                }
-                for _ in 0..len {
-                    let Some(row) = iter.next_entry()? else {
-                        return Err(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            "corrupt sorted set",
-                        ));
-                    };
-                    rows.push(row);
-                }
-            } else {
-                if range.start <= total - range.end {
-                    iter.skip_back(range.start)?;
-                } else {
-                    iter.skip_n(total - range.end)?;
-                    iter.narrow_head(len)?;
-                }
-                for _ in 0..len {
-                    let Some(row) = iter.prev_entry()? else {
-                        return Err(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            "corrupt sorted set",
-                        ));
-                    };
-                    rows.push(row);
-                }
+            let window = iter.rank_window(lo, hi, self.reverse)?;
+            let mut rows = Vec::with_capacity(window.len());
+            for row in window {
+                rows.push(row?);
             }
             return Ok(rows);
         }
@@ -469,36 +372,22 @@ impl<'a> RangeSelection<'a> {
         let mut skip = self.limit.map_or(0usize, |(o, _)| super::count_limit(o));
         let take = self.limit.and_then(|(_, c)| usize::try_from(c).ok());
         let mut rows = Vec::new();
-        if !self.reverse {
-            while let Some((member, score)) = iter.next_entry()? {
-                if !hi.accepts(member, score, false) {
-                    if matches!(hi, Bound::Score(_, _)) {
-                        break;
-                    }
-                    continue;
-                }
-                if !lo.accepts(member, score, true) {
-                    continue;
-                }
-                if skip != 0 {
-                    skip -= 1;
-                    continue;
-                }
-                rows.push((member, score));
-                if take.is_some_and(|limit| rows.len() >= limit) {
-                    break;
-                }
+        let (end, start) = if self.reverse { (lo, hi) } else { (hi, lo) };
+        let mut next = || {
+            if self.reverse {
+                iter.prev_entry()
+            } else {
+                iter.next_entry()
             }
-            return Ok(rows);
-        }
-        while let Some((member, score)) = iter.prev_entry()? {
-            if !lo.accepts(member, score, true) {
-                if matches!(lo, Bound::Score(_, _)) {
+        };
+        while let Some((member, score)) = next()? {
+            if !end.accepts(member, score, self.reverse) {
+                if matches!(end, Bound::Score(_, _)) {
                     break;
                 }
                 continue;
             }
-            if !hi.accepts(member, score, false) {
+            if !start.accepts(member, score, !self.reverse) {
                 continue;
             }
             if skip != 0 {

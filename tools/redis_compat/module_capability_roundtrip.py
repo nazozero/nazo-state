@@ -7,14 +7,13 @@ must reject RDB restore, save, startup and replication before publishing success
 """
 import argparse
 from contextlib import closing
-import json
 from pathlib import Path
 import time
 
-from capability_support import (bulk, command, failed_memory_import, info_text, native_images,
-                                rejected, require, sha256)
+from capability_support import (bulk, capability_report, command, failed_memory_import,
+                                info_text, native_images, rejected, require, sha256)
 from matrix import running
-from wire import Connection, recording
+from wire import Connection
 
 
 class TimeSeries:
@@ -326,24 +325,16 @@ def main():
                            "capability_support.py")},
               "binaries": {name: {"path": str(path), "sha256": sha256(path)}
                            for name, path in binaries.items()}}
-    try:
-        with recording() as requests:
-            report["observations"] = requests
-            for name in selected:
-                mode, protocol = name.split(":")
-                directory = output / f"{mode}-resp{protocol}"
-                directory.mkdir()
-                case = {"complete": False}
-                report["cases"].append(case)
-                exercise(binaries["full"], binaries["reduced"], binaries["full_native_probe"],
-                         binaries["reduced_native_probe"], CAPABILITIES[args.capability],
-                         directory, mode, int(protocol), case)
-        report["complete"] = True
-    except BaseException as error:
-        report["failure"] = {"type": type(error).__name__, "message": str(error)}
-        raise
-    finally:
-        (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    with capability_report(output, report):
+        for name in selected:
+            mode, protocol = name.split(":")
+            directory = output / f"{mode}-resp{protocol}"
+            directory.mkdir()
+            case = {"complete": False}
+            report["cases"].append(case)
+            exercise(binaries["full"], binaries["reduced"], binaries["full_native_probe"],
+                     binaries["reduced_native_probe"], CAPABILITIES[args.capability],
+                     directory, mode, int(protocol), case)
 
 
 if __name__ == "__main__":

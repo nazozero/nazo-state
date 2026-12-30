@@ -1,10 +1,7 @@
 //! Compare routing health with the pre-optimization rule on normalized slot maps.
 use super::{Node, State, owns};
-use crate::cluster::support::{claim, id, node_with_bus};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::{Duration, Instant},
-};
+use crate::cluster::support::{self, claim, id, node_with_bus};
+use std::time::{Duration, Instant};
 
 const SLOTS: usize = 16384;
 const TIMEOUT: Duration = Duration::from_millis(10);
@@ -54,31 +51,7 @@ fn topology(count: usize, primary_mask: u8, interleaved: bool, missing: bool) ->
         }
     }
     let own = nodes.remove(0);
-    let mut state = State {
-        own,
-        internal_secret: [0; 40],
-        nodes: nodes
-            .into_iter()
-            .map(|node| (node.id.clone(), node))
-            .collect(),
-        seeds: BTreeSet::new(),
-        released_task: None,
-        forgotten: BTreeMap::new(),
-        importing: BTreeMap::new(),
-        migrating: BTreeMap::new(),
-        owners: vec![None; SLOTS],
-        unclaimed: BTreeSet::new(),
-        epoch: 1,
-        voted_epoch: 0,
-        election: None,
-        manual: None,
-        paused_until: None,
-        paused_offset: None,
-        reports: BTreeMap::new(),
-        sent: 0,
-        received: 0,
-        fenced: false,
-    };
+    let mut state = support::state(own, nodes, 1);
     state.refresh();
     state
 }

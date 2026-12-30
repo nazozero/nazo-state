@@ -2,6 +2,43 @@ use nazo_state::ByteStore;
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
 #[test]
+fn config_patterns_keep_row_order_and_emit_each_setting_once() -> std::io::Result<()> {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(2);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        let expected = client.command(&[b"CONFIG", b"GET", b"stream-idmp-*"])?;
+        let header = if version == RespVersion::Resp2 {
+            b"*4\r\n"
+        } else {
+            b"%2\r\n"
+        };
+        assert!(expected.starts_with(header), "{expected:?}");
+        assert_eq!(
+            client.command(&[
+                b"CONFIG",
+                b"GET",
+                b"STREAM-IDMP-MAXSIZE",
+                b"missing\xff",
+                b"Stream-IDMP-Duratio?",
+                b"stream-idmp-*",
+                b"stream-idmp-duration",
+            ])?,
+            expected
+        );
+        assert_eq!(
+            client.command(&[b"COMMAND", b"LIST", b"FILTERBY", b"PATTERN", b"G[eE]T"])?,
+            client.command(&[b"COMMAND", b"LIST", b"FILTERBY", b"PATTERN", b"get"])?
+        );
+        assert_eq!(
+            client.command(&[b"COMMAND", b"LIST", b"FILTERBY", b"PATTERN", b"g?t\xff"])?,
+            b"*0\r\n"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn scalar_and_count_pops_keep_distinct_replies_and_fail_without_mutation() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(4);
@@ -205,6 +242,49 @@ fn large_limits_and_offsets_do_not_wrap_to_small_values() -> std::io::Result<()>
 }
 
 #[test]
+fn xinfo_stream_and_full_keep_complete_nested_maps() -> std::io::Result<()> {
+    use nazo_state_server::resp_codec::{Frame, decode};
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(2);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        client.command(&[b"XADD", b"s", b"1-0", b"f", b"v"])?;
+        client.command(&[b"XGROUP", b"CREATE", b"s", b"g", b"0"])?;
+        let read =
+            client.command(&[b"XREADGROUP", b"GROUP", b"g", b"c", b"STREAMS", b"s", b">"])?;
+        assert!(read.starts_with(if version == RespVersion::Resp2 {
+            b"*1\r\n"
+        } else {
+            b"%1\r\n"
+        }));
+        for (args, pairs) in [
+            (&[b"xInFo".as_slice(), b"sTrEaM", b"s"][..], 16),
+            (
+                &[
+                    b"XINFO".as_slice(),
+                    b"STREAM",
+                    b"s",
+                    b"FULL",
+                    b"COUNT",
+                    b"1",
+                ][..],
+                15,
+            ),
+        ] {
+            let wire = client.command(args)?;
+            let (frame, consumed) = decode(&wire, version, Default::default()).unwrap().unwrap();
+            assert_eq!(consumed, wire.len());
+            match (version, frame) {
+                (RespVersion::Resp2, Frame::Array(values)) => assert_eq!(values.len(), 2 * pairs),
+                (RespVersion::Resp3, Frame::Map(values)) => assert_eq!(values.len(), pairs),
+                _ => panic!("unexpected XINFO reply"),
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn streams_keyword_in_group_names_does_not_shift_keys() -> std::io::Result<()> {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
@@ -263,8 +343,6 @@ fn invalid_fixed_arity_poisoning_prevents_partial_exec() -> std::io::Result<()> 
     let invalid: &[&[&[u8]]] = &[
         #[cfg(feature = "json")]
         &[b"JSON.ARRTRIM", b"key", b"$", b"0", b"1", b"extra"],
-        #[cfg(feature = "json")]
-        &[b"JSON.ARRAPPEND", b"key", b"$"],
         #[cfg(feature = "timeseries")]
         &[b"TS.DEL", b"key", b"1", b"2", b"extra"],
     ];
@@ -276,6 +354,82 @@ fn invalid_fixed_arity_poisoning_prevents_partial_exec() -> std::io::Result<()> 
         assert_eq!(client.command(args)?, direct);
         assert!(client.command(&[b"EXEC"])?.starts_with(b"-EXECABORT"));
         assert_eq!(client.command(&[b"GET", b"before"])?, b"$-1\r\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn execution_arity_errors_preserve_sibling_writes_without_partial_tuples() -> std::io::Result<()> {
+    let invalid = [
+        "MSET k v z",
+        "MSETNX k v z",
+        "HSET k a 1 b",
+        "HMSET k a 1 b",
+        "SPOP k 1 x",
+        "SRANDMEMBER k 1 x",
+        "HRANDFIELD k 1 WITHVALUES x",
+        "ZRANDMEMBER k 1 WITHSCORES x",
+        "BITCOUNT k 1 2 BYTE x",
+        "BITPOS k 1 0 1 BYTE x",
+        "GEODIST k a b m x",
+        "ZRANK k a WITHSCORE x",
+        "ZREVRANK k a WITHSCORE x",
+        "ZPOPMIN k 1 x",
+        "ZPOPMAX k 1 x",
+        "LPOP k 1 x",
+        "RPOP k 1 x",
+        "XPENDING k g x",
+        #[cfg(feature = "vector")]
+        "VLINKS k a WITHSCORES x",
+        #[cfg(feature = "vector")]
+        "VRANDMEMBER k 1 x",
+        #[cfg(feature = "search")]
+        "FT.SUGGET k word x x x x x x x x",
+        #[cfg(feature = "search")]
+        "FT.SUGADD k word 1 x y z a b",
+        #[cfg(feature = "probabilistic")]
+        "CMS.INCRBY k a 1 b",
+        #[cfg(feature = "probabilistic")]
+        "TDIGEST.CREATE k COMPRESSION",
+        #[cfg(feature = "json")]
+        "JSON.ARRAPPEND k $",
+        #[cfg(feature = "json")]
+        "JSON.MSET k $ 1 z",
+        #[cfg(feature = "json")]
+        "JSON.ARRINDEX k $ 1 0 1 x",
+        #[cfg(feature = "json")]
+        "JSON.TYPE k $ x",
+        #[cfg(feature = "timeseries")]
+        "TS.MADD k 2 3 z",
+        #[cfg(feature = "timeseries")]
+        "TS.CREATERULE k z AGGREGATION avg 100 0 x",
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        for command in invalid {
+            let args: Vec<_> = command
+                .split_ascii_whitespace()
+                .map(str::as_bytes)
+                .collect();
+            let direct = client.command(&args)?;
+            assert!(direct.starts_with(b"-ERR "), "{command}: {direct:?}");
+            client.command(&[b"MULTI"])?;
+            client.command(&[b"SET", b"marker", b"1"])?;
+            assert_eq!(client.command(&args)?, b"+QUEUED\r\n", "{command}");
+            client.command(&[b"EXISTS", b"k", b"z"])?;
+            assert_eq!(
+                client.command(&[b"EXEC"])?,
+                [b"*3\r\n+OK\r\n".as_slice(), &direct, b":0\r\n"].concat(),
+                "{command}"
+            );
+            assert_eq!(
+                client.command(&[b"GETDEL", b"marker"])?,
+                b"$1\r\n1\r\n",
+                "{command}"
+            );
+        }
     }
     Ok(())
 }
@@ -477,5 +631,240 @@ fn full_hash_sample_keeps_pairs_across_key_blocks() -> std::io::Result<()> {
         };
         assert_eq!(expected.remove(*key).unwrap(), *value);
     }
+    Ok(())
+}
+
+fn sorted_command(
+    client: &mut nazo_state_server::EmbeddedConnection<'_, '_>,
+    command: &str,
+) -> std::io::Result<Vec<u8>> {
+    let args: Vec<_> = command
+        .split_ascii_whitespace()
+        .map(str::as_bytes)
+        .collect();
+    client.command(&args)
+}
+
+#[test]
+fn sorted_routes_keep_arity_rank_and_value_boundaries() -> std::io::Result<()> {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        let mut run = |command: &str| sorted_command(&mut client, command);
+        for command in [
+            "ZADD",
+            "ZINCRBY",
+            "ZMSCORE",
+            "ZRANK",
+            "ZREVRANK",
+            "ZPOPMIN",
+            "ZPOPMAX",
+            "ZCOUNT",
+            "ZLEXCOUNT",
+            "ZREMRANGEBYSCORE",
+            "ZREMRANGEBYLEX",
+            "ZREMRANGEBYRANK",
+            "ZRANGE",
+            "ZREVRANGE",
+            "ZRANGEBYSCORE",
+            "ZREVRANGEBYSCORE",
+            "ZRANGEBYLEX",
+            "ZREVRANGEBYLEX",
+            "ZMPOP",
+            "ZMOVE",
+            "ZMOVEMEMBER",
+            "ZRANGESTORE",
+        ] {
+            assert!(
+                run(command)?.starts_with(b"-ERR wrong number of arguments"),
+                "{command}"
+            );
+        }
+        assert!(run("ZUNKNOWN")?.starts_with(b"-ERR unknown command "));
+        assert_eq!(run("ZADD z 1 d 2 b 2 c 3 a")?, b":4\r\n");
+        let rows = b"*2\r\n$1\r\nb\r\n$1\r\nc\r\n";
+        let reversed = b"*2\r\n$1\r\nc\r\n$1\r\nb\r\n";
+        assert_eq!(run("ZRANGE z -3 -2")?, rows);
+        assert_eq!(run("ZRANGE z -3 -2 REV")?, reversed);
+        assert_eq!(run("ZRANGE z (1 2 BYSCORE")?, rows);
+        assert_eq!(run("ZRANGE z 3 1 BYSCORE REV LIMIT 1 2")?, reversed);
+        // Lexical outliers do not terminate a scan ordered by score.
+        assert_eq!(run("ZRANGE z [b [c BYLEX")?, rows);
+        assert_eq!(run("ZRANGE z [c [b BYLEX REV")?, reversed);
+        assert_eq!(run("ZRANGE z [b [c BYLEX LIMIT -1 2")?, b"*0\r\n");
+        assert_eq!(run("ZRANGE z 3 1 BYSCORE REV LIMIT 0 0")?, b"*0\r\n");
+        assert_eq!(
+            run("ZRANGE z -2 -2 REV WITHSCORES")?,
+            if version == RespVersion::Resp3 {
+                b"*1\r\n*2\r\n$1\r\nb\r\n,2\r\n".as_slice()
+            } else {
+                b"*2\r\n$1\r\nb\r\n$1\r\n2\r\n"
+            }
+        );
+        assert_eq!(run("ZRANGESTORE z z -3 -2 REV")?, b":2\r\n");
+        assert_eq!(run("ZRANGE z 0 -1")?, rows);
+        run("MULTI")?;
+        assert_eq!(run("ZADD z CH GT XX 3 b 2 b 4 b")?, b"+QUEUED\r\n");
+        assert_eq!(run("ZREMRANGEBYRANK z -1 -1")?, b"+QUEUED\r\n");
+        assert_eq!(run("EXEC")?, b"*2\r\n:2\r\n:1\r\n");
+        assert_eq!(run("ZRANGE z 0 -1")?, b"*1\r\n$1\r\nc\r\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn geo_point_queries_and_store_keep_member_and_destination_order() -> std::io::Result<()> {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        let mut run = |command: &str| sorted_command(&mut client, command);
+        for name in ["ZADD", "GEOADD"] {
+            assert!(run(&format!("{name} g NX CH XX 1 2 p"))?.starts_with(b"-ERR XX and NX"));
+        }
+        assert_eq!(run("GEOADD g CH NX 0 0 p")?, b":1\r\n");
+        assert_eq!(run("GEOADD g XX CH 1 2 p")?, b":1\r\n");
+        assert!(run("GEOADD g GT 1 2 p")?.starts_with(b"-ERR syntax error"));
+        assert_eq!(run("GEODIST g p p km")?, b"$6\r\n0.0000\r\n");
+        for name in ["GEOHASH", "GEOPOS"] {
+            assert_eq!(run(&format!("{name} g"))?, b"*0\r\n");
+            let one = run(&format!("{name} g p"))?;
+            let row = one.strip_prefix(b"*1\r\n").unwrap();
+            let missing = match (version, name) {
+                (RespVersion::Resp3, _) => b"_\r\n".as_slice(),
+                (_, "GEOPOS") => b"*-1\r\n",
+                _ => b"$-1\r\n",
+            };
+            assert_ne!(row, missing);
+            assert_eq!(
+                run(&format!("{name} g p missing p"))?,
+                [b"*3\r\n", row, missing, row].concat()
+            );
+            assert_eq!(
+                run(&format!("{name} g{}", " p".repeat(128)))?,
+                [b"*128\r\n".as_slice(), &row.repeat(128)].concat()
+            );
+        }
+        run("MULTI")?;
+        assert_eq!(
+            run("gEoRaDiUs g 1 2 10 km COUNT 1 STORE first sToRe last")?,
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(run("EXEC")?, b"*1\r\n:1\r\n");
+        assert_eq!(run("EXISTS first")?, b":0\r\n");
+        assert_eq!(run("ZCARD last")?, b":1\r\n");
+        assert!(run("GEORADIUS_Ro g 1 2 10 km STORE first")?.starts_with(b"-ERR syntax error"));
+        assert_eq!(
+            run("GEOSEARCHSTORE g g FROMMEMBER p BYRADIUS 10 km")?,
+            b":1\r\n"
+        );
+        assert_eq!(run("GEODIST g p p")?, b"$6\r\n0.0000\r\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn geo_any_preserves_the_first_tied_member_when_storing_over_the_source() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let names = (0..256)
+        .rev()
+        .map(|i| format!("m{i:03}"))
+        .collect::<Vec<_>>();
+    let mut add: Vec<&[u8]> = vec![b"GEOADD", b"city"];
+    for name in &names {
+        add.extend([b"12".as_slice(), b"39", name.as_bytes()]);
+    }
+    assert_eq!(client.command(&add)?, b":256\r\n");
+    let args: &[&[u8]] = &[
+        b"FROMMEMBER",
+        b"m140",
+        b"BYRADIUS",
+        b"1",
+        b"km",
+        b"COUNT",
+        b"1",
+        b"ANY",
+    ];
+    let mut query: Vec<&[u8]> = vec![b"GEOSEARCH", b"city"];
+    query.extend_from_slice(args);
+    let first = b"*1\r\n$4\r\nm000\r\n";
+    assert_eq!(client.command(&query)?, first);
+    let mut replace: Vec<&[u8]> = vec![b"GEOSEARCHSTORE", b"city", b"city"];
+    replace.extend_from_slice(args);
+    assert_eq!(client.command(&replace)?, b":1\r\n");
+    assert_eq!(client.command(&[b"ZRANGE", b"city", b"0", b"-1"])?, first);
+    Ok(())
+}
+
+#[test]
+fn sorted_pop_and_blocking_exec_share_counts_and_errors() -> std::io::Result<()> {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        let mut run = |command: &str| sorted_command(&mut client, command);
+        for (args, prefix) in [
+            ("1 z mAx", "*2"),
+            ("1 z MiN cOuNt 4294967297", "*2"),
+            ("1 z MIN COUNT 0", "-ERR count should"),
+            ("1 z MIN COUNT -1", "-ERR count should"),
+            ("1 z MIN COUNT 9223372036854775808", "-ERR count should"),
+            ("0 z MIN", "-ERR numkeys should"),
+            ("2 z MIN", "-ERR syntax error"),
+            ("1 z top", "-ERR syntax error"),
+            (
+                "1 empty MIN",
+                if version == RespVersion::Resp2 {
+                    "*-1"
+                } else {
+                    "_"
+                },
+            ),
+        ] {
+            run("ZADD z 1 a 2 b")?;
+            let direct = run(&format!("ZMPOP {args}"))?;
+            assert!(direct.starts_with(prefix.as_bytes()), "{args}: {direct:?}");
+            if args.contains("4294967297") {
+                assert_eq!(run("ZCARD z")?, b":0\r\n");
+            }
+            run("ZADD z 1 a 2 b")?;
+            run("MULTI")?;
+            assert_eq!(run(&format!("BZMPOP 0 {args}"))?, b"+QUEUED\r\n");
+            assert_eq!(
+                run("EXEC")?,
+                [b"*1\r\n".as_slice(), &direct].concat(),
+                "{args}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn sorted_intersection_limit_preserves_type_checks_and_duplicate_sources() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut run = |command: &str| sorted_command(&mut client, command);
+    run("ZADD z 1 a 2 b 3 c 4 d")?;
+    run("SADD s b c d e")?;
+    run("SET string wrong")?;
+    for (limit, count) in [(0, 3), (1, 1), (2, 2), (4, 3)] {
+        assert_eq!(
+            run(&format!("ZINTERCARD 3 z s z LIMIT {limit}"))?,
+            format!(":{count}\r\n").as_bytes()
+        );
+    }
+    assert_eq!(run("ZINTERCARD 1 z")?, b":4\r\n");
+    assert_eq!(run("ZINTERCARD 2 missing z LIMIT 1")?, b":0\r\n");
+    assert!(run("ZINTERCARD 2 missing string LIMIT 1")?.starts_with(b"-WRONGTYPE "));
+    assert!(run("ZINTERCARD 2 missing string LIMIT -1")?.starts_with(b"-WRONGTYPE "));
+    assert!(run("ZINTERCARD 2 z s LIMIT -1")?.starts_with(b"-ERR LIMIT"));
+    assert_eq!(run("ZINTERSTORE out 2 z s WEIGHTS 2 3")?, b":3\r\n");
+    assert_eq!(run("ZSCORE out b")?, b"$1\r\n7\r\n");
+    assert_eq!(run("ZDIFF 2 z s")?, b"*1\r\n$1\r\na\r\n");
     Ok(())
 }

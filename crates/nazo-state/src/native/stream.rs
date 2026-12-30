@@ -287,7 +287,14 @@ fn read_id(data: &mut &[u8]) -> io::Result<Id> {
         u64::from_le_bytes(take_array(data)?),
     ))
 }
-fn open(v: Option<&[u8]>) -> io::Result<(StreamMeta, Pack<'_>)> {
+struct Opened<'a> {
+    meta: StreamMeta,
+    records: Pack<'a>,
+    groups: &'a [u8],
+    spare: &'a [u8],
+}
+
+fn open(v: Option<&[u8]>) -> io::Result<Opened<'_>> {
     let (v, trailer) = groups::split(v)?;
     let mut pack = Pack::open(
         v,
@@ -306,17 +313,28 @@ fn open(v: Option<&[u8]>) -> io::Result<(StreamMeta, Pack<'_>)> {
     } else {
         StreamMeta::default()
     };
-    if v.is_some() {
-        let spare = u32::from_le_bytes(take_array(&mut pack.data)?) as usize;
-        if spare > MAX_SPARE {
+    let spare = if v.is_some() {
+        let len = u32::from_le_bytes(take_array(&mut pack.data)?) as usize;
+        if len > MAX_SPARE {
             return Err(corrupt());
         }
-        pack.data = &pack.data[..pack.data.len().checked_sub(spare).ok_or_else(corrupt)?];
-    }
+        let (data, spare) = pack
+            .data
+            .split_at(pack.data.len().checked_sub(len).ok_or_else(corrupt)?);
+        pack.data = data;
+        spare
+    } else {
+        &[]
+    };
     if meta.added < pack.count as u64 || meta.max_deleted > meta.last {
         return Err(corrupt());
     }
-    Ok((meta, pack))
+    Ok(Opened {
+        meta,
+        records: pack,
+        groups: trailer,
+        spare,
+    })
 }
 /// A range of entries in a borrowed stream snapshot. Fields remain borrowed
 /// until the caller chooses to materialize them. IDs are rendered on demand.
@@ -464,6 +482,28 @@ pub struct StreamAddOptions<'a> {
     pub producer: Option<StreamProducer<'a>>,
 }
 
+fn record_payload(fields: &[(&[u8], &[u8])]) -> io::Result<usize> {
+    fields
+        .iter()
+        .try_fold(0usize, |n, (field, value)| {
+            n.checked_add(field.len())?.checked_add(value.len())
+        })
+        .filter(|&n| n <= 1 << 30)
+        .ok_or_else(|| invalid("ERR Elements are too large to be stored"))
+}
+
+// Payload plus the ID, record length, field count and two lengths per pair.
+fn record_size(fields: &[(&[u8], &[u8])]) -> io::Result<(usize, usize)> {
+    let payload = record_payload(fields)?;
+    let size = fields
+        .len()
+        .checked_mul(8)
+        .and_then(|n| n.checked_add(24 + payload))
+        .filter(|&n| u32::try_from(n - 20).is_ok())
+        .ok_or_else(|| invalid("stream record too large"))?;
+    Ok((payload, size))
+}
+
 fn write_record(out: &mut Vec<u8>, next: Id, fields: &[(&[u8], &[u8])]) -> io::Result<()> {
     push_id(out, next);
     // A length prefix for the entire record permits range scans to skip
@@ -513,13 +553,17 @@ fn trim(
     target: StreamTrim,
     policy: StreamDeletePolicy,
 ) -> io::Result<(Option<Vec<u8>>, usize)> {
-    let (meta, records) = open(value)?;
+    let Opened {
+        meta,
+        records,
+        groups: dir,
+        ..
+    } = open(value)?;
     if records.count == 0
         || matches!(target.threshold, StreamThreshold::MaxLen(max) if max >= records.count)
     {
         return Ok((None, 0));
     }
-    let dir = groups::split(value)?.1;
     let mut state = if matches!(policy, StreamDeletePolicy::KeepReferences) {
         None
     } else {
@@ -539,21 +583,10 @@ fn trim(
             return false;
         }
         if let Some(all) = &mut state {
-            match policy {
-                StreamDeletePolicy::Acked
-                    if all
-                        .values()
-                        .any(|g| g.last < id || g.pending.contains_key(&id)) =>
-                {
-                    return false;
-                }
-                StreamDeletePolicy::DeleteReferences => {
-                    for g in all.values_mut() {
-                        g.pending.remove(&id);
-                    }
-                }
-                _ => {}
+            if !policy.allows(all, id) {
+                return false;
             }
+            policy.remove_references(all, id);
         }
         remaining -= 1;
         true
@@ -657,7 +690,12 @@ impl<B: NativeBackend> Native<B> {
         }
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit_bytes(key, super::WriteIntent::All, |v| {
-            let (mut meta, pack) = open(v)?;
+            let Opened {
+                mut meta,
+                records: pack,
+                groups,
+                spare: available,
+            } = open(v)?;
             if options.no_create && v.is_none() {
                 return Ok((Change::Keep.into(), None));
             }
@@ -672,18 +710,12 @@ impl<B: NativeBackend> Native<B> {
                 }
             })? {
                 Addition::Duplicate(old, state) => {
-                    let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
+                    let out = idempotency::replace(meta, pack, groups, &state)?;
                     return Ok((Change::set(out).into(), Some(old)));
                 }
                 Addition::Append(next, state) => (next, state),
             };
-            let payload = fields
-                .iter()
-                .try_fold(0_usize, |length, (field, value)| {
-                    length.checked_add(field.len())?.checked_add(value.len())
-                })
-                .filter(|length| *length <= 1 << 30)
-                .ok_or_else(|| invalid("ERR Elements are too large to be stored"))?;
+            let (payload, record_size) = record_size(fields)?;
             meta.last = next;
             meta.added = meta.added.saturating_add(1).min(i64::MAX as u64);
             let count = pack
@@ -693,8 +725,6 @@ impl<B: NativeBackend> Native<B> {
             let (body, layout) = nodes::split(base)?;
             // Reuse the encoded extent as a size estimate, including the
             // directory and groups. A new tail node can still grow the buffer.
-            let record_size = 24 + 8 * fields.len() + payload;
-            let (.., groups) = groups::split(v)?;
             // The live record prefix is immutable on append. Prepare just the
             // new record and trailing directory when the row has room. The
             // same checked byte edit is used for publication and replay.
@@ -708,8 +738,7 @@ impl<B: NativeBackend> Native<B> {
                 0
             };
             let physical = v.map_or(0, |row| row.len());
-            let available = physical.saturating_sub(HEADER + pack.data.len());
-            let partial = growable && available >= record_size;
+            let partial = growable && available.len() >= record_size;
             let prefix = if partial { 0 } else { body.len() };
             let mut out = stream_header(
                 count,
@@ -775,14 +804,19 @@ impl<B: NativeBackend> Native<B> {
         max_size: Option<usize>,
     ) -> io::Result<()> {
         self.edit(key, |v| {
-            let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            let Opened {
+                meta,
+                records: pack,
+                groups,
+                ..
+            } = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
             if duration.is_none() && max_size.is_none() {
                 return Err(invalid("ERR At least one parameter must be specified"));
             }
-            if duration.is_some_and(|n| !(1..=86400).contains(&n)) {
+            if duration.is_some_and(|n| !StreamConfig::IDMP_DURATION.contains(&n)) {
                 return Err(invalid("ERR IDMP-DURATION must be between 1 and 86400"));
             }
-            if max_size.is_some_and(|n| !(1..=10000).contains(&n)) {
+            if max_size.is_some_and(|n| !StreamConfig::IDMP_MAX_SIZE.contains(&n)) {
                 return Err(invalid("ERR IDMP-MAXSIZE must be between 1 and 10000"));
             }
             let mut registry = idempotency::Registry::decode(nodes::split(pack.data)?.1)?;
@@ -795,12 +829,7 @@ impl<B: NativeBackend> Native<B> {
             registry.max_size = size;
             registry.producers.clear();
             Ok((
-                Change::set(idempotency::replace(
-                    meta,
-                    pack,
-                    groups::split(v)?.1,
-                    &registry,
-                )?),
+                Change::set(idempotency::replace(meta, pack, groups, &registry)?),
                 (),
             ))
         })
@@ -813,14 +842,18 @@ impl<B: NativeBackend> Native<B> {
         id: &[u8],
     ) -> io::Result<()> {
         let id = parse(id, 0)?;
-        if producer.is_empty() {
-            return Err(invalid("ERR producer ID must be non-empty"));
+        StreamProducer {
+            producer,
+            id: Some(token),
         }
-        if token.is_empty() {
-            return Err(invalid("ERR idempotent ID must be non-empty"));
-        }
+        .validate()?;
         self.edit(key, |v| {
-            let (meta, pack) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            let Opened {
+                meta,
+                records: pack,
+                groups,
+                ..
+            } = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
             let mut cursor = pack;
             if groups::fields_at(&mut cursor, id)?.is_none() {
                 return Err(invalid("ERR No such message in stream"));
@@ -837,12 +870,7 @@ impl<B: NativeBackend> Native<B> {
             }
             registry.insert(producer, token, id);
             Ok((
-                Change::set(idempotency::replace(
-                    meta,
-                    pack,
-                    groups::split(v)?.1,
-                    &registry,
-                )?),
+                Change::set(idempotency::replace(meta, pack, groups, &registry)?),
                 (),
             ))
         })
@@ -865,14 +893,14 @@ impl<B: NativeBackend> Native<B> {
             ));
         }
         self.edit(key, |v| {
-            let (mut meta, records) = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
+            let Opened { mut meta, records, groups, .. } = open(Some(v.ok_or_else(|| invalid("ERR no such key"))?))?;
             if last < meta.max_deleted {
                 return Err(invalid(
                     "ERR The ID specified in XSETID is smaller than current max_deleted_entry_id",
                 ));
             }
-            if let Some((top, _)) = StreamRecords::last(records)?.next().transpose()?
-                && last < parse(&top, 0)?
+            if let Some((top, _)) = StreamRecords::last(records)?.next_raw().transpose()?
+                && last < top
             {
                 return Err(invalid(
                     "ERR The ID specified in XSETID is smaller than the target stream top item",
@@ -884,7 +912,7 @@ impl<B: NativeBackend> Native<B> {
                 ));
             }
 
-            let mut directory = groups::open_directory(groups::split(v)?.1)?;
+            let mut directory = groups::open_directory(groups)?;
             if let Some(added) = entries_added {
                 meta.added = added;
                 for group in directory.values_mut() {
@@ -905,7 +933,7 @@ impl<B: NativeBackend> Native<B> {
     pub fn xlen(&self, key: &[u8]) -> io::Result<usize> {
         self.0.native_set_read(key, |v| match v {
             super::SetView::Stream(x) => Ok(x.count()),
-            super::SetView::Bytes(b) => Ok(open(b)?.1.count),
+            super::SetView::Bytes(b) => Ok(open(b)?.records.count),
             _ => Err(super::wrong_type()),
         })
     }
@@ -938,7 +966,7 @@ impl<B: NativeBackend> Native<B> {
                 super::SetView::Bytes(b) => b,
                 _ => return Err(super::wrong_type()),
             };
-            let (_, pack) = open(v)?;
+            let pack = open(v)?.records;
             if count == Some(0) {
                 return Ok(v.is_none().then_some(0));
             }
@@ -1027,7 +1055,7 @@ impl<B: NativeBackend> Native<B> {
             ids.iter()
                 .zip(values)
                 .map(|(&id, &value)| {
-                    let (meta, _) = open(value)?;
+                    let meta = open(value)?.meta;
                     if id == b"$" {
                         Ok(display(meta.last))
                     } else if id == b"+" {
@@ -1056,7 +1084,7 @@ impl<B: NativeBackend> Native<B> {
             // Validate all key types and IDs before passing any stream to the visitor.
             let mut streams = smallvec::SmallVec::<[_; 4]>::new();
             for ((&key, &requested), &value) in keys.iter().zip(ids).zip(values) {
-                let (last, pack) = open(value)?;
+                let Opened { meta: last, records: pack, .. } = open(value)?;
                 let after = match requested {
                     b"$" => continue,
                     b"+" => None,
@@ -1137,8 +1165,12 @@ impl<B: NativeBackend> Native<B> {
             return r.map(|_| removed);
         }
         self.edit(key, |v| {
-            let (meta, pack) = open(v)?;
-            let dir = groups::split(v)?.1;
+            let Opened {
+                meta,
+                records: pack,
+                groups: dir,
+                ..
+            } = open(v)?;
             let (Some(mut out), removed) = remove_sorted_ids(meta, pack, &targets, dir.len())?
             else {
                 return Ok((Change::Keep, 0));

@@ -1,15 +1,14 @@
 """Persisted Search rules, field metadata, and index options across implementations."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser, run_differences
 from matrix import settle_reference_index
-from persistence import redis_server, plain
+from persistence import plain, snapshot_instance
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection
 
 
@@ -104,11 +103,9 @@ def run(args, output):
         differences += not equal
         output.write(json.dumps(dict(case=label, request=command, equal=equal, expected=expected, actual=actual))+'\n')
         output.flush()
-    def instance(kind, directory):
-        directory.mkdir(exist_ok=True)
-        return redis_server(args, directory) if kind == 'redis' else server(args.nazo_server, directory)
+
     def save(kind, directory, version):
-        with instance(kind, directory) as port, closing(Connection(port, version)) as c:
+        with snapshot_instance(args, kind, directory) as port, closing(Connection(port, version)) as c:
             rows = []
             for command in setup(args.geo, args.path_flags):
                 reply = c.request(*command)
@@ -118,7 +115,7 @@ def run(args, output):
             assert c.request('SAVE') == ['+', 'OK']
         return rows
     def loaded(kind, directory, version, mutate=False):
-        with instance(kind, directory) as port, closing(Connection(port, version)) as c:
+        with snapshot_instance(args, kind, directory) as port, closing(Connection(port, version)) as c:
             for name in index_names(args.geo, args.path_flags):
                 settle_reference_index(c, ('FT.CREATE', name), ['+', 'OK'])
             rows = [(command, c.request(*command)) for command in queries(args.geo, args.path_flags)]
@@ -152,7 +149,8 @@ def run(args, output):
                     check(f'RESP{version}/{source}-{target}/RDB-recovery', command, e, a)
             if args.nazo_server:
                 for source, target in [('redis', 'nazo'), ('nazo', 'redis')]:
-                    with instance(source, root/f'full-source-{source}') as sp, instance(target, root/f'full-target-{target}') as tp:
+                    with (snapshot_instance(args, source, root/f'full-source-{source}') as sp,
+                          snapshot_instance(args, target, root/f'full-target-{target}') as tp):
                         with closing(Connection(sp, version)) as s, closing(Connection(tp, version)) as t:
                             for command in setup(args.geo, args.path_flags):
                                 reply = s.request(*command); assert reply[0] != '-', reply
@@ -167,16 +165,7 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--redis-server', required=True, type=Path)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--output', required=True, type=Path)
+    parser = module_parser()
     parser.add_argument('--geo', action='store_true')
     parser.add_argument('--path-flags', action='store_true')
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        result = run(args, output)
-    print(json.dumps(result, sort_keys=True))
-    if result['differences']:
-        raise SystemExit(1)
+    run_differences(parser, run)

@@ -223,7 +223,7 @@ pub(super) fn exact_words(raw: &[u8]) -> impl Iterator<Item = &[u8]> {
 }
 
 pub(super) fn unescape(raw: &[u8]) -> Cow<'_, [u8]> {
-    let raw = &raw[..raw.iter().position(|c| *c == 0).unwrap_or(raw.len())];
+    let raw = crate::native::c_string(raw);
     let Some(first) = (0..raw.len()).find(|&at| escape(raw, at)) else {
         return Cow::Borrowed(raw);
     };

@@ -1,6 +1,7 @@
 use super::{
     BTreeSet, Change, MemberState, Native, NativeBackend, Ordered, SET, invalid, io, ordered,
 };
+use crate::native::field_expiry::{self, expired};
 use crate::native::{ESC, HashCondition, HashDeadline, HashExpireCondition, ordered::deadline};
 use std::collections::BTreeMap;
 
@@ -19,9 +20,6 @@ pub enum SetOperation {
 #[inline]
 pub(in crate::native) fn timed(value: Option<&[u8]>) -> bool {
     matches!(value, Some([ESC, b'u' | b'U', ..]))
-}
-fn expired(at: u64, now: u64) -> bool {
-    at != 0 && at < now
 }
 
 pub(super) fn find(value: Option<&[u8]>, name: &[u8]) -> io::Result<Option<u64>> {
@@ -96,12 +94,21 @@ pub fn set_next_expiration(value: &[u8]) -> io::Result<Option<u64>> {
 }
 
 pub fn expire_set_members(value: &[u8], now: u64) -> io::Result<Change<Vec<u8>>> {
-    if set_next_expiration(value)?.is_none_or(|at| at >= now) {
-        return Ok(Change::Keep);
+    Ok(sweep(value, now)?.0)
+}
+
+pub(in crate::native) fn sweep(
+    value: &[u8],
+    now: u64,
+) -> io::Result<(Change<Vec<u8>>, Option<u64>)> {
+    let first = set_next_expiration(value)?;
+    if first.is_none_or(|at| at >= now) {
+        return Ok((Change::Keep, first));
     }
     let mut members = set_expirations(Some(value))?;
-    members.retain(|_, at| !expired(*at, now));
-    encode_set_expirations(&members)
+    let mut next = None;
+    members.retain(|_, at| field_expiry::retain_live(*at, now, &mut next));
+    Ok((encode_set_expirations(&members)?, next))
 }
 
 pub fn set_members_at(value: Option<&[u8]>, now: u64) -> io::Result<BTreeSet<&[u8]>> {
@@ -239,11 +246,7 @@ impl<B: NativeBackend> Native<B> {
         keys.push(destination);
         keys.sort_unstable();
         keys.dedup();
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         self.0.native_indexed_transaction(&keys, |entries| {
             let mut edits: Vec<_> = entries.iter().map(|_| Change::Keep.into()).collect();
             if matches!(operation, SetOperation::Intersection)
@@ -327,11 +330,7 @@ impl<B: NativeBackend> Native<B> {
         } else {
             &keys[..]
         };
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         let transfer = |store: &dyn super::SetBackend| {
             let from = store.staged_members(source).expect("declared source");
             let state = from.state(member);
@@ -450,11 +449,7 @@ impl<B: NativeBackend> Native<B> {
         expires: Option<u64>,
         condition: SetExpireCondition,
     ) -> io::Result<Vec<i64>> {
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         // On an untimed set an immediately due, unconditional deadline is
         // exactly a removal. Timed sets and conditional edits need the old TTL.
         let evaluate = |state: MemberState| -> (i64, MemberState) {
@@ -462,9 +457,7 @@ impl<B: NativeBackend> Native<B> {
                 return (-2, state);
             };
             match expires {
-                Some(end) if !crate::native::field_expiry::condition_allows(at, end, condition) => {
-                    (0, state)
-                }
+                Some(end) if !field_expiry::condition_allows(at, end, condition) => (0, state),
                 Some(end) if end <= now => (2, MemberState::Absent),
                 Some(end) => (1, MemberState::present(end)),
                 None if at == 0 => (-1, state),
@@ -540,7 +533,7 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        let ttl = |at| crate::native::field_expiry::ttl(at, now, absolute, seconds);
+        let ttl = |at| field_expiry::ttl(at, now, absolute, seconds);
         if let Some(view) = self
             .0
             .native_set_store()
@@ -548,20 +541,14 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(names.iter().map(|m| ttl(view.state(m).stamp())).collect());
         }
-        self.0.native_set_read(key, |view| match view {
-            super::SetView::Resident(set) => {
+        self.read_members(key, |view| match view {
+            super::MemberView::Resident(set) => {
                 Ok(names.iter().map(|m| ttl(set.state(m).stamp())).collect())
             }
-            super::SetView::List(_)
-            | super::SetView::Stream(_)
-            | super::SetView::Scores(_)
-            | super::SetView::Hash(_) => Err(crate::native::wrong_type()),
-            #[cfg(feature = "vector")]
-            super::SetView::Vector(_) => Err(crate::native::wrong_type()),
-            super::SetView::Bytes(raw) => {
+            super::MemberView::Bytes(raw) => {
                 names.iter().map(|name| find(raw, name).map(ttl)).collect()
             }
-            super::SetView::Overlay(..) => unreachable!("handled by staged_members"),
+            super::MemberView::Overlay(..) => unreachable!("handled by staged_members"),
         })
     }
 
@@ -572,11 +559,7 @@ impl<B: NativeBackend> Native<B> {
         condition: SetCondition,
         deadline: SetDeadline,
     ) -> io::Result<bool> {
-        let now = if self.0.native_lazy_expiry_enabled() {
-            self.0.native_time_millis()
-        } else {
-            0
-        };
+        let now = field_expiry::lazy_now(&self.0);
         let allowed = |present: &dyn Fn(&[u8]) -> bool| match condition {
             SetCondition::Always => true,
             SetCondition::AllExist => names.iter().all(|name| present(name)),

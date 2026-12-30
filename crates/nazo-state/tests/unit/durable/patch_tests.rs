@@ -133,15 +133,7 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
         if fail_wal {
             journal.fail_writes();
         }
-        let store = PersistentStore::<SYNC> {
-            inner: ByteStore::new(2),
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = tests::store_with_journal::<SYNC>(journal, 2);
         for key in [b"a", b"b"] {
             store.inner.set(key, b"original");
         }
@@ -177,6 +169,65 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
             check::<true>(fail, scoped);
         }
     }
+}
+
+#[test]
+fn multi_span_edits_bound_repeated_keys_and_preserve_metadata() -> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-patch-spans-{SYNC}-{}", std::process::id()));
+        for (key_len, value_len) in [(4, 1024), (4096, 4096)] {
+            let key = vec![b'k'; key_len];
+            let mut expected = vec![b'v'; value_len];
+            let store = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+            store.put(&key, &expected, None)?;
+            store.transaction_edits(&[&key], |_| {
+                Ok((
+                    vec![TransactionEdit::Metadata {
+                        expires_at: None,
+                        no_evict: true,
+                    }],
+                    (),
+                ))
+            })?;
+            let wal = dir.join("state.wal");
+            for ordered in [false, true] {
+                let mut redo = BytePatch::new(value_len);
+                for i in 0..64 {
+                    let at = i * 11 + usize::from(ordered);
+                    expected[at] = b'x';
+                    redo.replace(at, b"x")?;
+                }
+                let before = std::fs::metadata(&wal)?.len();
+                let change = crate::ByteEdit::Patch(redo);
+                if ordered {
+                    store.ordered_batch(&[&key], |batch| {
+                        batch.edit_bytes(0, change)?;
+                        batch.finish_command()
+                    })?;
+                } else {
+                    store.edit_bytes(&key, |_| Ok((change, ())))?;
+                }
+                let bytes = std::fs::metadata(&wal)?.len() - before;
+                // Short keys still use spans. Long ones must fit a single image.
+                let limit = if key_len == 4 { 1024 } else { 8300 };
+                assert!(
+                    bytes < limit,
+                    "ordered={ordered}, key_len={key_len}, WAL bytes={bytes}"
+                );
+            }
+            drop(store);
+            let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+            reopened.read_entry(&key, |row| {
+                let row = row.unwrap();
+                assert_eq!(row.value, expected);
+                assert!(row.no_evict);
+            })?;
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>()?;
+    check::<true>()
 }
 
 #[test]

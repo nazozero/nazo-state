@@ -1,6 +1,125 @@
 use nazo_state::{ByteStore, DatabaseId};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 
+#[path = "support/directory.rs"]
+mod directory;
+
+fn on_each_store(check: fn(&EmbeddedCommands<'_>, RespVersion)) {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let memory = ByteStore::new(4);
+        check(&EmbeddedCommands::memory(&memory), version);
+        let directory = directory::Directory::new();
+        let write = nazo_state::WriteStore::open(directory.0.join("write")).unwrap();
+        check(&EmbeddedCommands::write(&write), version);
+        let sync = nazo_state::DurableStore::open(directory.0.join("sync")).unwrap();
+        check(&EmbeddedCommands::sync(&sync), version);
+    }
+}
+
+#[test]
+fn getdel_removes_only_a_valid_string_and_returns_the_decoded_bytes() {
+    on_each_store(|runtime, version| {
+        let mut client = runtime.connect(version);
+        let take = &[b"GETDEL".as_slice(), b"k"];
+        for (value, reply) in [
+            (b"".as_slice(), b"$0\r\n\r\n".as_slice()),
+            (b"\xff\x00v", b"$3\r\n\xff\x00v\r\n"),
+        ] {
+            assert_eq!(client.command(&[b"SET", b"k", value]).unwrap(), b"+OK\r\n");
+            assert_eq!(client.command(take).unwrap(), reply);
+            let nil = match version {
+                RespVersion::Resp2 => b"$-1\r\n".as_slice(),
+                RespVersion::Resp3 => b"_\r\n",
+            };
+            assert_eq!(client.command(take).unwrap(), nil);
+        }
+        client.command(&[b"HSET", b"k", b"f", b"v"]).unwrap();
+        assert!(client.command(take).unwrap().starts_with(b"-WRONGTYPE "));
+        assert_eq!(
+            client.command(&[b"HGET", b"k", b"f"]).unwrap(),
+            b"$1\r\nv\r\n"
+        );
+    });
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn extra_json_delete_arguments_leave_the_document_and_sibling_writes_intact() {
+    on_each_store(|runtime, version| {
+        let mut client = runtime.connect(version);
+        assert_eq!(
+            client.command(&[b"JSON.SET", b"k", b"$", b"1"]).unwrap(),
+            b"+OK\r\n"
+        );
+        for name in [b"JSON.DEL".as_slice(), b"JSON.FORGET"] {
+            let request = &[name, b"k", b"$", b"extra"];
+            let reply = client.command(request).unwrap();
+            assert!(reply.starts_with(b"-ERR wrong number"));
+            client.command(&[b"MULTI"]).unwrap();
+            client.command(&[b"SET", b"marker", name]).unwrap();
+            assert_eq!(client.command(request).unwrap(), b"+QUEUED\r\n");
+            assert_eq!(
+                client.command(&[b"EXEC"]).unwrap(),
+                [b"*2\r\n+OK\r\n".as_slice(), &reply].concat()
+            );
+            assert_eq!(
+                client.command(&[b"JSON.GET", b"k"]).unwrap(),
+                b"$1\r\n1\r\n"
+            );
+            assert_eq!(
+                client.command(&[b"GET", b"marker"]).unwrap(),
+                [format!("${}\r\n", name.len()).as_bytes(), name, b"\r\n"].concat()
+            );
+        }
+    });
+}
+
+#[test]
+fn pfmerge_keeps_the_destination_and_its_expiry_and_rejects_partial_updates() {
+    on_each_store(|runtime, version| {
+        let mut c = runtime.connect(version);
+        assert_eq!(c.command(&[b"PFADD", b"d", b"a", b"b"]).unwrap(), b":1\r\n");
+        assert_eq!(c.command(&[b"PFADD", b"s", b"b", b"c"]).unwrap(), b":1\r\n");
+        assert_eq!(
+            c.command(&[b"PEXPIRE", b"d", b"600000"]).unwrap(),
+            b":1\r\n"
+        );
+        let expiry = c.command(&[b"PEXPIRETIME", b"d"]).unwrap();
+        assert_eq!(
+            c.command(&[b"PFCOUNT", b"d", b"s", b"missing", b"s", b"d"])
+                .unwrap(),
+            b":3\r\n"
+        );
+        assert_eq!(
+            c.command(&[b"PFMERGE", b"d", b"s", b"missing", b"s"])
+                .unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(c.command(&[b"PFCOUNT", b"d"]).unwrap(), b":3\r\n");
+        assert_eq!(c.command(&[b"PEXPIRETIME", b"d"]).unwrap(), expiry);
+
+        c.command(&[b"PFADD", b"s", b"new"]).unwrap();
+        c.command(&[b"SET", b"z", b"wrong"]).unwrap();
+        assert!(
+            c.command(&[b"PFMERGE", b"d", b"s", b"z"])
+                .unwrap()
+                .starts_with(b"-WRONGTYPE")
+        );
+        assert_eq!(c.command(&[b"PFCOUNT", b"d"]).unwrap(), b":3\r\n");
+        assert_eq!(c.command(&[b"PEXPIRETIME", b"d"]).unwrap(), expiry);
+        assert_eq!(
+            c.command(&[b"PFCOUNT", b"empty", b"missing"]).unwrap(),
+            b":0\r\n"
+        );
+        assert_eq!(
+            c.command(&[b"PFMERGE", b"empty", b"missing"]).unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(c.command(&[b"EXISTS", b"empty"]).unwrap(), b":1\r\n");
+        assert_eq!(c.command(&[b"PFCOUNT", b"empty"]).unwrap(), b":0\r\n");
+    });
+}
+
 #[test]
 fn probabilistic_capability_applies_to_embedded_command_and_request_on_every_store() {
     fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
@@ -91,21 +210,7 @@ fn probabilistic_capability_applies_to_embedded_command_and_request_on_every_sto
             b":1\r\n"
         );
     }
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let memory = ByteStore::new(4);
-        check(&EmbeddedCommands::memory(&memory), version);
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-probabilistic-capability-{}-{version:?}",
-            std::process::id(),
-        ));
-        let _ = std::fs::remove_dir_all(&directory);
-        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
-        check(&EmbeddedCommands::write(&write), version);
-        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
-        check(&EmbeddedCommands::sync(&sync), version);
-        drop((write, sync));
-        std::fs::remove_dir_all(directory).unwrap();
-    }
+    on_each_store(check);
 }
 
 #[test]
@@ -152,21 +257,7 @@ fn timeseries_capability_applies_to_embedded_command_and_request_on_every_store(
             b"$2\r\nok\r\n"
         );
     }
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let memory = ByteStore::new(4);
-        check(&EmbeddedCommands::memory(&memory), version);
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-timeseries-capability-{}-{version:?}",
-            std::process::id(),
-        ));
-        let _ = std::fs::remove_dir_all(&directory);
-        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
-        check(&EmbeddedCommands::write(&write), version);
-        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
-        check(&EmbeddedCommands::sync(&sync), version);
-        drop((write, sync));
-        std::fs::remove_dir_all(directory).unwrap();
-    }
+    on_each_store(check);
 }
 
 #[test]
@@ -211,21 +302,7 @@ fn vector_capability_applies_to_embedded_command_and_request_on_every_store() {
         );
     }
 
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let memory = ByteStore::new(4);
-        check(&EmbeddedCommands::memory(&memory), version);
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-vector-capability-{}-{version:?}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&directory);
-        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
-        check(&EmbeddedCommands::write(&write), version);
-        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
-        check(&EmbeddedCommands::sync(&sync), version);
-        drop((write, sync));
-        std::fs::remove_dir_all(directory).unwrap();
-    }
+    on_each_store(check);
 }
 
 #[test]
@@ -308,6 +385,71 @@ fn wire_and_binary_commands_accept_the_same_wide_and_streamed_requests() {
 }
 
 #[test]
+fn hscan_counts_before_matching_and_reads_the_transaction_view() {
+    on_each_store(|runtime, version| {
+        let mut c = runtime.connect(version);
+        assert_eq!(
+            c.command(&[b"HSET", b"h", b"b", b"2", b"a", b"1", b"c", b"3"])
+                .unwrap(),
+            b":3\r\n"
+        );
+        assert_eq!(
+            c.command(&[
+                b"HSCAN",
+                b"h",
+                b"0",
+                b"COUNT",
+                b"2",
+                b"MATCH",
+                b"c",
+                b"NOVALUES"
+            ])
+            .unwrap(),
+            b"*2\r\n$1\r\n2\r\n*0\r\n"
+        );
+        assert_eq!(
+            c.command(&[b"HSCAN", b"h", b"2", b"COUNT", b"2", b"MATCH", b"c"])
+                .unwrap(),
+            b"*2\r\n$1\r\n0\r\n*2\r\n$1\r\nc\r\n$1\r\n3\r\n"
+        );
+        assert_eq!(
+            c.command(&[
+                b"HSCAN",
+                b"h",
+                b"9223372036854775807",
+                b"COUNT",
+                b"9223372036854775807"
+            ])
+            .unwrap(),
+            b"*2\r\n$1\r\n0\r\n*0\r\n"
+        );
+        // Promote before EXEC. The staged deletion must shift the next page's ranks.
+        let padding: Vec<_> = (0..256).map(|i| format!("pad{i}")).collect();
+        let mut seed = vec![b"HSET".as_slice(), b"h"];
+        for name in &padding {
+            seed.extend([name.as_bytes(), b"v"]);
+        }
+        assert_eq!(c.command(&seed).unwrap(), b":256\r\n");
+        assert_eq!(c.command(&[b"HSET", b"h", b"a", b"1"]).unwrap(), b":0\r\n");
+        assert_eq!(c.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+        assert_eq!(c.command(&[b"HDEL", b"h", b"a"]).unwrap(), b"+QUEUED\r\n");
+        assert_eq!(
+            c.command(&[b"HSET", b"h", b"d", b"4"]).unwrap(),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(
+            c.command(&[b"HSCAN", b"h", b"1", b"COUNT", b"1", b"NOVALUES"])
+                .unwrap(),
+            b"+QUEUED\r\n"
+        );
+        assert_eq!(
+            c.command(&[b"EXEC"]).unwrap(),
+            b"*3\r\n:1\r\n:1\r\n*2\r\n$1\r\n2\r\n*1\r\n$1\r\nc\r\n"
+        );
+    });
+}
+
+#[test]
 fn zscan_uses_redis_score_text_inside_bulk_strings() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
@@ -340,21 +482,7 @@ fn family_arity_errors_transactions_and_catalog_keep_their_embedded_contract() {
             });
         }
     }
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let store = ByteStore::new(4);
-        check(&EmbeddedCommands::memory(&store), version);
-        let directory = std::env::temp_dir().join(format!(
-            "nazo-family-contract-{}-{version:?}",
-            std::process::id(),
-        ));
-        std::fs::create_dir(&directory).unwrap();
-        let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
-        check(&EmbeddedCommands::write(&write), version);
-        let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
-        check(&EmbeddedCommands::sync(&sync), version);
-        drop((write, sync));
-        std::fs::remove_dir_all(directory).unwrap();
-    }
+    on_each_store(check);
 }
 
 #[test]
@@ -711,6 +839,52 @@ fn indexed_scope_moves_to_compact_peer_and_queries_only_documents() {
         c.command(&[b"SISMEMBER", b"doc:set", &names[0]]).unwrap(),
         b":0\r\n"
     );
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn json_batch_reads_count_positions_and_writes_count_distinct_keys() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let mut get = vec![b"JSON.MGET".as_slice()];
+    get.extend(std::iter::repeat_n(
+        b"missing".as_slice(),
+        nazo_state::MAX_READ_KEYS,
+    ));
+    get.push(b"$");
+    let nils = [
+        format!("*{}\r\n", nazo_state::MAX_READ_KEYS).into_bytes(),
+        b"$-1\r\n".repeat(nazo_state::MAX_READ_KEYS),
+    ]
+    .concat();
+    assert_eq!(c.command(&get).unwrap(), nils);
+    assert_eq!(c.request(&family_contract::frame(&get)).unwrap(), nils);
+    get.insert(1, b"extra");
+    assert_eq!(c.command(&get).unwrap(), b"-ERR too many keys\r\n");
+    *get.last_mut().unwrap() = b"$[";
+    let invalid_path = c.command(&[b"JSON.MGET", b"x", b"$["]).unwrap();
+    assert_eq!(
+        c.request(&family_contract::frame(&get)).unwrap(),
+        invalid_path
+    );
+
+    let keys: Vec<_> = (0..=nazo_state::MAX_WRITE_KEYS)
+        .map(|i| i.to_string())
+        .collect();
+    let mut set = vec![b"JSON.MSET".as_slice()];
+    for key in &keys {
+        set.extend([key.as_bytes(), b"$", b"1"]);
+    }
+    assert_eq!(c.command(&set).unwrap(), b"-ERR too many keys\r\n");
+    assert_eq!(c.command(&[b"DBSIZE"]).unwrap(), b":0\r\n");
+    let last = set.len() - 3;
+    set[last..].copy_from_slice(&[b"0", b"$", b"2"]);
+    assert_eq!(
+        c.request(&family_contract::frame(&set)).unwrap(),
+        b"+OK\r\n"
+    );
+    assert_eq!(c.command(&[b"JSON.GET", b"0"]).unwrap(), b"$1\r\n2\r\n");
 }
 
 #[cfg(feature = "json")]

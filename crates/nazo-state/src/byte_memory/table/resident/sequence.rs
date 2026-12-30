@@ -1,6 +1,7 @@
+use super::transaction::PendingRow;
 use super::{
-    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Heap, Instant, OnceLock,
-    Packed, Payload, ResidentEdit, RetiredPayload, SHORT_KEY, SetView, Table, Totals, io,
+    Arc, Bucket, ByteStore, Container, ContainerDelta, Effects, Heap, Instant, OnceLock, Packed,
+    Payload, ResidentEdit, RetiredPayload, SHORT_KEY, SetView, Table, Totals, io,
 };
 use crate::native::{
     SequenceEdit,
@@ -383,69 +384,33 @@ impl ByteStore {
     }
 }
 pub(super) struct Pending<'a> {
-    pub(super) row: usize,
-    key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     base: &'a NativeSequence,
-    deadline: Option<Instant>,
-    protected: bool,
-    access: Option<crate::AccessState>,
-    notify: fn(&[u8]),
     edits: std::cell::RefCell<Patch>,
 }
-impl<'a> Batch<'a> {
-    pub(super) fn sequence_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (a, b) = self.sequence_range.get();
-        let rows = &self.sequences[a..b];
-        rows.binary_search_by_key(&k, |p| p.key)
-            .ok()
-            .map(|i| &rows[i])
-    }
-}
 impl<'a> Pending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: &'a NativeSequence,
-        deadline: Option<Instant>,
-        protected: bool,
-        access: Option<crate::AccessState>,
-        notify: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: &'a NativeSequence) -> Self {
         Self {
             row,
-            key,
             base,
-            deadline,
-            protected,
-            access,
-            notify,
             edits: base.pages.patch().into(),
         }
     }
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        if let Some(a) = &self.access {
-            a.reference().observe();
-        }
-
-        (
-            self.base.pages.visible_count(&self.edits.borrow()),
-            self.deadline,
-        )
+        self.row
+            .metadata(self.base.pages.visible_count(&self.edits.borrow()))
     }
     pub(super) fn with<R>(&self, f: impl FnOnce(SetView<'_>) -> R) -> R {
         f(self.base.pages.view(Some(&self.edits.borrow())))
     }
     pub(super) fn edit(&self, edit: SequenceEdit<'_, '_>) -> io::Result<()> {
         if self.edits.borrow_mut().edit(&self.base.pages, edit)? {
-            if let Some(a) = &self.access {
-                a.reference().modified()
-            }
-            (self.notify)(self.key);
+            self.row.modified();
         }
         Ok(())
     }
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let access = self.access.as_ref().map(|a| a.word());
+        let access = self.row.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
         let changed = !patch.log().is_empty();
         if !changed && matches!(&patch, Patch::List(p) if p.invalidate) {
@@ -460,9 +425,9 @@ impl<'a> Pending<'a> {
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Sequence(Box::new(patch)),
-                previous: self.deadline,
-                deadline: self.deadline,
-                protected: self.protected,
+                previous: self.row.deadline,
+                deadline: self.row.deadline,
+                protected: self.row.protected,
                 timed: false,
                 len: self.base.canonical_len(),
                 count: self.base.count(),

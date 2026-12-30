@@ -156,18 +156,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             deferred_vectors.push((key.to_vec(), nv.clone(), at, flag));
                             return Ok(());
                         }
-                        let value_len = match &value {
-                            crate::byte_memory::SnapshotValue::Bytes(v) => v.len(),
-                            _ => 0,
-                        };
-                        // Variant, two lengths, optional deadline and protection flag.
-                        let need = key.len() + value_len + 48;
-                        if count != 0 && out.buffer.len() + need > BLOCK {
-                            let next = spare.take().unwrap_or_else(|| Vec::with_capacity(BLOCK));
-                            ready.push((count, std::mem::replace(&mut out.buffer, next)));
-                            count = 0;
-                        }
-                        out.row(key, value, at, flag, wall, mono)?;
+                        out.row(key, value, at, flag, (wall, mono), |buffer, size| {
+                            // Variant, two lengths, optional deadline and protection flag.
+                            let need = key.len() + size + 48;
+                            if count != 0 && need > BLOCK.saturating_sub(buffer.len()) {
+                                let next =
+                                    spare.take().unwrap_or_else(|| Vec::with_capacity(BLOCK));
+                                ready.push((count, std::mem::replace(buffer, next)));
+                                count = 0;
+                            }
+                            if need > BLOCK {
+                                buffer.reserve_exact(need);
+                            }
+                        })?;
                         count += 1;
                         Ok(())
                     })

@@ -1,8 +1,8 @@
 pub(crate) mod expiry;
 mod import;
 use super::{
-    Change, Native, NativeBackend, invalid,
-    ordered::{self, Ordered},
+    Change, Native, NativeBackend, field_expiry, invalid,
+    ordered::{self, FieldWrite, Ordered},
     packed::Pack,
 };
 pub use import::HashFieldset;
@@ -56,11 +56,11 @@ impl<B: NativeBackend> Native<B> {
     }
 }
 const HASH: u8 = b'h';
-pub(crate) fn put_one(
+pub(crate) fn put_one<'v>(
     v: Option<&[u8]>,
     field: &[u8],
-    value: &[u8],
-) -> io::Result<(crate::ByteEdit, usize)> {
+    value: &'v [u8],
+) -> io::Result<(FieldWrite<'v>, usize)> {
     let old = Ordered::open(v, HASH)?;
     if let Some(raw) = v
         && let Some([_, prev]) = old.find::<2>(field)?
@@ -68,7 +68,7 @@ pub(crate) fn put_one(
         return Ok((old.replace_value(raw, prev, value)?, 0));
     }
     let (change, n) = old.edit_one(HASH, field, Some([field, value]))?;
-    Ok((change.into(), n))
+    Ok((FieldWrite::Value(change), n))
 }
 fn all(data: Pack<'_>) -> io::Result<BTreeMap<&[u8], &[u8]>> {
     let mut items = data;
@@ -185,7 +185,8 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((expiry::write_fields(map)?.into(), added));
             }
             if let [(field, value)] = fields {
-                return put_one(v, field, value);
+                let (write, added) = put_one(v, field, value)?;
+                return Ok((write.into_edit()?, added));
             }
             let old = Ordered::open(v, HASH)?;
             let mut map = all(old.pack)?;
@@ -256,38 +257,76 @@ impl<B: NativeBackend> Native<B> {
     pub fn visit_hgetall(
         &self,
         key: &[u8],
+        visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        self.visit_hash_page(key, 0..usize::MAX, visit)
+    }
+
+    /// Visit a half-open range of live fields in HGETALL order and return the
+    /// total live count. A malformed packed tail can fail after earlier visits.
+    pub fn visit_hash_page(
+        &self,
+        key: &[u8],
+        page: std::ops::Range<usize>,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_hash_read(key, |source| {
-            let v = match source {
-                Some(HashSource::Resident(h)) => {
-                    if let Some(r) = h.directory().and_then(|d| d.visit_plain(&mut visit)) {
-                        return r;
-                    }
-                    let mut n = 0;
-                    let now = self.0.native_time_millis();
-                    h.visit(&mut |k, v, at| {
-                        if at == 0 || at >= now {
-                            visit(k, v)?;
-                            n += 1;
-                        }
-                        Ok(())
-                    })?;
-                    return Ok(n);
+            if let Some(HashSource::Resident(h)) = &source
+                && let Some(directory) = h.directory()
+                && let Some(result) = directory.visit_plain(page.clone(), &mut visit)
+            {
+                return result;
+            }
+            // Overlays and timed fields need visible ranks. Packed values also
+            // require validation through the end of the image.
+            if page == (0..usize::MAX) {
+                return self.visit_hash_source(source, visit);
+            }
+            let mut position = 0;
+            self.visit_hash_source(source, |k, v| {
+                if page.contains(&position) {
+                    visit(k, v)?;
                 }
-                Some(HashSource::Bytes(v)) => Some(v),
-                None => None,
-            };
-            if expiry::timed(v) {
-                return expiry::visit(v, self.0.native_time_millis(), visit);
-            }
-            let mut data = Ordered::open(v, HASH)?.pack;
-            for _ in 0..data.count {
-                visit(data.one()?, ordered::hash_value(&mut data, true)?)?;
-            }
-            data.done()?;
-            Ok(data.count)
+                position += 1;
+                Ok(())
+            })
         })
+    }
+
+    fn visit_hash_source(
+        &self,
+        source: Option<HashSource<'_>>,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<usize> {
+        let v = match source {
+            Some(HashSource::Resident(h)) => {
+                let mut n = 0;
+                let now = self.0.native_time_millis();
+                h.visit(&mut |k, v, at| {
+                    if !field_expiry::expired(at, now) {
+                        visit(k, v)?;
+                        n += 1;
+                    }
+                    Ok(())
+                })?;
+                return Ok(n);
+            }
+            Some(HashSource::Bytes(v)) => Some(v),
+            None => None,
+        };
+        if let Some(value) = v
+            && expiry::timed(v)
+        {
+            return expiry::visit_hash_fields(value, self.0.native_time_millis(), |k, v, _| {
+                visit(k, v)
+            });
+        }
+        let mut data = Ordered::open(v, HASH)?.pack;
+        for _ in 0..data.count {
+            visit(data.one()?, ordered::hash_value(&mut data, true)?)?;
+        }
+        data.done()?;
+        Ok(data.count)
     }
     pub fn hgetall(&self, key: &[u8]) -> io::Result<Vec<(Vec<u8>, Vec<u8>)>> {
         let mut fields = Vec::new();
@@ -314,7 +353,7 @@ impl<B: NativeBackend> Native<B> {
                     let mut values = smallvec::SmallVec::<[_; 8]>::new();
                     for k in fields {
                         let f = h.field(k);
-                        if f.is_some_and(|(_, at)| at != 0 && at < now) {
+                        if f.is_some_and(|(_, at)| field_expiry::expired(at, now)) {
                             return Ok(None);
                         }
                         values.push(f.map(|x| x.0));
@@ -350,7 +389,7 @@ impl<B: NativeBackend> Native<B> {
         }
     }
     fn visible_for_edit(&self, at: u64) -> bool {
-        at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
+        at == 0 || at >= field_expiry::lazy_now(&self.0)
     }
     fn edit_target<'a>(
         &self,
@@ -444,7 +483,7 @@ impl<B: NativeBackend> Native<B> {
                 let old = table.find::<2>(field)?.map(|[_, v]| v);
                 let (value, result) = edit(old)?;
                 let mut update = if let (Some(bytes), Some(previous)) = (raw, old) {
-                    table.replace_value(bytes, previous, &value)?
+                    table.replace_value(bytes, previous, &value)?.into_edit()?
                 } else {
                     table
                         .edit_one(HASH, field, Some([field, value.as_slice()]))?

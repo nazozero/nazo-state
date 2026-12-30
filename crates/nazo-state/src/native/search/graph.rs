@@ -234,7 +234,7 @@ impl Graph {
     #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
         self.nearest_with_deadline(
-            &Point::query(self.field, query),
+            &Point::from_slice(self.field, query),
             limit,
             window,
             None,
@@ -638,21 +638,23 @@ impl Graph {
     ) -> io::Result<()> {
         let dim = self.field.dim;
         let hash = self.hash.hash_one(name.as_ref());
-        let mut add = |row| -> io::Result<()> {
-            let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+        let register = |graph: &mut Self, id: usize| -> io::Result<()> {
             let slot = u32::try_from(id).map_err(|_| io::Error::other("too many vector points"))?;
-            self.slots.insert_unique(hash, slot, |&id| {
-                self.hash
-                    .hash_one(self.nodes[id as usize].as_ref().unwrap().name.as_ref())
+            graph.slots.insert_unique(hash, slot, |&id| {
+                graph
+                    .hash
+                    .hash_one(graph.nodes[id as usize].as_ref().unwrap().name.as_ref())
             });
             Ok(())
         };
         if coordinates.len() == dim {
-            add(coordinates)?;
+            let id = self.add_point(name.clone(), coordinates, sequence, pending)?;
+            register(self, id)?;
         } else {
             debug_assert!(!coordinates.is_empty() && coordinates.len().is_multiple_of(dim));
             for row in coordinates.chunks_exact(dim) {
-                add(Arc::from(row))?;
+                let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+                register(self, id)?;
             }
         }
         self.documents += 1;
@@ -661,12 +663,19 @@ impl Graph {
     fn add_point(
         &mut self,
         name: Arc<[u8]>,
-        coordinates: Arc<[f64]>,
+        coordinates: impl AsRef<[f64]> + Into<Arc<[f64]>>,
         sequence: u64,
         pending: Option<&mut Vec<u32>>,
     ) -> io::Result<usize> {
         self.insertions = self.insertions.saturating_add(1);
-        let mut point = Point::new(self.field, coordinates);
+        // Only unnormalized FLOAT64 needs to own the input. A single row can
+        // transfer its Arc, while converted rows borrow their document slice.
+        let mut point =
+            if self.field.precision == Precision::Float64 && self.field.metric != Metric::Cosine {
+                Point::Raw(coordinates.into())
+            } else {
+                Point::from_slice(self.field, coordinates.as_ref())
+            };
         if let Some(c) = &self.calibration {
             point = point.compressed(c);
         }

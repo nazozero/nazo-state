@@ -2,7 +2,7 @@
 //! An admitted read remains live until progress either completes or closes the
 //! real runtime gate. No elapsed-time improvement is treated as proof.
 use super::{Cluster, Route, State, pending::Pending, slot};
-use crate::cluster::support::{node, words};
+use crate::cluster::support::{self, node, words};
 use crate::{
     client::pause::Admission,
     database::Database,
@@ -15,13 +15,13 @@ use crate::{
 };
 use nazo_state::{EntryRef, TransactionEdit, TransactionRead};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeSet,
     io,
     net::TcpListener,
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
@@ -128,42 +128,11 @@ impl Fixture {
         let own_id = own.id.clone();
         let master_id = master.id.clone();
         let voters = [first.id.clone(), second.id.clone()];
-        let cluster = Arc::new(Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(State {
-                own,
-                internal_secret: [b'0'; 40],
-                nodes: [master, first, second]
-                    .into_iter()
-                    .map(|node| (node.id.clone(), node))
-                    .collect(),
-                seeds: BTreeSet::new(),
-                released_task: None,
-                forgotten: BTreeMap::new(),
-                importing: BTreeMap::new(),
-                migrating: BTreeMap::new(),
-                owners: vec![None; 16384],
-                unclaimed: BTreeSet::new(),
-                epoch: 10,
-                voted_epoch: 0,
-                election: None,
-                manual: None,
-                paused_until: None,
-                paused_offset: None,
-                reports: BTreeMap::new(),
-                sent: 0,
-                received: 0,
-                fenced: false,
-            }),
-            file: directory.join("nodes.conf"),
-            timeout: Duration::from_secs(3600),
-            broker: shared.channels.clone(),
-            shards: shared.shards.clone(),
-            _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
-            primary: shared.primary.clone(),
-            follower: shared.follower.clone(),
-        });
+        let state = State {
+            internal_secret: [b'0'; 40],
+            ..support::state(own, [master, first, second], 10)
+        };
+        let cluster = Arc::new(support::view(&directory, "nodes", state, &shared));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         Engine::put(&*db, KEY, &nazo_state::native::encode_string(VALUE), None).unwrap();
         shared

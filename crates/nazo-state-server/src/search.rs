@@ -65,6 +65,18 @@ impl Catalog {
                 "ERR wrong number of arguments for 'FT.SEARCH' command",
             ));
         }
+        self.with_query_index(db, args, |_, index, _| {
+            let settings = *self.settings.lock().unwrap_or_else(|p| p.into_inner());
+            query::cluster_plan(Cursor { a: args, i: 2 }, version, &settings, index.schema())
+        })
+    }
+    #[cfg(feature = "cluster")]
+    fn with_query_index<T>(
+        &self,
+        db: &impl Engine,
+        args: Args<'_>,
+        plan: impl FnOnce(&[u8], &SearchIndex, (u64, u64)) -> io::Result<T>,
+    ) -> io::Result<T> {
         let mut state = self.state.write().unwrap_or_else(|p| p.into_inner());
         state.reload(db)?;
         if !permitted(&state, args) {
@@ -72,12 +84,9 @@ impl Catalog {
                 "NOPERM User does not have the required permissions to query the index",
             ));
         }
-        let index = state
-            .indices
-            .get(state.resolve(args.at(1)))
-            .ok_or_else(|| missing(args.at(1)))?;
-        let settings = *self.settings.lock().unwrap_or_else(|p| p.into_inner());
-        query::cluster_plan(Cursor { a: args, i: 2 }, version, &settings, index.schema())
+        let name = state.resolve(args.at(1));
+        let index = state.indices.get(name).ok_or_else(|| missing(args.at(1)))?;
+        plan(name, index, state.index_instance(index))
     }
     /// Read-only admission for a distributed command, before any shard is
     /// contacted. Remote internal execution trusts this originating check.
@@ -318,18 +327,20 @@ fn missing(name: &[u8]) -> io::Error {
         String::from_utf8_lossy(name)
     ))
 }
+fn query_command(verb: &[u8]) -> bool {
+    [
+        b"FT.SEARCH".as_slice(),
+        b"FT.AGGREGATE",
+        b"FT.PROFILE",
+        b"FT.HYBRID",
+    ]
+    .iter()
+    .any(|name| verb.eq_ignore_ascii_case(name))
+}
 fn permitted(state: &catalog::State, args: Args<'_>) -> bool {
     let verb = legacy::canonical(args.at(0));
     if verb.eq_ignore_ascii_case(b"FT.CREATE")
-        || !(crate::search_cluster::catalog_command(verb)
-            || [
-                b"FT.SEARCH".as_slice(),
-                b"FT.AGGREGATE",
-                b"FT.PROFILE",
-                b"FT.HYBRID",
-            ]
-            .iter()
-            .any(|name| verb.eq_ignore_ascii_case(name)))
+        || !(crate::search_cluster::catalog_command(verb) || query_command(verb))
     {
         return true;
     }
@@ -570,14 +581,7 @@ fn execute<E: Engine>(
         } else {
             let canonical = state.resolve(name).to_vec();
             state.touch(&canonical);
-            if ![
-                b"FT.SEARCH".as_slice(),
-                b"FT.AGGREGATE",
-                b"FT.PROFILE",
-                b"FT.HYBRID",
-            ]
-            .iter()
-            .any(|query| verb.eq_ignore_ascii_case(query))
+            if !query_command(verb)
                 && let Some(index) = state.indices.get(&canonical)
             {
                 index.observe_admin();
@@ -699,10 +703,8 @@ fn execute<E: Engine>(
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
                 db.index_projection_scope(|read| {
-                    let now = crate::engine::clock()
-                        .sample_at(read.command_time())
-                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |d| d.as_millis() as u64);
+                    let now =
+                        crate::engine::epoch_millis(read.command_time()).map_or(0, |ms| ms as u64);
                     Ok((
                         nazo_state::native::search::order::collect_garbage(read, &garbage, now)?,
                         (),
@@ -821,11 +823,61 @@ fn execute<E: Engine>(
     }
     Ok(())
 }
-pub(super) fn is_command(verb: &[u8]) -> bool {
-    crate::session::route::classify(verb) == crate::session::route::Route::Search
+pub(super) enum Kind {
+    Document,
+    Config,
+    Debug,
 }
 
-pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
+// Session dispatch and the transaction planner both supply an uppercase word.
+pub(super) fn classify_word(word: &[u8]) -> Option<Kind> {
+    match word {
+        b"FT.CONFIG" | b"_FT.CONFIG" => Some(Kind::Config),
+        b"_FT.DEBUG" => Some(Kind::Debug),
+        [b'F', b'T', b'.', ..] => {
+            let document = query_command(word)
+                || matches!(
+                    legacy::canonical(word),
+                    b"FT.CREATE"
+                        | b"FT.DROP"
+                        | b"FT.DROPINDEX"
+                        | b"FT._LIST"
+                        | b"FT.EXPLAIN"
+                        | b"FT.EXPLAINCLI"
+                        | b"FT.CURSOR"
+                        | b"FT.DICTADD"
+                        | b"FT.DICTDEL"
+                        | b"FT.DICTDUMP"
+                        | b"FT.SYNUPDATE"
+                        | b"FT.SYNADD"
+                        | b"FT.GET"
+                        | b"FT.ADD"
+                        | b"FT.SAFEADD"
+                        | b"FT.MGET"
+                        | b"FT.DEL"
+                        | b"FT.SYNDUMP"
+                        | b"FT.SPELLCHECK"
+                        | b"FT.ALIASADD"
+                        | b"FT.ALIASDEL"
+                        | b"FT.ALIASUPDATE"
+                        | b"FT.ALIASLIST"
+                        | b"FT.TAGVALS"
+                        | b"FT.INFO"
+                        | b"FT.ALTER"
+                );
+            document.then_some(Kind::Document)
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn is_command(verb: &[u8]) -> bool {
+    crate::engine::command_word(verb, &mut [0; 32])
+        .and_then(classify_word)
+        .is_some()
+}
+
+fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
     };
@@ -1042,7 +1094,4 @@ pub(super) fn script_without_catalog(db: &impl Engine, args: Args<'_>, out: &mut
             })),
         );
     }
-}
-pub(super) fn canonical_command(name: &[u8]) -> &[u8] {
-    legacy::canonical(name)
 }

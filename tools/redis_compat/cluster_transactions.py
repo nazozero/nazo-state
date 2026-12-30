@@ -5,20 +5,18 @@ from compat_support import record_check, run_checks
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from persistence import plain, redis_server
-from streams import server
-from topology import free_port, wait_for
+from cluster_support import create_cluster, primary_ports, wait_for_cluster
+from persistence import plain
 from wire import Connection
 
 
 def check_cluster_protocol(ports, mode, protocol, summary, output):
     with ExitStack() as clients_stack:
         clients = [clients_stack.enter_context(closing(Connection(port, protocol))) for port in ports]
-        wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+        wait_for_cluster(clients)
         source, destination = clients[:2]
         own = plain(source.request('CLUSTER', 'MYID'))
 
@@ -146,22 +144,8 @@ def run(args, output):
         modes += [('nazo-memory', None), ('nazo-write', 'write'), ('nazo-sync', 'sync')]
     for mode, durability in modes:
         with TemporaryDirectory() as temporary, ExitStack() as stack:
-            root = Path(temporary)
-            ports = []
-            for node in range(3):
-                directory = root / str(node)
-                directory.mkdir()
-                extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                         '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                         '--cluster-config-file', str(directory / 'nodes.conf')]
-                instance = (redis_server(args, directory, extra_args=extra) if mode == 'redis'
-                            else server(args.nazo_server, directory, durability, extra_args=extra))
-                ports.append(stack.enter_context(instance))
-            created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                      *[f'127.0.0.1:{port}' for port in ports],
-                                      '--cluster-replicas', '0', '--cluster-yes'],
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-            assert created.returncode == 0, created.stdout.decode()
+            ports = list(primary_ports(stack, args, Path(temporary), mode, durability))
+            create_cluster(args, ports)
             for protocol in (2, 3):
                 check_cluster_protocol(ports, mode, protocol, summary, output)
     return summary

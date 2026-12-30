@@ -114,12 +114,14 @@ struct KeyPlan<'a> {
     blocking: Vec<(usize, u64, Result<Operation, &'static str>)>,
 }
 
+type Deferred<'a> = (usize, Args<'a>, bool, RespVersion);
+
 struct LockedAttempt<'a> {
     selected: u64,
     reply: Vec<u8>,
     replies: crate::client::ReplyState,
     pause: crate::client::pause::Pending,
-    delayed: Vec<(usize, Args<'a>, bool, RespVersion)>,
+    delayed: Vec<Deferred<'a>>,
 }
 
 impl<'a> LockedAttempt<'a> {
@@ -132,7 +134,7 @@ impl<'a> LockedAttempt<'a> {
         let mut reply = Vec::new();
         let pause = waiters.clients.pause_snapshot();
         if replies.enabled() {
-            reply.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', count as i64));
+            resp::array(&mut reply, count);
         }
         Self {
             selected,
@@ -177,13 +179,7 @@ impl<'a> LockedAttempt<'a> {
             {
                 continue;
             }
-            #[cfg(feature = "replication")]
-            let replica_control = matches!(command.keys, Keys::Replica);
-            #[cfg(not(feature = "replication"))]
-            let replica_control = false;
-            if replica_control || client_control(args) || crate::persistence::deferred(args) {
-                self.delayed
-                    .push((self.reply.len(), args, self.replies.enabled(), ver));
+            if command.defer(&mut self.delayed, &self.reply, &self.replies, ver) {
                 continue;
             }
             if args.at(0).eq_ignore_ascii_case(b"CONFIG")
@@ -195,7 +191,7 @@ impl<'a> LockedAttempt<'a> {
             }
             match command.keys {
                 Keys::Select => {
-                    match selected_database(args, waiters) {
+                    match waiters.selected_database(args.at(1)) {
                         Ok(id) => {
                             current = id;
                             monitor.database(id);
@@ -206,8 +202,15 @@ impl<'a> LockedAttempt<'a> {
                     }
                     continue;
                 }
-                Keys::Transfer => {
-                    rows.execute_transfer(args, current, waiters, qualified, &mut self.reply)?;
+                Keys::Transfer(kind) => {
+                    rows.execute_transfer(
+                        kind,
+                        args,
+                        current,
+                        waiters,
+                        qualified,
+                        &mut self.reply,
+                    )?;
                     continue;
                 }
                 _ => {}
@@ -267,12 +270,13 @@ enum Keys {
     #[cfg(feature = "lua")]
     Extension(queued::Operation),
     // Discovers index and document keys, never arbitrary Set payloads.
+    #[cfg(feature = "search")]
     DocumentQuery,
     HashImport,
     #[cfg(feature = "replication")]
     Replica,
     Select,
-    Transfer,
+    Transfer(crate::transfer::Kind),
 
     None,
     Stateless,
@@ -338,7 +342,9 @@ fn plan_word(
     metadata: Option<&Metadata>,
 ) -> Result<Keys, &'static str> {
     let n = a.len();
-    let arity = metadata.is_some_and(|row| row.accepts_execution_arity(n));
+    // MULTI validates the registered arity. Incomplete tuples and excess
+    // options are errors of *this* command at execution, not of its siblings.
+    let arity = metadata.is_some_and(|row| row.accepts_arity(n));
     if matches!(
         name,
         b"OBJECT" | b"MEMORY" | b"SLOWLOG" | b"LATENCY" | b"HOTKEYS"
@@ -377,47 +383,14 @@ fn plan_word(
             Ok(Keys::None)
         };
     }
-    if crate::search::is_command(name) {
-        return crate::search::valid_queue_arity(a)
-            .then_some(
-                if matches!(
-                    crate::search::canonical_command(name),
-                    b"FT.SEARCH"
-                        | b"FT.AGGREGATE"
-                        | b"FT.CURSOR"
-                        | b"FT.HYBRID"
-                        | b"FT.GET"
-                        | b"FT.ADD"
-                        | b"FT.SAFEADD"
-                        | b"FT.MGET"
-                        | b"FT.DEL"
-                        | b"FT.TAGVALS"
-                        | b"FT.DICTADD"
-                        | b"FT.DICTDEL"
-                        | b"FT.DICTDUMP"
-                        | b"FT.SPELLCHECK"
-                        | b"FT.SYNDUMP"
-                        | b"FT.ALIASLIST"
-                        | b"FT.INFO"
-                        | b"FT.PROFILE"
-                        | b"FT.EXPLAIN"
-                        | b"FT.EXPLAINCLI"
-                        | b"FT.ALIASADD"
-                        | b"FT.ALIASDEL"
-                        | b"FT.ALIASUPDATE"
-                        | b"FT._LIST"
-                        | b"FT.SYNADD"
-                        | b"FT.CREATE"
-                        | b"FT.ALTER"
-                        | b"FT.DROP"
-                        | b"FT.DROPINDEX"
-                        | b"FT.SYNUPDATE"
-                ) {
-                    Keys::DocumentQuery
-                } else {
-                    Keys::Scope
-                },
-            )
+    #[cfg(feature = "search")]
+    if let Some(kind) = crate::search::classify_word(name) {
+        use crate::search::Kind;
+        return arity
+            .then_some(match kind {
+                Kind::Document => Keys::DocumentQuery,
+                Kind::Config | Kind::Debug => Keys::Scope,
+            })
             .ok_or("wrong number of arguments");
     }
     if name == b"CLIENT"
@@ -437,10 +410,8 @@ fn plan_word(
             .ok_or("wrong number of arguments");
     }
     #[cfg(feature = "lua")]
-    if let Some(op) = queued::Operation::parse(name, a) {
-        return op
-            .arity_error(a)
-            .is_none()
+    if let Some(op) = queued::Operation::parse(name, metadata) {
+        return arity
             .then_some(Keys::Extension(op))
             .ok_or("wrong number of arguments");
     }
@@ -459,11 +430,7 @@ fn plan_word(
         b"SUBSCRIBE" | b"PSUBSCRIBE" | b"SSUBSCRIBE" | b"PUBSUB" => (Keys::Scope, n >= 2),
         b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" => (Keys::Scope, true),
         #[cfg(feature = "search")]
-        b"FT.SUGADD" => nested((one, (4..=7).contains(&n))),
-        #[cfg(feature = "search")]
-        b"FT.SUGGET" => nested((one, (3..=10).contains(&n))),
-        #[cfg(feature = "search")]
-        b"FT.SUGDEL" | b"FT.SUGLEN" => nested((one, arity)),
+        b"FT.SUGADD" | b"FT.SUGGET" | b"FT.SUGDEL" | b"FT.SUGLEN" => nested((one, arity)),
         b"FLUSHDB" | b"FLUSHALL" => (Keys::Scope, true),
         b"SWAPDB" => (Keys::Scope, arity),
         b"SORT" | b"SORT_RO" => nested((Keys::Scope, arity)),
@@ -481,23 +448,19 @@ fn plan_word(
             } else {
                 1
             }),
-            n == 2 || n == 3,
+            arity,
         )),
-        b"SRANDMEMBER" => nested((one, n == 2 || n == 3)),
-        b"HRANDFIELD" => nested((Keys::PurgeFields, (2..=4).contains(&n))),
-        b"ZRANDMEMBER" => nested((one, (2..=4).contains(&n))),
+        b"SRANDMEMBER" | b"ZRANDMEMBER" => nested((one, arity)),
+        b"HRANDFIELD" => nested((Keys::PurgeFields, arity)),
         b"HSCAN" => nested((Keys::Fields(0), arity)),
         b"SSCAN" | b"ZSCAN" => nested((one, arity)),
         b"BITOP" => nested((Keys::Bitmap, arity)),
         b"BITROAROP" if crate::replay::replaying() => (Keys::Bitmap, n >= 4),
         b"BITCONVERT" if crate::replay::replaying() => (one, n == 2),
-        b"BITFIELD" | b"BITFIELD_RO" => nested((one, arity)),
-        b"BITCOUNT" => nested((one, matches!(n, 2 | 4 | 5))),
-        b"BITRANGEINTARRAY" => nested((one, arity)),
-        b"BITPOS" => nested((one, (3..=6).contains(&n))),
-        b"GEOADD" | b"GEOPOS" | b"GEOHASH" => nested((one, arity)),
-        b"GEODIST" => nested((one, n == 4 || n == 5)),
-        b"GEOSEARCH" => nested((one, arity)),
+        b"BITFIELD" | b"BITFIELD_RO" | b"BITCOUNT" | b"BITRANGEINTARRAY" | b"BITPOS" => {
+            nested((one, arity))
+        }
+        b"GEOADD" | b"GEOPOS" | b"GEOHASH" | b"GEODIST" | b"GEOSEARCH" => nested((one, arity)),
         b"GEOSEARCHSTORE" => nested((range(), arity)),
         b"GEORADIUS" | b"GEORADIUS_RO" | b"GEORADIUSBYMEMBER" | b"GEORADIUSBYMEMBER_RO" => {
             nested((Keys::Geo, arity))
@@ -513,8 +476,7 @@ fn plan_word(
         b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
             nested((one, arity))
         }
-        b"ZMSCORE" => nested((Keys::Scores(0), arity)),
-        b"ZRANK" | b"ZREVRANK" => nested((Keys::Scores(0), n == 3 || n == 4)),
+        b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" => nested((Keys::Scores(0), arity)),
         b"ZPOPMIN" | b"ZPOPMAX" => nested((
             Keys::Scores(if n == 2 {
                 1
@@ -523,7 +485,7 @@ fn plan_word(
                     .and_then(|v| std::str::from_utf8(v).ok()?.parse().ok())
                     .unwrap_or(usize::MAX)
             }),
-            n == 2 || n == 3,
+            arity,
         )),
         b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
         | b"ZREVRANGEBYLEX" => nested((Keys::Scores(0), arity)),
@@ -555,10 +517,7 @@ fn plan_word(
         b"LSET" | b"LRANGE" | b"LINDEX" => nested((Keys::PagedSequence, arity)),
         b"LTRIM" | b"LREM" | b"LPOS" => nested((one, arity)),
         b"LINSERT" => nested((Keys::PagedSequence, arity)),
-        b"LPOP" | b"RPOP" => nested((
-            if n == 2 { Keys::PagedSequence } else { one },
-            n == 2 || n == 3,
-        )),
+        b"LPOP" | b"RPOP" => nested((if n == 2 { Keys::PagedSequence } else { one }, arity)),
         b"DELEX" | b"DIGEST" => nested((one, arity)),
         #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, arity),
@@ -586,27 +545,22 @@ fn plan_word(
         b"PFSELFTEST" => (Keys::None, arity),
         b"ROLE" => (Keys::Scope, arity),
         b"DBSIZE" | b"RANDOMKEY" | b"KEYS" | b"SCAN" => nested((Keys::Scope, arity)),
-        b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => (Keys::Scope, true),
+        word if word != b"SAVE" && crate::persistence::is_command_word(word) => (Keys::Scope, true),
         b"UNWATCH" => (Keys::None, arity),
-        b"RENAME" | b"RENAMENX" | b"MOVE" | b"COPY" => nested((Keys::Transfer, arity)),
+        _ if let Some(kind) = crate::transfer::Kind::from_word(name) => {
+            nested((Keys::Transfer(kind), arity))
+        }
         b"SELECT" => (Keys::Select, arity),
         #[cfg(feature = "json")]
-        b"JSON.MSET" => nested((range(), arity)),
+        b"JSON.MSET" | b"JSON.MGET" => nested((range(), arity)),
         #[cfg(feature = "json")]
         b"JSON.DEBUG" => nested((if n >= 3 { Keys::One(2) } else { Keys::None }, arity)),
         #[cfg(feature = "json")]
-        b"JSON.MGET" => nested((range(), arity)),
-        #[cfg(feature = "json")]
         b"JSON.MERGE" | b"JSON.SET" | b"JSON.OBJKEYS" | b"JSON.RESP" | b"JSON.ARRINDEX"
-        | b"JSON.CLEAR" | b"JSON.ARRPOP" | b"JSON.TOGGLE" | b"JSON.STRAPPEND" => {
-            nested((one, arity))
-        }
-        #[cfg(feature = "json")]
-        b"JSON.ARRAPPEND" => nested((one, arity)),
-        #[cfg(feature = "json")]
-        b"JSON.ARRTRIM" | b"JSON.ARRINSERT" | b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY"
-        | b"JSON.NUMPOWBY" | b"JSON.GET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN"
-        | b"JSON.OBJLEN" | b"JSON.DEL" | b"JSON.FORGET" => nested((one, arity)),
+        | b"JSON.CLEAR" | b"JSON.ARRPOP" | b"JSON.TOGGLE" | b"JSON.STRAPPEND"
+        | b"JSON.ARRAPPEND" | b"JSON.ARRTRIM" | b"JSON.ARRINSERT" | b"JSON.NUMINCRBY"
+        | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" | b"JSON.GET" | b"JSON.TYPE" | b"JSON.ARRLEN"
+        | b"JSON.STRLEN" | b"JSON.OBJLEN" | b"JSON.DEL" | b"JSON.FORGET" => nested((one, arity)),
         b"WAIT" => (Keys::None, arity),
         b"WAITAOF" => (Keys::None, arity),
         b"TIME" => (Keys::Stateless, arity),
@@ -618,7 +572,7 @@ fn plan_word(
             nested((Keys::BlockingList, arity))
         }
         b"MSETEX" => nested((Keys::CountedPairs, arity)),
-        b"MSET" | b"MSETNX" => (range(), arity && !n.is_multiple_of(2)),
+        b"MSET" | b"MSETNX" => (range(), arity),
         b"TTL" | b"PTTL" | b"TYPE" => (Keys::Metadata, arity),
         b"SCARD" | b"SMEMBERS" | b"SISMEMBER" => nested((Keys::Members(0), arity)),
         b"GET" | b"STRLEN" => (Keys::ReadBytes, arity),
@@ -642,10 +596,7 @@ fn plan_word(
         b"LPUSH" | b"RPUSH" | b"LPUSHX" | b"RPUSHX" | b"XDEL" => {
             nested((Keys::PagedSequence, arity))
         }
-        b"HSET" | b"HMSET" => nested((
-            Keys::Fields((n / 2).saturating_sub(1)),
-            n >= 4 && n.is_multiple_of(2),
-        )),
+        b"HSET" | b"HMSET" => nested((Keys::Fields((n / 2).saturating_sub(1)), arity)),
         b"ZADD" => nested((Keys::Scores(n / 2), arity)),
         b"XRANGE" | b"XREVRANGE" => nested((Keys::PagedSequence, arity)),
 
@@ -671,13 +622,7 @@ fn plan_word(
         #[cfg(feature = "vector")]
         b"VSETATTR" => nested((Keys::Vectors(1), arity)),
         #[cfg(feature = "vector")]
-        b"VEMB" => nested((Keys::Vectors(0), arity)),
-        #[cfg(feature = "vector")]
-        b"VLINKS" => nested((Keys::Vectors(0), n == 3 || n == 4)),
-        #[cfg(feature = "vector")]
-        b"VRANDMEMBER" => nested((Keys::Vectors(0), n == 2 || n == 3)),
-        #[cfg(feature = "vector")]
-        b"VRANGE" => nested((Keys::Vectors(0), arity)),
+        b"VEMB" | b"VLINKS" | b"VRANDMEMBER" | b"VRANGE" => nested((Keys::Vectors(0), arity)),
         b"XADD" => nested((
             if n >= 5 && (a.at(2) == b"*" || a.at(2).first().is_some_and(u8::is_ascii_digit)) {
                 Keys::PagedSequence
@@ -703,18 +648,12 @@ fn plan_word(
         | b"CF.MEXISTS" | b"CMS.QUERY" | b"TOPK.QUERY" | b"TOPK.COUNT" | b"BF.MADD"
         | b"TOPK.ADD" | b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX" => nested((one, arity)),
         #[cfg(feature = "probabilistic")]
-        b"BF.INFO" => nested((one, n == 2 || n == 3)),
+        b"BF.INFO" | b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT"
+        | b"CMS.INFO" | b"TOPK.INFO" | b"BF.LOADCHUNK" | b"CF.LOADCHUNK" | b"CF.RESERVE"
+        | b"TOPK.RESERVE" => nested((one, arity)),
         #[cfg(feature = "probabilistic")]
-        b"BF.CARD" | b"BF.DEBUG" | b"CF.DEBUG" | b"CF.INFO" | b"CF.COMPACT" | b"CMS.INFO"
-        | b"TOPK.INFO" | b"BF.LOADCHUNK" | b"CF.LOADCHUNK" | b"CF.RESERVE" | b"TOPK.RESERVE" => {
-            nested((one, arity))
-        }
-        #[cfg(feature = "probabilistic")]
-        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" => nested((one, n == 4 || n == 6)),
-        #[cfg(feature = "probabilistic")]
-        b"CMS.INCRBY" => nested((one, arity && n.is_multiple_of(2))),
-        #[cfg(feature = "probabilistic")]
-        b"TOPK.INCRBY" => nested((one, arity && n.is_multiple_of(2))),
+        b"CMS.INITBYDIM" | b"CMS.INITBYPROB" | b"CMS.INCRBY" | b"TOPK.INCRBY" | b"TOPK.LIST"
+        | b"TDIGEST.CREATE" => nested((one, arity)),
         #[cfg(feature = "probabilistic")]
         b"TOPK._ADD_SEEDED" if crate::replay::replaying() => (one, n >= 4),
         #[cfg(feature = "probabilistic")]
@@ -723,10 +662,6 @@ fn plan_word(
         }
         #[cfg(feature = "probabilistic")]
         b"CMS.MERGE" | b"TDIGEST.MERGE" => nested((Keys::SketchMerge, arity)),
-        #[cfg(feature = "probabilistic")]
-        b"TOPK.LIST" => nested((one, n == 2 || n == 3)),
-        #[cfg(feature = "probabilistic")]
-        b"TDIGEST.CREATE" => nested((one, n == 2 || n == 4)),
         #[cfg(feature = "probabilistic")]
         b"TDIGEST.INFO"
         | b"TDIGEST.MIN"
@@ -749,22 +684,10 @@ fn plan_word(
         #[cfg(feature = "timeseries")]
         b"TS.NRANGE" | b"TS.NREVRANGE" => nested((Keys::Numbered, arity)),
         #[cfg(feature = "timeseries")]
-        b"TS.CREATERULE" => nested((range(), arity)),
+        b"TS.CREATERULE" | b"TS.DELETERULE" | b"TS.MADD" => nested((range(), arity)),
         #[cfg(feature = "timeseries")]
-        b"TS.DELETERULE" => nested((range(), arity)),
-        #[cfg(feature = "timeseries")]
-        b"TS.MADD" => nested((range(), arity)),
-        #[cfg(feature = "timeseries")]
-        b"TS.GET" if n == 2 || n == 3 && a.at(2).eq_ignore_ascii_case(b"LATEST") => {
-            nested((one, true))
-        }
-        #[cfg(feature = "timeseries")]
-        b"TS.CREATE" | b"TS.ALTER" => nested((one, arity)),
-        #[cfg(feature = "timeseries")]
-        b"TS.GET" => (one, arity),
-        #[cfg(feature = "timeseries")]
-        b"TS.INFO" | b"TS.INCRBY" | b"TS.DECRBY" | b"TS.ADD" | b"TS.DEL" | b"TS.RANGE"
-        | b"TS.REVRANGE" => nested((one, arity)),
+        b"TS.CREATE" | b"TS.ALTER" | b"TS.GET" | b"TS.INFO" | b"TS.INCRBY" | b"TS.DECRBY"
+        | b"TS.ADD" | b"TS.DEL" | b"TS.RANGE" | b"TS.REVRANGE" => nested((one, arity)),
         b"XSETID" => nested((one, arity)),
         b"XCFGSET" => nested((one, arity)),
         b"XIDMPRECORD" => nested((one, arity)),
@@ -772,7 +695,7 @@ fn plan_word(
         b"XNACK" => nested((one, arity)),
         b"XACKDEL" => nested((one, arity)),
         b"XDELEX" => nested((one, arity)),
-        b"XPENDING" => nested((one, n == 3 || (6..=9).contains(&n))),
+        b"XPENDING" => nested((one, arity)),
         b"XCLAIM" | b"XAUTOCLAIM" => nested((one, arity)),
         b"XINFO" | b"XGROUP" => match metadata.map(|row| row.lookup) {
             Some("xinfo|help" | "xgroup|help") => (Keys::None, arity),
@@ -825,7 +748,7 @@ impl Transaction {
         &self,
         db: &impl Engine,
         waiters: &crate::session::Waiters,
-        delayed: Vec<(usize, Args<'_>, bool, RespVersion)>,
+        delayed: Vec<Deferred<'_>>,
         reply: &mut Vec<u8>,
     ) -> io::Result<()> {
         let mut controls = Vec::with_capacity(delayed.len());
@@ -838,16 +761,10 @@ impl Transaction {
                     .clone()
                     .unwrap_or_else(|| crate::client::Record::new(-1));
                 waiters.clients.command(&current, args, &mut control_reply);
-            } else if crate::persistence::deferred(args) {
-                if !waiters
-                    .persistence
-                    .command(db, args, ver, &mut control_reply)?
-                {
-                    waiters
-                        .config
-                        .command(db, waiters, args, ver, &mut control_reply)?;
-                }
-            } else {
+            } else if !waiters
+                .persistence
+                .command(db, args, ver, &mut control_reply)?
+            {
                 #[cfg(feature = "replication")]
                 waiters.follower.command(args, &mut control_reply);
             }
@@ -868,7 +785,10 @@ impl Transaction {
         waiters: &crate::session::Waiters,
         mut qualified: Vec<(u64, &'a [u8])>,
     ) -> KeyPlan<'a> {
+        #[cfg(feature = "search")]
         let mut query_scope = false;
+        #[cfg(not(feature = "search"))]
+        let query_scope = false;
         // Keep each declaration tied to the same parsed SELECT / ACL decision
         // as lock acquisition, including identical names in different DBs.
         let mut declarations = Vec::new();
@@ -904,13 +824,14 @@ impl Transaction {
             let start = qualified.len();
             match command.keys {
                 Keys::Select => {
-                    let selected_id = selected_database(args, waiters);
+                    let selected_id = waiters.selected_database(args.at(1));
                     if let Ok(id) = selected_id {
                         selected = id;
                     }
                 }
-                Keys::Transfer => {
+                Keys::Transfer(kind) => {
                     if let Ok(op) = crate::transfer::Transfer::parse(
+                        kind,
                         args,
                         selected,
                         waiters.databases,
@@ -919,6 +840,7 @@ impl Transaction {
                         qualified.extend([op.source, op.destination]);
                     }
                 }
+                #[cfg(feature = "search")]
                 Keys::DocumentQuery => query_scope = true,
                 #[cfg(feature = "lua")]
                 Keys::Extension(op) => {
@@ -996,7 +918,7 @@ impl Transaction {
                         crate::commands::stream_request::<true>(args)
                     };
                     if let Ok(req) = req {
-                        qualified.extend(req.keys().map(|key| (selected, key)));
+                        qualified.extend(req.streams.keys().map(|key| (selected, key)));
                     }
                 }
                 Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
@@ -1130,31 +1052,6 @@ impl Transaction {
             self.poisoned = true;
             return;
         }
-        if crate::client::pause::control(args)
-            && ((args.at(1).eq_ignore_ascii_case(b"PAUSE") && args.len() < 3)
-                || (args.at(1).eq_ignore_ascii_case(b"UNPAUSE") && args.len() != 2))
-        {
-            self.poisoned = true;
-            resp::wrong_arity(
-                out,
-                if args.at(1).eq_ignore_ascii_case(b"PAUSE") {
-                    b"client|pause"
-                } else {
-                    b"client|unpause"
-                },
-            );
-            return;
-        }
-        if args.at(0).eq_ignore_ascii_case(b"CLIENT")
-            && args
-                .get(1)
-                .is_some_and(|sub| sub.eq_ignore_ascii_case(b"REPLY"))
-            && args.len() != 3
-        {
-            self.poisoned = true;
-            resp::wrong_arity(out, b"client|reply");
-            return;
-        }
         if args.at(0).eq_ignore_ascii_case(b"HIMPORT") && !crate::himport::validate(args, out) {
             self.poisoned = true;
             return;
@@ -1177,50 +1074,22 @@ impl Transaction {
             self.poisoned = true;
             return;
         }
-        if args.at(0).eq_ignore_ascii_case(b"COMMAND") && args.len() > 1 {
-            if metadata
-                .as_ref()
-                .is_none_or(|(name, _)| !name.contains('|'))
-            {
-                self.poisoned = true;
-                resp::unknown_command(out, args);
-                return;
-            }
-            let (name, row) = metadata.unwrap();
-            if !row.accepts_arity(args.len()) {
-                self.poisoned = true;
-                resp::wrong_arity(out, name.as_bytes());
-                return;
-            }
-        }
-        if [
-            b"ACL".as_slice(),
-            b"CLIENT",
-            #[cfg(feature = "cluster")]
-            b"CLUSTER",
-        ]
-        .iter()
-        .any(|family| args.at(0).eq_ignore_ascii_case(family))
-            && !crate::commands::validate_family(args, out)
-        {
+        let verb = args.at(0);
+        let needs_child = verb.eq_ignore_ascii_case(b"CLIENT")
+            || verb.eq_ignore_ascii_case(b"ACL")
+            || (cfg!(feature = "cluster") && verb.eq_ignore_ascii_case(b"CLUSTER"))
+            || (args.len() > 1 && verb.eq_ignore_ascii_case(b"COMMAND"));
+        if needs_child && !crate::commands::validate_known_family(args, out, row) {
             self.poisoned = true;
             return;
         }
         let Ok(keys) = plan(args, row).inspect_err(|reason| {
             self.poisoned = true;
             if *reason == "wrong number of arguments" {
-                #[cfg(feature = "lua")]
-                let mut word = [0; 32];
-                #[cfg(feature = "lua")]
-                if let Some(name) = crate::engine::command_word(args.at(0), &mut word)
-                    .and_then(|word| queued::Operation::parse(word, args))
-                    .and_then(|op| op.arity_error(args))
-                {
-                    resp::wrong_arity(out, name);
-                    return;
-                }
                 if let Some(row) = row
-                    && row.lookup.starts_with('x')
+                    && (row.lookup.starts_with('x')
+                        || row.lookup.starts_with("function|")
+                        || row.lookup.starts_with("script|"))
                 {
                     resp::wrong_arity(out, row.lookup.as_bytes());
                 } else if crate::search::is_command(args.at(0)) {
@@ -1333,7 +1202,7 @@ impl Transaction {
             || dynamic_scope
             || self.commands.iter().any(|command| {
                 matches!(command.keys, Keys::HashImport | Keys::Scope)
-                    || crate::persistence::deferred(command.args())
+                    || crate::persistence::is_command(command.args().at(0))
             });
 
         #[cfg(feature = "lua")]
@@ -1486,10 +1355,8 @@ impl Transaction {
                                 if !db.lazy_expiry_enabled() {
                                     return 0;
                                 }
-                                crate::engine::clock()
-                                    .sample_at(crate::command_clock::now())
-                                    .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
-                                    .map_or(u64::MAX, |t| t.as_millis() as u64)
+                                crate::engine::epoch_millis(crate::command_clock::now())
+                                    .map_or(u64::MAX, |ms| ms as u64)
                             },
                             member_keys: &member_keys,
                             physical,
@@ -1745,17 +1612,6 @@ fn member_plan(
     roles.iter().any(|&r| r != Bytes).then_some((roles, bound))
 }
 
-fn selected_database(
-    args: Args<'_>,
-    waiters: &crate::session::Waiters,
-) -> Result<u64, &'static str> {
-    if waiters.cluster_mode() {
-        crate::hash_slot::select_database(args.at(1)).map(|()| 0)
-    } else {
-        waiters.databases.select(args.at(1))
-    }
-}
-
 fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
@@ -1778,6 +1634,27 @@ impl<'a, B: Rows> Staged<'a, B> {
 }
 
 impl Command {
+    fn defer<'a>(
+        &'a self,
+        delayed: &mut Vec<Deferred<'a>>,
+        reply: &[u8],
+        replies: &crate::client::ReplyState,
+        version: RespVersion,
+    ) -> bool {
+        let args = self.args();
+        #[cfg(feature = "replication")]
+        let replica = matches!(self.keys, Keys::Replica);
+        #[cfg(not(feature = "replication"))]
+        let replica = false;
+        if replica || client_control(args) || crate::persistence::is_command(args.at(0)) {
+            // Later CLIENT REPLY and HELLO commands must not affect this reply.
+            delayed.push((reply.len(), args, replies.enabled(), version));
+            true
+        } else {
+            false
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn execute_staged(
         &self,
@@ -1835,7 +1712,7 @@ pub(super) struct AtomicRows<'a> {
     at: Instant,
     pub(super) list_pushes: Vec<usize>,
     offset: usize,
-    tracking_keys: Option<Vec<std::sync::Arc<[u8]>>>,
+    tracking_keys: &'a [&'a [u8]],
     // True is pending expiry; false records an actual business lookup which
     // reclaimed it. Empty on the ordinary path, including large live scopes.
     expired: BTreeMap<usize, bool>,
@@ -1858,6 +1735,7 @@ impl<'a> AtomicRows<'a> {
 
     fn execute_transfer(
         &mut self,
+        kind: crate::transfer::Kind,
         args: Args<'_>,
         current: u64,
         waiters: &crate::session::Waiters,
@@ -1865,6 +1743,7 @@ impl<'a> AtomicRows<'a> {
         reply: &mut Vec<u8>,
     ) -> io::Result<()> {
         match crate::transfer::Transfer::parse(
+            kind,
             args,
             current,
             waiters.databases,
@@ -1893,7 +1772,7 @@ impl<'a> AtomicRows<'a> {
             at,
             list_pushes: Vec::new(),
             offset: 0,
-            tracking_keys: None,
+            tracking_keys: &[],
             expired: BTreeMap::new(),
             replay: crate::replay::replaying(),
             changes: (0..original.len()).map(|_| Change::Keep.into()).collect(),
@@ -1982,16 +1861,15 @@ impl<'a> AtomicRows<'a> {
             .filter_map(|(&index, &pending)| (!pending).then_some(index))
             .collect()
     }
-    fn with_tracking(mut self, keys: &[&[u8]]) -> Self {
+    fn with_tracking(mut self, keys: &'a [&'a [u8]]) -> Self {
         if crate::client::tracking::atomic_active() {
-            self.tracking_keys = Some(keys.iter().map(|key| std::sync::Arc::from(*key)).collect());
+            self.tracking_keys = keys;
         }
         self
     }
     fn tracked_change(&self, index: usize) -> crate::client::tracking::Change {
         self.tracking_keys
-            .as_ref()
-            .and_then(|keys| keys.get(self.offset + index))
+            .get(self.offset + index)
             .map_or_else(Default::default, |key| {
                 crate::client::tracking::prepare_change(key, false)
             })
@@ -2087,48 +1965,33 @@ impl Rows for AtomicRows<'_> {
     }
     fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
         let index = self.offset + index;
-        let value = match self.changes.get(index)? {
+        let edit = self.changes.get(index)?;
+        let value = match edit {
             // Only take_edit produces final patches, after the last private read.
             TransactionEdit::ContainerDelta(_) | TransactionEdit::Patch { .. } => {
                 unreachable!("unmaterialized transaction row")
             }
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
-            TransactionEdit::Expiration(at) => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || nazo_state::AccessConfig::modified_word(0),
-                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
-                ),
-                no_evict: self.original[index]?.no_evict,
-                value: self.original[index]?.value,
-                expires_at: *at,
-            },
+            TransactionEdit::Expiration(expires_at)
+            | TransactionEdit::Metadata { expires_at, .. } => {
+                let mut row = self.original[index]?;
+                row.expires_at = *expires_at;
+                row.access_word = nazo_state::AccessConfig::modified_word(row.access_word);
+                if let TransactionEdit::Metadata { no_evict, .. } = edit {
+                    row.no_evict = *no_evict;
+                }
+                row
+            }
             TransactionEdit::Value(Change::Put { value, expires_at })
             | TransactionEdit::Representation { value, expires_at } => EntryRef {
                 allocated_bytes: value.capacity() + std::mem::size_of::<TransactionEdit>(),
                 access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || nazo_state::AccessConfig::modified_word(0),
-                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
+                access_word: nazo_state::AccessConfig::modified_word(
+                    self.original[index].map_or(0, |row| row.access_word),
                 ),
                 no_evict: self.original[index].is_some_and(|entry| entry.no_evict),
                 value: value.as_slice(),
                 expires_at: *expires_at,
-            },
-            TransactionEdit::Metadata {
-                expires_at,
-                no_evict,
-            } => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || nazo_state::AccessConfig::modified_word(0),
-                    |row| nazo_state::AccessConfig::modified_word(row.access_word),
-                ),
-                value: self.original[index]?.value,
-                expires_at: *expires_at,
-                no_evict: *no_evict,
             },
             TransactionEdit::Put {
                 value,
@@ -2282,7 +2145,7 @@ impl Rows for AtomicRows<'_> {
         tracking.commit();
         Ok(true)
     }
-    fn touch(&mut self, index: usize, _live: bool) {
+    fn touch(&mut self, index: usize) {
         let tracking = self.tracked_change(index);
         let current = &mut self.changes[self.offset + index];
         if matches!(current, TransactionEdit::Value(Change::Keep)) {

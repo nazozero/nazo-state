@@ -45,3 +45,7 @@ pub(crate) fn now() -> Instant {
 pub(crate) fn ensure() -> Option<CommandClock> {
     CLOCK.with(|clock| (!clock.get().active).then(CommandClock::enter))
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/command_clock.rs"]
+mod tests;

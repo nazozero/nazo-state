@@ -40,3 +40,13 @@ fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
     restored.released_task = Some(crate::identity::new());
     assert!(!task.granted(&restored));
 }
+
+#[test]
+fn migration_ranges_require_disjoint_slots_even_after_sorting() {
+    let mut ranges = [(16383, 16383), (0, 1), (2, 5)];
+    check_ranges(&mut ranges).unwrap();
+    assert_eq!(ranges, [(0, 1), (2, 5), (16383, 16383)]);
+    assert!(check_ranges(&mut [(2, 3), (0, 2)]).is_err());
+    assert!(check_ranges(&mut [(2, 1)]).is_err());
+    assert!(check_ranges(&mut [(0, 16384)]).is_err());
+}

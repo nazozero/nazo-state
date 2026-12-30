@@ -25,23 +25,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         edits.extend(input.filter(
             |(_, edit)| !matches!(edit, crate::TransactionEdit::Patch { patch, .. } if patch.is_empty()),
         ));
-        // Relative deadline clocks cannot prove the predecessor survives every
-        // restart time. Also bound repeated key/span overhead: a long key with
-        // many tiny patches must not cost more WAL bytes than its full image.
         // Own fallback buffers before borrowing any of them into WAL operations.
         let mut images = Vec::new();
         for (index, ((key, row), edit)) in edits.iter().enumerate() {
             if let crate::TransactionEdit::Patch { patch, .. } = edit {
                 let row = row.expect("validated live patch predecessor");
-                let redo_bytes = patch.changed_bytes().saturating_add(
-                    patch
-                        .segments()
-                        .len()
-                        .saturating_mul(key.len().saturating_add(32)),
-                );
-                if (row.expires_at.is_some() && !self.fixed_deadline_mapping())
-                    || redo_bytes > row.value.len().saturating_add(key.len()).saturating_add(32)
-                {
+                // Keep the transaction's per-span allowance. All its operations
+                // remain staged together until the complete frame is encoded.
+                let record = key.len().saturating_add(32);
+                if !wire::use_patch_redo(row, patch, self.fixed_deadline_mapping(), record) {
                     let mut value = row.value.to_vec();
                     patch.apply_validated(&mut value);
                     images.push((index, value));
@@ -49,11 +41,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
         }
         let mut images = images.iter().peekable();
-        let mut sample = None;
-        let mut times = || match sample {
-            Some(pair) => Ok(pair),
-            None => Ok(*sample.insert(self.times()?)),
-        };
+        let mut times = wire::frame_times(|| self.times());
         #[cfg(feature = "vector")]
         let mut owned_vbytes: Vec<Vec<u8>> = Vec::new();
         #[cfg(feature = "vector")]
@@ -118,28 +106,29 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         }
                         Effects::Sequence(p) => {
                             if !p.log().is_empty() {
-                                operations.push(self.sequence_operation(
+                                operations.push(Self::sequence_operation(
                                     key,
                                     p.log(),
                                     before,
                                     p.len(),
                                     at,
                                     protect,
+                                    &mut times,
                                 )?);
                             }
                         }
                         Effects::Scores { ops, after, .. } => {
                             if !ops.is_empty() {
-                                operations.push(
-                                    self.score_operation(key, ops, before, *after, at, protect)?,
-                                );
+                                operations.push(Self::score_operation(
+                                    key, ops, before, *after, at, protect, &mut times,
+                                )?);
                             }
                         }
                         Effects::Fields { ops, after, .. } => {
                             if !ops.is_empty() {
-                                operations.push(
-                                    self.hash_operation(key, ops, before, *after, at, protect)?,
-                                );
+                                operations.push(Self::hash_operation(
+                                    key, ops, before, *after, at, protect, &mut times,
+                                )?);
                             }
                         }
                         Effects::Members(ops) => {
@@ -237,7 +226,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 let delta = match edit {
                     crate::TransactionEdit::Put { expires_at, .. }
                     | crate::TransactionEdit::Representation { expires_at, .. } => {
-                        self.set_delta(row, &op, *expires_at)
+                        self.container_delta(row, &op, *expires_at)
                     }
                     _ => None,
                 };
@@ -351,8 +340,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             }
             if entry.is_some_and(|row| row.no_evict) {
                 for frame in frames.as_mut().unwrap() {
-                    set_put_frame_metadata(frame, true);
-                    crate::journal::seal_frame(frame);
+                    wire::protect_put_frame(frame);
                 }
             }
             match self.journal.append_frames_framed(frames.take().unwrap()) {

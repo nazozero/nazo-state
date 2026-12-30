@@ -30,6 +30,22 @@ impl HashBytes for RandomState {
 
 const NEVER: u64 = u64::MAX;
 
+// At most 65,536 shards. The low byte orders equal-shard keys by input
+// position while keeping both read and write route arrays at four bytes/key.
+fn batch_route(shard: usize, position: usize) -> u32 {
+    const { assert!(MAX_READ_KEYS <= 256 && MAX_WRITE_KEYS <= 256) };
+    ((shard as u32) << 8) | position as u32
+}
+fn route_shard(route: u32) -> usize {
+    (route >> 8) as usize
+}
+fn route_position(route: u32) -> usize {
+    route as u8 as usize
+}
+fn shard_groups(routes: &[u32]) -> impl Iterator<Item = &[u32]> {
+    routes.chunk_by(|&a, &b| route_shard(a) == route_shard(b))
+}
+
 mod access;
 pub use access::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
@@ -1578,14 +1594,13 @@ impl ByteStore {
         for (i, route) in routes.iter_mut().enumerate() {
             let hash = self.hash.hash_bytes(key(i));
             hashes[i] = hash;
-            *route = ((self.shard_id(hash) as u32) << 8) | i as u32;
+            *route = batch_route(self.shard_id(hash), i);
         }
         routes.sort_unstable();
-        let groups = || routes.chunk_by(|a, b| a >> 8 == b >> 8);
         let mut retired = Vec::new();
         let mut tables = [const { None }; N];
-        for (slot, group) in tables.iter_mut().zip(groups()) {
-            *slot = Some(self.shards[(group[0] >> 8) as usize].table.write());
+        for (slot, group) in tables.iter_mut().zip(shard_groups(routes)) {
+            *slot = Some(self.shards[route_shard(group[0])].table.write());
         }
         // A durable replacement must log the live protection bit before the
         // first edit. Sample expiry once, after acquiring the entire write set.
@@ -1596,19 +1611,19 @@ impl ByteStore {
         #[cfg(feature = "persistence")]
         if WAL {
             let now = Instant::now();
-            for (table, group) in tables.iter().zip(groups()) {
+            for (table, group) in tables.iter().zip(shard_groups(routes)) {
                 let table = table.as_ref().unwrap();
                 for &route in group {
-                    let i = (route & 0xff) as usize;
+                    let i = route_position(route);
                     protected[i] = table.protected_at(hashes[i], key(i), now);
                 }
             }
         }
         let mut context = prepare(&protected[..count])?;
-        for (table, group) in tables.iter_mut().zip(groups()) {
+        for (table, group) in tables.iter_mut().zip(shard_groups(routes)) {
             let table = table.as_mut().unwrap();
             for &route in group {
-                let i = (route & 0xff) as usize;
+                let i = route_position(route);
                 retired.extend(edit(&mut context, i, table, hashes[i]));
                 #[cfg(feature = "persistence")]
                 if WAL && protected[i] {
@@ -1741,13 +1756,13 @@ impl ByteStore {
         let mut routes = [0u32; MAX_READ_KEYS];
         let routes = &mut routes[..hashes.len()];
         for (i, (route, &hash)) in routes.iter_mut().zip(hashes).enumerate() {
-            *route = ((self.shard_id(hash) as u32) << 8) | i as u32;
+            *route = batch_route(self.shard_id(hash), i);
         }
         routes.sort_unstable();
-        for (slot, group) in routes.chunk_by(|a, b| a >> 8 == b >> 8).enumerate() {
-            tables[slot] = Some(self.shards[(group[0] >> 8) as usize].table.read());
+        for (slot, group) in shard_groups(routes).enumerate() {
+            tables[slot] = Some(self.shards[route_shard(group[0])].table.read());
             for &route in group {
-                slots[(route & 0xff) as usize] = slot as u8;
+                slots[route_position(route)] = slot as u8;
             }
         }
     }

@@ -264,12 +264,12 @@ impl CommitPort {
                         continue;
                     }
                     let target = first.peers;
-                    let gather = SYNC && target > 1 && !first.cut.barrier;
+                    let control = first.cut.is_control();
+                    let gather = SYNC && target > 1 && !control;
                     let interleaved = first.cut.interleaved;
-                    let first_barrier = first.cut.barrier;
                     let mut turns = first.turns;
                     batch.push(first);
-                    if !first_barrier {
+                    if !control {
                         let window = sync_window.duration(target);
                         let start = (gather && (contended || interleaved) && !window.is_zero())
                             .then(Instant::now);
@@ -289,7 +289,7 @@ impl CommitPort {
                                 retry = Some(next);
                                 break;
                             }
-                            let control = next.cut.barrier;
+                            let control = next.cut.is_control();
                             turns = turns.saturating_add(next.turns);
                             batch.push(next);
                             if control {
@@ -301,7 +301,7 @@ impl CommitPort {
                     contended = !gather || turns > 1;
                     let mut max_plain = 0u64;
                     for req in &batch {
-                        if !req.cut.barrier && !req.cut.checkpoint {
+                        if !req.cut.is_control() {
                             max_plain = max_plain.max(req.cut.ticket);
                         }
                     }
@@ -322,7 +322,7 @@ impl CommitPort {
                     };
                     for mut request in batch.drain(..) {
                         let cut = request.cut;
-                        let result = if !cut.barrier && !cut.checkpoint {
+                        let result = if !cut.is_control() {
                             batch_res
                         } else {
                             let r = (|| -> io::Result<()> {
@@ -445,10 +445,6 @@ impl CommitPort {
         store: &PersistentStore<SYNC>,
         ticket: u64,
     ) -> io::Result<bool> {
-        if ticket == 0 {
-            store.healthy()?;
-            return Ok(true);
-        }
         store.journal.try_complete_visible(ticket)
     }
     /// A single completion covers a reactor turn through its last ticket.
@@ -496,7 +492,7 @@ impl CommitPort {
         notify: impl FnOnce(&mut T, &R) -> Option<Completion>,
     ) -> (R, u64, bool) {
         let (r, cut) = self.capture(|| run(context));
-        if cut.barrier || cut.checkpoint {
+        if cut.is_control() {
             if !self.submit(cut, 1, 0, notify(context, &r)) {
                 store.journal.fence();
             }
@@ -512,7 +508,7 @@ impl CommitPort {
         notify: impl FnOnce(&mut T, &R) -> Option<Completion>,
     ) -> (R, bool) {
         let (r, cut) = self.capture(|| run(context));
-        let wait = cut.ticket != 0 || cut.barrier;
+        let wait = cut.pending();
         if wait {
             let completion = notify(context, &r);
             self.submit(cut, 1, peers(), completion);

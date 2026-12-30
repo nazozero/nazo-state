@@ -28,6 +28,8 @@ const LOCAL: &[u8] = b"_FT._LOCAL";
 #[cfg(feature = "cluster")]
 const DEADLINE: Duration = Duration::from_secs(5);
 #[cfg(feature = "cluster")]
+const SHARDS_PER_BATCH: usize = 4;
+#[cfg(feature = "cluster")]
 const TIMEOUT: &str = "-SEARCH_TIMEOUT Timeout limit was reached";
 #[cfg(feature = "cluster")]
 const PERMISSION: &str = "-NOPERM User does not have the required permissions to query the index";
@@ -382,7 +384,7 @@ impl Coordinator {
         let mut budget = Budget::default();
         // The own shard also enters through its normal Session admission. No
         // reactor activity cell or history guard is shared with this worker.
-        for batch in topology.shards.chunks(4) {
+        for batch in topology.shards.chunks(SHARDS_PER_BATCH) {
             let received = self.batch(batch, &topology.own, &command, deadline, progress);
             for (shard, response) in batch.iter().zip(received) {
                 let response = response.and_then(|(size, reply)| {

@@ -81,6 +81,34 @@ fn wait_until_queued(committer: &Committer, count: usize) {
 }
 
 #[test]
+fn controls_wait_without_frames_and_zero_tickets_still_check_health() -> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir = Directory::new();
+        let wal = Committer::<SYNC>::new(Journal::open(&dir.0, |_| Ok(()))?);
+        assert!(wal.try_complete_visible(0)?);
+        for checkpoint in [false, true] {
+            let ((), cut) = capture(wal.identity(), || {
+                assert!(!outstanding());
+                wal.control(checkpoint);
+                wal.control(false);
+                assert!(control_pending() && outstanding());
+                assert!(!can_reply_early());
+            });
+            assert!(cut.pending() && cut.is_control());
+            assert_eq!(cut.checkpoint, checkpoint);
+            assert_eq!(cut.ticket, 0);
+        }
+        wal.fence();
+        assert!(wal.try_complete_visible(0).is_err());
+        assert!(wal.append(vec![1]).is_err());
+        assert_eq!(wal.issued(), 0);
+        Ok(())
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
 fn sync_through_drives_admitted_frames_and_fences_write_failure() {
     fn check<const SYNC: bool>(fail: bool) {
         let dir = Directory::new();

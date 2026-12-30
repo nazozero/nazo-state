@@ -20,23 +20,12 @@ fn invalid() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid cluster slot image")
 }
 
-fn selected(ranges: &[(u16, u16)]) -> io::Result<[bool; 16384]> {
-    let mut slots = [false; 16384];
-    for &(from, to) in ranges {
-        if from > to || to >= 16384 {
-            return Err(invalid());
-        }
-        slots[usize::from(from)..=usize::from(to)].fill(true);
-    }
-    Ok(slots)
-}
-
 pub(super) fn capture(
     db: &impl Engine,
     ranges: &[(u16, u16)],
     previous: Option<&[u8]>,
 ) -> io::Result<Vec<u8>> {
-    let slots = selected(ranges)?;
+    let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
     let mut bytes = Database::new(db, 0).command_scope(|read| {
         let mut size = MAGIC.len() + 4 + 8;
         let mut rows = Vec::new();
@@ -104,7 +93,7 @@ pub(super) struct Prepared<'a> {
 }
 
 pub(super) fn prepare<'a>(ranges: &[(u16, u16)], bytes: &'a [u8]) -> io::Result<Prepared<'a>> {
-    let slots = selected(ranges)?;
+    let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
     let (body, checksum) = bytes.split_last_chunk::<8>().ok_or_else(invalid)?;
     if bytes.len() > LIMIT || rdb::crc64(body) != u64::from_le_bytes(*checksum) {
         return Err(invalid());
@@ -164,7 +153,7 @@ impl Prepared<'_> {
     pub(super) fn install(self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
         let db = Database::new(db, 0);
         let now = crate::commands::Adapter(&db).native_time_millis();
-        let slots = selected(ranges)?;
+        let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
         let mut edits = self.edits;
         let at = db.command_time();
         edits.retain(|(_, edit)| match edit {

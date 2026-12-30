@@ -10,6 +10,10 @@ struct Short<const N: usize> {
 const END_SHIFT: u32 = 5;
 const DEADLINE_SHIFT: u32 = 11;
 const NO_EVICT: u32 = 1 << 31;
+#[inline]
+fn with_no_evict(header: u32, enabled: bool) -> u32 {
+    (header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 }
+}
 const DEADLINE_ESCAPE: u32 = (u32::MAX >> 1) >> DEADLINE_SHIFT;
 impl<const N: usize> Short<N> {
     fn key_end(&self) -> usize {
@@ -30,7 +34,7 @@ impl<const N: usize> Storage for Short<N> {
         self.header & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+        self.header = with_no_evict(self.header, enabled);
     }
     fn new(key: &[u8], value: &[u8]) -> Self {
         let end = key.len() + value.len();
@@ -501,7 +505,7 @@ impl<P: Backing> Storage for Wide<P> {
         self.header & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+        self.header = with_no_evict(self.header, enabled);
     }
     fn new(k: &[u8], v: &[u8]) -> Self {
         Self {
@@ -620,7 +624,7 @@ impl<const N: usize> Storage for Dense<N> {
         self.header() & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.set_header((self.header() & !NO_EVICT) | if enabled { NO_EVICT } else { 0 })
+        self.set_header(with_no_evict(self.header(), enabled))
     }
     fn new(k: &[u8], v: &[u8]) -> Self {
         let mut row = Self(Box::new([0; N]));

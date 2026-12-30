@@ -1,6 +1,13 @@
 use super::{Sample, context::Context};
 
+/// Aggregate a bucket using a lowercase group reducer, `first`, `last`,
+/// `countall` or `countnan`. Time-weighted buckets need [`weighted_average`].
 pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
+    match name {
+        b"countall" => return rows.len() as f64,
+        b"countnan" => return rows.iter().filter(|s| s.1.is_nan()).count() as f64,
+        _ => {}
+    }
     if let Some(value) = aggregate(name, rows.iter().map(|&(_, value)| value)) {
         return value;
     }
@@ -12,14 +19,10 @@ pub fn aggregate_samples(name: &[u8], rows: &[Sample]) -> f64 {
     }
 }
 
-/// Group reducers leave an all-NaN group missing, even for sum and count.
+/// Reduce values with `avg`, `sum`, `min`, `max`, `range`, `count`,
+/// `std.p`, `std.s`, `var.p` or `var.s`. Empty and all-NaN groups stay
+/// missing (NaN), even for sum and count.
 pub fn aggregate_values(name: &[u8], values: impl Iterator<Item = f64>) -> f64 {
-    if name == b"count" {
-        return match values.filter(|v| !v.is_nan()).count() {
-            0 => f64::NAN,
-            n => n as f64,
-        };
-    }
     aggregate(name, values).unwrap_or(f64::NAN)
 }
 
@@ -27,6 +30,7 @@ fn aggregate(name: &[u8], values: impl Iterator<Item = f64>) -> Option<f64> {
     let mut values = values.filter(|v| !v.is_nan());
     let first = values.next()?;
     Some(match name {
+        b"count" => (1 + values.count()) as f64,
         b"first" => first,
         b"last" => values.last().unwrap_or(first),
         b"min" => values.fold(first, f64::min),

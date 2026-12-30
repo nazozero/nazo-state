@@ -1,6 +1,6 @@
 use super::{
     Change, Duration, Engine, EngineSource, EntryRef, Instant, NativeBackend, PersistentStore,
-    clock, io, string_bulk,
+    clock, io,
 };
 
 pub(crate) struct Persisted<const SYNC: bool> {
@@ -178,59 +178,10 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         self.store.scan_keys(cursor, count, visit)
     }
 
-    const ATOMIC_COMMANDS: bool = true;
-    fn command_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        let apply = |read: &dyn nazo_state::TransactionRead| {
-            Ok(crate::engine::scoped_edits(self.store, run(read)?))
-        };
-        if crate::replay::replaying() {
-            self.store
-                .transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
-        } else {
-            self.store
-                .transaction_scope_with_publish(apply, crate::client::tracking::published)
-        }
-    }
+    crate::engine::store_transactions!(self => self.store);
+
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.watch_keys(keys)
-    }
-
-    fn commit_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            u64,
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        let store = self.store;
-        store.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                Ok(crate::engine::observed_edits(
-                    self.store,
-                    keys,
-                    run(entries, expired)?,
-                ))
-            },
-            crate::client::tracking::published,
-        )
-    }
-
-    fn commit_commands<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.store
-            .native_transaction_with_publish(keys, run, crate::client::tracking::published)
     }
 
     fn barrier(&self) -> io::Result<bool> {
@@ -401,7 +352,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        self.store.expiration(key)
+        self.store.peek_expiration_at(key, self.command_time())
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.store.ttl(key)
@@ -420,10 +371,8 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         })
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        self.store.native_expire_if(key, at, |entry| {
-            Ok(string_bulk(out, entry.map(|row| row.value))
-                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
-        })?;
+        self.store
+            .native_expire_if(key, at, |entry| Ok(super::getex_change(out, entry, at)))?;
         Ok(())
     }
     fn sweep(&self) -> io::Result<()> {

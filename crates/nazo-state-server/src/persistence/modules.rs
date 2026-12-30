@@ -35,17 +35,9 @@ pub(super) fn command(options: &Options, a: Args<'_>, version: RespVersion, out:
             ],
         );
     } else if sub.eq_ignore_ascii_case(b"LIST") && a.len() == 2 {
-        out.extend_from_slice(resp::numeric_line(
-            &mut [0; 24],
-            b'*',
-            BUILTINS.len() as i64,
-        ));
+        resp::array(out, BUILTINS.len());
         for &(name, version_number) in BUILTINS {
-            out.extend_from_slice(if version == RespVersion::Resp3 {
-                b"%4\r\n"
-            } else {
-                b"*8\r\n"
-            });
+            resp::map_header(out, 4, version);
             resp::bulk(out, Some(b"name"));
             resp::bulk(out, Some(name));
             resp::bulk(out, Some(b"ver"));

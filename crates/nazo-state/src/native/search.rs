@@ -286,6 +286,11 @@ pub struct FieldOptions {
     pub case_sensitive: bool,
     pub weight: f64,
 }
+impl FieldOptions {
+    fn projected(&self) -> bool {
+        !self.noindex || self.sortable
+    }
+}
 impl Default for FieldOptions {
     fn default() -> Self {
         Self {
@@ -326,10 +331,24 @@ pub struct Schema {
 }
 
 impl Schema {
+    fn field(&self, name: &[u8]) -> Option<(usize, &Field)> {
+        self.fields
+            .iter()
+            .enumerate()
+            .find(|(_, field)| field.name == name)
+    }
+
+    fn resolve<'a>(&'a self, name: &'a [u8]) -> (&'a [u8], Option<&'a Field>) {
+        match self.field(name) {
+            Some((_, field)) => (&field.source, Some(field)),
+            None => (name, None),
+        }
+    }
+
     fn dependencies(&self) -> impl Iterator<Item = &[u8]> {
         self.fields
             .iter()
-            .filter(|f| !f.options.noindex || f.options.sortable)
+            .filter(|f| f.options.projected())
             .map(|f| f.source.as_slice())
             .chain(self.metadata_dependencies())
     }
@@ -348,6 +367,14 @@ impl Schema {
     fn references(&self, name: &[u8]) -> bool {
         self.dependencies().any(|field| field == name)
     }
+}
+
+fn wall_millis() -> u64 {
+    crate::time::SystemTime::now()
+        .duration_since(crate::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+        .min(u64::MAX as u128) as u64
 }
 
 impl DocumentKind {
@@ -441,6 +468,10 @@ impl Precision {
 }
 
 impl VectorField {
+    fn blob_size(self) -> usize {
+        self.dim * self.precision.width()
+    }
+
     fn json_vectors(self, field: usize, values: &[Value]) -> io::Result<Vec<f64>> {
         let mut coordinates = Vec::new();
         // Redis distinguishes one JSONPath result from several. In the latter
@@ -567,6 +598,30 @@ impl DocumentMetadata {
 }
 
 impl Document {
+    fn hit<'a>(
+        &'a self,
+        source: &'a [u8],
+        sequence: u64,
+        score: f64,
+        distance: Option<f64>,
+        explanation: Option<ScoreExplanation>,
+    ) -> SearchMatch<'a> {
+        SearchMatch {
+            explanation,
+            identity: source,
+            sequence,
+            failed: &self.load_failed,
+            score,
+            docscore: self.docscore(),
+            payload: self.payload(),
+            name: self.display(source),
+            distance,
+            fields: self.fields(),
+            json_source: None,
+            projection: self.raw().map(AsRef::as_ref),
+        }
+    }
+
     fn fields(&self) -> &[(Vec<u8>, Vec<u8>)] {
         self.extras.as_ref().map_or(&[], |x| &x.fields)
     }
@@ -655,6 +710,12 @@ struct IndexMemory {
 }
 
 impl IndexMemory {
+    fn belongs_to(&self, cache: &order::Cache) -> bool {
+        self.owner
+            .as_ref()
+            .is_some_and(|owner| Arc::ptr_eq(owner, &cache.totals))
+    }
+
     fn charge(&mut self, amount: usize) -> io::Result<()> {
         let mut next = self.bytes;
         charge(&mut next, amount)?;
@@ -798,23 +859,39 @@ impl DocumentFields {
 
 /// Test current content without copying fields that are outside a result page.
 pub fn document_is_live(kind: DocumentKind, raw: &[u8], now: u64) -> io::Result<bool> {
+    if DocumentKind::physical(raw) != Some(kind) {
+        return Ok(false);
+    }
     match kind {
-        DocumentKind::Json if raw.starts_with(&[super::ESC, b'j']) => {
+        DocumentKind::Json => {
             json::body(raw)?;
             Ok(true)
         }
-        DocumentKind::Hash
-            if raw.first() == Some(&super::ESC)
-                && raw
-                    .get(1)
-                    .is_some_and(|tag| matches!(tag, b'h' | b'H' | b'e' | b'E')) =>
-        {
+        DocumentKind::Hash => {
             // Counting an off-page hit needs no owned fields. The same visitor
             // validates the encoding and excludes expired hash fields.
             super::visit_hash_fields(raw, now, |_, _, _| Ok(())).map(|count| count != 0)
         }
-        _ => Ok(false),
     }
+}
+
+fn current_json_values(raw: &[u8], source: &[u8]) -> io::Result<Option<Vec<u8>>> {
+    if !source.starts_with(b"$") {
+        return Ok(None);
+    }
+    json::project_fields(raw, &DocumentPath::parse(source)?)
+}
+
+fn current_json_expression(
+    raw: &[u8],
+    source: &[u8],
+    dialect: u8,
+) -> io::Result<Option<expression::Value<'static>>> {
+    let Some(encoded) = current_json_values(raw, source)? else {
+        return Ok(None);
+    };
+    let values = projection::json_values(&encoded)?;
+    json_expression(&values, Some(encoded), false, dialect)
 }
 
 /// Load one current field without copying the rest of the source document.
@@ -825,25 +902,13 @@ pub fn document_field(
     name: &[u8],
     dialect: u8,
 ) -> io::Result<Option<expression::Value<'static>>> {
-    let field = schema.fields.iter().find(|field| field.name == name);
-    let source = field.map_or(name, |field| field.source.as_slice());
+    if DocumentKind::physical(raw) != Some(schema.source) {
+        return Ok(None);
+    }
+    let (source, field) = schema.resolve(name);
     match schema.source {
-        DocumentKind::Json if raw.starts_with(&[super::ESC, b'j']) => {
-            if !source.starts_with(b"$") {
-                return Ok(None);
-            }
-            let Some(encoded) = json::project_fields(raw, &DocumentPath::parse(source)?)? else {
-                return Ok(None);
-            };
-            let values = projection::json_values(&encoded)?;
-            json_expression(&values, Some(encoded), false, dialect)
-        }
-        DocumentKind::Hash
-            if raw.first() == Some(&super::ESC)
-                && raw
-                    .get(1)
-                    .is_some_and(|tag| matches!(tag, b'h' | b'H' | b'e' | b'E')) =>
-        {
+        DocumentKind::Json => current_json_expression(raw, source, dialect),
+        DocumentKind::Hash => {
             let mut result = None;
             super::visit_hash_fields(raw, now, |key, value, _| {
                 if key == source {
@@ -859,7 +924,6 @@ pub fn document_field(
             })?;
             Ok(result)
         }
-        _ => Ok(None),
     }
 }
 
@@ -869,22 +933,15 @@ pub fn document_fields(
     raw: &[u8],
     now: u64,
 ) -> io::Result<Option<DocumentFields>> {
+    if DocumentKind::physical(raw) != Some(kind) {
+        return Ok(None);
+    }
     match kind {
         DocumentKind::Json => {
-            if !raw.starts_with(&[super::ESC, b'j']) {
-                return Ok(None);
-            }
             json::body(raw)?;
             Ok(Some(DocumentFields::Json(raw.to_vec())))
         }
         DocumentKind::Hash => {
-            if raw.first() != Some(&super::ESC)
-                || !raw
-                    .get(1)
-                    .is_some_and(|t| matches!(t, b'h' | b'H' | b'e' | b'E'))
-            {
-                return Ok(None);
-            }
             let mut fields = Vec::new();
             super::visit_hash_fields(raw, now, |name, value, _| {
                 fields.push((name.to_vec(), value.to_vec()));
@@ -998,12 +1055,21 @@ impl SearchMatch<'_> {
         schema: &Schema,
         name: &[u8],
     ) -> io::Result<Option<SearchValue<'_>>> {
+        if self.projection.is_some() && schema.source == DocumentKind::Json {
+            return Ok(self
+                .projected_values(schema, name)?
+                .and_then(|values| values.into_iter().next().map(search_value)));
+        }
+        let (source, _) = schema.resolve(name);
+        self.current_value(schema.source, source)
+    }
+
+    fn current_value(
+        &self,
+        kind: DocumentKind,
+        source: &[u8],
+    ) -> io::Result<Option<SearchValue<'_>>> {
         use std::borrow::Cow;
-        let source = schema
-            .fields
-            .iter()
-            .find(|f| f.name == name)
-            .map_or(name, |f| f.source.as_slice());
         if let Some(raw) = self.json_source {
             if source == b"$" {
                 return Ok(Some(SearchValue::Bytes(Cow::Borrowed(json::body(raw)?))));
@@ -1021,15 +1087,10 @@ impl SearchMatch<'_> {
                 })
             });
         }
-        if self.projection.is_some() && schema.source == DocumentKind::Json {
-            return Ok(self
-                .projected_values(schema, name)?
-                .and_then(|values| values.into_iter().next().map(search_value)));
-        }
         if let Some((_, v)) = self.fields.iter().find(|(k, _)| k == source) {
             return Ok(Some(SearchValue::Bytes(Cow::Borrowed(v))));
         }
-        if schema.source != DocumentKind::Json || !source.starts_with(b"$") {
+        if kind != DocumentKind::Json || !source.starts_with(b"$") {
             return Ok(None);
         }
         let Some((_, raw)) = self.fields.first() else {
@@ -1059,10 +1120,8 @@ impl SearchMatch<'_> {
         else {
             return Ok(None);
         };
-        let (_, columns) = projection::decode(raw)?;
-        let column = columns.into_iter().find(|column| column.index == field);
-        column
-            .map(|column| projection::json_values(column.value))
+        projection::column_value(raw, field)?
+            .map(projection::json_values)
             .transpose()
     }
 
@@ -1078,22 +1137,20 @@ impl SearchMatch<'_> {
         retained: bool,
     ) -> io::Result<Option<expression::Value<'_>>> {
         use expression::Value as ExprValue;
-        if retained
-            && schema.fields.iter().any(|field| {
-                field.name == name
-                    && field.options.sortable
-                    && matches!(field.kind, FieldKind::GeoShape(_))
-            })
-        {
+        let (source, field) =
+            if schema.source == DocumentKind::Json && self.json_source.is_none() && !retained {
+                (name, None)
+            } else {
+                schema.resolve(name)
+            };
+        let sortable = field.filter(|field| retained && field.options.sortable);
+        if sortable.is_some_and(|field| matches!(field.kind, FieldKind::GeoShape(_))) {
             return Ok(None);
         }
-        let numeric = schema
-            .fields
-            .iter()
-            .any(|field| field.name == name && matches!(field.kind, FieldKind::Numeric));
         if schema.source != DocumentKind::Json {
+            let numeric = field.is_some_and(|field| matches!(field.kind, FieldKind::Numeric));
             return self
-                .project_value(schema, name)?
+                .current_value(schema.source, source)?
                 .map(|value| match value {
                     SearchValue::Null => Ok(ExprValue::Null),
                     SearchValue::Number(value) => Ok(ExprValue::Number(value)),
@@ -1104,33 +1161,13 @@ impl SearchMatch<'_> {
                 })
                 .transpose();
         }
-        let cached = retained
-            && self.projection.is_some()
-            && schema
-                .fields
-                .iter()
-                .any(|field| field.name == name && field.options.sortable);
-        let (values, encoded) = if let Some(raw) = self.json_source {
-            let source = schema
-                .fields
-                .iter()
-                .find(|field| field.name == name)
-                .map_or(name, |field| field.source.as_slice());
-            if !source.starts_with(b"$") {
-                return Ok(None);
-            }
-            let Some(encoded) = json::project_fields(raw, &DocumentPath::parse(source)?)? else {
-                return Ok(None);
-            };
-            let values = projection::json_values(&encoded)?;
-            (values, Some(encoded))
-        } else {
-            let Some(values) = self.projected_values(schema, name)? else {
-                return Ok(None);
-            };
-            (values, None)
+        if let Some(raw) = self.json_source {
+            return current_json_expression(raw, source, dialect);
+        }
+        let Some(values) = self.projected_values(schema, name)? else {
+            return Ok(None);
         };
-        json_expression(&values, encoded, cached, dialect)
+        json_expression(&values, None, sortable.is_some(), dialect)
     }
 
     /// JSON dialects 3 and 4 expose all matched values while sorting and
@@ -1144,16 +1181,9 @@ impl SearchMatch<'_> {
         if schema.source != DocumentKind::Json {
             return self.project_value(schema, name);
         }
-        let source = schema
-            .fields
-            .iter()
-            .find(|field| field.name == name)
-            .map_or(name, |field| field.source.as_slice());
         if let Some(raw) = self.json_source {
-            if !source.starts_with(b"$") {
-                return Ok(None);
-            }
-            return json::project_fields(raw, &DocumentPath::parse(source)?)
+            let (source, _) = schema.resolve(name);
+            return current_json_values(raw, source)
                 .map(|value| value.map(|bytes| SearchValue::Bytes(Cow::Owned(bytes))));
         }
         let Some(values) = self.projected_values(schema, name)? else {
@@ -1172,7 +1202,10 @@ impl SearchMatch<'_> {
         schema: &Schema,
         name: &[u8],
     ) -> io::Result<Option<SearchValue<'_>>> {
-        if let Some(values) = self.projected_values(schema, name)? {
+        if self.projection.is_some() && schema.source == DocumentKind::Json {
+            let Some(values) = self.projected_values(schema, name)? else {
+                return Ok(None);
+            };
             let multiple = values.len() > 1;
             let Some(first) = values.into_iter().next() else {
                 return Ok(None);
@@ -1183,12 +1216,9 @@ impl SearchMatch<'_> {
                 value => Some(search_value(value)),
             });
         }
-        let value = self.project_value(schema, name)?;
-        if schema
-            .fields
-            .iter()
-            .any(|field| field.name == name && matches!(field.kind, FieldKind::Numeric))
-        {
+        let (source, field) = schema.resolve(name);
+        let value = self.current_value(schema.source, source)?;
+        if field.is_some_and(|field| matches!(field.kind, FieldKind::Numeric)) {
             return value
                 .map(|value| match value {
                     SearchValue::Bytes(bytes) => {
@@ -1488,14 +1518,10 @@ impl SearchIndex {
         name: &[u8],
         raw: Arc<[u8]>,
     ) -> io::Result<(Option<ParsedDocument>, Vec<statistics::Rejection>)> {
-        if raw.len() > 8 * 1024 * 1024 {
+        if raw.len() > projection::MAX_BYTES {
             return Err(invalid("ERR document exceeds search index limit"));
         }
-        let now = crate::time::SystemTime::now()
-            .duration_since(crate::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-            .min(u64::MAX as u128) as u64;
+        let now = wall_millis();
         let mut doc = Document {
             extras: None,
             bytes: size_of::<Document>() + raw.len() * 2 + source.len() + 2 * size_of::<usize>(),
@@ -1665,7 +1691,7 @@ impl SearchIndex {
                             format!(
                                 "SEARCH_VECTOR_BLOB_SIZE_MISMATCH Could not add vector with blob size {} (expected size {})",
                                 column.value.len(),
-                                v.dim * v.precision.width()
+                                v.blob_size()
                             ),
                         ));
                     };
@@ -1841,12 +1867,7 @@ impl SearchIndex {
     pub fn is_current(&self, cache: &order::Cache) -> bool {
         !self.calibration_dirty
             && self.garbage.is_empty()
-            && self
-                .data
-                .memory
-                .owner
-                .as_ref()
-                .is_some_and(|owner| Arc::ptr_eq(owner, &cache.totals))
+            && self.data.memory.belongs_to(cache)
             && cache.current(&self.data.stamps)
     }
 
@@ -1857,12 +1878,7 @@ impl SearchIndex {
         snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
     ) -> io::Result<()> {
         if let Some(cache) = cache
-            && self
-                .data
-                .memory
-                .owner
-                .as_ref()
-                .is_none_or(|owner| !Arc::ptr_eq(owner, &cache.totals))
+            && !self.data.memory.belongs_to(cache)
         {
             self.data = Data::default();
             self.data.memory.owner = Some(cache.totals.clone());
@@ -1884,11 +1900,7 @@ impl SearchIndex {
             live: Option<(usize, Option<u64>)>,
             posting: Option<Pending>,
         }
-        let now = crate::time::SystemTime::now()
-            .duration_since(crate::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-            .min(u64::MAX as u128) as u64;
+        let now = wall_millis();
         let mut rows = hashbrown::HashMap::<Vec<u8>, Capture, ahash::RandomState>::default();
         let mut shards = BTreeSet::new();
         // Shards arrive out of order, but we apply postings in sequence order.
@@ -2057,7 +2069,9 @@ impl SearchIndex {
                         let Projection::Batch(range) = &change.projection else {
                             unreachable!()
                         };
-                        projection::sort_key(&batch[range.clone()], tag)
+                        projection::column_value(&batch[range.clone()], tag)
+                            .ok()
+                            .flatten()
                     });
                     scratch.release(bytes);
                 }
@@ -2401,9 +2415,8 @@ impl SearchIndex {
     }
     fn field(&self, name: &[u8]) -> io::Result<usize> {
         self.schema
-            .fields
-            .iter()
-            .position(|f| f.name == name)
+            .field(name)
+            .map(|(index, _)| index)
             .ok_or_else(|| invalid("ERR Unknown field"))
     }
 
@@ -2437,20 +2450,7 @@ impl SearchIndex {
     pub fn document_by_sequence(&self, sequence: u64) -> Option<SearchMatch<'_>> {
         let source = self.data.sequences.as_ref()?.get(&sequence)?;
         let doc = self.data.docs.get(source.as_ref())?;
-        Some(SearchMatch {
-            explanation: None,
-            identity: source,
-            sequence,
-            failed: &doc.load_failed,
-            score: 0.,
-            docscore: doc.docscore(),
-            payload: doc.payload(),
-            name: doc.display(source),
-            distance: None,
-            fields: doc.fields(),
-            json_source: None,
-            projection: doc.raw().map(AsRef::as_ref),
-        })
+        Some(doc.hit(source, sequence, 0., None, None))
     }
 
     pub fn query<'a>(
@@ -2560,20 +2560,7 @@ impl SearchIndex {
                 options.check_deadline()?;
             }
             let (score, explanation) = rank(doc)?;
-            Ok(SearchMatch {
-                explanation,
-                score,
-                docscore: doc.docscore(),
-                payload: doc.payload(),
-                identity: name,
-                sequence: doc.order,
-                failed: &doc.load_failed,
-                name: doc.display(name),
-                fields: doc.fields(),
-                json_source: None,
-                projection: doc.raw().map(AsRef::as_ref),
-                distance,
-            })
+            Ok(doc.hit(name, doc.order, score, distance, explanation))
         };
         let mut matches = Vec::new();
         if let Some(knn) = knn {
@@ -2581,24 +2568,19 @@ impl SearchIndex {
             let FieldKind::Vector(v) = self.schema.fields[i].kind else {
                 return Err(invalid("ERR field is not a vector"));
             };
-            let expected = v.dim * v.precision.width();
-            if knn.blob.len() != expected {
-                return Err(io::Error::new(
+            let q = v.precision.decode(knn.blob, v.dim).ok_or_else(|| {
+                io::Error::new(
                     io::ErrorKind::InvalidInput,
                     format!(
                         "SEARCH_QUERY_BAD Error parsing vector similarity query: query vector blob size ({}) does not match index's expected size ({}).",
                         knn.blob.len(),
-                        expected
+                        v.blob_size()
                     ),
-                ));
-            }
-            let q = v
-                .precision
-                .decode(knn.blob, v.dim)
-                .ok_or_else(|| invalid("ERR invalid query vector blob size"))?;
+                )
+            })?;
             let mut scored = Vec::new();
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
-                let q = quantized::Point::query(v, &q);
+                let q = quantized::Point::from_slice(v, &q);
                 let size = graph.len();
                 let flat = v.algorithm == Algorithm::Flat;
                 let mut limit = if !flat && knn.range.is_some() {

@@ -34,12 +34,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys: &[&[u8]],
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<Change<Vec<u8>>>, R)>,
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
         self.commit_transaction(keys, edit)
     }
 
@@ -75,12 +70,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
         self.commit_edits(keys, edit, published)
     }
 
@@ -274,11 +264,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if changes.iter().all(|op| matches!(op, Change::Keep)) {
             return Ok(());
         }
-        let mut sample = None;
-        let mut times = || match sample {
-            Some(pair) => Ok(pair),
-            None => Ok(*sample.insert(self.times()?)),
-        };
+        let mut times = super::wire::frame_times(|| self.times());
         let operations = keys
             .iter()
             .zip(changes)

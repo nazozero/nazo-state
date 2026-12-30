@@ -577,6 +577,98 @@ fn epsilon_and_projection_match_exact_and_indexed_search() {
 
 #[cfg(feature = "persistence")]
 #[test]
+fn staged_reduce_reuses_only_the_matching_add_and_replays_original_inputs() -> std::io::Result<()> {
+    use crate::native::{RowUse, SetBackend, SetPlan};
+    let dir = temp_dir("staged-reduce");
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        reduce: Some(3),
+        ..Default::default()
+    };
+    let first = [1., 2., -3., 4., 5.];
+    let last = [4., -3., 2., 1., 5.];
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    db.vadd_with(b"old", b"seed", &first, opt)?;
+    db.vadd_with(b"old", b"other", &last, opt)?;
+    let expected = db.vemb_raw(b"old", b"seed")?.unwrap();
+    let replaced = db.vemb_raw(b"old", b"other")?.unwrap();
+    assert_ne!(expected.data, replaced.data);
+    let keys = [b"old", b"new"];
+    for key in keys {
+        store
+            .stage_set(
+                SetPlan {
+                    physical: &[key],
+                    logical: &[key],
+                    member_keys: &[RowUse::Vectors],
+                    millis: &|| 0,
+                    resident_only: false,
+                    bound: 1,
+                    changed: |_| {},
+                    published: || {},
+                },
+                &mut |batch, _| {
+                    let v = batch.vector_backend().unwrap();
+                    assert_eq!(v.vec_vadd(key, b"a", &first, opt)?, Some(true));
+                    v.vec_vsetattr(key, b"a", b"one")?;
+                    v.vec_vsetattr(key, b"a", b"two")?;
+                    for _ in 0..2 {
+                        let raw = v.vec_vemb_raw(key, b"a")?.unwrap().unwrap();
+                        assert_eq!(raw.data, expected.data);
+                        assert_eq!(raw.norm.to_bits(), expected.norm.to_bits());
+                    }
+                    assert!(v.vec_vadd(key, b"a", &first[..4], opt).is_err());
+                    assert_eq!(v.vec_vadd(key, b"a", &last, opt)?, Some(false));
+                    assert_eq!(
+                        v.vec_vemb_raw(key, b"a")?.unwrap().unwrap().data,
+                        replaced.data
+                    );
+                    assert_eq!(v.vec_vgetattr(key, b"a")?.unwrap().unwrap(), b"two");
+                    v.vec_vadd(
+                        key,
+                        b"b",
+                        &first,
+                        VectorAdd {
+                            attr: Some(b"one"),
+                            ..opt
+                        },
+                    )?;
+                    v.vec_vadd(
+                        key,
+                        b"b",
+                        &last,
+                        VectorAdd {
+                            attr: Some(b""),
+                            ..opt
+                        },
+                    )?;
+                    assert_eq!(v.vec_vinfo(key)?.unwrap().attrs, 1);
+                    Ok(vec![crate::Change::Keep.into()])
+                },
+            )
+            .expect("staged vector transaction")?;
+    }
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    for key in keys {
+        let info = db.vinfo(key)?.unwrap();
+        assert_eq!((info.dim, info.input, info.attrs), (3, 5, 1));
+        assert_eq!(db.vgetattr(key, b"a")?.unwrap(), b"two");
+        assert_eq!(db.vgetattr(key, b"b")?, None);
+        for member in [b"a", b"b"] {
+            let raw = db.vemb_raw(key, member)?.unwrap();
+            assert_eq!(raw.data, replaced.data);
+            assert_eq!(raw.norm.to_bits(), replaced.norm.to_bits());
+        }
+    }
+    drop(store);
+    std::fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "persistence")]
+#[test]
 fn reduced_wal_preserves_dimensions_and_concurrent_overwrites() {
     let dir = temp_dir("reduced-wal");
     let opt = VectorAdd {
@@ -1110,6 +1202,89 @@ fn float_scan_preserves_fused_lanes_and_scalar_tail() {
 }
 
 #[test]
+fn vector_input_errors_precede_wal_and_replay_checks_dimensions() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        reduce: Some(2),
+        ..Default::default()
+    };
+    Native::new(&store).vadd_with(b"k", b"a", &[1., 2., 3., 4.], opt)?;
+    for (options, expected) in [
+        (
+            VectorAdd {
+                quantization: Quantization::Q8,
+                m: 4,
+                ..opt
+            },
+            "ERR asked quantization mismatch with existing vector set",
+        ),
+        (
+            VectorAdd { m: 4, ..opt },
+            "ERR asked M value mismatch with existing vector set",
+        ),
+        (
+            VectorAdd {
+                reduce: None,
+                ..opt
+            },
+            "ERR Vector dimension mismatch - got 3 but set has 2",
+        ),
+        (
+            opt,
+            "ERR Input dimension mismatch for projection - got 3 but projection expects 4",
+        ),
+    ] {
+        let error = store
+            .vec_vadd_with_wal(
+                b"k",
+                b"new",
+                &[1.; 3],
+                options,
+                |_, _| panic!("invalid input reached WAL"),
+                |_| panic!("invalid input reached apply"),
+            )
+            .unwrap_err();
+        assert_eq!(error.to_string(), expected);
+    }
+    let (nv, _) = super::NativeVector::from_first(&[1.; 4], 2, 16, 32, Quantization::Float)?;
+    assert!(nv.vadd(b"new", &[1.; 3], None).is_err());
+    assert_eq!(nv.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn linked_float_and_q8_keep_the_exact_score_for_the_same_member() -> std::io::Result<()> {
+    for enc in [Quantization::Float, Quantization::Q8] {
+        let (nv, _) = super::NativeVector::from_first(&[3., 4., 0.], 3, 8, 32, enc)?;
+        nv.vadd(b"a", &[3., 4., 0.], None)?;
+        nv.vadd(b"b", &[-3., -4., 0.], None)?;
+        let query = VectorQuery::Values(&[1., 1., 1.]);
+        let opt = VectorSearch {
+            count: 1,
+            ..Default::default()
+        };
+        let exact = nv.vsearch(query, &VectorSearch { truth: true, ..opt })?;
+        nv.vlinks(b"a")?.unwrap();
+        let linked = nv.vsearch(query, &opt)?;
+        assert_eq!(linked[0].member, exact[0].member);
+        assert_eq!(linked[0].score, exact[0].score);
+        let missing = VectorFilter::parse(b".price == 1")?;
+        assert!(
+            nv.vsearch(
+                query,
+                &VectorSearch {
+                    filter: Some(&missing),
+                    ..opt
+                }
+            )?
+            .is_empty()
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
     for dim in [64, 65, 100, 128, 129] {
         let q = make_vec(0, dim);
@@ -1127,8 +1302,7 @@ fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
             nv.vsearch(VectorQuery::Values(&q), &opts)
                 .unwrap()
                 .into_iter()
-                // ANN returns f32 similarities. Compare at that same precision.
-                .map(|h| h.score as f32)
+                .map(|h| h.score)
                 .collect::<Vec<_>>()
         };
         let flat = scores();
@@ -1483,10 +1657,10 @@ fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
     assert!(nv.vrem(&names[64]).unwrap());
     assert_eq!(nv.len(), 128);
     assert_eq!(nv.vrange(b"-", b"+", -1).unwrap().len(), 128);
-    for count in [-1, 1] {
+    for count in [-8_i64, -1, 1, 8] {
         let sample = nv.vrandmember(count).unwrap();
-        assert_eq!(sample.len(), 1);
-        assert!(nv.vismember(&sample[0]));
+        assert_eq!(sample.len(), count.unsigned_abs() as usize);
+        assert!(sample.iter().all(|name| nv.vismember(name)));
     }
     assert!(nv.vrandmember(0).unwrap().is_empty());
     for (i, name) in names.iter().enumerate() {
@@ -1686,8 +1860,15 @@ fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
                 }
             );
         }
+        if enc == Quantization::Q8 {
+            let mut same_bytes = enc.encode(&v).unwrap();
+            same_bytes.range = same_bytes.range.next_up();
+            assert!(!nv.add_encoded(b"m", same_bytes, None).unwrap());
+            assert_ne!(nv.member_id(b"m"), Some(first));
+        }
+        let previous = nv.member_id(b"m");
         assert!(!nv.vadd(b"m", &v.map(|x| x * 2.0), None).unwrap());
-        assert_ne!(nv.member_id(b"m"), Some(first));
+        assert_ne!(nv.member_id(b"m"), previous);
         assert_eq!(nv.len(), 1);
     }
 }
@@ -1715,6 +1896,42 @@ fn detached_vector_delta_requires_a_live_predecessor() -> std::io::Result<()> {
     let error = store.transaction_scope(|_| Ok((edits, ()))).unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
     assert_eq!(Native::new(&store).vcard(key)?, 0);
+    Ok(())
+}
+
+#[test]
+fn replacement_sampling_uses_the_same_ranks_as_the_pinned_member_list() -> std::io::Result<()> {
+    let (nv, _) = super::NativeVector::from_first(&[1., 0.], 2, 4, 8, Quantization::Q8)?;
+    for i in 0..512_u16 {
+        nv.vadd(&i.to_le_bytes(), &[1., 0.], None)?;
+    }
+    {
+        let guards = nv.read_directories();
+        let names = super::member_names(&guards, nv.len());
+        for (mut rank, &name) in names.iter().enumerate() {
+            let selected = guards
+                .iter()
+                .find_map(|ids| super::take_rank(ids, &mut rank));
+            assert_eq!(selected, Some(name));
+        }
+    }
+    assert!(nv.vrandmember(i64::MIN).is_err());
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for i in 512..640_u16 {
+                let member = i.to_le_bytes();
+                nv.vadd(&member, &[1., 0.], None).unwrap();
+                assert!(nv.vrem(&member).unwrap());
+            }
+        });
+        for _ in 0..128 {
+            let names = nv.vrandmember(-8).unwrap();
+            assert_eq!(names.len(), 8);
+            for name in names {
+                assert!(u16::from_le_bytes(name.try_into().unwrap()) < 640);
+            }
+        }
+    });
     Ok(())
 }
 

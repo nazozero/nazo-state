@@ -304,15 +304,12 @@ impl Operation<&[u8], &[u8]> {
                 if reader.pending.is_some() {
                     return Err(invalid("nested vector snapshot"));
                 }
-                let deadline = expires_at
-                    .map(|stamp| recovered_deadline(stamp, wall, mono))
-                    .transpose()?;
-                let pending = if deadline == Some(None) {
-                    table.restore(key, None, None);
-                    None
-                } else {
-                    use crate::native::vector::diskann_store::PendingVectorRestore;
-                    Some(PendingVectorRestore::new(
+                use crate::native::vector::diskann_store::PendingVectorRestore;
+                let pending = match replay_deadline(table, key, expires_at)? {
+                    // Preserve the owner until the terminating chunk even when
+                    // there is no live vector to materialize.
+                    Deadline::Expired => None,
+                    Deadline::Live(at) => Some(PendingVectorRestore::new(
                         dim as usize,
                         input_dim as usize,
                         m as usize,
@@ -320,9 +317,9 @@ impl Operation<&[u8], &[u8]> {
                         crate::native::Quantization::from_byte(enc)?,
                         start_vec,
                         projection,
-                        deadline.flatten(),
+                        at,
                         no_evict,
-                    )?)
+                    )?),
                 };
                 reader.pending = Some((key.to_vec(), pending));
             }
@@ -371,10 +368,8 @@ impl Operation<&[u8], &[u8]> {
             }
             Self::Delete { key } => table.restore(key, None, None),
             Self::Deadline { key, expires_at } => {
-                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                if let Deadline::Live(Some(at)) = replay_deadline(table, key, Some(expires_at))? {
                     table.restore_deadline(key, at, mono)?;
-                } else {
-                    table.restore(key, None, None);
                 }
             }
             Self::Field { key, offset, bytes } => {
@@ -399,10 +394,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 bytes,
             } => {
-                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
-                    table.restore_field(key, offset, bytes, Some(at), mono)?;
-                } else {
-                    table.restore(key, None, None);
+                if let Deadline::Live(at) = replay_deadline(table, key, Some(expires_at))? {
+                    table.restore_field(key, offset, bytes, at, mono)?;
                 }
             }
         }
@@ -438,6 +431,33 @@ pub(super) fn recovered_deadline(
 
 // A live compact record must imply a live replay predecessor at every restart
 // wall time. Independent clock samples cannot prove this for two finite times.
+pub(super) fn can_reuse_preimage(
+    old: Option<Instant>,
+    new: Option<Instant>,
+    fixed_clock: bool,
+) -> bool {
+    old == new && (new.is_none() || fixed_clock)
+}
+
+// Both encodings carry the key once. Charge only the extra records, and
+// never rely on a predecessor that might have expired at replay time.
+pub(super) fn use_patch_redo(
+    row: crate::EntryRef<'_, [u8]>,
+    patch: &crate::BytePatch,
+    fixed_clock: bool,
+    repeated_bytes: usize,
+) -> bool {
+    if !can_reuse_preimage(row.expires_at, row.expires_at, fixed_clock) {
+        return false;
+    }
+    let extra = patch.segments().len().saturating_sub(1);
+    extra == 0
+        || patch
+            .changed_bytes()
+            .saturating_add(extra.saturating_mul(repeated_bytes))
+            <= row.value.len()
+}
+
 pub(super) fn can_shorten_deadline(
     old: Option<Instant>,
     new: Option<Instant>,
@@ -605,6 +625,19 @@ pub(super) fn encode_put_many(
 pub(super) fn set_put_frame_metadata(frame: &mut [u8], no_evict: bool) {
     *frame.last_mut().expect("complete Put frame") = u8::from(no_evict);
 }
+
+// A permanent Put is presealed without protection before acquiring the row.
+// Only a protected predecessor requires a second checksum under the guard.
+pub(super) fn protect_put_frame(frame: &mut [u8]) {
+    set_put_frame_metadata(frame, true);
+    crate::journal::seal_frame(frame);
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn put_frame_protected(frame: &[u8]) -> bool {
+    *frame.last().expect("complete Put frame") != 0
+}
+
 pub(super) fn operation<'a, V: AsRef<[u8]>>(
     key: &'a [u8],
     change: &'a Change<V>,
@@ -623,6 +656,18 @@ pub(super) fn operation<'a, V: AsRef<[u8]>>(
 pub(super) enum Deadline<T> {
     Live(Option<T>),
     Expired,
+}
+
+// A frame has one wall-to-monotonic mapping. Permanent values and deletes
+// need no sample, and an unsuccessful read must never populate the cache.
+pub(super) fn frame_times(
+    mut read: impl FnMut() -> io::Result<(SystemTime, Instant)>,
+) -> impl FnMut() -> io::Result<(SystemTime, Instant)> {
+    let mut sample = None;
+    move || match sample {
+        Some(pair) => Ok(pair),
+        None => Ok(*sample.insert(read()?)),
+    }
 }
 
 pub(super) fn write_deadline(

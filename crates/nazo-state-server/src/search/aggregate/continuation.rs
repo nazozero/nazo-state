@@ -1,5 +1,5 @@
 //! Suspended row-local processors after the last materializing stage.
-use super::{Expr, Row, Schema, Step, Value, Values, charge, invalid, projected};
+use super::{Expr, Row, Schema, Step, Value, Values, invalid, projected_field};
 use crate::engine::Engine;
 use nazo_state::{DatabaseId, native::search::SearchIndex};
 use std::{
@@ -18,15 +18,6 @@ impl SavedRow {
                 .sum::<usize>()
             + self.visible.capacity() * std::mem::size_of::<Vec<u8>>()
             + self.visible.iter().map(Vec::capacity).sum::<usize>()
-    }
-    fn finish(mut self) -> Values {
-        self.visible
-            .into_iter()
-            .filter_map(|name| {
-                let position = self.values.iter().position(|(key, _)| key == &name)?;
-                Some((name, self.values.swap_remove(position).1))
-            })
-            .collect()
     }
 }
 enum FieldSource {
@@ -232,23 +223,11 @@ impl Continuation {
                 };
                 match step {
                     Operation::Apply(expr, name, properties) => {
-                        for property in properties.iter() {
-                            row.expose(property);
-                        }
-                        let value = expr
-                            .evaluate(&|key| row.get(key).map(Value::borrowed))?
-                            .into_owned();
-                        charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                        row.insert(name, value, true);
+                        let value = row.evaluate(expr, properties)?.into_owned();
+                        row.insert_charged(&mut charged, name, value, true)?;
                     }
                     Operation::Filter(expr, properties) => {
-                        for property in properties.iter() {
-                            row.expose(property);
-                        }
-                        if !expr
-                            .evaluate(&|key| row.get(key).map(Value::borrowed))?
-                            .truth()
-                        {
+                        if !row.evaluate(expr, properties)?.truth() {
                             total = total.saturating_sub(1);
                             continue 'rows;
                         }
@@ -261,29 +240,18 @@ impl Continuation {
                         *remaining -= 1;
                     }
                     Operation::Load(fields) => {
+                        let current = document
+                            .as_ref()
+                            .map(|(hit, fields)| hit.with_fields(fields));
                         for field in fields {
-                            let value = match &field.source {
-                                FieldSource::Existing(name) => {
-                                    row.get(name).cloned().map(super::loaded)
-                                }
-                                FieldSource::Document(name) => {
-                                    if let Some((hit, content)) = &document {
-                                        projected(
-                                            &hit.with_fields(content),
-                                            &self.schema,
-                                            name,
-                                            self.dialect,
-                                            false,
-                                        )?
-                                        .map(Value::into_owned)
-                                    } else {
-                                        row.get(name).cloned().map(super::loaded)
-                                    }
-                                }
+                            let (name, source) = match &field.source {
+                                FieldSource::Existing(name) => (name, None),
+                                FieldSource::Document(name) => (name, current.as_ref()),
                             };
-                            if let Some(value) = value {
-                                charge(&mut charged, field.alias.len() * 2 + value.size() + 96)?;
-                                row.insert(&field.alias, value, true);
+                            if let Some(value) =
+                                row.load_field(name, source, &self.schema, self.dialect)?
+                            {
+                                row.insert_charged(&mut charged, &field.alias, value, true)?;
                             }
                         }
                     }
@@ -291,20 +259,20 @@ impl Continuation {
                         if let Some((hit, content)) = document {
                             let current = hit.with_fields(&content);
                             for (name, raw) in content.iter()? {
-                                let value =
-                                    projected(&current, &self.schema, name, self.dialect, false)?
-                                        .map(Value::into_owned)
-                                        .unwrap_or_else(|| {
-                                            Value::Bytes(std::borrow::Cow::Owned(raw.to_vec()))
-                                        });
-                                charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                                row.insert(name, value, true);
+                                let value = projected_field(
+                                    &current,
+                                    &self.schema,
+                                    name,
+                                    raw,
+                                    self.dialect,
+                                )?;
+                                row.insert_charged(&mut charged, name, value.into_owned(), true)?;
                             }
                         }
                     }
                 }
             }
-            result.push(row.finish());
+            result.push(row.into_visible().collect());
         }
         Ok((result, total, exhausted))
     }

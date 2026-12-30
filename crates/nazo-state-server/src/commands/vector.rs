@@ -76,12 +76,12 @@ fn add(
         } else if let Some(arg) = a.get(i) {
             if opt.eq_ignore_ascii_case(b"EF") {
                 opts.ef = integer(arg).map_err(|_| invalid("ERR invalid EF"))?;
-                if !(1..=1000000).contains(&opts.ef) {
+                if !VectorAdd::EF_RANGE.contains(&opts.ef) {
                     return Err(invalid("ERR invalid EF"));
                 }
             } else if opt.eq_ignore_ascii_case(b"M") {
                 opts.m = integer(arg).map_err(|_| invalid("ERR invalid M"))?;
-                if !(4..=4096).contains(&opts.m) {
+                if !VectorAdd::M_RANGE.contains(&opts.m) {
                     return Err(invalid("ERR invalid M"));
                 }
             } else if opt.eq_ignore_ascii_case(b"SETATTR") {

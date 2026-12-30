@@ -401,22 +401,43 @@ pub(crate) fn string_out(out: &mut Vec<u8>, s: &[u8]) {
     len(out, s.len() as u64);
     out.extend_from_slice(s);
 }
-pub(crate) fn dump(object: &[u8]) -> Vec<u8> {
-    let mut v = object.to_vec();
-    v.extend_from_slice(&17_u16.to_le_bytes());
-    v.extend_from_slice(&crc64(&v).to_le_bytes());
-    v
+pub(crate) fn dump(mut object: Vec<u8>) -> Vec<u8> {
+    object.reserve_exact(10);
+    object.extend_from_slice(&17_u16.to_le_bytes());
+    object.extend_from_slice(&crc64(&object).to_le_bytes());
+    object
 }
 
 #[cfg(test)]
 pub(crate) fn object(value: &[u8]) -> io::Result<Vec<u8>> {
     object_at(value, b"", false)
 }
-pub(crate) fn object_at(
+pub(crate) fn dump_at(
+    value: &[u8],
+    logical_key: &[u8],
+    full_snapshot: bool,
+) -> io::Result<Vec<u8>> {
+    object_at(value, logical_key, full_snapshot).map(dump)
+}
+
+fn object_at(value: &[u8], logical_key: &[u8], full_snapshot: bool) -> io::Result<Vec<u8>> {
+    let kind = nazo_state::native::value_type(value)?;
+    // These encodings copy the raw fields or members, without the native index.
+    let mut out = match kind {
+        "hash" | "set" => Vec::with_capacity(value.len()),
+        _ => Vec::new(),
+    };
+    write_object(&mut out, kind, value, logical_key, full_snapshot)?;
+    Ok(out)
+}
+
+fn write_object(
+    out: &mut Vec<u8>,
+    kind: &str,
     value: &[u8],
     _logical_key: &[u8],
     _full_snapshot: bool,
-) -> io::Result<Vec<u8>> {
+) -> io::Result<()> {
     use nazo_state::EntryRef;
     use nazo_state::native::{Native, NativeBackend};
     struct Row<'a>(&'a [u8]);
@@ -449,56 +470,55 @@ pub(crate) fn object_at(
         }
     }
     let native = Native::new(Row(value));
-    let mut out = Vec::new();
-    match nazo_state::native::value_type(value)? {
+    match kind {
         "string" => {
             out.push(0);
-            string_out(&mut out, nazo_state::native::decode_string(value)?);
+            string_out(out, nazo_state::native::decode_string(value)?);
         }
         "list" => {
             out.push(1);
-            len(&mut out, native.llen(b"")? as u64);
+            len(out, native.llen(b"")? as u64);
             native.visit_lrange(b"", 0, -1, |v| {
-                string_out(&mut out, v);
+                string_out(out, v);
                 Ok(())
             })?;
         }
-        "stream" => stream::encode(value, &mut out)?,
-        "array" => array::save(value, &mut out)?,
+        "stream" => stream::encode(value, out)?,
+        "array" => array::save(value, out)?,
         "bitmap" => {
             let bitmap = nazo_state::native::BitmapView::new(value)?;
             out.push(33);
-            len(&mut out, bitmap.byte_len());
-            string_out(&mut out, bitmap.portable());
+            len(out, bitmap.byte_len());
+            string_out(out, bitmap.portable());
         }
         #[cfg(feature = "probabilistic")]
-        "MBbloom--" => bloom::save(value, &mut out)?,
+        "MBbloom--" => bloom::save(value, out)?,
         #[cfg(feature = "probabilistic")]
-        "MBbloomCF" => cuckoo::save(value, &mut out)?,
+        "MBbloomCF" => cuckoo::save(value, out)?,
         #[cfg(feature = "probabilistic")]
-        "TopK-TYPE" => topk::save(value, &mut out)?,
+        "TopK-TYPE" => topk::save(value, out)?,
         #[cfg(feature = "probabilistic")]
-        "CMSk-TYPE" => countmin::save(value, &mut out)?,
+        "CMSk-TYPE" => countmin::save(value, out)?,
         #[cfg(feature = "probabilistic")]
-        "TDIS-TYPE" => digest::save(value, &mut out)?,
+        "TDIS-TYPE" => digest::save(value, out)?,
         #[cfg(feature = "timeseries")]
-        "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, &mut out)?,
+        "TSDB-TYPE" => timeseries::save(value, _logical_key, _full_snapshot, out)?,
         #[cfg(feature = "json")]
-        "ReJSON-RL" => json::save(value, &mut out)?,
+        "ReJSON-RL" => json::save(value, out)?,
         #[cfg(feature = "search")]
-        "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, &mut out)?,
+        "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, out)?,
         #[cfg(feature = "vector")]
-        "vectorset" => vector::save(value, &mut out)?,
-        "set" => subkeys::set(value, native.scard(b"")?, &mut out)?,
-        "hash" => subkeys::hash(value, native.hlen(b"")?, &mut out)?,
+        "vectorset" => vector::save(value, out)?,
+        "set" => subkeys::set(value, native.scard(b"")?, out)?,
+        "hash" => subkeys::hash(value, native.hlen(b"")?, out)?,
         "zset" => {
+            let mut rows = nazo_state::native::sorted_set_stream(Some(value))?;
             out.push(5);
-            len(&mut out, native.zcard(b"")? as u64);
-            native.visit_zrange(b"", 0, -1, |member, score| {
-                string_out(&mut out, member);
+            len(out, rows.len() as u64);
+            while let Some((member, score)) = rows.next_entry()? {
+                string_out(out, member);
                 out.extend_from_slice(&score.to_le_bytes());
-                Ok(())
-            })?;
+            }
         }
         kind => {
             return Err(io::Error::other(format!(
@@ -506,7 +526,7 @@ pub(crate) fn object_at(
             )));
         }
     }
-    Ok(out)
+    Ok(())
 }
 struct DecodedListpack {
     entries: Vec<(Vec<u8>, bool)>,
@@ -612,6 +632,47 @@ fn listpack_typed(mut pack: &[u8], version: u16) -> Result<DecodedListpack, Stri
         canonical_bytes,
     })
 }
+
+fn load_module(_id: u64, _input: &mut &[u8], _budget: &mut usize) -> Result<Vec<u8>, String> {
+    #[cfg(feature = "search")]
+    if let Some(version) = suggestion::MODULE.version(_id) {
+        return suggestion::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "probabilistic")]
+    if let Some(version) = countmin::MODULE.version(_id) {
+        return countmin::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "probabilistic")]
+    if let Some(version) = bloom::MODULE.version(_id) {
+        return bloom::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "probabilistic")]
+    if let Some(version) = cuckoo::MODULE.version(_id) {
+        return cuckoo::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "probabilistic")]
+    if let Some(version) = topk::MODULE.version(_id) {
+        return topk::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "probabilistic")]
+    if let Some(version) = digest::MODULE.version(_id) {
+        return digest::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "timeseries")]
+    if let Some(version) = timeseries::MODULE.version(_id) {
+        return timeseries::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "json")]
+    if let Some(version) = json::MODULE.version(_id) {
+        return json::load_version(version, _input, _budget);
+    }
+    #[cfg(feature = "vector")]
+    if let Some(version) = vector::MODULE.version(_id) {
+        return vector::load_version(version, _input, _budget);
+    }
+    Err("Unsupported Redis module data type".into())
+}
+
 fn value(
     op: u8,
     s: &mut &[u8],
@@ -622,44 +683,7 @@ fn value(
     array_config: nazo_state::native::ArrayConfig,
 ) -> Result<Vec<u8>, String> {
     if op == 7 {
-        let _id = unsigned(s)?;
-        #[cfg(feature = "search")]
-        if let Some(version) = suggestion::MODULE.version(_id) {
-            return suggestion::load_version(version, s, budget);
-        }
-        #[cfg(feature = "probabilistic")]
-        if let Some(version) = countmin::MODULE.version(_id) {
-            return countmin::load_version(version, s, budget);
-        }
-        #[cfg(feature = "probabilistic")]
-        if let Some(version) = bloom::MODULE.version(_id) {
-            return bloom::load_version(version, s, budget);
-        }
-        #[cfg(feature = "probabilistic")]
-        if let Some(version) = cuckoo::MODULE.version(_id) {
-            return cuckoo::load_version(version, s, budget);
-        }
-        #[cfg(feature = "probabilistic")]
-        if let Some(version) = topk::MODULE.version(_id) {
-            return topk::load_version(version, s, budget);
-        }
-        #[cfg(feature = "probabilistic")]
-        if let Some(version) = digest::MODULE.version(_id) {
-            return digest::load_version(version, s, budget);
-        }
-        #[cfg(feature = "timeseries")]
-        if let Some(version) = timeseries::MODULE.version(_id) {
-            return timeseries::load_version(version, s, budget);
-        }
-        #[cfg(feature = "json")]
-        if let Some(version) = json::MODULE.version(_id) {
-            return json::load_version(version, s, budget);
-        }
-        #[cfg(feature = "vector")]
-        if let Some(version) = vector::MODULE.version(_id) {
-            return vector::load_version(version, s, budget);
-        }
-        return Err("Unsupported Redis module data type".into());
+        return load_module(unsigned(s)?, s, budget);
     }
     if op == 33 {
         let length = unsigned(s)?;
@@ -680,6 +704,7 @@ fn value(
         return string(s, budget).map(nazo_state::native::encode_owned_string);
     }
     let mut pairs = Vec::new();
+    let mut scores = Vec::new();
     let mut values = Vec::new();
     match op {
         1 | 2 | 4 | 5 => {
@@ -693,7 +718,7 @@ fn value(
                     if score.is_nan() {
                         return Err("invalid RDB score".into());
                     }
-                    pairs.push((k, score.to_string().into_bytes()));
+                    scores.push((score, k));
                 } else {
                     values.push(k);
                 }
@@ -721,12 +746,26 @@ fn value(
         }
         16 | 17 | 20 => {
             let bytes = string(s, budget)?;
-            let mut items = listpack(&bytes, version)?.into_iter();
+            let items = listpack(&bytes, version)?;
             if op == 20 {
-                values.extend(items);
+                values = items;
             } else {
+                if !items.len().is_multiple_of(2) {
+                    return Err("odd listpack pairs".into());
+                }
+                let mut items = items.into_iter();
                 while let Some(k) = items.next() {
-                    pairs.push((k, items.next().ok_or("odd listpack pairs")?));
+                    let v = items.next().unwrap();
+                    if op == 17 {
+                        let score = std::str::from_utf8(&v)
+                            .ok()
+                            .and_then(|v| v.parse::<f64>().ok())
+                            .filter(|v| !v.is_nan())
+                            .ok_or("invalid zset score")?;
+                        scores.push((score, k));
+                    } else {
+                        pairs.push((k, v));
+                    }
                 }
             }
         }
@@ -752,36 +791,13 @@ fn value(
         ));
     }
     if matches!(op, 2 | 11 | 20) {
-        let mut members = BTreeMap::new();
-        for member in &values {
-            if members.insert(member.as_slice(), 0).is_some() {
-                return Err("duplicate RDB set member".into());
-            }
-        }
-        return subkeys::materialize(nazo_state::native::encode_set_expirations(&members));
+        return subkeys::encode_members(values.iter().map(|member| (member.as_slice(), 0)));
     }
-    let store = nazo_state::ByteStore::new(1);
-    let native = nazo_state::native::Native::new(&store);
-    let apply = match op {
-        1 | 18 => native.rpush(b"r", &values.iter().map(Vec::as_slice).collect::<Vec<_>>()),
-        5 | 17 => {
-            let members = pairs
-                .iter()
-                .map(|(k, v)| {
-                    let n = std::str::from_utf8(v)
-                        .ok()
-                        .and_then(|v| v.parse::<f64>().ok())
-                        .filter(|v| !v.is_nan())
-                        .ok_or("invalid zset score")?;
-                    Ok((n, k.as_slice()))
-                })
-                .collect::<Result<Vec<_>, String>>()?;
-            native.zadd_multiple(b"r", &members)
-        }
+    match op {
+        1 | 18 => nazo_state::native::encode_new_list(&values).map_err(|e| e.to_string()),
+        5 | 17 => subkeys::materialize(nazo_state::native::encode_new_sorted_set(&scores)),
         _ => unreachable!(),
-    };
-    apply.map_err(|e| e.to_string())?;
-    store.get_owned(b"r").ok_or("empty RDB collection".into())
+    }
 }
 fn verified_dump(raw: &[u8]) -> io::Result<(&[u8], u16)> {
     let (object, tail) = raw
@@ -849,9 +865,9 @@ pub(crate) fn command(
                     None => {
                         resp::bulk(out, None);
                     }
-                    Some(v) => match object_at(v, a.at(1), false) {
-                        Ok(raw) => {
-                            resp::bulk(out, Some(&dump(&raw)));
+                    Some(v) => match dump_at(v, a.at(1), false) {
+                        Ok(payload) => {
+                            resp::bulk(out, Some(&payload));
                         }
                         Err(e) => {
                             out.extend_from_slice(b"-ERR ");
@@ -937,10 +953,7 @@ pub(crate) fn command(
                 }
             };
             if ttl != 0 && !absolute {
-                let now_ms = crate::engine::clock()
-                    .sample_at(now)
-                    .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                    .and_then(|duration| i64::try_from(duration.as_millis()).ok());
+                let now_ms = crate::engine::epoch_millis(now).and_then(|ms| i64::try_from(ms).ok());
                 if now_ms.is_none_or(|now| now.checked_add(ttl).is_none()) {
                     resp::error(
                         out,
@@ -1037,10 +1050,8 @@ pub(crate) struct SnapshotOptions {
 
 pub(crate) fn deadline(at: Option<std::time::Instant>) -> io::Result<Option<u64>> {
     at.map(|at| {
-        crate::engine::clock()
-            .sample_at(at)
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-            .and_then(|value| u64::try_from(value.as_millis()).ok())
+        crate::engine::epoch_millis(at)
+            .and_then(|ms| u64::try_from(ms).ok())
             .ok_or_else(|| io::Error::other("invalid replication TTL"))
     })
     .transpose()
@@ -1141,17 +1152,21 @@ fn encode_snapshot(
             if row.no_evict {
                 out.push(241);
             }
-            if nazo_state::native::value_type(row.value)? == "string" {
+            let kind = nazo_state::native::value_type(row.value)?;
+            if kind == "string" {
                 // Large strings already have their final RDB representation.
                 // Avoid allocating and copying a second complete object body.
                 out.push(0);
                 string_out(&mut out, key);
                 string_out(&mut out, nazo_state::native::decode_string(row.value)?);
             } else {
-                let data = object_at(row.value, key, true)?;
-                out.push(data[0]);
+                // Object codecs own their type byte. Move just that byte
+                // before the key, leaving the entire value body in place.
+                let start = out.len();
                 string_out(&mut out, key);
-                out.extend_from_slice(&data[1..]);
+                let tag = out.len();
+                write_object(&mut out, kind, row.value, key, true)?;
+                out[start..=tag].rotate_right(1);
             }
             Ok(())
         })?;

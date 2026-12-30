@@ -55,6 +55,16 @@ fn command_contract(
             RespVersion::Resp3 => b"_\r\n",
         };
         assert_eq!(watched.command(&[b"EXEC"]).unwrap(), aborted);
+        assert_eq!(
+            client
+                .command(&[b"JSON.MSET", b"doc", b"$.n", b"2", b"doc", b"$.n", b"3",])
+                .unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            client.command(&[b"JSON.GET", b"doc", b"$.n"]).unwrap(),
+            b"$3\r\n[3]\r\n"
+        );
     } else {
         assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
         let reply = client

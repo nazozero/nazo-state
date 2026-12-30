@@ -5,6 +5,46 @@ use nazo_state_server::resp_codec::RespVersion;
 
 #[test]
 #[cfg(feature = "vector")]
+fn vector_options_and_scores_keep_their_wire_precision() {
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    expect(
+        &mut socket,
+        &[
+            &[b"VADD", b"k", b"VALUES", b"1", b"1", b"m", b"M", b"3", b"M", b"4"],
+            &[b"VADD", b"k", b"VALUES", b"1", b"1", b"m", b"M", b"4097"],
+            &[b"VADD", b"k", b"VALUES", b"1", b"1", b"m", b"EF", b"0", b"EF", b"1"],
+            &[b"VADD", b"k", b"VALUES", b"1", b"1", b"m", b"EF", b"1000001"],
+            &[b"VADD", b"k", b"VALUES", b"1", b"1", b"m", b"M", b"4096", b"EF", b"1000000"],
+            &[b"VADD", b"v", b"VALUES", b"3", b"-1", b"1", b"1", b"a", b"BIN", b"M", b"4", b"EF", b"1"],
+            &[b"VADD", b"v", b"VALUES", b"3", b"-1", b"-1", b"-1", b"b", b"BIN", b"M", b"4"],
+        ],
+        b"-ERR invalid M\r\n-ERR invalid M\r\n-ERR invalid EF\r\n-ERR invalid EF\r\n:1\r\n:1\r\n:1\r\n",
+    );
+    hello(&mut socket, RespVersion::Resp3);
+    let search: &[&[u8]] = &[
+        b"VSIM",
+        b"v",
+        b"VALUES",
+        b"3",
+        b"1",
+        b"1",
+        b"1",
+        b"COUNT",
+        b"1",
+        b"EPSILON",
+        b"0.3333333333333333",
+        b"WITHSCORES",
+    ];
+    expect(
+        &mut socket,
+        &[search, &[b"VLINKS", b"v", b"a"], search],
+        b"%1\r\n$1\r\na\r\n,0.6666666567325592\r\n*1\r\n*1\r\n$1\r\nb\r\n%1\r\n$1\r\na\r\n,0.6666666567325592\r\n",
+    );
+}
+
+#[test]
+#[cfg(feature = "vector")]
 fn vector_graph_and_member_metadata_survive_sync_and_updates() {
     let disk = Directory::new();
     let server = Server::start_mode(Some(&disk.0), Some("sync"));

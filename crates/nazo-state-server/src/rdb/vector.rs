@@ -31,9 +31,7 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
             put_bytes(out, matrix);
         } else {
             let size = config
-                .input_dimensions
-                .checked_mul(config.dimensions)
-                .and_then(|n| n.checked_mul(4))
+                .projection_bytes()
                 .ok_or_else(|| io::Error::other("Vector projection size overflow"))?;
             if size > crate::resp::MAX_FRAME {
                 return Err(io::Error::other("Vector projection exceeds reply limit"));
@@ -41,16 +39,8 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
             len(out, 5);
             len(out, size as u64);
             out.try_reserve(size).map_err(io::Error::other)?;
-            let scale = (1.0 / (config.input_dimensions as f64).sqrt()) as f32;
-            for i in 0..config.dimensions {
-                for j in 0..config.input_dimensions {
-                    let coefficient = if (i & j).count_ones().is_multiple_of(2) {
-                        scale
-                    } else {
-                        -scale
-                    };
-                    out.extend(coefficient.to_le_bytes());
-                }
+            for coefficient in config.implicit_projection() {
+                out.extend(coefficient);
             }
         }
     }
@@ -94,12 +84,7 @@ struct Node {
 }
 
 #[cfg(test)]
-fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = MODULE
-        .version(id)
-        .ok_or("Unsupported vectorset RDB encoding version")?;
-    load_version(version, input, budget)
-}
+use super::load_module as load;
 
 pub(super) fn load_version(
     version: u64,
@@ -122,31 +107,32 @@ pub(super) fn load_version(
         0 => 16,
         value => value.min(4096),
     };
-    if !(1..=MAX_VECTOR_DIMENSIONS).contains(&dimensions) || count > input.len() / 12 {
+    let mut config = VectorSnapshotConfig {
+        encoding,
+        dimensions,
+        input_dimensions: 0,
+        m,
+        projection: None,
+    };
+    let Some(vector_bytes) = config.row_bytes().filter(|_| count <= input.len() / 12) else {
         return Err("Invalid vector set dimensions or cardinality".into());
-    }
+    };
     let flags = MODULE.count(input)?;
-    let (input_dimensions, projection) = if flags & 1 != 0 {
-        let input_dimensions = MODULE.count(input)?;
-        if !(dimensions..=MAX_VECTOR_DIMENSIONS).contains(&input_dimensions) {
+    let projection = if flags & 1 != 0 {
+        config.input_dimensions = MODULE.count(input)?;
+        if !(dimensions..=MAX_VECTOR_DIMENSIONS).contains(&config.input_dimensions) {
             return Err("Invalid vector projection dimensions".into());
         }
         let matrix = MODULE.bytes(input, budget)?;
-        let size = input_dimensions
-            .checked_mul(dimensions)
-            .and_then(|n| n.checked_mul(4))
+        let size = config
+            .projection_bytes()
             .ok_or("Vector projection size overflow")?;
         if matrix.len() != size {
             return Err("Invalid vector projection length".into());
         }
-        (input_dimensions, Some(matrix))
+        Some(matrix)
     } else {
-        (0, None)
-    };
-    let vector_bytes = match encoding {
-        Quantization::Float => dimensions * 4,
-        Quantization::Q8 => dimensions,
-        Quantization::Binary => dimensions.div_ceil(64) * 8,
+        None
     };
     let mut nodes = Vec::new();
     // Only the import boundary needs topology. Validate reciprocal edges,
@@ -232,17 +218,8 @@ pub(super) fn load_version(
             range: node.range,
         })
         .collect::<Vec<_>>();
-    encode_vector_snapshot(
-        VectorSnapshotConfig {
-            encoding,
-            dimensions,
-            input_dimensions,
-            m,
-            projection: projection.as_deref(),
-        },
-        &borrowed,
-    )
-    .map_err(|e| e.to_string())
+    config.projection = projection.as_deref();
+    encode_vector_snapshot(config, &borrowed).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

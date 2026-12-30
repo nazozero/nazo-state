@@ -1,10 +1,10 @@
 """Modern Search configuration shares live legacy state and atomic CONFIG batches."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser
 from matrix import settle_reference_index
 from search_indexed_expiry import reference
 from streams import server
@@ -100,12 +100,7 @@ def exercise(port, protocol):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
+    args = module_parser(__doc__, server_type=str).parse_args()
     checks = differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):

@@ -1,5 +1,5 @@
 use super::*;
-use crate::native::search::{Field, FieldKind};
+use crate::native::search::{Field, FieldKind, test_support::single_index_catalog};
 use crate::{DurableStore, WriteStore, native::Native};
 use std::{path::PathBuf, time::SystemTime};
 
@@ -140,13 +140,7 @@ fn schema_with(backend: &impl NativeBackend, kind: FieldKind) {
             options: Default::default(),
         }],
     };
-    let image = serde_json::to_vec(&(
-        vec![(b"index".to_vec(), schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
+    let image = single_index_catalog(b"index", &schema, 1);
     backend
         .native_search_scope(|read| {
             Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -210,7 +204,7 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
         .unwrap()
         .plan(&source)
         .unwrap();
-    assert_eq!(plan.source_position() >= 64, high_position);
+    assert_eq!(plan.source_position >= 64, high_position);
     assert_eq!(plan.keys.len() > crate::MAX_WRITE_KEYS, high_position);
     let events = Arc::new(Mutex::new(Vec::new()));
     let output = events.clone();
@@ -794,6 +788,39 @@ fn non_document_deques_keep_delta_publication_under_matching_document_prefixes()
 }
 
 #[test]
+fn copy_probe_preserves_source_order_and_rechecks_catalog_before_edit() {
+    let store = crate::ByteStore::new(4);
+    let source = DatabaseId(2).with_key(b"d:z", <[u8]>::to_vec);
+    let destination = DatabaseId(1).with_key(b"d:a", <[u8]>::to_vec);
+    store.set(&source, b"source");
+    store.set(&destination, b"destination");
+    store.set(b"d:a", b"probe");
+    schema(&store);
+    let plan = BatchPlan::from_catalog(
+        store.get_owned(CATALOG).as_deref(),
+        &[&source, &destination],
+        Default::default(),
+    )
+    .unwrap()
+    .unwrap()
+    .copying();
+    let mut run = Some(|rows: &[Option<EntryRef<'_, [u8]>>]| {
+        assert_eq!(rows[0].unwrap().value, b"source");
+        assert_eq!(rows[1].unwrap().value, b"destination");
+        Ok((vec![Change::Keep.into(), Change::Keep.into()], ()))
+    });
+    let stale = vec![None; plan.keys.len()];
+    assert!(
+        matches!(plan.apply(&stale, 0, &mut run), Err(error) if error.kind() == io::ErrorKind::WouldBlock)
+    );
+    assert!(run.is_some());
+    store
+        .native_transaction(&plan.keys(), |rows| plan.apply(rows, 0, &mut run))
+        .unwrap();
+    assert!(run.is_none());
+}
+
+#[test]
 fn protected_object_transfers_keep_both_postings_and_explicit_metadata() {
     let store = crate::ByteStore::new(4);
     schema(&store);
@@ -951,13 +978,7 @@ fn typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen
             schema.source = DocumentKind::Json;
             schema.fields[0].source = b"$.a[0]".to_vec();
             schema.fields[0].kind = FieldKind::Numeric;
-            let image = serde_json::to_vec(&(
-                vec![(b"index".to_vec(), schema)],
-                Vec::<(Vec<u8>, Vec<u8>)>::new(),
-                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-                17u64,
-            ))
-            .unwrap();
+            let image = single_index_catalog(b"index", &schema, 17);
             store
                 .native_search_scope(|read| {
                     Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1170,13 +1191,7 @@ fn escaped_names_survive_mutations_and_reopen() {
         schema(&store);
         let mut schema = loaded_index(&store).schema().clone();
         schema.prefixes = vec![vec![0xff]];
-        let image = serde_json::to_vec(&(
-            vec![(b"index".to_vec(), schema)],
-            Vec::<(Vec<u8>, Vec<u8>)>::new(),
-            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-            1u64,
-        ))
-        .unwrap();
+        let image = single_index_catalog(b"index", &schema, 1);
         store
             .native_search_scope(|read| {
                 Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1321,18 +1336,9 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
         let template = crate::ByteStore::new(4);
         schema(&template);
         let mut definition = loaded_index(&template).schema().clone();
-        let catalog = |definition: &Schema| {
-            serde_json::to_vec(&(
-                vec![(b"index".to_vec(), definition)],
-                Vec::<(Vec<u8>, Vec<u8>)>::new(),
-                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-                1u64,
-            ))
-            .unwrap()
-        };
         if let Some(previous) = previous_prefix {
             definition.prefixes = vec![previous.to_vec()];
-            let image = catalog(&definition);
+            let image = single_index_catalog(b"index", &definition, 1);
             store
                 .native_search_scope(|read| {
                     Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1340,7 +1346,7 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
                 .unwrap();
         }
         definition.prefixes = vec![prefix.to_vec()];
-        let image = catalog(&definition);
+        let image = single_index_catalog(b"index", &definition, 1);
         let source = DatabaseId(1).with_key(logical, <[u8]>::to_vec);
         let raw = hash();
         let record = Record {
@@ -1396,13 +1402,7 @@ fn phonetic_threshold_is_committed_with_each_projection_across_reopen() {
         schema(&store);
         let mut definition = loaded_index(&store).schema().clone();
         definition.fields[0].options.phonetic = true;
-        let image = serde_json::to_vec(&(
-            vec![(b"index".to_vec(), definition)],
-            Vec::<(Vec<u8>, Vec<u8>)>::new(),
-            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-            1u64,
-        ))
-        .unwrap();
+        let image = single_index_catalog(b"index", &definition, 1);
         store
             .native_search_scope(|read| {
                 Ok((catalog_changes(read, Some(&image), Default::default())?, ()))

@@ -58,7 +58,7 @@ fn scan_budget_tracks_query_cost_and_promotes_once() {
     let selected = keys.iter().map(|k| k.as_slice()).collect();
     let filtered = g
         .nearest_with_deadline(
-            &Point::query(g.field, &q),
+            &Point::from_slice(g.field, &q),
             2,
             2,
             Some(&selected),
@@ -171,7 +171,9 @@ fn hnsw_preserves_float64_distances_and_logical_tie_order() {
     };
     let mut precise = Graph::new(field, None);
     let close = 1. + 2f64.powi(-40);
-    precise.add(b"earlier", Arc::from([1., 0.]), 1).unwrap();
+    let original: Arc<[f64]> = Arc::from([1., 0.]);
+    precise.add(b"earlier", original.clone(), 1).unwrap();
+    assert!(matches!(&precise.points[0], Some(Point::Raw(row)) if Arc::ptr_eq(row, &original)));
     precise.add(b"nearest", Arc::from([close, 0.]), 2).unwrap();
     assert_eq!(
         precise.nearest(&[close, 0.], 1, 10),
@@ -248,7 +250,7 @@ fn calibrated_graphs_score_original_codes_and_reuse_deleted_slots() {
         let selected = keys.iter().map(|key| key.as_slice()).collect();
         let filtered = g
             .nearest_with_deadline(
-                &Point::query(g.field, &[23., 2., 5.]),
+                &Point::from_slice(g.field, &[23., 2., 5.]),
                 10,
                 10,
                 Some(&selected),
@@ -259,13 +261,10 @@ fn calibrated_graphs_score_original_codes_and_reuse_deleted_slots() {
         assert_eq!(filtered[0], (keys[0].as_slice(), nearest[0].1));
         assert_eq!(filtered[1].0, keys[1]);
         let model = g.calibration().unwrap();
-        let query = Point::new(f, Arc::from([23., 2., 5.]));
+        let query = Point::from_slice(f, &[23., 2., 5.]);
         for (name, score) in &nearest {
             let i = u32::from_be_bytes(name.as_slice().try_into().unwrap());
-            let point = Point::new(
-                f,
-                Arc::from([f64::from(i), f64::from(i % 7), f64::from(i % 9)]),
-            );
+            let point = Point::from_slice(f, &[f64::from(i), f64::from(i % 7), f64::from(i % 9)]);
             assert_eq!(
                 *score,
                 query.distance(&point.compressed(model), f.metric, f.precision, Some(model))
@@ -485,7 +484,7 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     // HashTable returns candidates by fingerprint. Deliberately use the same
     // hash for an unrelated row to exercise all three identity checks.
     let other = graph
-        .add_point(Arc::from(&b"other"[..]), Arc::from([0., 0.]), 7, None)
+        .add_point(Arc::from(&b"other"[..]), [0., 0.].as_slice(), 7, None)
         .unwrap();
     let hash = graph.hash.hash_one(name.as_ref());
     graph.slots.insert_unique(hash, other as u32, |_| hash);
@@ -493,7 +492,7 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     let selected = [name.as_ref()].into_iter().collect();
     let hits = graph
         .nearest_with_deadline(
-            &Point::query(graph.field, &[0., 0.]),
+            &Point::from_slice(graph.field, &[0., 0.]),
             1,
             3,
             Some(&selected),
@@ -512,7 +511,7 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     assert!(
         graph
             .nearest_with_deadline(
-                &Point::query(graph.field, &[0., 0.]),
+                &Point::from_slice(graph.field, &[0., 0.]),
                 1,
                 3,
                 Some(&selected),
@@ -576,7 +575,7 @@ fn flat_tiles_keep_score_bits_across_holes_reuse_and_filtered_reads() {
             for filter in [None, Some(&selected)] {
                 let found = g
                     .flat_nearest(
-                        &Point::query(g.field, &query),
+                        &Point::from_slice(g.field, &query),
                         usize::MAX,
                         filter,
                         None,

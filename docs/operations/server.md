@@ -33,6 +33,10 @@ with `#` are comments. Quoted values, inline ACL users and a two-argument
 `replicaof` directive are supported. Explicit command-line options take priority.
 Keep the file and its parent directory private. The file can contain credentials.
 
+The client idle timeout accepts 0 through 2147483647 seconds in the configuration
+file, on the command line (`--timeout`) and through `CONFIG SET timeout`.
+Zero disables idle disconnection.
+
 `CONFIG REWRITE` atomically replaces the selected file with current mutable
 settings and inline ACLs, preserving comments and startup-only directives.
 It records the effective external `aclfile` path, including a CLI override.

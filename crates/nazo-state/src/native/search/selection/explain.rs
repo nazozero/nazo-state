@@ -184,6 +184,23 @@ fn node(
 ) {
     let (options, _) = state;
     let scoped = prefix(index, scope);
+    let exact = |out: &mut String, terms: &[Term<'_>]| {
+        line(out, depth, &format!("{scoped}EXACT {{"));
+        for value in terms {
+            term(
+                out,
+                index,
+                *value,
+                options,
+                scope,
+                true,
+                depth + 1,
+                None,
+                false,
+            );
+        }
+        line(out, depth, "}");
+    };
     match value {
         Node::Ignore | Node::Empty => line(out, depth, "<empty>"),
         Node::EmptyText => line(out, depth, &format!("{scoped}\"\"")),
@@ -202,41 +219,11 @@ fn node(
         Node::Exact(value) if options.dialect == 1 => {
             term(out, index, *value, options, scope, true, depth, None, false)
         }
-        Node::Exact(value) => {
-            line(out, depth, &format!("{scoped}EXACT {{"));
-            term(
-                out,
-                index,
-                *value,
-                options,
-                scope,
-                true,
-                depth + 1,
-                None,
-                false,
-            );
-            line(out, depth, "}");
-        }
+        Node::Exact(value) => exact(out, std::slice::from_ref(value)),
         Node::Attributes(attributes, child) => {
             attributed(out, index, attributes, child, state, scope, depth)
         }
-        Node::Phrase(terms) => {
-            line(out, depth, &format!("{scoped}EXACT {{"));
-            for value in terms {
-                term(
-                    out,
-                    index,
-                    *value,
-                    options,
-                    scope,
-                    true,
-                    depth + 1,
-                    None,
-                    false,
-                );
-            }
-            line(out, depth, "}");
-        }
+        Node::Phrase(terms) => exact(out, terms),
         Node::Scope(fields, child) => {
             let fields = scope_fields(fields, scope);
             node(out, index, child, state, Some(&fields), depth);
@@ -347,44 +334,34 @@ fn attributed(
     scope: Option<&[usize]>,
     depth: usize,
 ) {
+    if let Node::Scope(fields, child) = child {
+        let fields = scope_fields(fields, scope);
+        return attributed(
+            out,
+            index,
+            attributes,
+            child,
+            (options, inherited_slop),
+            Some(&fields),
+            depth,
+        );
+    }
     let slop = attributes.slop.unwrap_or(inherited_slop);
-    if let Some(in_order) = attributes.in_order {
-        options.in_order = in_order;
-    }
-    if let Some(phonetic) = attributes.phonetic
-        && matches!(child, Node::Term(_) | Node::Exact(_))
+    attributes.apply(&mut options, child);
+    if let Node::Term(value) = child
+        && value.kind == TermKind::Word
     {
-        options.phonetic = Some(phonetic);
-    }
-    match child {
-        Node::Scope(fields, child) => {
-            let fields = scope_fields(fields, scope);
-            attributed(
-                out,
-                index,
-                attributes,
-                child,
-                (options, slop),
-                Some(&fields),
-                depth,
-            );
-            return;
-        }
-        Node::Term(value) if value.kind == TermKind::Word => {
-            term(
-                out,
-                index,
-                *value,
-                options,
-                scope,
-                matches!(child, Node::Exact(_)),
-                depth,
-                attributes.weight,
-                false,
-            );
-            return;
-        }
-        _ => {}
+        return term(
+            out,
+            index,
+            *value,
+            options,
+            scope,
+            false,
+            depth,
+            attributes.weight,
+            false,
+        );
     }
     node(out, index, child, (options, slop), scope, depth);
     let mut suffix = String::new();

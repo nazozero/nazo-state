@@ -35,11 +35,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             entries,
             |obsolete, entries| {
                 self.healthy()?;
-                let mut clock = None;
-                let mut times = || match clock {
-                    Some(pair) => Ok(pair),
-                    None => Ok(*clock.insert(self.times()?)),
-                };
+                let mut times = super::wire::frame_times(|| self.times());
                 let mut operations = Vec::with_capacity(obsolete.len() + entries.len());
                 for key in obsolete {
                     operations.push(WalOp::Delete { key: Bytes(key) });
@@ -85,13 +81,29 @@ impl SnapshotFile {
         value: crate::byte_memory::SnapshotValue<'_>,
         at: Option<Instant>,
         no_evict: bool,
-        wall: crate::time::SystemTime,
-        mono: Instant,
+        (wall, mono): (crate::time::SystemTime, Instant),
+        mut before_row: impl FnMut(&mut Vec<u8>, usize),
     ) -> io::Result<()> {
         use crate::byte_memory::SnapshotValue;
-        use io::Write;
-        let value = match value {
-            SnapshotValue::Bytes(v) => v,
+        // Postcard Put up to its value body. Resident containers write the
+        // body directly without first materializing a contiguous image.
+        let mut prefix = |size: usize| {
+            before_row(&mut self.buffer, size);
+            postcard::to_io(&(0u32, Bytes(key), size), &mut self.buffer).map_err(codec_error)?;
+            Ok::<_, io::Error>(())
+        };
+        match value {
+            SnapshotValue::Bytes(value) => {
+                before_row(&mut self.buffer, value.len());
+                let put = Operation::Put {
+                    key: Bytes(key),
+                    value: Bytes(value),
+                    expires_at: absolute_deadline(at, wall, mono)?,
+                    no_evict,
+                };
+                postcard::to_io(&put, &mut self.buffer).map_err(codec_error)?;
+                return Ok(());
+            }
             #[cfg(feature = "vector")]
             SnapshotValue::Vector(_) => {
                 return Err(io::Error::new(
@@ -99,43 +111,28 @@ impl SnapshotFile {
                     "portable WAL export does not support resident vectors",
                 ));
             }
-            v @ (SnapshotValue::Set(_)
-            | SnapshotValue::Hash(_)
-            | SnapshotValue::Sequence(_)
-            | SnapshotValue::ZSet(_)) => {
-                // Postcard Put: variant, key, value length and body, deadline and flag.
-                postcard::to_io(&(0u32, key.len()), &mut self.buffer).map_err(codec_error)?;
-                self.buffer.write_all(key)?;
-                let size = match v {
-                    SnapshotValue::Set(s) => s.canonical_len(),
-                    SnapshotValue::Hash(s) => s.canonical_len(),
-                    SnapshotValue::Sequence(s) => s.canonical_len(),
-                    SnapshotValue::ZSet(s) => s.canonical_len(),
-                    _ => unreachable!(),
-                };
-                postcard::to_io(&size, &mut self.buffer).map_err(codec_error)?;
-                match v {
-                    SnapshotValue::Set(s) => s.write_members(&mut self.buffer)?,
-                    SnapshotValue::Hash(s) => s.write_fields(&mut self.buffer)?,
-                    SnapshotValue::Sequence(s) => s.write_sequence(&mut self.buffer)?,
-                    SnapshotValue::ZSet(s) => s.write_zset(&mut self.buffer)?,
-                    _ => unreachable!(),
-                }
-                postcard::to_io(
-                    &(absolute_deadline(at, wall, mono)?, no_evict),
-                    &mut self.buffer,
-                )
-                .map_err(codec_error)?;
-                return Ok(());
+            SnapshotValue::Set(s) => {
+                prefix(s.canonical_len())?;
+                s.write_members(&mut self.buffer)?;
             }
-        };
-        let put = Operation::Put {
-            key: Bytes(key),
-            value: Bytes(value),
-            expires_at: absolute_deadline(at, wall, mono)?,
-            no_evict,
-        };
-        postcard::to_io(&put, &mut self.buffer).map_err(codec_error)?;
+            SnapshotValue::Hash(s) => {
+                prefix(s.canonical_len())?;
+                s.write_fields(&mut self.buffer)?;
+            }
+            SnapshotValue::Sequence(s) => {
+                prefix(s.canonical_len())?;
+                s.write_sequence(&mut self.buffer)?;
+            }
+            SnapshotValue::ZSet(s) => {
+                prefix(s.canonical_len())?;
+                s.write_zset(&mut self.buffer)?;
+            }
+        }
+        postcard::to_io(
+            &(absolute_deadline(at, wall, mono)?, no_evict),
+            &mut self.buffer,
+        )
+        .map_err(codec_error)?;
         Ok(())
     }
 }
@@ -156,7 +153,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     if at.is_some_and(|deadline| deadline <= mono) {
                         return Ok(());
                     }
-                    out.row(key, value, at, flag, wall, mono)?;
+                    out.row(key, value, at, flag, (wall, mono), |_, _| {})?;
                     count += 1;
                     if out.buffer.len() >= online::BLOCK {
                         online::write_frame(&mut dst, count, &out.buffer)?;

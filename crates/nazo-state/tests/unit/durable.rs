@@ -1,5 +1,20 @@
 use super::*;
 
+pub(super) fn store_with_journal<const SYNC: bool>(
+    journal: Journal,
+    shards: usize,
+) -> PersistentStore<SYNC> {
+    PersistentStore {
+        inner: ByteStore::new(shards),
+        #[cfg(target_os = "linux")]
+        put_lanes: Box::default(),
+        journal: Committer::new(journal),
+        checkpoint: parking_lot::Mutex::new(None),
+        #[cfg(feature = "fixed-clock")]
+        clock: None,
+    }
+}
+
 #[test]
 fn publication_hook_follows_wal_success_and_is_not_called_after_write_failure() {
     fn check<const SYNC: bool>(strategy: u8, fail: bool) {
@@ -11,15 +26,7 @@ fn publication_hook_follows_wal_success_and_is_not_called_after_write_failure() 
         if fail {
             journal.fail_writes();
         }
-        let store = PersistentStore::<SYNC> {
-            inner: ByteStore::new(4),
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = store_with_journal::<SYNC>(journal, 4);
         let expired = strategy >= 4;
         let expected = if strategy == 5 {
             Some(b"old".as_slice())
@@ -154,15 +161,7 @@ fn rejected_wal_keeps_the_original_field_and_conditional_take_value() {
         let dir = std::env::temp_dir().join(name);
         let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
         journal.fail_writes();
-        let store = PersistentStore::<SYNC> {
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            inner: ByteStore::new(1),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = store_with_journal::<SYNC>(journal, 1);
         let wal = dir.join("state.wal");
         let before = std::fs::read(&wal).unwrap();
         store.inner.set(b"key", b"before");
@@ -194,15 +193,7 @@ fn ordered_write_failure_rejects_publication_and_fences_followers() {
             std::env::temp_dir().join(format!("nazo-fail-ordered-{SYNC}-{}", std::process::id()));
         let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
         journal.fail_writes();
-        let store = PersistentStore::<SYNC> {
-            inner: ByteStore::new(2),
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = store_with_journal::<SYNC>(journal, 2);
         store.inner.set(b"a", b"old");
         assert!(
             store
@@ -216,6 +207,8 @@ fn ordered_write_failure_rejects_publication_and_fences_followers() {
         );
         assert_eq!(store.inner.get_owned(b"a").as_deref(), Some(&b"old"[..]));
         assert!(store.inner.get_owned(b"b").is_none());
+        assert!(store.contains_key(b"a").is_err());
+        assert!(store.contains_key(b"b").is_err());
         assert!(
             store
                 .ordered_batch::<()>(&[b"a"], |_| unreachable!())
@@ -248,15 +241,7 @@ fn concurrent_failure_after_admission_prevents_publication() {
             std::env::temp_dir().join(format!("nazo-fail-encode-{SYNC}-{}", std::process::id()));
         let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
         journal.fail_writes();
-        let store = PersistentStore::<SYNC> {
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            inner: ByteStore::new(2),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = store_with_journal::<SYNC>(journal, 2);
         let before = std::fs::read(dir.join("state.wal")).unwrap();
         store.inner.set(b"existing", b"original");
         let result = store.update(b"existing", |_| {
@@ -338,6 +323,78 @@ fn layout_matches_linux_baseline() {
         (size_of::<OrderedBatch>(), align_of::<OrderedBatch>()),
         (200, 8)
     );
+}
+
+#[test]
+fn resident_checkpoint_blocks_and_portable_export_match_stored_images() -> io::Result<()> {
+    use crate::{journal, native::Native};
+    use std::io::Read;
+
+    fn inspect(store: &WriteStore, bytes: &[u8], online: bool) -> io::Result<()> {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut source = bytes;
+        let torn = journal::scan(&mut source, bytes.len() as u64, &mut |r, n, crc, _| {
+            let mut body = vec![0; n];
+            r.read_exact(&mut body)?;
+            assert_eq!(crc32fast::hash(&body), crc);
+            let ops: Vec<Operation<&[u8], &[u8]>> = postcard::from_bytes(&body).unwrap();
+            if online && n > 1 << 20 {
+                assert_eq!(
+                    ops.len(),
+                    1,
+                    "only a single oversized row may exceed a block"
+                );
+            }
+            for op in ops {
+                let Operation::Put {
+                    key,
+                    value,
+                    expires_at: None,
+                    no_evict: false,
+                } = op
+                else {
+                    panic!("expected a permanent image");
+                };
+                assert!(seen.insert(key.to_vec()));
+                store.read(key, |raw| assert!(raw == Some(value)))?;
+            }
+            Ok(())
+        })?;
+        assert!(torn.is_none());
+        assert_eq!(seen.len(), 8);
+        Ok(())
+    }
+
+    let dir = std::env::temp_dir().join(format!("nazo-resident-blocks-{}", std::process::id()));
+    let mut store = WriteStore::open_with_shards(&dir, 1)?;
+    let native = Native::new(&store);
+    store.put(b"raw", b"value", None)?;
+    let names: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let members: Vec<_> = names.iter().map(|name| name.as_slice()).collect();
+    native.sadd(b"set", &members)?;
+    native.sadd(b"set", &[b"extra"])?;
+    let fields: Vec<_> = members.iter().map(|&key| (key, b"v".as_slice())).collect();
+    native.hset_multiple(b"hash", &fields)?;
+    native.hset(b"hash", b"extra", b"more")?;
+    let scores: Vec<_> = members.iter().map(|&key| (1., key)).collect();
+    native.zadd_multiple(b"scores", &scores)?;
+    native.zadd(b"scores", b"extra", 2.)?;
+    for (key, size) in [(b"a", 640), (b"b", 640), (b"c", 640), (b"d", 1152)] {
+        let item = vec![key[0]; size];
+        native.rpush(key, &[item.as_slice(); 1024])?;
+        native.rpush(key, &[b"tail"])?;
+    }
+    store.checkpoint()?;
+    let snapshot = std::fs::read(journal::fixed::snapshot(&dir, 2))?;
+    inspect(&store, &snapshot, true)?;
+    let mut exported = Vec::new();
+    store.export_wal(&mut exported)?;
+    inspect(&store, &exported, false)?;
+    drop(store);
+    let reopened = WriteStore::open_with_shards(&dir, 2)?;
+    inspect(&reopened, &snapshot, true)?;
+    drop(reopened);
+    std::fs::remove_dir_all(dir)
 }
 
 #[test]
@@ -653,15 +710,7 @@ fn check_batch_failure(
     let _ = std::fs::remove_dir_all(&dir);
     let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
     journal.fail_writes();
-    let store = PersistentStore::<false> {
-        inner: ByteStore::new(4),
-        #[cfg(target_os = "linux")]
-        put_lanes: Box::default(),
-        journal: Committer::new(journal),
-        checkpoint: parking_lot::Mutex::new(None),
-        #[cfg(feature = "fixed-clock")]
-        clock: None,
-    };
+    let store = store_with_journal::<false>(journal, 4);
     store.inner.put(b"k1", b"init", None).unwrap();
     let pairs: [(&[u8], &[u8]); 2] = [(b"k1", b"bad1"), (b"k2", b"bad2")];
     assert!(write(&store, &pairs).is_err());
@@ -686,15 +735,7 @@ fn captured_barriers_and_checkpoints_cover_the_unsubmitted_turn() -> io::Result<
         if fail {
             journal.fail_writes();
         }
-        let store = std::sync::Arc::new(PersistentStore::<SYNC> {
-            inner: ByteStore::new(2),
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        });
+        let store = std::sync::Arc::new(store_with_journal::<SYNC>(journal, 2));
         if !fail {
             store.checkpoint()?; // Reusing this cut would miss the pending frame.
         }
@@ -994,6 +1035,14 @@ fn recycled_put_buffers_match_postcard_across_varint_boundaries() -> io::Result<
             .unwrap();
             for capacity in [0, 64, expected.len() - 1, expected.len() + 64] {
                 let mut single = encode_put(&key, &value, vec![1; capacity], prefix)?;
+                let mut sealed = single.clone();
+                crate::journal::seal_frame(&mut sealed);
+                if protect {
+                    wire::protect_put_frame(&mut sealed);
+                }
+                assert_eq!(sealed, crate::journal::wrap_frame(&expected[prefix..]));
+                #[cfg(target_os = "linux")]
+                assert_eq!(wire::put_frame_protected(&sealed), protect);
                 set_put_frame_metadata(&mut single, protect);
                 assert_eq!(single, expected);
                 #[cfg(target_os = "linux")]

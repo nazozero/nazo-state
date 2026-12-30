@@ -87,6 +87,9 @@ impl<'a> Index<'a> {
         }
         Ok((i, None))
     }
+    pub(super) fn lower_score(self, score: f64) -> io::Result<usize> {
+        lower(self.count(), |i| Ok(self.at(i)?.1 < score))
+    }
     pub(super) fn rank(self, name: &[u8], score: f64) -> io::Result<usize> {
         let len = self.offsets.len();
         if score.total_cmp(&self.at(len - 1)?.1).is_gt() {

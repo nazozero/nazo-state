@@ -114,7 +114,7 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
         self.put(key, value, None)
     }
     fn contains_bytes(&self, key: &[u8]) -> io::Result<bool> {
-        self.read(key, |e| e.is_some())
+        self.contains_key(key)
     }
     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
         self.update(key, |entry| (Change::Delete, entry.is_some()))
@@ -136,34 +136,19 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
             let scratch = &mut [0; size_of::<Vec<u8>>()];
             return self.update_borrowed(key, move |entry| {
                 let (change, result) = edit(entry);
-                let change = match change {
-                    Change::Keep => Change::Keep,
-                    Change::Delete => Change::Delete,
-                    Change::Put { value, expires_at } => {
-                        let buffer: &mut [u8] = scratch;
-                        let bytes = value.as_ref();
-                        let used = &mut buffer[..bytes.len()];
-                        used.copy_from_slice(bytes);
-                        Change::Put {
-                            value: &*used,
-                            expires_at,
-                        }
-                    }
-                };
+                let change = change.map(move |value| {
+                    let buffer: &mut [u8] = scratch;
+                    let bytes = value.as_ref();
+                    let used = &mut buffer[..bytes.len()];
+                    used.copy_from_slice(bytes);
+                    &*used
+                });
                 (change, result)
             });
         }
         self.update(key, |entry| {
             let (change, result) = edit(entry);
-            let change = match change {
-                Change::Keep => Change::Keep,
-                Change::Delete => Change::Delete,
-                Change::Put { value, expires_at } => Change::Put {
-                    value: value.into(),
-                    expires_at,
-                },
-            };
-            (change, result)
+            (change.map(Into::into), result)
         })
     }
     fn transaction_bytes<const N: usize, R, W: crate::OwnedBytes>(

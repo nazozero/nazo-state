@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn aggregate_headers_append_exact_protocol_counts() {
+    use crate::resp_codec::RespVersion;
+    let mut out = OK.to_vec();
+    array(&mut out, 0);
+    aggregate_header(&mut out, b'>', 3);
+    map_header(&mut out, 50_000, RespVersion::Resp2);
+    map_header(&mut out, 50_000, RespVersion::Resp3);
+    assert_eq!(out, b"+OK\r\n*0\r\n>3\r\n*100000\r\n%50000\r\n");
+}
+
+#[test]
 fn arrays_fit_their_exact_wire_capacity_including_a_queued_reply() {
     let value = vec![0xbb; 512 * 1024];
     let prefix = b"+OK\r\n";

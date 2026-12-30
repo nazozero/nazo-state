@@ -81,7 +81,7 @@ pub(super) fn execute_nested_with<T>(
         // Use public arity only to classify a rejected plan. Some legacy
         // search commands advertise a different arity from their native plan;
         // do not use metadata to reject any plan that the engine admitted.
-        if !metadata.family && !metadata.accepts_execution_arity(argv.len()) {
+        if !metadata.family && !metadata.accepts_arity(argv.len()) {
             return Ok(Err(
                 "ERR Wrong number of args calling Redis command from script",
             ));
@@ -229,9 +229,9 @@ pub(super) fn execute_nested_with<T>(
 
 fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {
     match read {
-        ReadReply::Value { bytes, .. } => Some(bytes.map_or(resp::nil(inner).len(), |v| {
-            v.len() + resp::decimal_digits(v.len()) + 5
-        })),
+        ReadReply::Value { bytes, .. } => {
+            Some(bytes.map_or(resp::nil(inner).len(), resp::bulk_size))
+        }
         ReadReply::Array(values) if values.len() < MAX_REPLY_NODES => {
             if let Ok(size) = resp::array_size_version(values, inner)
                 && size <= MAX_FRAME

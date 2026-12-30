@@ -51,12 +51,9 @@ pub(crate) fn load(
                 options.drain(i..i + 2);
             }
             Some(flag) if flag.starts_with("--") => {
-                flags.insert(canonical(&flag.as_bytes()[2..]).to_vec());
-                i += match flag {
-                    "--sentinel" => 1,
-                    "--replicaof" => 3,
-                    _ => 2,
-                };
+                let name = &flag.as_bytes()[2..];
+                flags.insert(canonical(name).to_vec());
+                i += 1 + option_values(name);
             }
             _ => i += 1,
         }
@@ -78,8 +75,7 @@ pub(crate) fn load(
             auth.users.push(b'\n');
             continue;
         }
-        let arity = if name == "replicaof" { 2 } else { 1 };
-        if words.len() != arity {
+        if words.len() != option_values(name.as_bytes()) {
             return Err(format!("wrong number of arguments for {name}").into());
         }
         if !flags.contains(name.as_bytes()) {
