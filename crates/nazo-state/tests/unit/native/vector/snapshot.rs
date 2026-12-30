@@ -35,7 +35,6 @@ fn imported_projection_and_identities_survive_edits() -> io::Result<()> {
                 vector: &a,
                 norm: 1.0,
                 range: 0.0,
-                links: vec![vec![31], vec![]],
             },
             VectorSnapshotNode {
                 id: 31,
@@ -44,14 +43,15 @@ fn imported_projection_and_identities_survive_edits() -> io::Result<()> {
                 vector: &b,
                 norm: 2.0,
                 range: 0.0,
-                links: vec![vec![9]],
             },
         ],
     )?;
     let store = ByteStore::new(1);
     store.insert(b"k", &image);
     let db = Native::new(&store);
+    assert_eq!(db.vinfo(b"k")?.unwrap().serial, 31);
     assert!(db.vsetattr(b"k", b"a", b"updated")?);
+    assert_eq!(db.vinfo(b"k")?.unwrap().serial, 32);
     assert!(db.vadd_with(
         b"k",
         b"c",
@@ -65,7 +65,7 @@ fn imported_projection_and_identities_survive_edits() -> io::Result<()> {
     )?);
     let vector = db.vemb(b"k", b"c")?.unwrap();
     assert!((vector[0] - 3.0).abs() < 0.000001 && (vector[1] - 8.0).abs() < 0.000001);
-    assert_eq!(db.vinfo(b"k")?.unwrap().serial, 32);
+    assert_eq!(db.vinfo(b"k")?.unwrap().serial, 33);
     assert!(db.vrem(b"k", b"b")?);
     store.read(b"k", |raw| {
         let snapshot = VectorSnapshot::open(raw.unwrap())?;
@@ -77,7 +77,7 @@ fn imported_projection_and_identities_survive_edits() -> io::Result<()> {
         let nodes = (0..snapshot.info().count)
             .map(|id| snapshot.node(id))
             .collect::<io::Result<Vec<_>>>()?;
-        // A post-mutation export still describes a complete reciprocal graph.
+        // Logical exports are valid inputs after mutations.
         encode_vector_snapshot(snapshot.config(), &nodes)?;
         Ok(())
     })

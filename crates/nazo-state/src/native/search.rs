@@ -391,9 +391,10 @@ impl Precision {
 }
 
 impl VectorField {
+    // Targets without DiskANN keep decoded coordinates on the document.
+    // Only FLAT rows are charged here.
+    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
     fn row_bytes(self) -> usize {
-        // Graph storage is charged on allocation. Only FLAT keeps the
-        // decoded coordinates on the document itself.
         if self.algorithm == Algorithm::Flat {
             self.dim * size_of::<f64>() + 2 * size_of::<usize>()
         } else {
@@ -401,12 +402,7 @@ impl VectorField {
         }
     }
 
-    fn json_vectors(
-        self,
-        field: usize,
-        values: &[Value],
-        bytes: &mut usize,
-    ) -> io::Result<Vec<f64>> {
+    fn json_vectors(self, field: usize, values: &[Value]) -> io::Result<Vec<f64>> {
         let mut coordinates = Vec::new();
         // Redis distinguishes one JSONPath result from several. In the latter
         // case a malformed vector fails the document even after a valid one.
@@ -445,7 +441,6 @@ impl VectorField {
                     shape_error()
                 });
             }
-            charge(bytes, self.row_bytes())?;
             coordinates.reserve(array.len());
             for (position, value) in array.iter().enumerate() {
                 coordinates.push(self.precision.json_value(value).ok_or_else(|| {
@@ -464,6 +459,7 @@ impl VectorField {
 #[path = "../../tests/unit/native/search.rs"]
 mod tests;
 
+#[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
 impl Metric {
     fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
         if precision != Precision::Float64 {
@@ -505,7 +501,8 @@ struct DocumentMetadata {
     display: Option<Box<[u8]>>,
     length: usize,
     field_deadline: Option<u64>,
-    // Graph fields transfer their coordinates to the index during refresh.
+    // Exact scoring keeps each vector field on its document.
+    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
     flat: Vec<(usize, Arc<[f64]>)>,
     score: f64,
     payload: Option<std::ops::Range<usize>>,
@@ -555,7 +552,7 @@ impl DocumentMetadata {
         if matches!(origin, TextToken::Original) {
             self.length += frequency;
         }
-        charge(&mut doc.bytes, 64 + word.len())?;
+        charge(&mut doc.bytes, 72 + word.len())?;
         *self.frequencies.entry(word.clone()).or_default() += frequency;
         self.terms.push((field, word));
         Ok(())
@@ -582,6 +579,7 @@ impl Document {
         self.extras.as_ref()?.field_deadline
     }
 
+    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
     fn flat_vector(&self, field: usize) -> Option<&Arc<[f64]>> {
         self.extras
             .as_ref()?
@@ -622,9 +620,13 @@ impl Document {
     }
 }
 
+// Sequence is the natural result order. Keep the key as the final tie breaker.
+type Posting = BTreeSet<(u64, Arc<[u8]>)>;
+
 #[derive(Default)]
 struct Data {
     length: usize,
+    non_unit_scores: usize,
     // Physical keys are shared with graph nodes and, normally, the displayed key.
     docs: hashbrown::HashMap<Arc<[u8]>, Box<Document>, ahash::RandomState>,
     // Failed revisions are remembered like successful revisions: an unrelated
@@ -635,7 +637,7 @@ struct Data {
     sequences: Option<BTreeMap<u64, Arc<[u8]>>>,
     numbers: BTreeMap<(usize, u64), BTreeSet<Vec<u8>>>,
     geometry: BTreeMap<usize, geometry::Index>,
-    terms: BTreeMap<(usize, Vec<u8>), BTreeSet<Vec<u8>>>,
+    terms: BTreeMap<(usize, Vec<u8>), Posting>,
     missing: BTreeMap<usize, BTreeSet<Vec<u8>>>,
     // One count per global TEXT term avoids rebuilding cross-field unions for
     // every BM25 leaf. Per-document frequencies already deduplicate fields.
@@ -1366,8 +1368,15 @@ impl SearchIndex {
     pub fn with_content_loader(schema: Schema) -> io::Result<Self> {
         let mut index = Self::new(schema)?;
         index.external_content = index.schema.source == DocumentKind::Hash
+            && index
+                .schema
+                .fields
+                .iter()
+                .any(|f| matches!(f.kind, FieldKind::Vector(_)))
             && index.schema.fields.iter().all(|f| {
-                !f.options.sortable && !f.options.noindex && matches!(f.kind, FieldKind::Vector(_))
+                !f.options.sortable
+                    && !f.options.noindex
+                    && matches!(f.kind, FieldKind::Vector(_) | FieldKind::Tag(_))
             });
         Ok(index)
     }
@@ -1583,17 +1592,6 @@ impl SearchIndex {
                 .chain(column.expires)
                 .min();
             extras.missing.retain(|&field| field != i);
-            let mut add_vector = |v: VectorField, coordinates: Arc<[f64]>| {
-                // DiskANN needs native 64-bit workers. Other targets use exact scoring.
-                if cfg!(any(target_pointer_width = "32", target_family = "wasm"))
-                    || v.algorithm == Algorithm::Flat
-                {
-                    extras.flat.push((i, coordinates));
-                } else {
-                    vectors.push((i, coordinates));
-                }
-            };
-
             let mut strings = Vec::new();
             if self.schema.source == DocumentKind::Json {
                 let values = projection::json_values(column.value)?;
@@ -1609,9 +1607,16 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
-                    let coordinates = v.json_vectors(i, &values, &mut doc.bytes)?;
+                    let coordinates = v.json_vectors(i, &values)?;
                     if !coordinates.is_empty() {
-                        add_vector(v, coordinates.into());
+                        // DiskANN needs native 64-bit workers. Other targets use exact scoring.
+                        #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+                        {
+                            charge(&mut doc.bytes, coordinates.len() / v.dim * v.row_bytes())?;
+                            extras.flat.push((i, coordinates.into()));
+                        }
+                        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
+                        vectors.push((i, coordinates.into()));
                     }
                     continue;
                 }
@@ -1658,6 +1663,7 @@ impl SearchIndex {
                     continue;
                 }
                 if let FieldKind::Vector(v) = field.kind {
+                    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
                     charge(&mut doc.bytes, v.row_bytes())?;
                     let Some(vector) = v.precision.decode(column.value, v.dim) else {
                         return Err(statistics::rejected(
@@ -1669,7 +1675,10 @@ impl SearchIndex {
                             ),
                         ));
                     };
-                    add_vector(v, vector.into());
+                    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+                    extras.flat.push((i, vector.into()));
+                    #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
+                    vectors.push((i, vector.into()));
                     continue;
                 }
                 strings.push(column.value.to_vec());
@@ -1739,7 +1748,7 @@ impl SearchIndex {
                             .map(|tag| if sep == 0 { tag } else { tag.trim_ascii() })
                             .filter(|s| !s.is_empty() || field.options.index_empty)
                         {
-                            charge(&mut doc.bytes, 128 + name.len() + tag.len() * 2)?;
+                            charge(&mut doc.bytes, 136 + tag.len() * 2)?;
                             extras.terms.push((
                                 i,
                                 if field.options.case_sensitive {
@@ -1797,6 +1806,7 @@ impl SearchIndex {
             // missing-field records still belong to the admitted document.
             extras.numbers.retain(|&field, _| field < failure.field);
             vectors.retain(|(field, _)| *field < failure.field);
+            #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
             extras.flat.retain(|(field, _)| *field < failure.field);
             extras.terms.retain(|(field, _)| {
                 *field < failure.field || matches!(self.schema.fields[*field].kind, FieldKind::Text)
@@ -1815,9 +1825,17 @@ impl SearchIndex {
         }
         extras.terms.sort_unstable();
         extras.terms.dedup();
+        #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+        let (flat, flat_bytes) = (
+            !extras.flat.is_empty(),
+            extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>(),
+        );
+        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
+        let (flat, flat_bytes) = (false, 0);
         if !load_vector
+            || !extras.terms.is_empty()
             || extras.display.is_some()
-            || !extras.flat.is_empty()
+            || flat
             || (extras.score as f32).to_bits() != 1f32.to_bits()
             || extras.payload.is_some()
             || !extras.missing.is_empty()
@@ -1827,7 +1845,7 @@ impl SearchIndex {
                 &mut doc.bytes,
                 std::mem::size_of::<DocumentMetadata>()
                     + extras.display.as_deref().map_or(0, <[u8]>::len)
-                    + extras.flat.capacity() * size_of::<(usize, Arc<[f64]>)>()
+                    + flat_bytes
                     + extras.missing.capacity() * std::mem::size_of::<usize>()
                     + extras.shapes.capacity()
                         * std::mem::size_of::<(usize, Arc<geometry::Shape>)>()
@@ -2051,6 +2069,42 @@ impl SearchIndex {
             changes.sort_unstable_by(|(ka, a, _), (kb, b, _)| {
                 a.sequence.cmp(&b.sequence).then(ka.cmp(kb))
             });
+            // Pack equal TAG values into the same FLAT tiles on initial load.
+            // Keep the staging groups bounded and preserve document sequence
+            // for ranking. DiskANN insertion order must not change.
+            if bulk
+                && self.schema.fields.iter().any(
+                    |f| matches!(f.kind, FieldKind::Vector(v) if v.precision != Precision::Float64),
+                )
+                && !self.schema.fields.iter().any(
+                    |f| matches!(f.kind, FieldKind::Vector(v) if v.algorithm != Algorithm::Flat),
+                )
+                && let Some(tag) = self
+                    .schema
+                    .fields
+                    .iter()
+                    .position(|f| matches!(f.kind, FieldKind::Tag(_)) && !f.options.noindex)
+            {
+                for group in
+                    changes.chunk_by_mut(|a, b| a.1.sequence / GROUP == b.1.sequence / GROUP)
+                {
+                    let batch = &batches[&(group[0].1.sequence / GROUP)];
+                    let bytes = group.len() * size_of::<(&[u8], usize)>();
+                    scratch.charge(bytes)?;
+                    group.sort_by_cached_key(|(_, change, _)| {
+                        let Projection::Batch(range) = &change.projection else {
+                            unreachable!()
+                        };
+                        projection::decode(&batch[range.clone()])
+                            .ok()?
+                            .1
+                            .into_iter()
+                            .find(|c| c.index == tag)
+                            .map(|c| c.value)
+                    });
+                    scratch.release(bytes);
+                }
+            }
             // Collect only DiskANN slot numbers, never a second vector buffer.
             #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             let mut links =
@@ -2102,7 +2156,7 @@ impl SearchIndex {
                 }) {
                     continue;
                 }
-                if let Some(doc) = self.data.docs.get_mut(source.as_slice())
+                if let Some((identity, doc)) = self.data.docs.get_key_value_mut(source.as_slice())
                     && doc.display(&source) == display
                     && doc.same_projection(&raw, change.sequence)?
                     && doc.field_deadline().is_none_or(|at| at >= now)
@@ -2120,6 +2174,13 @@ impl SearchIndex {
                         std::sync::atomic::Ordering::Relaxed,
                     );
                     if doc.order != change.sequence {
+                        if let Some(extras) = &doc.extras {
+                            for term in &extras.terms {
+                                let posting = self.data.terms.get_mut(term).unwrap();
+                                posting.remove(&(doc.order, identity.clone()));
+                                posting.insert((change.sequence, identity.clone()));
+                            }
+                        }
                         doc.order = change.sequence;
                         self.counters.max_id = self.counters.max_id.max(doc.order);
                         #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
@@ -2212,7 +2273,7 @@ impl SearchIndex {
                                 .terms
                                 .entry(term.clone())
                                 .or_default()
-                                .insert(source.clone());
+                                .insert((doc.order, identity.clone()));
                         }
                         for word in extras.frequencies.keys() {
                             use std::collections::btree_map::Entry;
@@ -2226,6 +2287,7 @@ impl SearchIndex {
                         }
                     }
                     self.data.length += doc.length();
+                    self.data.non_unit_scores += usize::from(doc.docscore() != 1.);
                     if let Some(sequences) = &mut self.data.sequences {
                         self.data.memory.charge(64)?;
                         sequences.insert(doc.order, Arc::clone(&identity));
@@ -2287,7 +2349,7 @@ impl SearchIndex {
         if let Some(doc) = self.data.rejected.remove(name) {
             self.data.memory.release(doc.bytes());
         }
-        if let Some(doc) = self.data.docs.remove(name) {
+        if let Some((identity, doc)) = self.data.docs.remove_entry(name) {
             self.data.memory.release(doc.bytes);
             if let Some(sequences) = &mut self.data.sequences
                 && sequences.remove(&doc.order).is_some()
@@ -2295,6 +2357,7 @@ impl SearchIndex {
                 self.data.memory.release(64);
             }
             self.data.length -= doc.length();
+            self.data.non_unit_scores -= usize::from(doc.docscore() != 1.);
             if let Some(extras) = doc.extras {
                 for (field, shape) in &extras.shapes {
                     if let std::collections::btree_map::Entry::Occupied(mut entry) =
@@ -2343,7 +2406,7 @@ impl SearchIndex {
                     if let std::collections::btree_map::Entry::Occupied(mut entry) =
                         self.data.terms.entry(term)
                     {
-                        entry.get_mut().remove(name);
+                        entry.get_mut().remove(&(doc.order, identity.clone()));
                         if entry.get().is_empty() {
                             entry.remove();
                         }
@@ -2504,6 +2567,22 @@ impl SearchIndex {
         filters: &[QueryFilter<'_>],
         parameters: Option<&QueryParameters<'_>>,
     ) -> io::Result<QueryResults<'a>> {
+        self.query_page(filter, knn, options, filters, parameters, None)
+            .map(|(report, _)| report)
+    }
+
+    /// Apply the requested window only when posting order is final. A returned
+    /// total means the caller must not paginate the matches a second time.
+    pub fn query_page<'a>(
+        &'a self,
+        filter: &[u8],
+        knn: Option<Knn<'_>>,
+        options: QueryOptions,
+        filters: &[QueryFilter<'_>],
+        parameters: Option<&QueryParameters<'_>>,
+        page: Option<std::ops::Range<usize>>,
+    ) -> io::Result<(QueryResults<'a>, Option<usize>)> {
+        let mut total = None;
         self.observe_query(options.dialect);
         let plan = self.filter(filter, options, filters, parameters)?;
         // The wildcard in a pure vector query selects candidates, but is not
@@ -2549,7 +2628,8 @@ impl SearchIndex {
             if let Some(graph) = self.data.mutable_graphs.get(&i) {
                 let mut candidates = Vec::new();
                 let size = graph.len();
-                let mut limit = if knn.range.is_some() {
+                let flat = v.algorithm == Algorithm::Flat;
+                let mut limit = if !flat && knn.range.is_some() {
                     v.ef_search
                 } else {
                     knn.count
@@ -2559,11 +2639,21 @@ impl SearchIndex {
                 let selected = plan
                     .hits
                     .as_ref()
-                    .filter(|hits| graph.prefer_scan(hits.len(), limit, window));
+                    .filter(|hits| flat || graph.prefer_scan(hits.len(), limit, window));
                 if selected.is_some() {
                     limit = knn.count.min(size);
                 }
                 while limit > 0 {
+                    if flat {
+                        candidates = graph.flat_nearest(
+                            &q,
+                            limit,
+                            selected,
+                            knn.range.map(|r| r.0),
+                            options,
+                        )?;
+                        break;
+                    }
                     candidates =
                         graph.nearest_with_deadline(&q, limit, window, selected, options)?;
                     if selected.is_some() {
@@ -2575,7 +2665,7 @@ impl SearchIndex {
                             .is_some_and(|(_, d)| *d > radius + radius.abs() * epsilon)
                     });
                     if let Some(hits) = &plan.hits {
-                        candidates.retain(|(name, _)| hits.contains(*name));
+                        candidates.retain(|(name, _)| hits.contains(name));
                     }
                     if limit == size
                         || outside
@@ -2592,8 +2682,8 @@ impl SearchIndex {
                         .then_some((name, document.as_ref(), distance))
                 }));
             }
-            if cfg!(any(target_pointer_width = "32", target_family = "wasm"))
-                || v.algorithm == Algorithm::Flat
+            // DiskANN needs native 64-bit workers. Other targets use exact scoring.
+            #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
             {
                 let mut score = |ordinal: usize, name, document: &'a Document| -> io::Result<()> {
                     if ordinal & 255 == 0 {
@@ -2619,7 +2709,7 @@ impl SearchIndex {
                     Ok(())
                 };
                 if let Some(hits) = &plan.hits {
-                    for (ordinal, &key) in hits.iter().enumerate() {
+                    for (ordinal, key) in hits.iter().enumerate() {
                         if let Some((name, doc)) = self.data.docs.get_key_value(key) {
                             score(ordinal, name, doc)?;
                         }
@@ -2666,15 +2756,36 @@ impl SearchIndex {
                 });
             }
         } else {
+            // A single TAG contributes frequency one. BM25STD ties when no
+            // text length or document weight can distinguish these hits.
+            let ordered = matches!(plan.hits, Some(selection::Names::Posting(..)));
+            let page = if let Some(page) = page
+                && ordered
+                && (!plan.rank_by_score
+                    || (options.scorer == Scorer::Bm25Std
+                        && self.data.length == 0
+                        && self.data.non_unit_scores == 0
+                        && matches!(plan.scoring.as_slice(), [selection::ScorePart::Term(t)] if t.tag)))
+            {
+                total = plan.hits.as_ref().map(selection::Names::len);
+                page
+            } else {
+                0..usize::MAX
+            };
             let mut docs = if let Some(names) = &plan.hits {
                 names
                     .iter()
-                    .filter_map(|name| self.data.docs.get_key_value(*name))
+                    .take(page.end)
+                    .skip(page.start)
+                    .filter_map(|name| self.data.docs.get_key_value(name))
                     .collect::<Vec<_>>()
             } else {
                 self.data.docs.iter().collect::<Vec<_>>()
             };
-            docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
+            matches.reserve(docs.len());
+            if !ordered {
+                docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
+            }
             for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
                 if ordinal & 255 == 0 {
                     options.check_deadline()?;
@@ -2697,15 +2808,18 @@ impl SearchIndex {
             }
         }
         options.check_deadline()?;
-        Ok(QueryResults {
-            matches,
-            prefix_expansions_limited: plan.prefix_expansions_limited,
-            postings_read: plan.postings_read,
-            rank_by_score: plan.rank_by_score,
-            text_matches: options
-                .collect_text_matches
-                .then(|| TextMatches::new(plan.scoring, options.deadline)),
-        })
+        Ok((
+            QueryResults {
+                matches,
+                prefix_expansions_limited: plan.prefix_expansions_limited,
+                postings_read: plan.postings_read,
+                rank_by_score: plan.rank_by_score,
+                text_matches: options
+                    .collect_text_matches
+                    .then(|| TextMatches::new(plan.scoring, options.deadline)),
+            },
+            total,
+        ))
     }
 }
 

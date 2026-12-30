@@ -255,6 +255,21 @@ fn invalid_select_preserves_database_for_later_commands_in_same_pipeline() {
 }
 
 #[test]
+fn xadd_preserves_binary_fields_and_order_across_inline_capacity() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    expect(
+        &mut peer,
+        &[
+            &[b"XADD", b"s", b"1-0", b"f", b"v"],
+            &[b"XADD", b"s", b"2-0", b"a", b"\x00", b"a", b"", b"b", b"\xff"],
+            &[b"XRANGE", b"s", b"2-0", b"2-0"],
+        ],
+        b"$3\r\n1-0\r\n$3\r\n2-0\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*6\r\n$1\r\na\r\n$1\r\n\x00\r\n$1\r\na\r\n$0\r\n\r\n$1\r\nb\r\n$1\r\n\xff\r\n",
+    );
+}
+
+#[test]
 fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {

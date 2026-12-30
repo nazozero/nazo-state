@@ -27,9 +27,17 @@ pub(super) struct Wake {
 
 impl Wake {
     pub(super) fn ready(&self, slot: usize) {
+        self.ready_iter(std::iter::once(slot));
+    }
+
+    pub(super) fn ready_iter(&self, ready_slots: impl IntoIterator<Item = usize>) {
+        let mut iter = ready_slots.into_iter().peekable();
+        if iter.peek().is_none() {
+            return;
+        }
         let mut slots = self.slots.lock().unwrap();
         let empty = slots.is_empty();
-        slots.insert(slot);
+        slots.extend(iter);
         if empty {
             loop {
                 match (&self.writer).write(&[1]) {

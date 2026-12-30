@@ -290,16 +290,22 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         Ok(())
     }
     fn try_commit_group(&self, ticket: u64) -> io::Result<bool> {
+        // Only the WAL worker may wait for sync_data on grouped writes.
+        if SYNC {
+            return Ok(false);
+        }
         self.port
             .map_or(Ok(true), |port| port.try_commit_group(self.store, ticket))
     }
     fn submit_group_async(
         &self,
         ticket: u64,
+        turns: usize,
+        peers: usize,
         notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
         self.port
-            .is_none_or(|port| port.submit_group_async(self.store, ticket, notify))
+            .is_none_or(|port| port.submit_turns(self.store, ticket, turns, peers, notify))
     }
     fn turn_group<T, R>(
         &self,

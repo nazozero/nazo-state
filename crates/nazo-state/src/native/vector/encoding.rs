@@ -1,7 +1,24 @@
 use super::{corrupt, invalid};
-use std::{borrow::Cow, io};
-mod distance;
+use crate::native::ann::distance;
 pub(super) use distance::scan_float;
+use std::{borrow::Cow, io};
+
+#[inline(always)]
+fn scaled_q8(dot: f32, scale: f32, dim: usize) -> f32 {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if (dim >= 64
+        && std::is_x86_feature_detected!("avx512f")
+        && std::is_x86_feature_detected!("avx512bw")
+        || dim >= 32 && std::is_x86_feature_detected!("avx2"))
+        && std::is_x86_feature_detected!("fma")
+    {
+        // The reference's FMA-enabled vector kernels contract this final
+        // multiply/subtract, while their scalar fallback rounds twice.
+        return (-dot).mul_add(scale, 1.0);
+    }
+    let _ = dim;
+    1.0 - dot * scale
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
@@ -19,9 +36,17 @@ pub(super) fn q8_correction<A: diskann_wide::Architecture>(_: A, query: &[u8]) -
     #[cfg(target_arch = "x86_64")]
     if A::level() == <diskann_wide::arch::x86_64::V4 as diskann_wide::Architecture>::level()
         && query.len() <= 65536
-        && query.len().is_multiple_of(64)
+        && query.len() >= 64
     {
-        return Some(128 * query.iter().map(|&x| i32::from(x as i8)).sum::<i32>());
+        return Some(
+            128 * query
+                .as_chunks::<64>()
+                .0
+                .as_flattened()
+                .iter()
+                .map(|&x| i32::from(x as i8))
+                .sum::<i32>(),
+        );
     }
     let _ = query;
     None
@@ -46,7 +71,13 @@ pub(super) fn packed_q8_dot<A: diskann_wide::Architecture>(
         let r = A::u8x64::from_array(arch, r.map(|x| x ^ 128));
         acc = acc.dot_simd(r, q);
     }
-    (acc.sum_tree() - bias) as f32
+    let tail = query.len() / 64 * 64;
+    let extra = query[tail..]
+        .iter()
+        .zip(&row[tail..])
+        .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
+        .sum::<i32>();
+    (acc.sum_tree() - bias + extra) as f32
 }
 
 #[inline(always)]
@@ -68,7 +99,7 @@ pub(super) fn q8_dot(a: &[u8], b: &[u8]) -> f32 {
 
 #[inline(always)]
 pub(super) fn q8_distance(dot: f32, a: f32, b: f32, dim: usize) -> f32 {
-    distance::scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
+    scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
 }
 
 #[inline]

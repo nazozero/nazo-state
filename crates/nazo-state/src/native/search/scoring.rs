@@ -414,9 +414,15 @@ impl SearchIndex {
             doc,
             scorer,
             average,
-            penalty: f64::from(1.2f32)
-                * (f64::from(1.0f32 - 0.75f32)
-                    + f64::from(0.75f32 * doc.length() as f32) / average),
+            // TAG-only indexes have no text length. Every document has the
+            // average length, so BM25 length normalization is neutral.
+            penalty: if average == 0. {
+                f64::from(1.2f32)
+            } else {
+                f64::from(1.2f32)
+                    * (f64::from(1.0f32 - 0.75f32)
+                        + f64::from(0.75f32 * doc.length() as f32) / average)
+            },
             explain,
         };
         let raw = match terms.as_slice() {

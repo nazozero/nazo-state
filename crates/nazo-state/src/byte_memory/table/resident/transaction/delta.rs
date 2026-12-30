@@ -293,6 +293,7 @@ impl ByteStore {
                     *ef,
                     crate::native::Quantization::from_byte(*enc)?,
                     start_vec,
+                    None,
                 )?;
                 nv.apply_tx_ops(ops)?;
                 let old = self.install_vector_locked(t, hash, key, nv, d.deadline, d.protected);

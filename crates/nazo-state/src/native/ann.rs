@@ -18,6 +18,8 @@ use diskann_inmem::{
 };
 use std::io;
 
+pub(super) mod distance;
+
 pub(super) const CAPACITY: usize = 16_000_000;
 
 // Keep the small-set scan bounded by both row count and vector storage.

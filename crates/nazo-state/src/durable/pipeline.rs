@@ -20,10 +20,13 @@ const ACTIVE: u8 = 1;
 const NOTIFIED: u8 = 2;
 
 type Completion = Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>;
+const MAX_GROUP: usize = 256;
+
 struct Request {
     cut: Cut,
     notify: Option<Completion>,
-    peers: usize,
+    peers: u16,
+    turns: u16,
 }
 impl Drop for Request {
     fn drop(&mut self) {
@@ -56,6 +59,7 @@ impl CheckpointWorker {
             .send(Request {
                 cut: request.cut,
                 peers: 0,
+                turns: 1,
                 notify: request.notify.take(),
             })
             .map_err(|_| io::Error::other("checkpoint worker stopped"))
@@ -181,8 +185,17 @@ impl CommitPort {
             .spawn(move || {
                 let journal = &store.journal;
                 let mut batch = Vec::new();
-                // A newly concurrent burst gets one bounded chance to join.
-                // Unrelated single-connection work cannot disable its first window.
+                // Gate the Plain-200 coalescing window on measured sync_data()
+                // latency (min of last 3 real syncs to reject single preemption
+                // spikes). High-sync storage keeps Plain-200 unchanged; low-sync
+                // storage (< 100 us) switches to a 20 us micro-window that
+                // eliminates the 200 us stall while preventing P99.9 tail spikes
+                // from excessive single-turn splitting.
+                const WINDOW: Duration = Duration::from_micros(200);
+                const LOW_WINDOW: Duration = Duration::from_micros(20);
+                const MIN_SYNC_FOR_WINDOW_NS: u64 = 100_000;
+                let mut sync_samples = [0u64; 3];
+                let mut sync_count: usize = 0;
                 let mut contended = true;
                 let mut retry = None;
                 let mut checkpoint = None;
@@ -210,46 +223,45 @@ impl CommitPort {
                         }
                         continue;
                     }
-                    // One outstanding turn per connection. The connection count
-                    // is only a hint, never a quorum or a durability boundary.
-                    let target = first.peers.min(256);
+                    let target = first.peers;
                     let gather = SYNC && target > 1 && !first.cut.barrier;
-                    contended |= first.cut.interleaved;
+                    let interleaved = first.cut.interleaved;
                     let first_barrier = first.cut.barrier;
+                    let mut turns = first.turns;
                     batch.push(first);
-                    if gather {
-                        // After a solitary turn, require actual fan-in before
-                        // waiting again. Bound the whole window, not each arrival.
-                        let start = Instant::now();
-                        while batch.len() < target {
-                            let next = if !contended && batch.len() == 1 {
-                                rx.try_recv().ok()
+                    if !first_barrier {
+                        let min_sync_ns = match sync_count {
+                            0 => 0,
+                            1 => sync_samples[0],
+                            2 => sync_samples[0].min(sync_samples[1]),
+                            _ => sync_samples[0].min(sync_samples[1]).min(sync_samples[2]),
+                        };
+                        let window = if min_sync_ns >= MIN_SYNC_FOR_WINDOW_NS {
+                            WINDOW
+                        } else {
+                            LOW_WINDOW
+                        };
+                        let start = (gather && (contended || interleaved)).then(Instant::now);
+                        while batch.len() < MAX_GROUP {
+                            let next = if let Some(start) = start
+                                && turns < target
+                                && let Some(left) = window.checked_sub(start.elapsed())
+                            {
+                                rx.recv_timeout(left).ok()
                             } else {
-                                Duration::from_micros(200)
-                                    .checked_sub(start.elapsed())
-                                    .and_then(|left| rx.recv_timeout(left).ok())
+                                rx.try_recv().ok()
                             };
                             let Some(next) = next else { break };
                             let control = next.cut.barrier;
+                            turns = turns.saturating_add(next.turns);
                             batch.push(next);
                             if control {
                                 break;
                             }
                         }
-                        contended = batch.len() > 1;
-                    } else if !first_barrier {
-                        while batch.len() < 256 {
-                            let Ok(next) = rx.try_recv() else { break };
-                            let control = next.cut.barrier;
-                            batch.push(next);
-                            if control {
-                                break;
-                            }
-                        }
-                        contended = true;
-                    } else {
-                        contended = true;
                     }
+
+                    contended = !gather || turns > 1;
                     let mut max_plain = 0u64;
                     for req in &batch {
                         if !req.cut.barrier && !req.cut.checkpoint {
@@ -257,9 +269,19 @@ impl CommitPort {
                         }
                     }
                     let batch_res = if max_plain != 0 {
+                        if SYNC {
+                            let _ = crate::journal::take_last_sync_ns();
+                        }
                         let r = journal
                             .complete_visible(max_plain)
                             .and_then(|()| store.healthy());
+                        if SYNC
+                            && r.is_ok()
+                            && let Some(ns) = crate::journal::take_last_sync_ns()
+                        {
+                            sync_samples[sync_count % 3] = ns;
+                            sync_count = sync_count.saturating_add(1);
+                        }
                         if r.is_err() {
                             journal.fence();
                         }
@@ -337,6 +359,7 @@ impl CommitPort {
                     cut: Cut::EMPTY,
                     notify: None,
                     peers: 0,
+                    turns: 1,
                 })
                 .is_err()
         {
@@ -393,10 +416,23 @@ impl CommitPort {
         ticket: u64,
         notify: Completion,
     ) -> bool {
+        self.submit_turns(store, ticket, 1, 0, notify)
+    }
+    /// A single completion covers a reactor turn through its last ticket.
+    /// The connection counts guide batching only.
+    pub fn submit_turns<const SYNC: bool>(
+        &self,
+        store: &PersistentStore<SYNC>,
+        ticket: u64,
+        turns: usize,
+        peers: usize,
+        notify: Completion,
+    ) -> bool {
         let req = Request {
             cut: Cut::for_ticket(ticket),
             notify: Some(notify),
-            peers: 0,
+            peers: peers.min(MAX_GROUP) as u16,
+            turns: turns.clamp(1, MAX_GROUP) as u16,
         };
         if self.sender.as_ref().unwrap().send(req).is_err() {
             store.journal.fence();
@@ -417,6 +453,7 @@ impl CommitPort {
                 cut,
                 notify: notify(context, &r),
                 peers: 0,
+                turns: 1,
             };
             if self.sender.as_ref().unwrap().send(req).is_err() {
                 store.journal.fence();
@@ -438,7 +475,8 @@ impl CommitPort {
             let req = Request {
                 cut,
                 notify: notify(context, &r),
-                peers: peers(),
+                peers: peers().min(MAX_GROUP) as u16,
+                turns: 1,
             };
             let _ = self.sender.as_ref().unwrap().send(req);
         }

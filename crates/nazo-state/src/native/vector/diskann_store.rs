@@ -4,9 +4,9 @@
 //! O(1) live `Totals` memory accounting.
 
 use super::{
-    Quantization, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
-    dimension_mismatch,
-    encoding::{Embedding, packed_q8_dot, project, q8_distance, q8_dot},
+    Candidate, Quantization, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw,
+    VectorSearch, dimension_mismatch,
+    encoding::{Embedding, packed_q8_dot, project_with, q8_distance, q8_dot},
     invalid, projection_mismatch,
 };
 use crate::native::ann::{self, search};
@@ -19,7 +19,6 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::{
     borrow::Cow,
-    cmp::Ordering,
     collections::BinaryHeap,
     io,
     sync::{
@@ -61,10 +60,6 @@ fn check_injected_fault() -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-pub(crate) fn is_canonical_vector(bytes: &[u8]) -> bool {
-    super::graph::is_logical(bytes)
 }
 
 pub(crate) fn is_vector_image(bytes: &[u8]) -> bool {
@@ -653,6 +648,7 @@ pub(crate) struct NativeVector {
     pub(crate) enc: Quantization,
     pub(crate) uid: u64,
     start_vec: Vec<f32>,
+    pub(crate) projection: Option<Arc<[u8]>>,
     index: OnceLock<VectorIndex>,
     flat: parking_lot::RwLock<Flat>,
     phase: AtomicU8,
@@ -672,16 +668,20 @@ pub(crate) struct NativeVector {
     image_materialized: AtomicBool,
 }
 
-fn projection(vector: &[f32], dim: usize) -> Cow<'_, [f32]> {
-    if dim == vector.len() {
+fn projection<'a>(vector: &'a [f32], dim: usize, matrix: Option<&[u8]>) -> Cow<'a, [f32]> {
+    if dim == vector.len() && matrix.is_none() {
         Cow::Borrowed(vector)
     } else {
-        Cow::Owned(project(vector, dim))
+        Cow::Owned(project_with(vector, dim, matrix))
     }
 }
 
-pub(crate) fn staged_projection(vector: &[f32], dim: usize) -> io::Result<Cow<'_, [f32]>> {
-    let projected = projection(vector, dim);
+pub(crate) fn staged_projection<'a>(
+    vector: &'a [f32],
+    dim: usize,
+    matrix: Option<&[u8]>,
+) -> io::Result<Cow<'a, [f32]>> {
+    let projected = projection(vector, dim, matrix);
     super::encoding::norm(&projected)?;
     Ok(projected)
 }
@@ -767,7 +767,15 @@ impl NativeVector {
         if dim == 0 || dim > vector.len() {
             return Err(invalid("invalid vector dimension"));
         }
-        Self::from_seed(dim, vector.len(), m, ef, enc, &projection(vector, dim))
+        Self::from_seed(
+            dim,
+            vector.len(),
+            m,
+            ef,
+            enc,
+            &projection(vector, dim, None),
+            None,
+        )
     }
 
     /// A freshly created set starts flat, including staged and copied rows.
@@ -778,8 +786,9 @@ impl NativeVector {
         ef: usize,
         enc: Quantization,
         seed: &[f32],
+        projection: Option<Arc<[u8]>>,
     ) -> io::Result<Arc<Self>> {
-        let nv = Self::new(dim, input_dim, m, ef, enc, seed)?;
+        let nv = Self::new(dim, input_dim, m, ef, enc, seed, projection)?;
         nv.phase.store(FLAT, AOrd::Relaxed);
         Ok(nv)
     }
@@ -791,6 +800,7 @@ impl NativeVector {
         ef: usize,
         enc: Quantization,
         start_vec: &[f32],
+        projection: Option<Arc<[u8]>>,
     ) -> io::Result<Arc<Self>> {
         if dim == 0 || start_vec.len() != dim {
             return Err(dimension_mismatch(start_vec.len(), dim));
@@ -809,6 +819,7 @@ impl NativeVector {
             enc,
             uid,
             start_vec: start_vec.to_vec(),
+            projection,
             index: OnceLock::new(),
             flat: parking_lot::RwLock::default(),
             phase: AtomicU8::new(LINKED),
@@ -836,6 +847,7 @@ impl NativeVector {
 
     pub(crate) fn memory_bytes(&self) -> usize {
         size_of::<Self>()
+            + self.projection.as_deref().map_or(0, <[u8]>::len)
             + self.start_vec.capacity() * size_of::<f32>()
             + self.index.get().map_or(0, VectorIndex::allocated_bytes)
             + self.meta_bytes.load(AOrd::Relaxed)
@@ -900,7 +912,7 @@ impl NativeVector {
                 projection_mismatch(values.len(), self.input_dim)
             });
         }
-        Ok(projection(values, self.dim))
+        Ok(projection(values, self.dim, self.projection.as_deref()))
     }
 
     // Flat reads and writes need no DiskANN storage. The first transfer holds
@@ -1523,37 +1535,9 @@ impl NativeVector {
             || !self.links.drain()
         {
             // Exact scans and the flat part of a migration share one top-k heap.
-            #[derive(PartialEq)]
-            struct Cand {
-                rank: f32,
-                dist: f32,
-                id: u64,
-            }
-            impl Eq for Cand {}
-            impl PartialOrd for Cand {
-                fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-                    Some(self.cmp(other))
-                }
-            }
-            impl Ord for Cand {
-                fn cmp(&self, other: &Self) -> Ordering {
-                    self.rank.total_cmp(&other.rank)
-                }
-            }
-            let mut heap: BinaryHeap<Cand> = BinaryHeap::with_capacity(k.min(len));
-            let mut consider = |id, rank: f32, dist: f32| {
-                if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
-                    || 1.0 - f64::from(dist) / 2.0 < min_sim
-                {
-                    return;
-                }
-                if heap.len() == k {
-                    *heap.peek_mut().unwrap() = Cand { rank, dist, id };
-                } else {
-                    heap.push(Cand { rank, dist, id });
-                }
-            };
-
+            let mut heap: BinaryHeap<Candidate> = BinaryHeap::with_capacity(k.min(len));
+            let mut consider =
+                |id, rank, dist| Candidate::offer(&mut heap, k, min_sim, id, rank, dist);
             let block = (opt.filter.is_none() && self.phase.load(AOrd::Acquire) != LINKED)
                 .then(|| self.flat.read());
             // Match DiskANN's Q8 cosine selection while all rows are flat.
@@ -1634,7 +1618,7 @@ impl NativeVector {
             }
             return Ok(res
                 .into_iter()
-                .filter_map(|Cand { dist, id, .. }| {
+                .filter_map(|Candidate { dist, id, .. }| {
                     let member = self.id_to_member.get(&id)?.name.to_vec();
                     let attr = opt
                         .attributes
@@ -1724,9 +1708,9 @@ impl NativeVector {
         let guards: Vec<_> = self.directories().map(|ids| ids.read()).collect();
         let mut rows: Vec<_> = guards.iter().flat_map(|ids| ids.iter()).collect();
         rows.sort_unstable_by_key(|(name, _)| *name);
-        let cfg = super::graph::Config {
+        let cfg = super::image::Config {
             dim: self.dim,
-            input_dim: if self.input_dim == self.dim {
+            input_dim: if self.input_dim == self.dim && self.projection.is_none() {
                 0
             } else {
                 self.input_dim
@@ -1735,12 +1719,11 @@ impl NativeVector {
             m: self.m,
             uid: self.uid,
             serial: self.serial.load(AOrd::Relaxed),
-            entry: 0,
-            max_level: 0,
             attrs: self.attr_count.load(AOrd::Relaxed),
         };
-        let mut image = super::graph::LogicalImage::new(cfg, rows.len(), self.ef)
-            .expect("bounded vector count");
+        let mut image =
+            super::image::LogicalImage::new(cfg, rows.len(), self.ef, self.projection.as_deref())
+                .expect("bounded vector count");
         for (name, &id) in rows {
             let meta = self.id_to_member.get(&id).expect("published vector");
             let attr = self.attr(id);
@@ -1759,14 +1742,22 @@ impl NativeVector {
     }
 
     pub(crate) fn decode_canonical(bytes: &[u8]) -> io::Result<Arc<Self>> {
-        Self::from_logical_view(&super::graph::View::open(bytes)?)
+        Self::from_logical_view(&super::image::View::open(bytes)?)
     }
 
-    pub(super) fn from_logical_view(view: &super::graph::View<'_>) -> io::Result<Arc<Self>> {
+    pub(super) fn from_logical_view(view: &super::image::View<'_>) -> io::Result<Arc<Self>> {
         let c = view.config;
-        let ef = view.logical_ef.ok_or_else(super::corrupt)?;
+        let ef = view.ef;
         let seed = c.enc.decode(c.dim, &view.row(0)?.embedding);
-        let nv = Self::from_seed(c.dim, c.input_dim, c.m, ef, c.enc, &seed)?;
+        let nv = Self::from_seed(
+            c.dim,
+            c.input_dim,
+            c.m,
+            ef,
+            c.enc,
+            &seed,
+            view.projection.map(Arc::from),
+        )?;
         let mut max_id = 0;
         for i in 0..view.count {
             let row = view.row(i)?;
@@ -1913,6 +1904,7 @@ pub(crate) struct PendingVectorRestore {
     ef: usize,
     enc: Quantization,
     start_vec: Vec<f32>,
+    pub(crate) projection: Option<Arc<[u8]>>,
     pub(crate) deadline: Option<std::time::Instant>,
     pub(crate) no_evict: bool,
     /// Compact logical metadata & raw compressed vectors (used for metadata + fallback rebuild).
@@ -1931,6 +1923,7 @@ impl PendingVectorRestore {
         ef: usize,
         enc: Quantization,
         start_vec: &[u8],
+        projection: &[u8],
         deadline: Option<std::time::Instant>,
         no_evict: bool,
     ) -> io::Result<Self> {
@@ -1940,6 +1933,7 @@ impl PendingVectorRestore {
                 "invalid start_vec length",
             ));
         }
+        super::image::validate_projection(dim, input_dim, projection)?;
         let sv = start_vec
             .as_chunks::<4>()
             .0
@@ -1953,6 +1947,7 @@ impl PendingVectorRestore {
             ef,
             enc,
             start_vec: sv,
+            projection: (!projection.is_empty()).then(|| Arc::from(projection)),
             deadline,
             no_evict,
             rows: Vec::new(),
@@ -2086,6 +2081,7 @@ impl PendingVectorRestore {
             self.ef,
             self.enc,
             &self.start_vec,
+            self.projection.clone(),
         )
     }
 

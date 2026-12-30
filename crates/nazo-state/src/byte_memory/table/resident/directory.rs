@@ -166,12 +166,12 @@ impl super::Table {
         key: &[u8],
         totals: &Arc<Totals>,
     ) -> io::Result<Option<ResidentVector>> {
-        use crate::native::vector::diskann_store::{NativeVector, is_canonical_vector};
+        use crate::native::vector::diskann_store::{NativeVector, is_vector_image};
         if matches!(b, super::Bucket::Short(_)) || self.is_container(b) {
             return Ok(None);
         }
         let raw = self.physical_entry(b).value;
-        if !is_canonical_vector(raw) {
+        if !is_vector_image(raw) {
             return Ok(None);
         }
         let nv = NativeVector::decode_canonical(raw)?;

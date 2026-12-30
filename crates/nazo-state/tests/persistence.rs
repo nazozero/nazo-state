@@ -352,3 +352,58 @@ fn portable_export_rejects_resident_vectors_without_breaking_native_checkpoint()
     assert!(store.read(b"k", |v| v == Some(&b"value"[..]))?);
     Ok(())
 }
+
+#[cfg(feature = "vector")]
+#[test]
+fn imported_projection_survives_checkpoint_and_incremental_replay() -> std::io::Result<()> {
+    use nazo_state::native::{
+        Native, Quantization, VectorAdd, VectorSnapshotConfig, VectorSnapshotNode,
+        encode_vector_snapshot,
+    };
+    let dir = Directory::new();
+    let matrix = [1f32, 0., 0., 0., 2., 0.].map(f32::to_le_bytes).concat();
+    let row = [1f32, 0.].map(f32::to_le_bytes).concat();
+    let image = encode_vector_snapshot(
+        VectorSnapshotConfig {
+            encoding: Quantization::Float,
+            dimensions: 2,
+            input_dimensions: 3,
+            m: 4,
+            projection: Some(&matrix),
+        },
+        &[VectorSnapshotNode {
+            id: 9,
+            member: b"a",
+            attributes: None,
+            vector: &row,
+            norm: 1.,
+            range: 0.,
+        }],
+    )?;
+    {
+        let store = DurableStore::open(&dir.0)?;
+        store.put(b"k", &image, None)?;
+        assert_eq!(Native::new(&store).vcard(b"k")?, 1);
+        store.checkpoint()?;
+    }
+    {
+        let store = DurableStore::open(&dir.0)?;
+        Native::new(&store).vadd_with(
+            b"k",
+            b"b",
+            &[3., 4., 5.],
+            VectorAdd {
+                quantization: Quantization::Float,
+                reduce: Some(2),
+                m: 4,
+                ..Default::default()
+            },
+        )?;
+    }
+    let store = DurableStore::open(&dir.0)?;
+    let db = Native::new(&store);
+    let v = db.vemb(b"k", b"b")?.unwrap();
+    assert!((v[0] - 3.).abs() < 1e-5 && (v[1] - 8.).abs() < 1e-5);
+    assert_eq!(db.vsim(b"k", &[3., 4., 5.], 1)?[0].0, b"b");
+    Ok(())
+}

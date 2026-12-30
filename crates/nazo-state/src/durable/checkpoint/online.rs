@@ -245,6 +245,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 ef: nv.ef as u32,
                 enc: nv.enc as u8,
                 start_vec: super::Bytes(&sv_bytes),
+                projection: super::Bytes(nv.projection.as_deref().unwrap_or_default()),
                 expires_at: super::absolute_deadline(at, wall, mono)?,
                 no_evict: flag,
             };

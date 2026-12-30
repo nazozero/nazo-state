@@ -233,9 +233,8 @@ fn search_budget_follows_config_and_releases_failed_and_dropped_indexes() {
     let before = used(send(&[b"INFO", b"memory"]));
     assert_eq!(send(&create(b"first")), b"+OK\r\n");
     let one = used(send(&[b"INFO", b"memory"]));
-    // FLAT owns one decoded f64 row per document. The source HASH is
-    // already counted before CREATE. Neither posting needs a raw FP32 copy.
-    let decoded = 64 * 256 * size_of::<f64>();
+    // The source HASH is already charged. FLAT stores one tiled FP32 copy.
+    let decoded = 64 * 256 * size_of::<f32>();
     assert!(one > before + decoded);
     assert!(one < before + decoded + 64 * row.len());
     let limit = (one + decoded).to_string();
@@ -262,6 +261,43 @@ fn search_budget_follows_config_and_releases_failed_and_dropped_indexes() {
         send(&[b"FT.SEARCH", b"first", b"*", b"LIMIT", b"0", b"0"]),
         b"*1\r\n:64\r\n"
     );
+}
+
+#[test]
+fn hnsw_search_window_defaults_and_explicit_override() {
+    use super::{RespVersion, vector_capability::request};
+    let server = Server::start(None);
+    let mut s = server.connect();
+    for (name, expected) in [("implicit", 256), ("explicit", 10)] {
+        let mut args: Vec<&[u8]> = vec![
+            b"FT.CREATE",
+            name.as_bytes(),
+            b"SCHEMA",
+            b"v",
+            b"VECTOR",
+            b"HNSW",
+            b"6",
+            b"TYPE",
+            b"FLOAT32",
+            b"DIM",
+            b"1",
+            b"DISTANCE_METRIC",
+            b"L2",
+        ];
+        if name == "explicit" {
+            args[6] = b"8";
+            args.extend([b"EF_RUNTIME".as_slice(), b"10"]);
+        }
+        assert_eq!(request(&mut s, RespVersion::Resp2, &args), b"+OK\r\n");
+        let reply = request(&mut s, RespVersion::Resp2, &[b"FT.INFO", name.as_bytes()]);
+        let expected = format!("+ef_runtime\r\n:{expected}\r\n");
+        assert!(
+            reply
+                .windows(expected.len())
+                .any(|w| w == expected.as_bytes()),
+            "{reply:?}"
+        );
+    }
 }
 
 #[test]
@@ -332,6 +368,29 @@ fn graph_field_keeps_filters_and_replacements_across_reload() {
                 b":2\r\n"
             );
         }
+        let result = send(&[
+            b"FT.SEARCH",
+            b"idx",
+            b"@flag:{yes}",
+            b"SORTBY",
+            b"flag",
+            b"LIMIT",
+            b"0",
+            b"1",
+            b"RETURN",
+            b"2",
+            b"flag",
+            b"v",
+        ]);
+        assert!(
+            result.windows(8).any(|bytes| bytes == b"$3\r\nyes\r"),
+            "{result:?}"
+        );
+        assert!((40..48).any(|i| {
+            result
+                .windows(4)
+                .any(|bytes| bytes == (i as f32).to_le_bytes())
+        }));
         // The nearest eligible document lies outside the initial search window.
         assert_eq!(send(nearest), b"*2\r\n:1\r\n$4\r\nd:40\r\n");
         assert_eq!(send(&[b"DEL", b"d:40"]), b":1\r\n");
@@ -465,5 +524,90 @@ fn hash_vector_posting_tracks_staged_changes_moves_and_reopen() {
             &[b"EXISTS", b"d:a", b"d:c"],
         ],
         b"*2\r\n:1\r\n$3\r\nd:c\r\n+OK\r\n:0\r\n",
+    );
+}
+
+#[test]
+fn tag_pages_keep_rank_counts_and_document_order() {
+    use super::{RespVersion, vector_capability::request};
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    let mut send = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);
+    assert_eq!(
+        send(&[
+            b"FT.CREATE",
+            b"ix",
+            b"ON",
+            b"HASH",
+            b"SCORE_FIELD",
+            b"weight",
+            b"SCHEMA",
+            b"t",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    for key in [b"z", b"b", b"a"] {
+        assert_eq!(send(&[b"HSET", key, b"t", b"x,X"]), b":1\r\n");
+    }
+    let mut page = |offset: &[u8], size: &[u8], dialect: &[u8]| {
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            offset,
+            size,
+            b"DIALECT",
+            dialect,
+        ])
+    };
+    assert_eq!(page(b"1", b"1", b"2"), b"*2\r\n:3\r\n$1\r\nb\r\n");
+    assert_eq!(page(b"1", b"1", b"4"), b"*2\r\n:1\r\n$1\r\nb\r\n");
+    assert_eq!(page(b"0", b"0", b"2"), b"*1\r\n:3\r\n");
+    assert_eq!(page(b"3", b"1", b"2"), b"*1\r\n:3\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"INKEYS",
+            b"1",
+            b"a",
+            b"LIMIT",
+            b"0",
+            b"1"
+        ]),
+        b"*2\r\n:1\r\n$1\r\na\r\n"
+    );
+    assert_eq!(send(&[b"HSET", b"z", b"weight", b"0.1"]), b":1\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            b"0",
+            b"1",
+            b"DIALECT",
+            b"2"
+        ]),
+        b"*2\r\n:3\r\n$1\r\nb\r\n"
+    );
+    assert_eq!(send(&[b"DEL", b"z"]), b":1\r\n");
+    assert_eq!(
+        send(&[
+            b"FT.SEARCH",
+            b"ix",
+            b"@t:{x}",
+            b"NOCONTENT",
+            b"LIMIT",
+            b"1",
+            b"1"
+        ]),
+        b"*2\r\n:2\r\n$1\r\na\r\n"
     );
 }
