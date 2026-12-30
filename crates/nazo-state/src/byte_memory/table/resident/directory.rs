@@ -279,9 +279,14 @@ impl Container {
             Self::Sequence(s) => SnapshotValue::Sequence(s),
             Self::ZSet(s) => SnapshotValue::ZSet(s),
             #[cfg(all(feature = "vector", feature = "persistence"))]
-            Self::Vector(v) => SnapshotValue::Vector(&v.inner),
-            #[cfg(all(feature = "vector", not(feature = "persistence")))]
-            Self::Vector(v) => SnapshotValue::Bytes(v.image()),
+            Self::Vector(v) if !v.inner.needs_logical_checkpoint() => {
+                SnapshotValue::Vector(&v.inner)
+            }
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => {
+                let image = v.image();
+                SnapshotValue::Bytes(&image[..image.len() - v.suffix.len()])
+            }
         }
     }
     fn into_image(self) -> Box<[u8]> {

@@ -6,6 +6,8 @@ pub enum SketchError {
     WrongType,
     Exists,
     Full,
+    MergeOverflow,
+    MergeUnderflow,
 }
 
 impl SketchError {
@@ -28,6 +30,8 @@ impl std::fmt::Display for SketchError {
             Self::WrongType => "WRONGTYPE Operation against a key holding the wrong kind of value",
             Self::Exists => "ERR item exists",
             Self::Full => "Filter is full",
+            Self::MergeOverflow => "CMS: overflow",
+            Self::MergeUnderflow => "CMS: underflow",
         })
     }
 }

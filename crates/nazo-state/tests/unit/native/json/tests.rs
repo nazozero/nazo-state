@@ -515,9 +515,20 @@ fn bson_uses_the_first_field_and_keeps_failed_updates_atomic() -> io::Result<()>
         "malformed value: \"document length incorrect\""
     );
     assert_eq!(store.get_owned(b"doc").unwrap(), before);
-    let patch = ::bson::to_vec(&::bson::doc! {"first": {"merged": 7}}).unwrap();
+    let binary = ::bson::to_vec(&::bson::doc! {"first": -1}).unwrap();
+    assert!(std::str::from_utf8(&binary).is_err());
+    db.json_set_with_options(
+        b"doc",
+        &path("$"),
+        &binary,
+        JsonSetMode::Set,
+        JsonFormat::Bson,
+        None,
+    )?;
+    assert_eq!(text(&db, "$")?, "[-1]");
+    let patch = ::bson::to_vec(&::bson::doc! {"first": {"merged": -2}}).unwrap();
     db.json_merge_with_format(b"doc", &path("$"), &patch, JsonFormat::Bson)?;
-    assert_eq!(text(&db, "$")?, "[{\"merged\":7}]");
+    assert_eq!(text(&db, "$")?, "[{\"merged\":-2}]");
     Ok(())
 }
 

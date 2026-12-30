@@ -485,6 +485,15 @@ struct Q8Scale {
     inv_norm: f32,
 }
 
+impl Q8Scale {
+    fn new(raw: &[u8], range: f32) -> Self {
+        Self {
+            range,
+            inv_norm: q8_dot(raw, raw).max(1.0).sqrt().recip(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Flat {
     ids: Vec<u64>,
@@ -521,10 +530,7 @@ impl Flat {
         let mut growth = (self.ids.capacity() - prev) * size_of::<u64>();
         if let Some(range) = range {
             let prev = self.q8.capacity();
-            self.q8.push(Q8Scale {
-                range,
-                inv_norm: q8_dot(raw, raw).max(1.0).sqrt().recip(),
-            });
+            self.q8.push(Q8Scale::new(raw, range));
             growth += (self.q8.capacity() - prev) * size_of::<Q8Scale>();
         }
         if block == self.blocks.len() {
@@ -593,6 +599,15 @@ impl Flat {
     fn row(&self, i: usize, width: usize) -> &[u8] {
         let (block, offset) = Self::location(i, width);
         &self.blocks[block][offset..offset + width]
+    }
+
+    fn replace(&mut self, i: usize, id: u64, raw: &[u8], range: f32) {
+        let (block, offset) = Self::location(i, raw.len());
+        self.blocks[block][offset..offset + raw.len()].copy_from_slice(raw);
+        self.ids[i] = id;
+        if !self.q8.is_empty() {
+            self.q8[i] = Q8Scale::new(raw, range);
+        }
     }
 
     fn position(&self, id: u64) -> Option<usize> {
@@ -691,6 +706,8 @@ pub(crate) struct NativeVector {
     attrs: LazyLock<DashMap<u64, Vec<u8>, RandomState>>,
     meta_bytes: AtomicUsize,
     attr_count: AtomicUsize,
+    #[cfg(feature = "persistence")]
+    empty_attrs: AtomicUsize,
     totals: OnceLock<Arc<crate::byte_memory::Totals>>,
     accounted: AtomicUsize,
     image_materialized: AtomicBool,
@@ -889,6 +906,8 @@ impl NativeVector {
             attrs: LazyLock::new(|| DashMap::with_hasher_and_shard_amount(RandomState::new(), 16)),
             meta_bytes: AtomicUsize::new(0),
             attr_count: AtomicUsize::new(0),
+            #[cfg(feature = "persistence")]
+            empty_attrs: AtomicUsize::new(0),
             totals: OnceLock::new(),
             accounted: AtomicUsize::new(0),
             image_materialized: AtomicBool::new(false),
@@ -1122,27 +1141,113 @@ impl NativeVector {
         encoded: Embedding<'_>,
         attr: Option<&[u8]>,
     ) -> io::Result<bool> {
-        check_injected_fault()?;
-        let (l2, range) = (encoded.l2, encoded.range);
+        self.add_with_admission(member, encoded, attr, || Ok(()), |_| {})
+    }
 
+    fn matches_row(&self, id: u64, encoded: &Embedding<'_>) -> bool {
+        // Release the metadata guard before looking up the physical row.
+        let Some((l2, range)) = self.id_to_member.get(&id).map(|m| (m.l2, m.range)) else {
+            return false;
+        };
+        // BIN sign bits alone would miss a magnitude update.
+        encoded.matches(l2, range, |bytes| {
+            self.with_row(id, |row| row == bytes) == Some(true)
+        })
+    }
+
+    // The transaction owns the table exclusively. Only an imported high ID
+    // can leave fewer slots than edits. In that case compare successive
+    // embeddings exactly as application does, including removes and re-adds.
+    pub(crate) fn validate_tx_ids(&self, ops: &[VectorTxOp]) -> io::Result<()> {
+        let mut left = u64::MAX - self.next_id.load(AOrd::Relaxed);
+        if left >= ops.len() as u64 {
+            return Ok(());
+        }
+        let mut staged = std::collections::BTreeMap::<&[u8], Option<Embedding<'_>>>::new();
+        for op in ops {
+            match op {
+                VectorTxOp::Add { member, vector, .. } => {
+                    let row = self.encode_input(vector)?;
+                    let same = match staged.get(member.as_ref()) {
+                        None => self
+                            .member_id(member)
+                            .is_some_and(|id| self.matches_row(id, &row)),
+                        Some(None) => false,
+                        Some(Some(old)) => {
+                            row.matches(old.l2, old.range, |bytes| bytes == old.data.as_ref())
+                        }
+                    };
+                    if !same {
+                        left = left
+                            .checked_sub(1)
+                            .ok_or_else(|| invalid("ERR vector member ID space exhausted"))?;
+                    }
+                    staged.insert(member, Some(row));
+                }
+                VectorTxOp::Rem { member } => {
+                    staged.insert(member, None);
+                }
+                VectorTxOp::SetAttr { .. } => {}
+            }
+        }
+        Ok(())
+    }
+
+    // The member writer stays held through WAL admission and application.
+    // Reserve the ID before logging so exhaustion cannot poison the journal.
+    pub(crate) fn add_with_admission(
+        &self,
+        member: &[u8],
+        encoded: Embedding<'_>,
+        attr: Option<&[u8]>,
+        admit: impl FnOnce() -> io::Result<()>,
+        on_apply_error: impl FnOnce(&io::Error),
+    ) -> io::Result<bool> {
         let existing = self.member_id(member);
-        // Only a changed embedding needs a new graph node. In particular,
-        // comparing just the sign bits would lose a BIN magnitude update.
-        let previous =
-            existing.and_then(|id| self.id_to_member.get(&id).map(|m| (id, m.l2, m.range)));
-        if let Some((old, old_l2, old_range)) = previous
-            && encoded.matches(old_l2, old_range, |bytes| {
-                self.with_row(old, |row| row == bytes) == Some(true)
-            })
+        if let Some(old) = existing
+            && self.matches_row(old, &encoded)
         {
+            admit()?;
+            check_injected_fault().inspect_err(on_apply_error)?;
             if let Some(attr) = attr {
-                self.vsetattr(member, attr)?;
+                self.set_attr_by_id(old, attr);
             } else {
                 self.serial.fetch_add(1, AOrd::Relaxed);
             }
             return Ok(false);
         }
-        let id = self.next_id.fetch_add(1, AOrd::Relaxed);
+
+        let id = self
+            .next_id
+            .try_update(AOrd::Relaxed, AOrd::Relaxed, |id| id.checked_add(1))
+            .map_err(|_| invalid("ERR vector member ID space exhausted"))?;
+        if let Err(error) = admit() {
+            // Reclaim a rejected reservation only if no later writer has
+            // advanced the sequence. In particular, never lose the last ID.
+            let _ = self
+                .next_id
+                .compare_exchange(id + 1, id, AOrd::Relaxed, AOrd::Relaxed);
+            return Err(error);
+        }
+        check_injected_fault()
+            .and_then(|()| {
+                let attr = VectorAdd::resolve_attr(attr.map(<[u8]>::to_vec), || {
+                    existing.and_then(|old| self.attr(old).map(|a| a.clone()))
+                });
+                self.install_encoded(member, id, encoded, attr, existing)
+            })
+            .inspect_err(on_apply_error)
+    }
+
+    fn install_encoded(
+        &self,
+        member: &[u8],
+        id: u64,
+        encoded: Embedding<'_>,
+        attr: Option<Vec<u8>>,
+        existing: Option<u64>,
+    ) -> io::Result<bool> {
+        let (l2, range) = (encoded.l2, encoded.range);
         // The graph can discover a new ID as soon as the first back edge
         // is installed. Make that ID resolvable before publishing the row.
         self.id_to_member.insert(
@@ -1153,9 +1258,6 @@ impl NativeVector {
                 range,
             },
         );
-        let attr = VectorAdd::resolve_attr(attr.map(<[u8]>::to_vec), || {
-            existing.and_then(|old| self.attr(old).map(|a| a.clone()))
-        });
         if let Some(a) = attr {
             self.put_attr(id, a);
         }
@@ -1198,8 +1300,7 @@ impl NativeVector {
         let Some(i) = flat.position(old) else {
             return false;
         };
-        flat.remove(i, raw.len());
-        flat.push(id, raw, (self.enc == Quantization::Q8).then_some(range));
+        flat.replace(i, id, raw, range);
         *names.get_mut(member).unwrap() = id;
         true
     }
@@ -1213,10 +1314,27 @@ impl NativeVector {
         LazyLock::get(&self.attrs)?.get(&id)
     }
 
+    // Vector chunks use length zero for absence. The canonical image can
+    // distinguish an imported empty attribute without changing the WAL format.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn needs_logical_checkpoint(&self) -> bool {
+        self.empty_attrs.load(AOrd::Relaxed) != 0
+    }
+
     fn put_attr(&self, id: u64, attr: Vec<u8>) {
+        #[cfg(feature = "persistence")]
+        if attr.is_empty() {
+            self.empty_attrs.fetch_add(1, AOrd::Relaxed);
+        }
         let size = attr.len() + 32;
         let previous = match self.attrs.insert(id, attr) {
-            Some(old) => old.len() + 32,
+            Some(old) => {
+                #[cfg(feature = "persistence")]
+                if old.is_empty() {
+                    self.empty_attrs.fetch_sub(1, AOrd::Relaxed);
+                }
+                old.len() + 32
+            }
             None => {
                 self.attr_count.fetch_add(1, AOrd::Relaxed);
                 0
@@ -1230,6 +1348,10 @@ impl NativeVector {
         if let Some(attrs) = LazyLock::get(&self.attrs)
             && let Some((_, old)) = attrs.remove(&id)
         {
+            #[cfg(feature = "persistence")]
+            if old.is_empty() {
+                self.empty_attrs.fetch_sub(1, AOrd::Relaxed);
+            }
             self.attr_count.fetch_sub(1, AOrd::Relaxed);
             self.meta_bytes.fetch_sub(old.len() + 32, AOrd::Relaxed);
         }
@@ -1263,6 +1385,11 @@ impl NativeVector {
         let Some(id) = self.member_id(member) else {
             return Ok(false);
         };
+        self.set_attr_by_id(id, attr);
+        Ok(true)
+    }
+
+    fn set_attr_by_id(&self, id: u64, attr: &[u8]) {
         if attr.is_empty() {
             self.remove_attr(id);
         } else {
@@ -1270,7 +1397,6 @@ impl NativeVector {
         }
         self.serial.fetch_add(1, AOrd::Relaxed);
         self.sync_accounting();
-        Ok(true)
     }
 
     pub(crate) fn apply_tx_ops(&self, ops: &[VectorTxOp]) -> io::Result<()> {
@@ -1827,10 +1953,18 @@ impl NativeVector {
                 return Err(super::corrupt());
             }
             max_id = max_id.max(id);
-            nv.next_id.store(id, AOrd::Relaxed);
-            if !nv.add_encoded(row.member, row.embedding, row.attr)? {
+            if nv.vismember(row.member) {
                 return Err(super::corrupt());
             }
+            // A snapshot describes stored state. An empty attribute here is
+            // present, unlike an empty SETATTR argument which clears it.
+            nv.install_encoded(
+                row.member,
+                id,
+                row.embedding,
+                row.attr.map(<[u8]>::to_vec),
+                None,
+            )?;
         }
         nv.next_id.store(max_id + 1, AOrd::Relaxed);
         nv.serial.store(c.serial, AOrd::Relaxed);

@@ -24,10 +24,18 @@ impl ContainerDelta {
     }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
         #[cfg(feature = "vector")]
-        if let Effects::Vector { reset, .. } = &self.effects {
-            if matches!(entry, ScopeEntry::Vector { base: Some(_), .. })
-                || (*reset && matches!(entry, ScopeEntry::Bytes(None)))
+        if let Effects::Vector { reset, ops, .. } = &self.effects {
+            if let ScopeEntry::Vector {
+                base: Some(base), ..
+            } = entry
             {
+                return if *reset {
+                    Ok(())
+                } else {
+                    base.inner.validate_tx_ids(ops)
+                };
+            }
+            if *reset && matches!(entry, ScopeEntry::Bytes(None)) {
                 return Ok(());
             }
             return Err(io::Error::new(

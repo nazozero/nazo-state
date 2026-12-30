@@ -38,6 +38,8 @@ def cases(ver):
     yield ['CMS.INCRBY',key('m'),'item0',-1,'noexist',-10000]
     yield ['CMS.INCRBY',key('m2'),'other',5,'item3',10]
     yield ['CMS.MERGE',key('dest'),2,key('m'),key('m2'),'WEIGHTS',2,3]
+    for weight in (-1, 2**63 - 1):
+        yield ['CMS.MERGE',key('dest'),1,key('dest'),'WEIGHTS',weight]
     yield ['CMS.QUERY',key('dest'),'item0','item3','other']
     yield ['CMS.INFO',key('dest')]
     yield ['CMS.INCRBY',key('small'),'a',255,'b',256,'a',1,'a',-255]

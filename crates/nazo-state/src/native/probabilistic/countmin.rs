@@ -1,4 +1,4 @@
-use super::{Cow, Reader, append, corrupt, hash32, invalid, io, zeros};
+use super::{Cow, Reader, SketchError, append, corrupt, hash32, invalid, io, zeros};
 pub struct CountMin<'a> {
     pub width: u32,
     pub depth: u32,
@@ -123,8 +123,15 @@ impl<'a> CountMin<'a> {
                 .try_fold(0i128, |sum, (s, w)| {
                     sum.checked_add(i128::from(at.map_or(s.count, |i| s.cell(i))) * i128::from(*w))
                 })
-                .ok_or_else(|| invalid("CMS: overflow"))?;
-            u64::try_from(sum).map_err(|_| invalid("CMS: underflow"))
+                .ok_or_else(|| SketchError::MergeOverflow.invalid())?;
+            u64::try_from(sum).map_err(|_| {
+                if sum < 0 {
+                    SketchError::MergeUnderflow
+                } else {
+                    SketchError::MergeOverflow
+                }
+                .invalid()
+            })
         };
         let count = weighted(None)?;
         let max = self.cell_max();
@@ -138,7 +145,7 @@ impl<'a> CountMin<'a> {
             cell.copy_from_slice(&value.to_le_bytes()[..size]);
         }
         if overflow {
-            return Err(invalid("CMS: overflow"));
+            return Err(SketchError::MergeOverflow.invalid());
         }
         result.count = count;
         Ok(result)

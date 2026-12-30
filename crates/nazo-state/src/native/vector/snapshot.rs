@@ -40,8 +40,11 @@ impl VectorSnapshotConfig<'_> {
 }
 
 pub struct VectorSnapshotNode<'a> {
+    /// IDs start at one. An imported maximum of u64::MAX - 1 leaves no ID
+    /// for a new or changed embedding.
     pub id: u64,
     pub member: &'a [u8],
+    /// An empty slice is present in a snapshot. An explicit empty SETATTR clears it.
     pub attributes: Option<&'a [u8]>,
     pub vector: &'a [u8],
     pub norm: f32,

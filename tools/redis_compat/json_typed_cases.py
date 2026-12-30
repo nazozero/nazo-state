@@ -20,6 +20,7 @@ def bson_inputs():
     return [
         ('empty', doc()), ('null', doc((10, 'a', b''))),
         ('integer', doc((16, 'a', struct.pack('<i', 7)))),
+        ('negative integer', doc((16, 'a', struct.pack('<i', -1)))),
         ('double', doc((1, 'a', struct.pack('<d', 2.0)))),
         ('i64', doc((18, 'a', struct.pack('<q', 72)))),
         ('string', doc((2, 'a', string('some text')))),
@@ -118,6 +119,7 @@ def cases(protocol):
     merge = bson_document((3, 'first', bson_document((16, 'merged', struct.pack('<i', 7)))))
     yield 'BSON JSON merge setup', ('JSON.SET', key, '$', '{"retained":true}')
     yield 'BSON JSON merge', ('JSON.MERGE', key, '$', merge, 'FORMAT', 'BSON')
+    yield 'BSON JSON binary merge', ('JSON.MERGE', key, '$', bson_document((16, 'n', struct.pack('<i', -1))), 'FORMAT', 'BSON')
     yield 'BSON JSON merge result', ('JSON.GET', key)
     for command in ('JSON.SET', 'JSON.MERGE'):
         for options in [('FORMAT', 'STRING'), ('FORMAT', 'JSON'), ('FORMAT', 'json'),

@@ -66,6 +66,7 @@ fn assert_released(
     weak_peer: Weak<Peer>,
     record: Arc<crate::client::Record>,
 ) {
+    assert_eq!(primary.workers.load(Ordering::Relaxed), 0);
     let unregistered = primary.replicas.lock().unwrap().is_empty();
     let observed = (
         unregistered,
@@ -285,21 +286,33 @@ fn full_sync_invalidates_old_history_on_an_unrepresentable_late_write() {
 }
 
 #[test]
-fn attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered() {
+fn attach_counts_one_shot_and_draining_workers_until_they_exit() {
     let primary = Arc::new(Primary::default());
     let db = Memory::new(1);
-    for token in 0..64 {
-        drop(registered(&primary, token));
-    }
+    // Model all but the last occupied slot without starting 63 OS threads.
+    primary
+        .workers
+        .store(MAX_REPLICA_WORKERS - 1, Ordering::Relaxed);
+    let (release, wait) = mpsc::channel();
+    let worker = spawn_peer(&primary, 1, move || {
+        let _ = wait.recv();
+    })
+    .unwrap();
+    primary.disconnect_replicas();
     let (local, mut remote) = sockets();
     let record = crate::client::Record::new(100);
     for rdb_only in [false, true] {
         let error = full_attach(&primary, &db, &local, rdb_only, record.clone()).unwrap_err();
         assert_eq!(error.to_string(), "replica connection limit exceeded");
-        assert_eq!(primary.replicas.lock().unwrap().len(), 64);
+        assert!(primary.replicas.lock().unwrap().is_empty());
         assert!(!record.closed.load(Ordering::Acquire));
     }
-    primary.disconnect_replicas();
+    release.send(()).unwrap();
+    worker.join().unwrap();
+    assert_eq!(
+        primary.workers.load(Ordering::Relaxed),
+        MAX_REPLICA_WORKERS - 1
+    );
     full_attach(&primary, &db, &local, true, record.clone()).unwrap();
     let mut initial = Vec::new();
     remote.read_to_end(&mut initial).unwrap();

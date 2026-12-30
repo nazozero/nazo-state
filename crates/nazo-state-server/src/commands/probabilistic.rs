@@ -917,7 +917,16 @@ fn count_min<E: Engine>(
                 return Err(invalid("CMS: wrong number of arguments"));
             };
             let sources: Vec<_> = a.tail(3).take(num).zip(weights).collect();
-            db.cms_merge(key, &sources)?;
+            db.cms_merge(key, &sources).map_err(|error| {
+                // Redis reports both signs of arithmetic failure as MERGE overflow.
+                if SketchError::MergeUnderflow.matches(&error)
+                    || SketchError::MergeOverflow.matches(&error)
+                {
+                    invalid("CMS: MERGE overflow")
+                } else {
+                    error
+                }
+            })?;
             out.extend_from_slice(resp::OK);
         }
         _ => {

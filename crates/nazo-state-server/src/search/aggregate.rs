@@ -590,6 +590,19 @@ pub(super) fn evaluate(
     pipeline(db, id, schema, rows, steps, options, charged)
 }
 
+// LOAD * returns document contents, but only schema fields enter the expression
+// namespace. A non-schema field needs an explicit LOAD even if a row contains it.
+fn register_load_all(
+    schema: &Schema,
+    available: &mut BTreeSet<Vec<u8>>,
+    loaded: &mut BTreeSet<Vec<u8>>,
+) {
+    for field in &schema.fields {
+        available.insert(field.name.clone());
+        loaded.insert(field.name.clone());
+    }
+}
+
 // Resolve an entire LOAD against the names from earlier stages. Within
 // one LOAD, aliases become visible together, even when an alias is repeated.
 fn load_plan<'a>(
@@ -638,6 +651,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         })
     }
     fn load_all<'r>(&mut self, rows: Vec<Row<'r>>) -> io::Result<Vec<Row<'r>>> {
+        register_load_all(self.schema, &mut self.available, &mut self.loaded_names);
         let mut selected = Vec::with_capacity(rows.len());
         for mut row in rows {
             if let Some(source) = row.source.hit() {
@@ -650,14 +664,6 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                 for (name, raw) in fields.iter()? {
                     let value = projected_field(&current, self.schema, name, raw, self.dialect)?;
                     row.insert_charged(&mut self.charged, name, value.into_owned(), true)?;
-                    self.register_loaded(name);
-                }
-            } else {
-                #[cfg(feature = "cluster")]
-                if matches!(row.source, Source::Remote(_)) {
-                    for name in &row.visible {
-                        self.register_loaded(name);
-                    }
                 }
             }
             selected.push(row);

@@ -139,9 +139,13 @@ impl ByteStore {
         let apply = |nv: &NativeVector, deadline, no_evict| {
             // Encoding validates the projected norm before the WAL can record it.
             let encoded = nv.encode_add(vector, opt)?;
-            commit_wal(deadline, no_evict)?;
-            nv.add_encoded(member, encoded, opt.attr)
-                .inspect_err(&on_post_wal_err)
+            nv.add_with_admission(
+                member,
+                encoded,
+                opt.attr,
+                || commit_wal(deadline, no_evict),
+                &on_post_wal_err,
+            )
         };
         {
             let table = self.shards[shard].table.read();

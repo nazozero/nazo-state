@@ -11,12 +11,13 @@ use std::{
     net::{Shutdown, SocketAddr},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, TryLockError,
-        atomic::{AtomicBool, AtomicI64, Ordering},
+        atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
 };
 const BACKLOG: usize = 1 << 20;
+const MAX_REPLICA_WORKERS: usize = 64;
 
 #[cfg(test)]
 #[path = "../../tests/unit/replication/primary/tests.rs"]
@@ -45,6 +46,7 @@ impl Drop for PeerRegistration {
         // Peer retirement closes the client and wakes its reactor. Keep those
         // callbacks outside the registration lock, including during unwind.
         drop(peer);
+        self.primary.workers.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
@@ -53,6 +55,8 @@ fn spawn_peer(
     token: u64,
     work: impl FnOnce() + Send + 'static,
 ) -> io::Result<thread::JoinHandle<()>> {
+    // Attach serializes the capacity check and launch under the history lock.
+    primary.workers.fetch_add(1, Ordering::Relaxed);
     let registration = PeerRegistration {
         primary: primary.clone(),
         token,
@@ -102,6 +106,8 @@ pub(crate) struct Primary {
     // Replica feedback must remain reachable during a history
     // transaction. This registry never waits for storage or history.
     replicas: Mutex<BTreeMap<u64, Arc<Peer>>>,
+    // Include one-shot RDB transfers and workers still draining after disconnect.
+    workers: AtomicUsize,
     pub(super) state: Mutex<State>,
 }
 
@@ -677,7 +683,7 @@ impl Primary {
         };
         self.enable(db)?;
         let mut s = self.state.lock().unwrap();
-        if self.replicas.lock().unwrap().len() >= 64 {
+        if self.workers.load(Ordering::Relaxed) >= MAX_REPLICA_WORKERS {
             return Err(io::Error::other("replica connection limit exceeded"));
         }
         self.capture(&mut s, db);

@@ -1088,6 +1088,15 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
         flat.remove(rows, width);
         assert_eq!(append(&mut flat, rows * 9), 0);
         assert_eq!(append(&mut flat, rows * 10), 0);
+        let id = (rows * 11) as u64;
+        let mut replacement = vec![id as u8; width];
+        replacement[..8].copy_from_slice(&id.to_le_bytes());
+        flat.replace(rows, id, &replacement, id as f32);
+        assert_eq!(flat.ids[rows], id);
+        assert_eq!(
+            flat.q8[rows].inv_norm,
+            super::Q8Scale::new(&replacement, id as f32).inv_norm
+        );
         for (i, id) in flat.ids.iter().enumerate() {
             let row = flat.row(i, width);
             assert_eq!(flat.q8[i].range, *id as f32);
@@ -1871,6 +1880,78 @@ fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
         assert_ne!(nv.member_id(b"m"), previous);
         assert_eq!(nv.len(), 1);
     }
+}
+
+#[test]
+fn vector_transaction_checks_id_capacity_before_committing_any_edits() -> std::io::Result<()> {
+    use crate::native::{VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot};
+    let store = ByteStore::new(1);
+    let key = b"vx";
+    let image = encode_vector_snapshot(
+        VectorSnapshotConfig {
+            encoding: Quantization::Float,
+            dimensions: 2,
+            input_dimensions: 0,
+            m: 4,
+            projection: None,
+        },
+        &[VectorSnapshotNode {
+            id: u64::MAX - 2,
+            member: b"a",
+            attributes: None,
+            vector: &[1f32, 0.].map(f32::to_le_bytes).concat(),
+            norm: 1.,
+            range: 0.,
+        }],
+    )?;
+    store.insert(key, &image);
+    let db = Native::new(&store);
+    assert_eq!(db.vcard(key)?, 1);
+    let opts = VectorAdd {
+        quantization: Quantization::Float,
+        m: 4,
+        ..Default::default()
+    };
+    // A failed admission must leave the last ID available for the next batch.
+    let rejected = store.vec_vadd_with_wal(
+        key,
+        b"b",
+        &[0., 1.],
+        opts,
+        |_, _| Err(std::io::Error::other("admission rejected")),
+        |_| panic!("rejected write reached apply"),
+    );
+    assert_eq!(rejected.unwrap_err().to_string(), "admission rejected");
+    let batch = |replace: bool| {
+        store.transaction_scope_after(
+            |read| {
+                let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+                assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+                let backend = sets.backend().unwrap().vector_backend().unwrap();
+                assert_eq!(backend.vec_vadd(key, b"b", &[0., 1.], opts)?, Some(true));
+                let last = if replace { [1., 1.] } else { [0., 1.] };
+                assert_eq!(backend.vec_vadd(key, b"b", &last, opts)?, Some(false));
+                let mut edits = Vec::new();
+                sets.finish(|_, edit| edits.push((key.to_vec(), edit)))?;
+                Ok((edits, ()))
+            },
+            |_, _| {
+                assert!(!replace, "exhausted delta reached WAL");
+                Ok(())
+            },
+            || {},
+        )
+    };
+    assert_eq!(
+        batch(true).unwrap_err().kind(),
+        std::io::ErrorKind::InvalidInput
+    );
+    assert_eq!(db.vcard(key)?, 1);
+    batch(false)?;
+    assert_eq!(db.vcard(key)?, 2);
+    assert!(!db.vadd_with(key, b"b", &[0., 1.], opts)?);
+    assert!(db.vadd_with(key, b"c", &[1., 1.], opts).is_err());
+    Ok(())
 }
 
 #[test]
