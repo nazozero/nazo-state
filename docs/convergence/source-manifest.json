@@ -14,8 +14,8 @@
       "sha256": "db70b07e93852ef908a39452115b00b92c34648c29accec222750b58c1777ac4"
     },
     ".github/workflows/paired-196.yml": {
-      "bytes": 2723,
-      "sha256": "549b23f3ff04fba0e68d956cb9b01efd9b8f49bb01c4f9d904b8749794d67a19"
+      "bytes": 1902,
+      "sha256": "120f4b9f446a196bb092c87c0b5e71a4e7029c6c8c0aa92a91c6a8010eb5e3f0"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23709,
@@ -3282,8 +3282,8 @@
       "sha256": "310bc4c133211c533313481f18bca85e4ef4ccb05aae23008f574611680c018c"
     },
     "tools/check196.py": {
-      "bytes": 9446,
-      "sha256": "6722f4843d959dd7cd0f81caed84651ffed2ecca76fbbe5239c239720078c193"
+      "bytes": 9176,
+      "sha256": "70127132d55c1ce5f01286d89eff2a5bf72ad48fa58e80145c083c526bca06c0"
     },
     "tools/check_rust_dependencies.py": {
       "bytes": 9642,
@@ -3350,8 +3350,8 @@
       "sha256": "b9bf8ba110eb68262116cc99a7344fcb964ca01233fcb6060a015c97a6bfea5e"
     },
     "tools/probe196.rs": {
-      "bytes": 9196,
-      "sha256": "9563db3c8dee995a5ca64ed4480d4431224e12644fbd50326b73a936ddb47029"
+      "bytes": 8120,
+      "sha256": "cc0e2534eca7092f0a095fd22d82a1b263ff09957b5be44c71fed4a809c883ea"
     },
     "tools/redis_compat/README.md": {
       "bytes": 6596,

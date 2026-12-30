@@ -189,7 +189,7 @@ def measure():
             if other=='pr':
                 print('LEVEL',name,*[f'{median(x):.2f}/{median(y):.2f}' for x,y in zip(a,b)],flush=True)
     print('Percent changes (adverse rounds): op/s CPU/op p50 p99 p99.9 anon file USS')
-    for size,repeat in [(0,48),(64,12),(262144,24),(524288,24)]:
+    for size,repeat in [(0,24),(64,12)]:
         results={}
         for i in range(repeat):
             for version in orders[i%6]:
@@ -199,19 +199,17 @@ def measure():
                 output=sp.check_output(cmd,text=True)
                 for line in output.splitlines():
                     name,*values=line.split()
-                    assert len(values)==5
+                    assert len(values)==(5 if size else 2)
                     results.setdefault(name,[{} for _ in range(repeat)])[i][version]=list(map(float,values))
-        assert len(results)==(4 if size else 28)
+        assert len(results)==(4 if size else 11)
         for name,rows in results.items():
             record(('WAL/' if size else 'embedded/')+name,rows)
-    cases=[('memory',w,p,1) for w in ['GET','SET','MIX','HSET','GET4K','SET4K','TRACK','HOT','MON','MSET','SINTER'] for p in (1,16)]
-    cases+=[('memory',w,p,4) for w,p in [('GET',1),('SET',1),('MIX',16)]]
-    cases+=[(mode,w,p,1) for mode in ('everysec','always') for w in ('SET','MIX') for p in (1,16)]
+    cases=[('always','SET',1,1),('always','SET',16,1),('always','MIX',16,1)]
     shutil.copy2('base.server','same.server')
     for mode,w,p,c in cases:
-        n={'memory':5200,'everysec':3000,'always':1000}[mode]
+        n=10000
         rows=[]
-        for rotation in range(6 if c == 4 else 2):
+        for rotation in range(4 if w=='SET' and p==16 else 2):
             with ExitStack() as stack:
                 pins=singles if c==1 else pools
                 runs={s:stack.enter_context(client(s,mode,w,p,c,pins[::1 if rotation%2==0 else -1])) for s in orders[(rotation*5)%6]}

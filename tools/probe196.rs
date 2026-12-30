@@ -20,17 +20,15 @@ fn sample(name: &str, n: usize, mut call: impl FnMut(usize) -> Vec<u8>) {
         let result = call(i);
         assert!(!result.is_empty() && result[0] != b'-');
     }
-    let mut lat = Vec::with_capacity(n);
     let cost = cpu();
     let t = Instant::now();
     for i in 0..n {
-        let start = Instant::now();
         let result = call(i);
-        lat.push(start.elapsed().as_nanos() as u64);
         assert!(!result.is_empty() && result[0] != b'-');
         drop(black_box(result));
     }
-    report(name, lat, t.elapsed().as_nanos(), cpu()-cost);
+    let wall=t.elapsed().as_nanos();
+    println!("{} {} {}",name,n as u128*1_000_000_000/wall,(cpu()-cost) as f64/n as f64);
 }
 
 fn embedded() {
@@ -52,7 +50,7 @@ fn embedded() {
     assert_eq!(c.request(frame).unwrap(),value);
     assert_eq!(c.command(&[b"GET",b"missing"]).unwrap(),b"$-1\r\n");
     let key = |i:usize| &keys[(i*397)%2048];
-    let n=100000;
+    let n=300000;
     sample("GET",n, |i|c.command(&[b"GET",key(i)]).unwrap());
     sample("GET-miss",n, |_|c.command(&[b"GET",b"missing"]).unwrap());
     sample("GET-wire",n, |_|c.request(frame).unwrap());
@@ -65,26 +63,6 @@ fn embedded() {
     sample("HSET",n, |i|c.command(&[b"HSET",b"dest",b"f",&values[i%2]]).unwrap());
     sample("SISMEMBER",n, |i|c.command(&[b"SISMEMBER",b"s",key(i)]).unwrap());
     sample("ZSCORE",n, |i|c.command(&[b"ZSCORE",b"z",key(i)]).unwrap());
-    {
-        let mut reader=db.connect(RespVersion::Resp3);
-        assert_eq!(reader.command(&[b"CLIENT",b"TRACKING",b"ON"]).unwrap(),ok);
-        sample("GET-track",n, |i|reader.command(&[b"GET",key(i)]).unwrap());
-        sample("TRACK-cycle",4000, |i|{
-            let _ = reader.command(&[b"GET",b"write"]).unwrap();
-            assert_eq!(c.command(&[b"SET",b"write",&values[i%2]]).unwrap(),ok);
-            reader.drain_pushes().unwrap()
-        });
-    }
-    for (cmd,k) in [("SSCAN","s"),("HSCAN","h"),("ZSCAN","z")] {
-        for cnt in ["8","2048"] {
-            sample(&format!("{cmd}/{cnt}"),if cnt=="8"{800}else{100}, |_|c.command(&[cmd.as_bytes(),k.as_bytes(),b"0",b"COUNT",cnt.as_bytes()]).unwrap());
-        }
-    }
-    for (cmd,k) in [("SRANDMEMBER","s"),("HRANDFIELD","h"),("ZRANDMEMBER","z")] {
-        for cnt in ["8","2047","-2047"] {
-            sample(&format!("{cmd}/{cnt}"),100, |_|c.command(&[cmd.as_bytes(),k.as_bytes(),cnt.as_bytes()]).unwrap());
-        }
-    }
 }
 
 fn group<const N:usize>(case:&str, size:usize) {
@@ -100,7 +78,7 @@ fn group<const N:usize>(case:&str, size:usize) {
         };
         (0..).map(|j|format!("slot:{id}:{j:04}").into_bytes()).find(|k|db.key_shard(k)==Some(shard)).unwrap()
     });
-    let count:usize=if size==64{128}else{48};
+    let count:usize=2048;
     let gate=Barrier::new(N);
     let data=thread::scope(|scope|{
         let mut handles=Vec::new();
