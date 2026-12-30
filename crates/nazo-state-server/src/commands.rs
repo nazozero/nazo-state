@@ -434,9 +434,6 @@ fn execute_dyn(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    if builtin_help(args, out) {
-        return Ok(true);
-    }
     let start = out.len();
     let result = dispatch(db, name, args, out, ver);
     finish_reply(out, start, result, true)
@@ -1238,7 +1235,7 @@ fn dispatch<E: Engine>(
         }
         #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
-        _ => return Ok(false),
+        _ => return Ok(builtin_help(a, out)),
     }
     Ok(true)
 }
