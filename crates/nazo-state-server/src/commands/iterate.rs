@@ -17,10 +17,29 @@ impl Random {
     }
 }
 
-// Keep only selected rows past the read guard. Equal-width replacements
-// reuse the slot, and changing widths release the previous key immediately.
+// Share short keys in small blocks to avoid both per-key allocations and
+// large reallocations. Width changes leave old packed bytes behind, so
+// limit packed data to 1 MiB and keep long keys individually replaceable.
+const BLOCK_BYTES: usize = 8 * 1024;
+const PACKED_BYTES: usize = 1024 * 1024;
+const PACKED_KEY: usize = 256;
+
+enum SampleKey {
+    Packed(u32, std::ops::Range<u16>),
+    Owned(Box<[u8]>),
+}
+impl SampleKey {
+    fn bytes<'a>(&'a self, blocks: &'a [Vec<u8>]) -> &'a [u8] {
+        match self {
+            Self::Packed(i, r) => &blocks[*i as usize][r.start as usize..r.end as usize],
+            Self::Owned(key) => key,
+        }
+    }
+}
+
 struct Sample<T> {
-    rows: Vec<(Box<[u8]>, T)>,
+    blocks: smallvec::SmallVec<[Vec<u8>; 1]>,
+    rows: Vec<(SampleKey, T)>,
     seen: usize,
     limit: usize,
     requested: i64,
@@ -34,6 +53,7 @@ impl<T> Sample<T> {
             0
         };
         Self {
+            blocks: smallvec::SmallVec::new(),
             rows: Vec::new(),
             seen: 0,
             limit,
@@ -44,17 +64,42 @@ impl<T> Sample<T> {
     fn consider(&mut self, key: &[u8], value: impl FnOnce() -> T) {
         self.seen += 1;
         if self.seen <= self.limit {
-            self.rows.push((key.into(), value()));
+            let field = if key.len() <= PACKED_KEY
+                && key.len().saturating_mul(self.limit) <= PACKED_BYTES
+            {
+                if self
+                    .blocks
+                    .last()
+                    .is_none_or(|b| b.len() + key.len() > BLOCK_BYTES)
+                {
+                    self.blocks.push(Vec::new());
+                }
+                // The frame limit bounds the number of rows below u32::MAX.
+                let i = self.blocks.len() - 1;
+                let block = &mut self.blocks[i];
+                let start = block.len();
+                block.extend_from_slice(key);
+                SampleKey::Packed(i as u32, start as u16..block.len() as u16)
+            } else {
+                SampleKey::Owned(key.into())
+            };
+            self.rows.push((field, value()));
         } else {
             let i = self.rng.next(self.seen);
             if i < self.limit {
-                let (stored, payload) = &mut self.rows[i];
-                if stored.len() == key.len() {
-                    stored.copy_from_slice(key);
+                let slot = &mut self.rows[i];
+                let bytes = match &mut slot.0 {
+                    SampleKey::Packed(i, r) => {
+                        &mut self.blocks[*i as usize][r.start as usize..r.end as usize]
+                    }
+                    SampleKey::Owned(key) => key.as_mut(),
+                };
+                if bytes.len() == key.len() {
+                    bytes.copy_from_slice(key);
                 } else {
-                    *stored = key.into();
+                    slot.0 = SampleKey::Owned(key.into());
                 }
-                *payload = value();
+                slot.1 = value();
             }
         }
     }
@@ -67,7 +112,11 @@ impl<T> Sample<T> {
         encode: impl Fn(&mut Vec<u8>, &T),
     ) -> io::Result<()> {
         if single {
-            item(out, self.rows.first().map(|row| row.0.as_ref()), ver);
+            item(
+                out,
+                self.rows.first().map(|row| row.0.bytes(&self.blocks)),
+                ver,
+            );
             return Ok(());
         }
         if self.requested != 0 && self.limit == 0 {
@@ -99,7 +148,7 @@ impl<T> Sample<T> {
                 i
             };
             let (key, value) = &self.rows[index];
-            (key.as_ref(), value)
+            (key.bytes(&self.blocks), value)
         });
         super::emit_members(out, rows, extra, ver, encode);
         Ok(())
