@@ -2370,16 +2370,16 @@
       "sha256": "0c19396dfcca563c668da321673b136429c247afcd1df926eedc271eb52af517"
     },
     "crates/nazo-state/src/native/timeseries.rs": {
-      "bytes": 22788,
-      "sha256": "d66cb887e8e41f425b46ff205d6a21bd50dac665eac6e44e5211610c438350da"
+      "bytes": 22903,
+      "sha256": "1b81ed0aa6e9ffed5e3e2f6cf672f8d0e216a249919871348f5dd4cb371051f2"
     },
     "crates/nazo-state/src/native/timeseries/aggregate.rs": {
       "bytes": 3253,
       "sha256": "1b5302a4d06ffc71b9f4ff8341bafe372f030d168f21efce4e537ff234e86b2c"
     },
     "crates/nazo-state/src/native/timeseries/chunk.rs": {
-      "bytes": 12909,
-      "sha256": "6a1a645962284834548c6a4b1ec2fe0aabc3700d4b5b153efc0fb4c285957e4d"
+      "bytes": 13757,
+      "sha256": "87e4af5414c159f39e22333ee0a3a117e0591d63c254b3e0c8dcf49018014405"
     },
     "crates/nazo-state/src/native/timeseries/context.rs": {
       "bytes": 14685,
@@ -2562,8 +2562,8 @@
       "sha256": "38bb600a055eb05cb081f16716d23193233a8878f77c0dc769bc30ef60a63d16"
     },
     "crates/nazo-state/tests/timeseries_storage.rs": {
-      "bytes": 16091,
-      "sha256": "f24a31bd9713c097108d8856b85c255c2fe882e04a4f09731e059ec2411bf143"
+      "bytes": 17141,
+      "sha256": "cee8c7b49ce185b78641e085c74bf8b681d37ebfcf5bdd705eb7987d6e1efb0e"
     },
     "crates/nazo-state/tests/ttl.rs": {
       "bytes": 5821,

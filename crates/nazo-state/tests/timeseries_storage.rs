@@ -68,6 +68,34 @@ fn creation_preserves_policy_bytes_and_requested_chunk_geometry() -> io::Result<
 }
 
 #[test]
+fn append_reencodes_borrowed_chunks_without_growing_the_output() -> io::Result<()> {
+    for compressed in [true, false] {
+        let store = ByteStore::new(2);
+        let db = Native::new(&store);
+        let options = SeriesOptions {
+            compressed: Some(compressed),
+            chunk_size: Some(48),
+            ..Default::default()
+        };
+        let mut expected = Vec::new();
+        for i in 1..=48 {
+            let sample = (i * i, i as f64 / 3.);
+            db.ts_add(b"s", sample, &options, None, SeriesWrite::Add)?;
+            expected.push(sample);
+        }
+        let raw = store.get_owned(b"s").unwrap();
+        let series = TimeSeries::open(&raw)?;
+        assert!(series.chunks.len() > 1);
+        assert_eq!(series.samples().collect::<io::Result<Vec<_>>>()?, expected);
+        let encoded = series.encode()?;
+        assert_eq!(encoded, raw);
+        // With no labels or rules only the fixed header allowance can be unused.
+        assert!(encoded.capacity() - encoded.len() < 16);
+    }
+    Ok(())
+}
+
+#[test]
 fn rule_edits_keep_dependency_flags_and_both_expirations() -> io::Result<()> {
     use std::time::{Duration, Instant};
     let store = ByteStore::new(2);

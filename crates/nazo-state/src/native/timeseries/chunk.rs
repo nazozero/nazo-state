@@ -3,12 +3,14 @@
 use super::{Sample, corrupt, read64};
 use std::{borrow::Cow, io};
 
+const HEADER_WORDS: usize = 10;
+
 #[derive(Clone, Debug)]
 pub struct Chunk<'a> {
     pub compressed: bool,
     /// Redis serialization order: capacity, count, bit cursor, base value,
     /// base timestamp, last timestamp, last delta, last value, leading, trailing.
-    pub header: [u64; 10],
+    pub header: [u64; HEADER_WORDS],
     data: Cow<'a, [u8]>,
 }
 
@@ -22,7 +24,7 @@ impl<'a> Chunk<'a> {
     }
     pub fn from_parts(
         compressed: bool,
-        header: [u64; 10],
+        header: [u64; HEADER_WORDS],
         data: Cow<'a, [u8]>,
     ) -> io::Result<Self> {
         let [size, count, bits, ..] = header;
@@ -97,6 +99,18 @@ impl<'a> Chunk<'a> {
             block: 0,
         }
     }
+    // A decoded chunk borrows exactly its initialized bytes. Copy it once
+    // with space for the incoming sample instead of growing the copy again.
+    fn data_for_append(&mut self, len: usize) -> &mut Vec<u8> {
+        if let Cow::Borrowed(data) = self.data
+            && len > data.len()
+        {
+            let mut owned = Vec::with_capacity(len);
+            owned.extend_from_slice(data);
+            self.data = Cow::Owned(owned);
+        }
+        self.data.to_mut()
+    }
     pub fn append(&mut self, (timestamp, value): Sample) -> io::Result<bool> {
         if !self.compressed {
             if self.count() >= self.size() / 16 {
@@ -105,7 +119,7 @@ impl<'a> Chunk<'a> {
             if self.count() == 0 {
                 self.header[4] = timestamp;
             }
-            let data = self.data.to_mut();
+            let data = self.data_for_append(self.data.len() + 16);
             data.extend(timestamp.to_le_bytes());
             data.extend(value.to_bits().to_le_bytes());
             self.header[1] += 1;
@@ -180,11 +194,11 @@ impl<'a> Chunk<'a> {
             return Ok(false);
         }
         let bytes = usize::try_from(end.div_ceil(64) * 8).map_err(|_| corrupt())?;
-        let data = self.data.to_mut();
+        let mut bit = self.header[2] as usize;
+        let data = self.data_for_append(bytes);
         if bytes > data.len() {
             data.resize(bytes, 0);
         }
-        let mut bit = self.header[2] as usize;
         for &(value, width) in &fields[..used] {
             write_bits(data, &mut bit, value, width);
         }
@@ -244,6 +258,12 @@ impl<'a> Chunk<'a> {
             self.header[0] = size;
         }
     }
+    // Each chunk carries its own header and a length-prefixed byte string.
+    pub(super) const fn framing_bytes(compressed: bool) -> usize {
+        let words = if compressed { HEADER_WORDS } else { 3 };
+        words * size_of::<u64>() + size_of::<u32>()
+    }
+
     pub(super) fn encode(&self, out: &mut Vec<u8>) -> io::Result<()> {
         if self.compressed {
             for value in self.header {
@@ -257,7 +277,7 @@ impl<'a> Chunk<'a> {
         super::append(out, &self.data)
     }
     pub(super) fn decode(compressed: bool, input: &mut &'a [u8]) -> io::Result<Self> {
-        let mut header = [0u64; 10];
+        let mut header = [0u64; HEADER_WORDS];
         if compressed {
             for value in &mut header {
                 *value = read64(input)?;

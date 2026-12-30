@@ -279,7 +279,7 @@ impl<'a> TimeSeries<'a> {
             return Err(corrupt());
         }
         let count = u32::from_le_bytes(take_array(&mut p)?) as usize;
-        if count == 0 || count > p.len() / 28 {
+        if count == 0 || count > p.len() / Chunk::framing_bytes(encoded & COMPRESSED != 0) {
             return Err(corrupt());
         }
         let mut chunks = Vec::with_capacity(count);
@@ -314,7 +314,7 @@ impl<'a> TimeSeries<'a> {
         })
     }
     pub fn encode(&self) -> io::Result<Vec<u8>> {
-        let mut out = self.header(self.len, self.last, self.payload_bytes())?;
+        let mut out = self.header()?;
         out.extend(
             u32::try_from(self.chunks.len())
                 .map_err(io::Error::other)?
@@ -447,9 +447,10 @@ impl<'a> TimeSeries<'a> {
     pub fn samples(&self) -> impl Iterator<Item = io::Result<Sample>> + '_ {
         self.chunks.iter().flat_map(Chunk::samples)
     }
-    fn header(&self, len: usize, last: Option<Sample>, payload_size: usize) -> io::Result<Vec<u8>> {
+    fn header(&self) -> io::Result<Vec<u8>> {
         let meta = &self.meta;
-        let mut out = Vec::with_capacity(64 + payload_size);
+        let framing = self.chunks.len() * Chunk::framing_bytes(meta.compressed);
+        let mut out = Vec::with_capacity(64 + framing + self.payload_bytes());
         out.extend([super::ESC, TAG]);
         out.extend(meta.retention.to_le_bytes());
         out.extend(meta.chunk_size.to_le_bytes());
@@ -496,8 +497,12 @@ impl<'a> TimeSeries<'a> {
                 out.extend(n.to_bits().to_le_bytes());
             }
         }
-        out.extend(u32::try_from(len).map_err(io::Error::other)?.to_le_bytes());
-        if let Some((t, v)) = last {
+        out.extend(
+            u32::try_from(self.len)
+                .map_err(io::Error::other)?
+                .to_le_bytes(),
+        );
+        if let Some((t, v)) = self.last {
             out.extend(t.to_le_bytes());
             out.extend(v.to_bits().to_le_bytes());
         }
