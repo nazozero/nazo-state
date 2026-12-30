@@ -286,6 +286,7 @@ fn emit_members<'a, T>(
     ver: RespVersion,
     encode: impl Fn(&mut Vec<u8>, T),
 ) {
+    let start = out.len();
     let nested = extra && ver == RespVersion::Resp3;
     count(out, b'*', rows.len() * if extra && !nested { 2 } else { 1 });
     for (key, value) in rows {
@@ -295,6 +296,10 @@ fn emit_members<'a, T>(
         bulk(out, Some(key));
         if extra {
             encode(out, value);
+        }
+        // finish_reply replaces this frame. Stop expanding repeated draws now.
+        if out.len() - start > resp::MAX_FRAME {
+            break;
         }
     }
 }
