@@ -236,7 +236,8 @@ fn deadline_ack_writer() {
             .unwrap()
     );
     assert!(store.set_expiration(b"cancel", None).unwrap());
-    println!("TTL_ACK");
+    // Single-threaded libtest prints the test name without a line break.
+    println!("\nTTL_ACK");
     std::io::stdout().flush().unwrap();
     loop {
         std::thread::park();
