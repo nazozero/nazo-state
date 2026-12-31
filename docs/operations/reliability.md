@@ -217,7 +217,14 @@ docker run --rm --network host -v nazo-data:/data \
 ```
 
 For a Docker bridge, bind to a non-loopback address inside the container.
-The server requires TLS 1.3 and client certificates for that listener. Give
+For plaintext on a trusted bridge, publish the port on host loopback only:
+
+```sh
+docker run --rm -p 127.0.0.1:6379:6379 ghcr.io/nazozero/nazo-state:latest 0.0.0.0:6379
+```
+
+Other containers on the bridge can still connect directly. Restrict access
+to the network and configure authentication. To use mutual TLS instead, give
 UID 65532 read access to the server key, certificate and trusted CA. Keep
 client private keys outside the container. The server certificate must cover
 the address or hostname clients use.

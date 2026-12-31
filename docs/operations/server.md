@@ -36,7 +36,7 @@ slot remains occupied until the worker exits.
 Without a WAL directory, the memory service still
 imports an existing `dump.rdb` in its working directory at startup.
 
-For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). Binding outside loopback requires mutual TLS.
+For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). The default listener stays on loopback. Explicit addresses such as `0.0.0.0:6379` and `[::]:6379` accept plaintext unless you configure TLS. A non-loopback plaintext listener prints a startup warning. Restrict network access and configure ACLs before exposing the service.
 
 Enable the optional Lua 5.5 command service only when required:
 

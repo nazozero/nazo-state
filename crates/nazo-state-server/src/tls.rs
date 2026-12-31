@@ -3,7 +3,7 @@
 //! thread and the follower alternates between a buffered reader and ACK writer.
 mod config;
 use config::POLICY;
-pub(crate) use config::{configure, enabled, mutual};
+pub(crate) use config::{configure, enabled};
 use rustls::{ClientConnection, Connection, ServerConnection};
 use std::{
     io::{self, Read, Write},
