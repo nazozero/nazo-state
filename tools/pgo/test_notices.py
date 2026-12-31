@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
                     text = archive.extractfile("THIRD_PARTY_NOTICES").read().decode()
                     for expected in ("CloudCannon", "iShape-Rust", "Dr Martin Porter", "lionsoul",
                                      "TongWen", "UNICODE LICENSE V3", "Redis Labs", "Barend Gehrels",
-                                     "regex-automata-", "LLVM Exceptions", "diskann-inmem-",
+                                     "regex-automata-", "LLVM Exceptions", "nazo-diskann-inmem-", "diskann-wide-",
                                      "Copyright (c) Microsoft Corporation.", "2018 Cong Fu, Changxu Wang, Deng Cai"):
                         self.assertIn(expected, text, expected)
                     self.assertNotIn("kevy-embedded-", text)
@@ -72,11 +72,10 @@ class ReleaseTests(unittest.TestCase):
                                     source="registry+https://github.com/rust-lang/crates.io-index",
                                     manifest_path=Path(tmp) / "Cargo.toml"))
 
-    def test_diskann_requires_reviewed_source_and_pinned_revision(self):
+    def test_diskann_requires_registry_source(self):
         rev = "a" * 40
         url = "git+https://github.com/nazozero/DiskANN"
-        for source in (f"{url}?branch=nazo-state#{rev}", f"{url}?rev={rev}#{'b' * 40}",
-                       f"{url}-other?rev={rev}#{rev}"):
+        for source in (f"{url}?rev={rev}#{rev}", "registry+https://example.org/index"):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 dependency(dict(name="diskann", version="1", license="MIT", source=source,
                                 manifest_path="diskann/Cargo.toml"))

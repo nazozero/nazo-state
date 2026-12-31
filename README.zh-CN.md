@@ -84,7 +84,7 @@ cargo run --locked -p nazo-state --features persistence --example shared_counter
 
 ## 嵌入 Rust 应用
 
-只需引入 [nazo-state](crates/nazo-state/) 就能在进程内读写。下面的例子直接比较借用的字符串，无需复制用户名。
+运行 `cargo add nazo-state` 安装 [nazo-state](https://crates.io/crates/nazo-state)，即可在进程内读写。需要 WAL 持久化时，使用 `cargo add nazo-state --features persistence`。
 
 ```rust
 use nazo_state::NazoState;

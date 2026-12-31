@@ -84,7 +84,7 @@ Only one instance can own the directory at a time. The example uses `DecimalI64`
 
 ## Embed in Rust
 
-The [core crate](crates/nazo-state/) works without a socket or server runtime. Read a borrowed string inside the callback and return only what the application needs.
+Run `cargo add nazo-state` to install the [core crate](https://crates.io/crates/nazo-state). It works without a socket or server runtime. Use `cargo add nazo-state --features persistence` for WAL support.
 
 ```rust
 use nazo_state::NazoState;
