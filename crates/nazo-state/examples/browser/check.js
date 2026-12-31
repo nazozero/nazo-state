@@ -242,6 +242,23 @@ async function checkPersistence() {
             rejects(() => db.set(key, group), "failed handle fenced");
             assert(await db.close().then(() => false, () => true), "failed write reported at close");
         }
+        {
+            const db = await open(name, options);
+            db.set(utf8.encode("pending-close"), group);
+            const original = proto.flush;
+            let flushed = false;
+            try {
+                proto.flush = function () { original.call(this); flushed = true; };
+                proto.write = () => 0;
+                const results = await Promise.allSettled([db.checkpoint(), db.close()]);
+                assert(results.every(r => r.status === "rejected"
+                    && r.reason.message.includes("no progress")), "checkpoint error reaches close");
+                assert(flushed, "close flushes the surviving writer");
+            } finally {
+                proto.write = write;
+                proto.flush = original;
+            }
+        }
         for (const fault of ["timer", "move", "reopen"]) await checkFencing(name, fault);
         const failing = await open(name);
         failing.set("closing", true);
@@ -254,6 +271,7 @@ async function checkPersistence() {
             );
         } finally { proto.flush = flush; }
         const reopened = await open(name, options);
+        assert(String(reopened.get(utf8.encode("pending-close"))) === String(group), "surviving writer persisted");
         assert(reopened.get(key) === undefined, "failed write absent");
         await reopened.close();
         const writer = await file.createWritable();

@@ -129,11 +129,13 @@ export function openFile(name, Store, mode = "write") {
         } finally {
             clearInterval(timer);
             try {
-                try {
-                    await pending;
-                } finally {
-                    // A checkpoint can fail before it retires the current writer.
-                    if (db && wal.handle) flush();
+                if (pending) {
+                    // Preserve a failed move/reopen. If the writer was never
+                    // retired, its outstanding writes still need a flush.
+                    await pending.finally(() => { if (wal.handle) flush(); });
+                } else if (db) {
+                    // Also report a previously fenced store with no live handle.
+                    flush();
                 }
             } finally {
                 db?.free();
