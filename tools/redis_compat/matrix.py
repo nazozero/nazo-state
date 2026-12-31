@@ -252,6 +252,9 @@ def observation(commands, label, request, left, right, bounds, queued):
         "equal": equivalent(label, left, right),
         "comparison": "unordered multiset" if label in UNORDERED_CASES else "exact RESP type and value",
     }
+    if left[0] == "transport-error" or right[0] == "transport-error":
+        row.update(wire_equal=False, equal=False, comparison="incomplete transport")
+        return row
     from server_cases import compare as compare_diagnostic
     diagnostic = compare_diagnostic(label, left, right, bounds)
     if label == "builtin command help" or request[:2] == ["COMMAND", "HELP"]:

@@ -1686,8 +1686,8 @@
       "sha256": "e3601bc3e0afc50898a64254dae8b11bdd1ed2b2bf54038761ff0c607c6b24ac"
     },
     "crates/nazo-state/examples/browser/opfs.js": {
-      "bytes": 4988,
-      "sha256": "6d13ee3cf71eda87ca69bbe10e22d496ae17576319a8da85325e30cbc17baaa3"
+      "bytes": 5161,
+      "sha256": "9f9d55072bf79d7baf21e80d085dc988abfdf2d9c9cbe7ca5b94d96b40be2350"
     },
     "crates/nazo-state/examples/browser/owner.js": {
       "bytes": 808,
@@ -3250,8 +3250,8 @@
       "sha256": "c34f020310b4ca9e6c57aacfe7b2bbfe31b8858dcc653b8e85b4f3e43b639582"
     },
     "tools/acceptance/browser_recovery.py": {
-      "bytes": 12127,
-      "sha256": "fcf687031c89d1d6fd8bccc18497e06ba151df43ba95c3ae87cf4d1fc4fd4dad"
+      "bytes": 12237,
+      "sha256": "4cbaf4315195365f58da88d6db981ad5c9eed65d08f416e331a30b1310dbc291"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4992,
@@ -3306,8 +3306,8 @@
       "sha256": "335f2f37ecb73efbafff4b2ece63cd2fff5b63fa9e440d49f73e0fa90dd86a4d"
     },
     "tools/capabilities/run_capability_ci.py": {
-      "bytes": 38654,
-      "sha256": "631ef2354a7e18464e86e54d9c2b13f966bf4bb9222f2e38bbef0494dadc1765"
+      "bytes": 38707,
+      "sha256": "f69550cbe2bb0619474bd3068d600ec6002bf533b704efb7fceb7deb97a1939f"
     },
     "tools/capabilities/static_checks.py": {
       "bytes": 11852,
@@ -3794,8 +3794,8 @@
       "sha256": "34a54817d9bbbc47624fff6ac18d0e71f269fbf4882b6ac3dd604faab4343acd"
     },
     "tools/redis_compat/matrix.py": {
-      "bytes": 21543,
-      "sha256": "06cdc4cd980eae15c142d1aa07792fd052097745dc1a0962e54e37d851aba604"
+      "bytes": 21717,
+      "sha256": "a0236fac6dbf3e6cce8d41e53441bcc9ded365be7ac2029f2820151ed34bbb90"
     },
     "tools/redis_compat/matrix_flows.py": {
       "bytes": 8461,
@@ -4182,8 +4182,8 @@
       "sha256": "05b40e4a7e1fbdb86417aed528cf74cb6ff2630a497ca0c058d64e47ebdda913"
     },
     "tools/redis_compat/test_compatibility_scope.py": {
-      "bytes": 5093,
-      "sha256": "a7d01e1f0ca653bbd259408a6cd846329cee55c189ce800d6e5959fe471c9650"
+      "bytes": 5749,
+      "sha256": "3f458b01ade977ef8d5cfbe22f12a6aadccf967253ef57287217c26ed4986a33"
     },
     "tools/redis_compat/test_documentation.py": {
       "bytes": 1829,
@@ -4262,8 +4262,8 @@
       "sha256": "21aa08ce3ea871a70578e415580925120067e313acc5333342774e5b6e2e3581"
     },
     "tools/redis_compat/wire.py": {
-      "bytes": 4123,
-      "sha256": "0623c414826d3e480dc5f852fc9717481b3ecae4ca4d1dc3de47154c8ccdac63"
+      "bytes": 4122,
+      "sha256": "d9eb313e0db99da2f9ea5d0d33c20bc53f1c339c4216472d1e06508b78099709"
     },
     "tools/release_observe.py": {
       "bytes": 3927,
@@ -4280,5 +4280,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "cc6a08f774534bc93c21597b8cefd22e630e6de5"
+  "upstream_main": "67041039ca8f095bec1b069cbd9ba2ff2b7d7e81"
 }

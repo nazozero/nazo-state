@@ -106,4 +106,4 @@ class Connection:
             return [tag, sorted(values, key=repr) if tag == "~" else values]
         if tag not in "+-:,(_#":
             raise ValueError(f"unexpected RESP marker {tag!r}")
-        return [tag, data.decode("utf8", errors="backslashreplace")]
+        return [tag, data.decode("utf8", errors="surrogateescape")]

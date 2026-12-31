@@ -5,6 +5,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+if not __debug__:
+    raise SystemExit("Acceptance checks require Python assertions. Disable optimization.")
+
 from playwright.sync_api import expect, sync_playwright
 
 SHARED = """async ([encoded, phase]) => {

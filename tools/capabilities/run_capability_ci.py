@@ -441,14 +441,6 @@ def configure_environment(args):
 
 
 def execute(args, matrix, preflight):
-    require(sys.platform.startswith("linux"), "runtime harness currently requires Linux process groups and /proc")
-    require(args.expected_sha and re.fullmatch(r"[0-9a-f]{40}", args.expected_sha),
-            "--execute requires a full --expected-sha")
-    require(args.target is not None, "--execute requires a separate --target")
-    for path in (args.output, args.target):
-        require(not path.is_relative_to(args.repo), "output and target must be outside the source checkout")
-    require(not args.target.is_relative_to(args.output) and not args.output.is_relative_to(args.target),
-            "target and uploaded output must be separate trees")
     args.target.mkdir(parents=True, exist_ok=True)
     identity = identify_source(args.repo, args.expected_sha)
     for relative in ("Cargo.toml", "Cargo.lock", "crates/nazo-state/Cargo.toml", "crates/nazo-state-server/Cargo.toml",
@@ -647,6 +639,15 @@ def main(argv=None):
     require(args.jobs >= 1, "--jobs must be positive")
     for name in ("deadline_seconds", "fetch_seconds", "build_seconds", "test_seconds", "probe_seconds"):
         require(math.isfinite(getattr(args, name)) and getattr(args, name) > 0, f"invalid deadline {name}")
+    if args.execute:
+        require(sys.platform.startswith("linux"), "runtime harness currently requires Linux process groups and /proc")
+        require(args.expected_sha and re.fullmatch(r"[0-9a-f]{40}", args.expected_sha),
+                "--execute requires a full --expected-sha")
+        require(args.target is not None, "--execute requires a separate --target")
+        for path in (args.output, args.target):
+            require(not path.is_relative_to(args.repo), "output and target must be outside the source checkout")
+        require(not args.target.is_relative_to(args.output) and not args.output.is_relative_to(args.target),
+                "target and uploaded output must be separate trees")
     require(not args.output.exists() or not any(args.output.iterdir()), "output must be new/empty to preserve old evidence")
     args.output.mkdir(parents=True, exist_ok=True)
     matrix = json.loads(args.matrix.read_text())

@@ -129,8 +129,12 @@ export function openFile(name, Store, mode = "write") {
         } finally {
             clearInterval(timer);
             try {
-                await pending;
-                if (db) flush();
+                try {
+                    await pending;
+                } finally {
+                    // A checkpoint can fail before it retires the current writer.
+                    if (db && wal.handle) flush();
+                }
             } finally {
                 db?.free();
                 wal?.handle?.close();

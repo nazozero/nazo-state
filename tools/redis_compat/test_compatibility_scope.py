@@ -1,11 +1,26 @@
 """Scope exclusions cannot promote unsupported APIs or hide retained commands."""
 import unittest
 
-from matrix import coverage_rows, unsupported_command, unsupported_request, unsupported_scope
+from io import BytesIO
+
+from wire import Connection
+from matrix import observation, coverage_rows, unsupported_command, unsupported_request, unsupported_scope
 from scenarios import commands_for
 
 
 class CompatibilityScope(unittest.TestCase):
+    def test_transport_errors_cannot_confirm_wire_compatibility(self):
+        error = ["transport-error", "EOFError", "truncated RESP line"]
+        for reply in (error, ["+", "OK"]):
+            row = observation({}, "read", ["GET", "k"], error, reply, [], [])
+            self.assertFalse(row["equal"])
+            self.assertFalse(row["wire_equal"])
+
+    def test_wire_error_octets_are_distinct_from_escape_sequences(self):
+        peer = Connection.__new__(Connection)
+        peer.reader = BytesIO(b"-ERR \xff\r\n-ERR \\xff\r\n")
+        self.assertNotEqual(peer.read(), peer.read())
+
     def test_only_declared_command_families_are_excluded(self):
         for command in ('EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'SCRIPT|LOAD', 'FUNCTION|LOAD',
                         'FCALL', 'FCALL_RO', 'bgrewriteaof', 'WAITAOF',
