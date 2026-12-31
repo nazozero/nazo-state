@@ -13,7 +13,6 @@ use std::{
 
 pub(super) struct Policy {
     pub server: Arc<ServerConfig>,
-    mutual: bool,
     #[cfg(feature = "cluster")]
     pub bus: Arc<ServerConfig>,
     pub client: Arc<ClientConfig>,
@@ -130,7 +129,6 @@ pub(crate) fn configure(args: &mut Vec<OsString>) -> Result<(), Box<dyn std::err
     POLICY
         .set(Policy {
             server: server_config,
-            mutual: auth == "yes",
             #[cfg(feature = "cluster")]
             bus,
             client: Arc::new(client),
@@ -141,8 +139,4 @@ pub(crate) fn configure(args: &mut Vec<OsString>) -> Result<(), Box<dyn std::err
 
 pub(crate) fn enabled() -> bool {
     POLICY.get().is_some()
-}
-
-pub(crate) fn mutual() -> bool {
-    POLICY.get().is_some_and(|policy| policy.mutual)
 }

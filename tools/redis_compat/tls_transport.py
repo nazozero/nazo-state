@@ -1,6 +1,7 @@
 """Exercise the real TLS listener, peer clients and cluster bus using ephemeral identities."""
 from contextlib import ExitStack, closing
 from pathlib import Path
+import secrets
 import socket
 import ssl
 import subprocess
@@ -60,15 +61,15 @@ def run(binary, root, stack):
     ctx.load_cert_chain(*node)
     anonymous = ssl.create_default_context(cafile=ca)
 
-    def start(*extra, credentials=node):
+    def start(*extra, credentials=node, bind=HOST, cleanup=stack):
         port = free_port()
-        args = [binary, f"{HOST}:{port}", "64", *extra]
+        args = [binary, f"{bind}:{port}", "64", *extra]
         if credentials:
             args.extend(["--tls-cert-file", credentials[0], "--tls-key-file", credentials[1],
                          "--tls-ca-cert-file", ca])
         proc = subprocess.Popen(args, cwd=root, stdout=subprocess.DEVNULL)
-        stack.callback(proc.wait, 10)
-        stack.callback(proc.terminate)
+        cleanup.callback(proc.wait, 10)
+        cleanup.callback(proc.terminate)
         for _ in range(500):
             assert proc.poll() is None
             try:
@@ -93,6 +94,20 @@ def run(binary, root, stack):
         probe = subprocess.run([binary, f"{HOST}:{free_port()}", "4", *invalid],
                                capture_output=True, cwd=root, timeout=5)
         assert probe.returncode != 0, "invalid certificate configuration accepted"
+    # Keep wildcard listeners authenticated and close them after each check.
+    for mode in (None, "no", "optional", "yes"):
+        password = secrets.token_hex(16)
+        flags = [] if mode is None else ["--tls-auth-clients", mode]
+        with ExitStack() as scope:
+            port = start("--requirepass", password, *flags, bind="0.0.0.0",
+                         credentials=node if mode else None, cleanup=scope)
+            if mode == "yes":
+                rejected(port, anonymous)
+            client = Connection(port) if mode is None else Peer(port, ctx if mode == "yes" else anonymous)
+            with closing(client):
+                assert client.request("AUTH", password) == OK
+                assert client.request("PING") == ["+", "PONG"]
+
     rsa = identity(root, "rsa", HOST, rsa=True)
     assert peer(start(credentials=rsa)).request("PING") == ["+", "PONG"]
     optional = start("--tls-auth-clients", "optional")

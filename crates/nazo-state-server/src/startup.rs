@@ -217,15 +217,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     replication::follower::INITIAL_SERVE_STALE
         .set(serve_stale)
         .map_err(|_| "replica serving policy already configured")?;
-    let address_allowed = address.ip().is_loopback();
-    #[cfg(feature = "tls")]
-    let address_allowed = address_allowed || crate::tls::mutual();
-    if !address_allowed {
-        #[cfg(feature = "tls")]
-        return Err("non-loopback requires mutual TLS".into());
-        #[cfg(not(feature = "tls"))]
-        return Err("address must be loopback".into());
-    }
     take_initial_options(&mut initial, &mut options)?;
     initial.array.validate()?;
     initial.stream.validate()?;
@@ -366,6 +357,13 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .set(persistence_options)
         .map_err(|_| "persistence already configured")?;
     let socket = TcpListener::bind(address)?;
+    #[cfg(feature = "tls")]
+    let plaintext = !crate::tls::enabled();
+    #[cfg(not(feature = "tls"))]
+    let plaintext = true;
+    if plaintext && !address.ip().is_loopback() {
+        eprintln!("warning: plaintext on {address}; restrict access or enable TLS");
+    }
     match durable {
         Some((path, policy)) => serve_durable(socket, path, policy, clients)?,
         None => admission::serve(socket, Memory::default(), clients)?,
