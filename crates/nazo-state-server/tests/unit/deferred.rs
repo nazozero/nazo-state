@@ -234,26 +234,25 @@ fn unblock_targets_only_the_wait_after_a_deferred_command() -> io::Result<()> {
     peer.buffered = true;
     step(&mut peer)?;
     let task = submitted.recv_timeout(Duration::from_secs(5)).unwrap();
-    assert!(record.waiting.load(Ordering::Acquire));
+    assert!(record.waiting());
     assert_eq!(unblock(b"TIMEOUT"), b":0\r\n");
     assert_eq!(unblock(b"ERROR"), b":0\r\n");
-    assert_eq!(record.unblock.load(Ordering::Acquire), 0);
     let session = task.take_session();
     task.finish(session, Ok((b":1\r\n".to_vec(), false)));
     step(&mut peer)?;
-    assert!(!record.waiting.load(Ordering::Acquire));
-    assert!(!record.postponed.load(Ordering::Acquire));
+    assert!(!record.waiting());
 
     peer.rx
         .extend_from_slice(b"*3\r\n$5\r\nBLPOP\r\n$1\r\nk\r\n$1\r\n0\r\n");
     peer.buffered = true;
     step(&mut peer)?;
     step(&mut peer)?;
-    assert!(record.waiting.load(Ordering::Acquire));
+    assert!(record.waiting());
     assert_eq!(unblock(b"ERROR"), b":1\r\n");
+    assert_eq!(unblock(b"TIMEOUT"), b":0\r\n");
+    assert_eq!(record.wait_state(), crate::client::UNBLOCK_ERROR);
     step(&mut peer)?;
-    assert!(!record.waiting.load(Ordering::Acquire));
-    assert_eq!(record.unblock.load(Ordering::Acquire), 0);
+    assert!(!record.waiting());
     peer.unregister(&mut delivery, 1);
     Ok(())
 }

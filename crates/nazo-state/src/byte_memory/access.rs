@@ -291,6 +291,10 @@ thread_local! {
 /// access handles still record each command against its guarded live counter.
 pub struct AccessSnapshot(PhantomData<Rc<()>>);
 impl AccessSnapshot {
+    #[inline]
+    pub(super) fn is_active() -> bool {
+        CAPTURE.get() != 0
+    }
     pub fn enter() -> Self {
         CAPTURE.set(
             CAPTURE
@@ -320,7 +324,7 @@ impl AccessRef<'_> {
     }
     #[inline]
     pub(super) fn read_touch(self) {
-        if CAPTURE.get() == 0 {
+        if !AccessSnapshot::is_active() {
             self.settings.touch(self.word, false);
         }
     }

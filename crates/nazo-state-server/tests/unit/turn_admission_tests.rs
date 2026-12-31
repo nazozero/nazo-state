@@ -351,7 +351,7 @@ fn turn_single_and_large_partial_requests_release_before_the_next_owner() {
         writer.step(&db);
         writer.expect(resp::OK);
         assert!(writer.connection.partial.is_some());
-        assert!(!writer.connection.ready_work());
+        assert!(!writer.connection.readiness(true).1);
         assert_eq!(
             db.get(b"item", |current| current.map(|bytes| bytes.len()))
                 .unwrap(),
@@ -557,7 +557,7 @@ fn pause_ack_does_not_depend_on_next_frame_parse(publish_before_parse: bool) {
                 );
                 if partial {
                     assert!(writer.connection.partial.is_some());
-                    assert!(!writer.connection.ready_work());
+                    assert!(!writer.connection.readiness(true).1);
                     writer.queue(b"\"\r\n");
                     writer.step(&db);
                 }

@@ -114,9 +114,6 @@ impl ResidentVector {
     pub(super) fn suffix(&self) -> &[u8] {
         &self.suffix
     }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
 }
 
 #[cfg(feature = "vector")]
@@ -182,7 +179,7 @@ impl super::Table {
     ) -> Option<super::super::RetiredPayload> {
         use super::{Heap, Packed, SHORT_KEY, Storage};
         let old = self.find(hash, key);
-        let word = self.capture_access(old);
+        let word = self.capture_access(old, false);
         let retired = old.and_then(|bucket| self.remove(bucket));
         let value = Box::new(Container::Vector(vector));
         if key.len() <= SHORT_KEY {
@@ -296,15 +293,8 @@ impl Container {
             Self::Vector(v) => SnapshotValue::Vector(v),
         }
     }
-    fn into_image(self) -> Box<[u8]> {
-        match self {
-            Self::Set(s) => s.into_image(),
-            Self::Hash(s) => s.into_image(),
-            Self::Sequence(s) => s.into_image(),
-            Self::ZSet(s) => s.into_image(),
-            #[cfg(feature = "vector")]
-            Self::Vector(v) => v.into_image(),
-        }
+    fn take_image(&mut self) -> Box<[u8]> {
+        self.invalidate().unwrap_or_else(|| self.encode())
     }
 }
 
@@ -700,9 +690,6 @@ impl NativeSet {
     fn image(&self) -> &[u8] {
         cached_image(&self.image, &self.totals, || self.encode())
     }
-    fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
     fn locate(&self, x: &[u8]) -> (usize, Result<usize, usize>) {
         locate_name(
             &self.leaves,
@@ -951,19 +938,12 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     pub(super) fn detach(&mut self) -> Option<crate::byte_memory::table::RetiredPayload> {
         let bytes = match self {
             Self::Raw(_) => return None,
-            Self::Native(s) => s.invalidate().unwrap_or_else(|| s.encode()),
+            Self::Native(s) => s.take_image(),
         };
         Some(std::mem::replace(self, Self::Raw(bytes.into())).into_owner())
     }
     pub(in crate::byte_memory::table) fn raw_mut(&mut self) -> &mut B {
-        if !matches!(self, Self::Raw(_)) {
-            let old = std::mem::replace(self, Self::Raw(B::from(Box::default())));
-            let bytes = match old {
-                Self::Native(s) => s.into_image(),
-                _ => unreachable!(),
-            };
-            *self = Self::Raw(bytes.into());
-        }
+        drop(self.detach());
         let Self::Raw(b) = self else { unreachable!() };
         b
     }
@@ -982,7 +962,7 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     pub(in crate::byte_memory::table) fn into_vec(self) -> Vec<u8> {
         match self {
             Self::Raw(b) => b.into(),
-            Self::Native(s) => s.into_image().into_vec(),
+            Self::Native(mut s) => s.take_image().into_vec(),
         }
     }
 }

@@ -586,13 +586,7 @@ pub(super) fn evaluate(
 ) -> io::Result<Results> {
     let schema = index.schema();
     let dialect = options.dialect;
-    let (mut names, all) = distributed::inputs(&steps);
-    // LOAD may reuse a sortable column already registered under its alias.
-    for step in &steps {
-        if let Step::Load(fields) = step {
-            names.extend(fields.iter().map(|(_, alias)| alias.to_vec()));
-        }
-    }
+    let (names, all) = distributed::inputs(schema, &steps);
     let columns: Vec<_> = schema
         .fields
         .iter()

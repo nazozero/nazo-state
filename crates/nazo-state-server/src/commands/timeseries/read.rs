@@ -172,12 +172,25 @@ pub(super) fn nrange(
         Selection::parse_options(&options, lo, hi)?
     };
     let mut extra = Vec::<Vec<u8>>::new();
+    let mut observed = 0;
     loop {
         let keys: Vec<_> = a
             .tail(2)
             .take(n)
             .chain(extra.iter().map(Vec::as_slice))
             .collect();
+        // A larger snapshot re-reads every explicit key. With LFU, count
+        // only newly discovered sources, then fetch the whole snapshot
+        // without counting existing keys again.
+        let _retry = if observed != 0
+            && !nazo_state::AccessNoTouch::is_active()
+            && engine.access_config().mode == nazo_state::AccessMode::Lfu
+        {
+            engine.count_existing(&keys[observed..])?;
+            Some(nazo_state::AccessNoTouch::enter())
+        } else {
+            None
+        };
         let more = engine.read_many_dyn(&keys, |values| -> io::Result<Vec<Vec<u8>>> {
             let mut views = values[..n]
                 .iter()
@@ -185,30 +198,22 @@ pub(super) fn nrange(
                     TimeSeries::open(v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?)
                 })
                 .collect::<io::Result<Vec<_>>>()?;
-            let mut more = Vec::new();
+            let mut missing = smallvec::SmallVec::<[&[u8]; 4]>::new();
             for (index, view) in views.iter_mut().enumerate() {
                 if selection.latest
                     && let Some(source) = view.meta.source
                 {
                     if let Some(pos) = keys.iter().position(|k| *k == source) {
-                        view.meta.latest =
-                            values[pos]
-                                .map(TimeSeries::open)
-                                .transpose()?
-                                .and_then(|s| {
-                                    s.meta
-                                        .rules
-                                        .iter()
-                                        .find(|r| r.dest == keys[index])
-                                        .and_then(|r| r.latest())
-                                });
+                        view.reconcile_source(keys[index], values[pos])?;
                     } else {
-                        more.push(source.to_vec());
+                        missing.push(source);
                     }
                 }
             }
-            if !more.is_empty() {
-                return Ok(more);
+            if !missing.is_empty() {
+                missing.sort_unstable();
+                missing.dedup();
+                return Ok(missing.into_iter().map(<[u8]>::to_vec).collect());
             }
             let mut columns = Vec::new();
             let mut names = names.iter();
@@ -218,14 +223,15 @@ pub(super) fn nrange(
                 } else {
                     names.next().map(Vec::as_slice)
                 };
-                columns.extend(selection.columns(view, lo, hi, name)?);
+                columns.extend(selection.columns(view, lo, hi, name, reverse)?);
             }
             emit_aligned(out, &mut columns, reverse, selection.count, true, v)?;
-            Ok(more)
+            Ok(Vec::new())
         })??;
         if more.is_empty() {
             return Ok(());
         }
+        observed = keys.len();
         extra.extend(more);
     }
 }

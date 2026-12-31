@@ -541,9 +541,6 @@ impl NativeHash {
         debug_assert_eq!(v.len(), self.len());
         v.into_boxed_slice()
     }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
@@ -758,6 +755,7 @@ impl ByteStore {
         t.read_container(
             h,
             key,
+            Instant::now,
             |c| match c {
                 Container::Hash(base) => Some(HashSource::Resident(base)),
                 _ => None,

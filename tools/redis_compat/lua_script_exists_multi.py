@@ -2,7 +2,7 @@
 from contextlib import closing
 from hashlib import sha1
 
-from compat_support import compare_modes
+from compat_support import compare_modes, record_replies
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -11,10 +11,7 @@ from wire import Connection
 def exercise(port, version):
     rows = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
-        def row(label, *args):
-            result = client.request(*args)
-            rows.append((label, result))
-            return result
+        row = record_replies(client, rows)
 
         cached = b"return 123"
         pending = b"return 987"
@@ -32,13 +29,13 @@ def exercise(port, version):
         row("begin whole-store transaction", "MULTI")
         row("queue whole-store command", "DBSIZE")
         row("queue multiple digest query", "SCRIPT", "EXISTS", cold, external, cold)
-        rows.append(("peer fills cache before EXEC", peer.request("SCRIPT", "LOAD", later)))
+        row("peer fills cache before EXEC", "SCRIPT", "LOAD", later, conn=peer)
         row("reads cache at execution, not at enqueue", "EXEC")
 
         row("watch missing key", "WATCH", "oracle:exists:watched")
         row("begin watched transaction", "MULTI")
         row("queue cache probe before aborted EXEC", "SCRIPT", "EXISTS", warm)
-        rows.append(("peer changes watched key", peer.request("SET", "oracle:exists:watched", "1")))
+        row("peer changes watched key", "SET", "oracle:exists:watched", "1", conn=peer)
         row("WATCH abort remains null", "EXEC")
 
         row("begin malformed transaction", "MULTI")
@@ -49,12 +46,12 @@ def exercise(port, version):
 
         row("configure a cache-only caller", "ACL", "SETUSER", "cache-only", "on",
             ">fixture", "-@all", "+multi", "+exec", "+script|exists")
-        rows.append(("authenticate cache-only caller", peer.request("AUTH", "cache-only", "fixture")))
-        rows.append(("begin limited transaction", peer.request("MULTI")))
-        rows.append(("queue permitted cache probe", peer.request("SCRIPT", "EXISTS", warm)))
-        rows.append(("EXEC runs permitted probe", peer.request("EXEC")))
-        rows.append(("begin with permission", peer.request("MULTI")))
-        rows.append(("queue before permission change", peer.request("SCRIPT", "EXISTS", warm)))
+        row("authenticate cache-only caller", "AUTH", "cache-only", "fixture", conn=peer)
+        row("begin limited transaction", "MULTI", conn=peer)
+        row("queue permitted cache probe", "SCRIPT", "EXISTS", warm, conn=peer)
+        row("EXEC runs permitted probe", "EXEC", conn=peer)
+        row("begin with permission", "MULTI", conn=peer)
+        row("queue before permission change", "SCRIPT", "EXISTS", warm, conn=peer)
         row("revoke only cache permission", "ACL", "SETUSER", "cache-only", "-script|exists")
         result = peer.request("EXEC")
         if (result[0] == "*" and len(result[1]) == 1 and

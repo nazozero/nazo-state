@@ -339,6 +339,7 @@ impl Blocked {
         db: &impl crate::engine::Engine,
         v: RespVersion,
         out: &mut Vec<u8>,
+        client: &crate::client::Record,
     ) -> io::Result<bool> {
         match self {
             #[cfg(feature = "cluster")]
@@ -355,8 +356,8 @@ impl Blocked {
             Self::Timeseries(w) => Ok(w.poll(out)),
             #[cfg(all(feature = "search", feature = "cluster"))]
             Self::Search(w) => Ok(w.poll(out)),
-            Self::List(w) => w.poll(db, v, out),
-            Self::Stream(w) => w.poll(db, v, out),
+            Self::List(w) => w.poll(db, v, out, Some(client)),
+            Self::Stream(w) => w.poll(db, v, out, Some(client)),
         }
     }
 }
@@ -404,21 +405,15 @@ impl<'a> Delivery<'a> {
     }
     /// An in-process connection has one owner and its own notification
     /// descriptor. Sleep until the same broker wakes the TCP reactor.
-    pub(super) fn wait_in_process(
-        &mut self,
-        deadline: Option<std::time::Instant>,
-    ) -> io::Result<()> {
+    fn wait_for_notification(&mut self, deadline: Option<std::time::Instant>) -> io::Result<()> {
         let timeout = deadline.map(|at| at.saturating_duration_since(std::time::Instant::now()));
         if timeout.is_some_and(|d| d.is_zero()) {
             return Ok(());
         }
-        let Some((reader, _)) = &mut self.pipe else {
-            match timeout {
-                Some(t) => std::thread::sleep(t),
-                None => std::thread::park(),
-            }
-            return Ok(());
-        };
+        let (reader, _) = self
+            .pipe
+            .as_mut()
+            .expect("a registered wait has a notifier");
         reader.set_read_timeout(timeout)?;
         reader.set_nonblocking(false)?;
         let result = reader.read(&mut [0; 1]);
@@ -799,30 +794,54 @@ impl Session {
         slot: usize,
     ) -> io::Result<()> {
         let wait = self.blocked().expect("wait installed before registration");
-        let postponed = wait.postponed();
-        self.record.postponed.store(postponed, Ordering::Release);
-        self.record.wait(&delivery.notifier()?, slot);
+        let cancellable = wait.key_wait().is_some() || matches!(wait, Blocked::Replicas(_));
+        self.record.wait(&delivery.notifier()?, slot, cancellable);
         // A pause or shutdown can finish before the registry sees this waiter.
-        if postponed || matches!(wait, Blocked::Shutdown(_)) {
+        if wait.postponed() || matches!(wait, Blocked::Shutdown(_)) {
             self.record.wake();
         }
         Ok(())
     }
+    pub(super) fn wait_in_process(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        delivery: &mut Delivery<'_>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        while !self.poll_wait(db, delivery.waiters, out)? {
+            delivery.wait_for_notification(self.wait_deadline())?;
+        }
+        Ok(())
+    }
+
     pub(super) fn poll_wait(
         &mut self,
         db: &impl crate::engine::Engine,
         waiters: &Waiters,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
-        let Some(mut pending) = self.wait.as_mut().unwrap().stats.take() else {
-            return self.poll_inner(db, waiters, out);
-        };
         let start = out.len();
-        let at = pending.resume();
-        let ready = self.poll_inner(db, waiters, out)?;
-        pending.poll(at, ready.then(|| &out[start..]));
-        if !ready {
-            self.wait.as_mut().unwrap().stats = Some(pending);
+        let pending = self.wait.as_mut().unwrap().stats.take().map(|stats| {
+            let at = stats.resume();
+            (stats, at)
+        });
+        let action = self.record.wait_state();
+        let mut ready = self.poll_inner(db, waiters, out, action)?;
+        if ready && action == crate::client::CANCELLABLE && !self.record.claim_wait() {
+            // A read or timeout lost to UNBLOCK while constructing its reply.
+            // Use the same admission and reply rules as an earlier unblock.
+            out.truncate(start);
+            ready = self.poll_inner(db, waiters, out, self.record.wait_state())?;
+        }
+        if ready {
+            self.record.finish_wait();
+            self.wait = None;
+        }
+        if let Some((mut stats, at)) = pending {
+            stats.poll(at, ready.then(|| &out[start..]));
+            if !ready {
+                self.wait.as_mut().unwrap().stats = Some(stats);
+            }
         }
         Ok(ready)
     }
@@ -832,6 +851,7 @@ impl Session {
         db: &impl crate::engine::Engine,
         waiters: &Waiters,
         out: &mut Vec<u8>,
+        action: u8,
     ) -> io::Result<bool> {
         let clients = &waiters.clients;
         #[cfg(feature = "replication")]
@@ -845,12 +865,14 @@ impl Session {
         let _admission = if wait.postponed() {
             None
         } else {
-            let writes = match self.record.unblock.load(Ordering::Acquire) {
-                0 => wait.key_wait(),
+            let writes = match action {
                 // TS.READ returns the available samples on timeout. It still
                 // needs read admission, including during CLIENT PAUSE ALL.
-                1 if matches!(wait, Blocked::Stream(w) if w.is_series()) => Some(false),
-                _ => None,
+                crate::client::UNBLOCK_TIMEOUT if matches!(wait, Blocked::Stream(w) if w.is_series()) => {
+                    Some(false)
+                }
+                crate::client::UNBLOCK_TIMEOUT | crate::client::UNBLOCK_ERROR => None,
+                _ => wait.key_wait(),
             };
             match clients.admit_wait(&self.record, writes) {
                 crate::client::pause::Admission::Blocked(pause) => {
@@ -859,9 +881,6 @@ impl Session {
                         .is_some_and(|at| at <= std::time::Instant::now())
                     {
                         out.extend_from_slice(resp::nil_array(self.version));
-                        state.pause = None;
-                        self.record.waiting.store(false, Ordering::Release);
-                        self.record.postponed.store(false, Ordering::Release);
                         return Ok(true);
                     }
                     state.pause = Some(pause);
@@ -871,15 +890,17 @@ impl Session {
             }
         };
         state.pause = None;
+        // A socket can resume on a fresh turn after the original command's
+        // thread-local access scope has ended.
+        let _access = self.record.access_scope();
         let _tracking = self.record.tracking_scope();
-        let action = self.record.unblock.swap(0, Ordering::AcqRel);
-        let ready = if action == 2 {
+        let ready = if action == crate::client::UNBLOCK_ERROR {
             resp::error(out, "-UNBLOCKED client unblocked via CLIENT UNBLOCK");
             true
-        } else if action == 1 {
+        } else if action == crate::client::UNBLOCK_TIMEOUT {
             match wait {
                 Blocked::Stream(stream) if stream.is_series() => {
-                    stream.timeout(db, self.version, out)?
+                    stream.timeout(db, self.version, out, &self.record)?
                 }
                 Blocked::Replicas(wait) => {
                     wait.reply(out);
@@ -895,7 +916,7 @@ impl Session {
             let mut history = primary.lock_if_active();
             #[cfg(feature = "replication")]
             let before = history.as_ref().map(|state| state.offset());
-            let result = wait.poll(db, self.version, out);
+            let result = wait.poll(db, self.version, out, &self.record);
             #[cfg(feature = "replication")]
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
@@ -905,17 +926,14 @@ impl Session {
             }
             result?
         } else {
-            wait.poll(db, self.version, out)?
+            wait.poll(db, self.version, out, &self.record)?
         };
-        if ready {
-            #[cfg(all(feature = "search", feature = "cluster"))]
-            if let Blocked::Search(wait) = &*wait
-                && let Some(offset) = wait.offset()
-            {
-                self.settings.get_or_insert_default().write_offset = offset;
-            }
-            self.record.waiting.store(false, Ordering::Release);
-            self.record.postponed.store(false, Ordering::Release);
+        #[cfg(all(feature = "search", feature = "cluster"))]
+        if ready
+            && let Blocked::Search(wait) = &*wait
+            && let Some(offset) = wait.offset()
+        {
+            self.settings.get_or_insert_default().write_offset = offset;
         }
         Ok(ready)
     }
@@ -1109,7 +1127,7 @@ impl Session {
             }
             return Ok(false);
         }
-        let denied = crate::memory_controls::deny_oom(args);
+        let denied = crate::commands::metadata::resolve(args).is_some_and(|(_, row)| row.deny_oom);
         #[cfg(feature = "lua")]
         if !denied {
             return crate::scripting::command_denies_oom(db, waiters, args);
@@ -1763,7 +1781,7 @@ impl Session {
                 a,
                 true,
                 #[cfg(feature = "replication")]
-                Some(delivery.waiters.primary.clone()),
+                delivery.waiters.primary.clone(),
                 #[cfg(feature = "replication")]
                 self.settings.as_ref().map_or(0, |s| s.write_offset),
                 out,
@@ -1855,7 +1873,7 @@ impl Session {
                 return Ok(true);
             }
         };
-        if !wait.poll(db, self.version, out)? {
+        if !wait.poll(db, self.version, out, None)? {
             self.wait = Some(Blocked::List(wait).into_wait());
         }
         Ok(true)
@@ -1868,7 +1886,7 @@ impl Session {
         mut block: crate::blocking_stream::Block,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
-        if !block.initial(db, self.version, out)? {
+        if !block.poll(db, self.version, out, None)? {
             self.wait = Some(Blocked::Stream(block).into_wait());
         }
         Ok(true)
@@ -2034,3 +2052,7 @@ fn search_operation_args<'a>(args: Args<'a>) -> Args<'a> {
 #[cfg(test)]
 #[path = "../tests/unit/session/settings.rs"]
 mod settings_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/session/wait.rs"]
+mod wait_tests;

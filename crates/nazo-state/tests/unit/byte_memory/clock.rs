@@ -63,3 +63,40 @@ fn table_clocks_stay_lazy_share_cache_and_honor_supplied_time() {
         b"value"
     );
 }
+
+#[test]
+fn observed_lookup_separates_misses_and_expiry_in_each_layout() {
+    let store = ByteStore::new(1);
+    let now = Instant::now();
+    let earlier = now - Duration::from_secs(1);
+    for (key, value) in [
+        (b"short".as_slice(), b"v".as_slice()),
+        (b"heap".as_slice(), &[42; 1024]),
+        (
+            b"packed key exceeding short widths".as_slice(),
+            b"long".as_slice(),
+        ),
+    ] {
+        store.put(key, value, Some(now)).unwrap();
+        let hash = store.write_route(key).0;
+        let table = store.shards[0].table.read();
+        assert_eq!(
+            table.lookup_observed::<true>(hash, key, || earlier),
+            (Some(value), false)
+        );
+        assert_eq!(
+            table.lookup_observed::<false>(hash, key, || now),
+            (None, true)
+        );
+        assert_eq!(
+            table.lookup_observed::<true>(hash, key, || now),
+            (None, true)
+        );
+        assert_eq!(
+            table.lookup_observed::<false>(hash, b"missing", || panic!(
+                "missing key requested a time"
+            )),
+            (None, false)
+        );
+    }
+}

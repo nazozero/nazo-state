@@ -26,6 +26,7 @@ impl Cluster {
                     }
                 }
             }
+            let _peek = nazo_state::AccessNoTouch::enter();
             let mut changes = Vec::new();
             read.visit_stored_keys(&mut |physical| {
                 if let Some(key) = DatabaseId(0).logical_key(physical) {

@@ -141,15 +141,36 @@ fn observe_linked(entries: &[Option<EntryRef<'_, [u8]>>]) {
     }
 }
 
-// A destination may have expired or been replaced independently of its source.
+// A linked key may have expired or been replaced independently.
+fn linked_series(value: Option<&[u8]>) -> io::Result<Option<TimeSeries<'_>>> {
+    value
+        .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
+        .map(TimeSeries::open)
+        .transpose()
+}
+
+impl TimeSeries<'_> {
+    /// Resolve the open bucket against the source in this same snapshot.
+    pub fn reconcile_source(&mut self, key: &[u8], source: Option<&[u8]>) -> io::Result<()> {
+        let source = linked_series(source)?;
+        let rule = source
+            .as_ref()
+            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
+        self.meta.latest = rule.and_then(Rule::latest);
+        if rule.is_none() {
+            self.meta.source = None;
+        }
+        Ok(())
+    }
+}
+
 pub(super) fn destination<'a>(
     source: &[u8],
     entry: Option<EntryRef<'a, [u8]>>,
 ) -> io::Result<Option<TimeSeries<'a>>> {
-    let Some(entry) = entry.filter(|e| e.value.starts_with(&[super::super::ESC, TAG])) else {
+    let Some(dst) = linked_series(entry.map(|e| e.value))? else {
         return Ok(None);
     };
-    let dst = TimeSeries::open(entry.value)?;
     Ok((dst.meta.source == Some(source)).then_some(dst))
 }
 
@@ -272,33 +293,18 @@ fn set_bucket(samples: &mut Vec<Sample>, bucket: u64, value: Option<Sample>) {
         (Err(_), None) => {}
     }
 }
-fn reconcile<'a>(
+fn reconcile(
     view: &mut TimeSeries<'_>,
     key: &[u8],
     keys: &[&[u8]],
-    values: &[Option<&'a [u8]>],
+    values: &[Option<&[u8]>],
 ) -> io::Result<()> {
-    let get = |name: &[u8]| -> io::Result<Option<TimeSeries<'a>>> {
-        let Some(i) = keys.iter().position(|k| *k == name) else {
-            return Ok(None);
-        };
-        values[i]
-            .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
-            .map(TimeSeries::open)
-            .transpose()
-    };
+    let get = |name: &[u8]| keys.iter().position(|k| *k == name).and_then(|i| values[i]);
     if let Some(source) = view.meta.source {
-        let source = get(source)?;
-        let rule = source
-            .as_ref()
-            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
-        view.meta.latest = rule.and_then(Rule::latest);
-        if rule.is_none() {
-            view.meta.source = None;
-        }
+        view.reconcile_source(key, get(source))?;
     }
     for rule in std::mem::take(&mut view.meta.rules) {
-        if get(rule.dest)?.is_some_and(|v| v.meta.source == Some(key)) {
+        if linked_series(get(rule.dest))?.is_some_and(|v| v.meta.source == Some(key)) {
             view.meta.rules.push(rule);
         }
     }

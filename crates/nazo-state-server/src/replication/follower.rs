@@ -671,11 +671,7 @@ fn receive(
                         session.wait =
                             Some(crate::session::Blocked::ClientPause(pause).into_wait());
                         session.register_wait(&mut delivery, 0)?;
-                        let mut ignored = Vec::new();
-                        while !session.poll_wait(db, shared, &mut ignored)? {
-                            delivery.wait_in_process(session.wait_deadline())?;
-                        }
-                        session.wait = None;
+                        session.wait_in_process(db, &mut delivery, &mut Vec::new())?;
                     }
                     admitted => break admitted,
                 }

@@ -179,26 +179,21 @@ impl TransactionRead for Locked<'_> {
     }
 
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
-        let (hash, shard) = self.store.write_route(key);
-        if self.physical {
-            let table = self.table(shard);
-            return table
-                .find(hash, key)
-                .map(|bucket| table.physical_entry(bucket));
-        }
-        self.table(shard)
-            .locate(hash, key, clock::fixed(&self.at))
-            .and_then(|(_, entry)| entry)
+        self.observed_entry(key).0
     }
 
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        let (hash, shard) = self.store.write_route(key);
+        let table = self.table(shard);
         if self.physical {
             // A replaying master's physical predecessors remain valid until
             // its explicit deletion. They must not trigger local reclamation.
-            return (self.entry(key), false);
+            let entry = table
+                .find(hash, key)
+                .map(|bucket| table.physical_entry(bucket));
+            return (entry, false);
         }
-        let (hash, shard) = self.store.write_route(key);
-        match self.table(shard).locate(hash, key, clock::fixed(&self.at)) {
+        match table.locate(hash, key, clock::fixed(&self.at)) {
             Some((_, entry)) => (entry, entry.is_none()),
             None => (None, false),
         }

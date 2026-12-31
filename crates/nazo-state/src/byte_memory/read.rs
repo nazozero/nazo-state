@@ -1,6 +1,6 @@
 //! Borrowed reads keep shared guards on live rows. A due row takes the cold
 //! write path, rechecks its deadline, and publishes its natural expiration once.
-use super::{ByteStore, HashBytes, NEVER, Table, clock};
+use super::{ByteStore, HashBytes, Table, clock};
 use crate::time::Instant;
 use crate::{EntryRef, MAX_READ_KEYS};
 use std::{io, sync::atomic::Ordering};
@@ -19,7 +19,9 @@ impl<'a> SnapshotAccess<'a> {
     fn new(store: &ByteStore) -> Self {
         let defer = store.access.enabled()
             && store.ever_had_deadline.load(Ordering::Acquire)
-            && store.access.config().mode == super::AccessMode::Lfu;
+            && store.access.config().mode == super::AccessMode::Lfu
+            && !super::AccessSnapshot::is_active()
+            && !super::AccessNoTouch::is_active();
         Self {
             expired: false,
             deferred: defer.then(smallvec::SmallVec::new),
@@ -61,13 +63,8 @@ impl<'a> SnapshotAccess<'a> {
                 &[]
             });
         }
-        // Lookup requests time only for a matched row with a deadline.
-        let mut dated = false;
-        let value = table.lookup_at::<VALUE>(hash, key, || {
-            dated = true;
-            now()
-        });
-        self.expired |= dated && value.is_none();
+        let (value, expired) = table.lookup_observed::<VALUE>(hash, key, now);
+        self.expired |= expired;
         value
     }
 }
@@ -79,22 +76,6 @@ struct SnapshotRoutes {
 }
 
 impl ByteStore {
-    #[inline]
-    pub(super) fn reclaim_miss(
-        &self,
-        table: &Table,
-        hash: u64,
-        key: &[u8],
-        permanent: bool,
-    ) -> bool {
-        !permanent
-            && self.lazy_expiry_enabled()
-            && table
-                .deadline(hash, key)
-                .flatten()
-                .is_some_and(|at| at <= Instant::now())
-    }
-
     #[cold]
     fn snapshot_routes(&self, keys: &[&[u8]]) -> SnapshotRoutes {
         let mut rows: Vec<_> = keys
@@ -124,15 +105,8 @@ impl ByteStore {
     ) -> R {
         let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
-        let value = table.read(hash, key);
-        if value.is_some()
-            || !self.reclaim_miss(
-                &table,
-                hash,
-                key,
-                shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER,
-            )
-        {
+        let (value, expired) = table.lookup_observed::<true>(hash, key, Instant::now);
+        if !expired || !self.lazy_expiry_enabled() {
             return read(value);
         }
         drop(table);
@@ -167,8 +141,8 @@ impl ByteStore {
         let mut retired = None;
         let result = if let Some((bucket, None)) = located
             && table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
+                .bucket_deadline(bucket)
+                .is_some_and(|at| at <= Instant::now())
         {
             retired = self.reclaim_expired_locked(&mut table, key, bucket);
             read(None, at)
@@ -354,11 +328,10 @@ impl ByteStore {
             for &(pos, index, hash) in &routes.rows {
                 let table = &mut guards[pos];
                 let key = keys[index];
-                if table
-                    .deadline(hash, key)
-                    .flatten()
-                    .is_some_and(|deadline| deadline <= at)
-                    && let Some(bucket) = table.find(hash, key)
+                if let Some(bucket) = table.find(hash, key)
+                    && table
+                        .bucket_deadline(bucket)
+                        .is_some_and(|deadline| deadline <= at)
                 {
                     table.touch(key);
                     if let Some(value) = table.remove(bucket) {

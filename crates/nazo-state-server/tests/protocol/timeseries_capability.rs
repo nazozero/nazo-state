@@ -211,6 +211,31 @@ fn timeseries_counts_filter_nan_before_grouping_and_limit_after_alignment() {
 
 #[cfg(feature = "timeseries")]
 #[test]
+fn timeseries_latest_counts_shared_sources_once_and_explicit_keys_by_position() {
+    let page = "*1\r\n*2\r\n:10\r\n*2\r\n+3\r\n+3\r\n";
+    check_series_replies(&[
+        ("TS.CREATE s", "+OK\r\n"),
+        ("TS.CREATE d", "+OK\r\n"),
+        ("TS.CREATE e", "+OK\r\n"),
+        ("TS.CREATERULE s d AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.CREATERULE s e AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.ADD s 11 3", ":11\r\n"),
+        (
+            "CONFIG SET maxmemory-policy allkeys-lfu lfu-log-factor 0 lfu-decay-time 0",
+            "+OK\r\n",
+        ),
+        ("TS.NRANGE 2 d e - + LATEST", page),
+        ("OBJECT FREQ s", ":6\r\n"),
+        ("OBJECT FREQ d", ":6\r\n"),
+        ("OBJECT FREQ e", ":6\r\n"),
+        ("TS.NREVRANGE 2 d d - + LATEST", page),
+        ("OBJECT FREQ s", ":7\r\n"),
+        ("OBJECT FREQ d", ":8\r\n"),
+    ]);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
 fn timeseries_multi_query_resolves_latest_only_with_a_live_source() {
     check_series_replies(&[
         ("TS.CREATE s", "+OK\r\n"),
@@ -230,6 +255,38 @@ fn timeseries_multi_query_resolves_latest_only_with_a_live_source() {
         (
             "TS.MGET LATEST FILTER g=x",
             "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*0\r\n",
+        ),
+        ("SET s replacement", "+OK\r\n"),
+        ("TS.RANGE d - + LATEST", "*0\r\n"),
+        ("TS.NRANGE 1 d - + LATEST", "*0\r\n"),
+        ("TS.NREVRANGE 1 d - + LATEST", "*0\r\n"),
+    ]);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn timeseries_latest_uses_the_current_source_when_destination_is_recreated() {
+    check_series_replies(&[
+        ("TS.CREATE a", "+OK\r\n"),
+        ("TS.CREATE b", "+OK\r\n"),
+        ("TS.CREATE d LABELS g x", "+OK\r\n"),
+        ("TS.CREATERULE a d AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.ADD a 11 3", ":11\r\n"),
+        ("DEL d", ":1\r\n"),
+        ("TS.CREATE d LABELS g x", "+OK\r\n"),
+        ("TS.CREATERULE b d AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.ADD b 21 5", ":21\r\n"),
+        (
+            "TS.MGET LATEST FILTER g=x",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*2\r\n:20\r\n+5\r\n",
+        ),
+        ("DEL d", ":1\r\n"),
+        ("TS.CREATE d LABELS g x", "+OK\r\n"),
+        ("TS.CREATERULE a d AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.ADD a 31 7", ":31\r\n"),
+        (
+            "TS.MRANGE - + LATEST FILTER g=x",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*1\r\n*2\r\n:30\r\n+7\r\n",
         ),
     ]);
 }

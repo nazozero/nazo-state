@@ -182,12 +182,13 @@ impl Table {
         &'a self,
         h: u64,
         key: &[u8],
+        mut now: impl FnMut() -> Instant,
         view: impl FnOnce(&'a Container) -> Option<R>,
         bytes: impl FnOnce(&'a [u8]) -> R,
     ) -> Option<R> {
         if key.len() <= SHORT_KEY
             && !self.short.is_empty()
-            && let Some(v) = self.short.lookup(h, key, Instant::now)
+            && let Some(v) = self.short.lookup(h, key, &mut now)
         {
             return Some(bytes(v));
         }
@@ -196,10 +197,7 @@ impl Table {
         } else {
             Bucket::Heap(self.heap.find(h, key)?)
         };
-        if self
-            .bucket_deadline(b)
-            .is_some_and(|at| at <= Instant::now())
-        {
+        if self.bucket_deadline(b).is_some_and(|at| at <= now()) {
             return None;
         }
         self.observe_bucket(b);

@@ -23,6 +23,15 @@ def wire_array(*items):
     return ["*", list(items)]
 
 
+def record_replies(client, rows):
+    def row(label, *args, conn=client):
+        result = conn.request(*args)
+        rows.append((label, result))
+        return result
+
+    return row
+
+
 def compare_modes(description, reference, server, exercise, *, language_differences=None):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', required=True)

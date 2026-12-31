@@ -99,9 +99,6 @@ impl NativeZSet {
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
     pub(in crate::byte_memory) fn borrow_zset(&self) -> &[u8] {
         &self.image()[..self.canonical_len()]
     }

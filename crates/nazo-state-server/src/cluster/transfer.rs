@@ -27,6 +27,8 @@ pub(super) fn capture(
 ) -> io::Result<Vec<u8>> {
     let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
     let mut bytes = Database::new(db, 0).command_scope(|read| {
+        // A migration snapshot must not promote keys in the eviction policy.
+        let _peek = nazo_state::AccessNoTouch::enter();
         let mut size = MAGIC.len() + 4 + 8;
         let mut rows = Vec::new();
         read.visit_stored_keys(&mut |key| {
@@ -171,15 +173,15 @@ impl Prepared<'_> {
             .map(|(key, edit)| (key.to_vec(), edit))
             .collect();
         db.indexed_scope(now, &keys, |read| {
-            read.visit_stored_keys(&mut |key| {
-                if slots[usize::from(slot(key))] && read.entry(key).is_some() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::AlreadyExists,
-                        "target slot is not empty",
-                    ));
-                }
-                Ok(())
-            })?;
+            let _peek = nazo_state::AccessNoTouch::enter();
+            if read.any_stored_key(&mut |key| {
+                slots[usize::from(slot(key))] && read.entry(key).is_some()
+            })? {
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    "target slot is not empty",
+                ));
+            }
             Ok((edits, ()))
         })?;
         db.barrier()?;

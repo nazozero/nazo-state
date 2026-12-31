@@ -354,6 +354,7 @@ impl Selection {
         lo: u64,
         hi: u64,
         names: Option<&[u8]>,
+        rev: bool,
     ) -> io::Result<Vec<Vec<Sample>>> {
         // All columns use the same filtered samples. COUNT applies after alignment.
         let input = self.filtered(view, lo, hi, usize::MAX, false)?;
@@ -363,7 +364,7 @@ impl Selection {
         let mut columns = Vec::new();
         let mut budget = crate::timeseries_cluster::QueryBudget::default();
         for name in names.unwrap_or(default_names).split(|b| *b == b',') {
-            let rows = self.aggregate(&input, lo.max(view.cutoff()), hi, name, *width)?;
+            let rows = self.aggregate(&input, lo.max(view.cutoff()), hi, name, *width, rev)?;
             budget.charge(
                 rows.capacity()
                     .saturating_mul(std::mem::size_of::<Sample>())
@@ -454,7 +455,7 @@ impl Selection {
         };
         let mut rows = self.filtered(view, lo, hi, limit, rev)?;
         if let Some((name, width)) = &self.agg {
-            rows = self.aggregate(&rows, lo.max(view.cutoff()), hi, name, *width)?;
+            rows = self.aggregate(&rows, lo.max(view.cutoff()), hi, name, *width, rev)?;
         }
         if rev {
             rows.reverse();
@@ -471,6 +472,7 @@ impl Selection {
         hi: u64,
         name: &[u8],
         width: u64,
+        rev: bool,
     ) -> io::Result<Vec<Sample>> {
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
             return Ok(Vec::new());
@@ -493,19 +495,41 @@ impl Selection {
             )
             .unwrap_or(u64::MAX)
         };
-        let mut slot = bucket(lo);
-        let end = bucket(hi);
+        let first_slot = bucket(lo);
+        let mut slot = first_slot;
+        let mut end = bucket(hi);
         const MAX_ROWS: usize = resp::MAX_FRAME / 8;
-        // EMPTY emits exactly one sample per bucket, including both endpoints.
-        if self.empty && (end - slot) / w >= MAX_ROWS as i128 {
-            return Err(invalid("ERR reply exceeds service limit"));
+        if self.empty {
+            // Exactly one result per bucket. Clip the requested page before
+            // enforcing the output budget, including reverse and aligned reads.
+            let count = ((end - slot) / w + 1).min(self.count.unwrap_or(usize::MAX) as i128);
+            if count == 0 {
+                return Ok(Vec::new());
+            }
+            if count > MAX_ROWS as i128 {
+                return Err(invalid("ERR reply exceeds service limit"));
+            }
+            let span = (count - 1) * w;
+            if rev {
+                slot = end - span;
+            } else {
+                end = slot + span;
+            }
         }
         let mut out = Vec::new();
-        let mut i = rows.partition_point(|s| s.0 < lo);
+        let first = rows.partition_point(|s| s.0 < lo);
+        let mut i = if slot == first_slot {
+            first
+        } else {
+            rows.partition_point(|s| i128::from(s.0) < slot)
+        };
         let limit = rows.partition_point(|s| s.0 <= hi);
-        let before_bucket = rows.partition_point(|s| i128::from(s.0) < slot);
+        let before_bucket = rows.partition_point(|s| i128::from(s.0) < first_slot);
+        // LAST carries values from earlier selected buckets, excluding
+        // samples inside the first bucket but before the query's lower bound.
         let mut previous = rows[..before_bucket]
             .iter()
+            .chain(&rows[first..i])
             .rev()
             .find(|s| !s.1.is_nan())
             .map_or(f64::NAN, |s| s.1);
@@ -804,7 +828,7 @@ pub(super) fn execute<E: Engine>(
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
             let render = |view: TimeSeries<'_>| {
                 if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
-                    let mut columns = s.columns(&view, lo, hi, None)?;
+                    let mut columns = s.columns(&view, lo, hi, None, verb == b"TS.REVRANGE")?;
                     read::emit_aligned(out, &mut columns, verb == b"TS.REVRANGE", s.count, false, v)
                 } else {
                     emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)

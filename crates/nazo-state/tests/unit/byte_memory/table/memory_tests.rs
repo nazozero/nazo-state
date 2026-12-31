@@ -255,7 +255,7 @@ fn vector_owner_and_deadlines_do_not_require_a_cached_image() -> std::io::Result
         let expected = {
             let guard = table.read();
             let bucket = guard.find(store.write_route(key).0, key).unwrap();
-            assert!(guard.capture_access(Some(bucket)).is_some());
+            assert!(guard.capture_access(Some(bucket), true).is_some());
             let vector = guard.resident_vector(bucket).unwrap();
             assert!(!vector.inner.image_was_materialized());
             let owner = size_of::<resident::Container>() + suffix;

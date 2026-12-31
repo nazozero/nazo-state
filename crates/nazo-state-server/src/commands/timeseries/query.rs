@@ -304,7 +304,9 @@ pub(super) fn execute<E: Engine>(
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
-    let mut sources = BTreeMap::<Vec<u8>, (Vec<u8>, Option<Sample>)>::new();
+    // Recreating a destination can leave a stale rule on its previous
+    // source. Keep candidates until we know which source the destination names.
+    let mut sources = BTreeMap::<Vec<u8>, smallvec::SmallVec<[(Vec<u8>, Sample); 1]>>::new();
     let mut previews = Vec::new();
     let select_samples = |hit: &mut Hit, view: &TimeSeries<'_>| -> io::Result<()> {
         if get {
@@ -315,7 +317,7 @@ pub(super) fn execute<E: Engine>(
             };
             hit.samples = last.into_iter().collect();
         } else if multi {
-            hit.columns = Some(selection.columns(view, lo, hi, None)?);
+            hit.columns = Some(selection.columns(view, lo, hi, None, rev)?);
         } else {
             hit.samples = selection.rows(view, lo, hi, rev)?;
         }
@@ -325,13 +327,19 @@ pub(super) fn execute<E: Engine>(
         let view = TimeSeries::open(value)?;
         if selection.latest {
             for rule in &view.meta.rules {
+                let Some(latest) = rule.latest() else {
+                    continue;
+                };
                 budget.charge(
                     rule.dest
                         .len()
                         .saturating_add(key.len())
                         .saturating_add(128),
                 )?;
-                sources.insert(rule.dest.to_vec(), (key.to_vec(), rule.latest()));
+                sources
+                    .entry(rule.dest.to_vec())
+                    .or_default()
+                    .push((key.to_vec(), latest));
             }
         }
         if Matcher::matches_all(&matchers, &view.meta.labels) {
@@ -376,8 +384,12 @@ pub(super) fn execute<E: Engine>(
         let mut view = TimeSeries::open(&raw)?;
         view.meta.latest = sources
             .get(&hit.key)
-            .filter(|(source, _)| Some(source.as_slice()) == view.meta.source)
-            .and_then(|(_, latest)| *latest);
+            .and_then(|candidates| {
+                candidates
+                    .iter()
+                    .find(|(source, _)| Some(source.as_slice()) == view.meta.source)
+            })
+            .map(|(_, latest)| *latest);
         select_samples(hit, &view)?;
         budget.charge(hit.sample_bytes())?;
     }
@@ -414,16 +426,7 @@ pub(super) fn execute<E: Engine>(
             if let Some(raw) = row.encoded {
                 let mut view = TimeSeries::open(&raw)?;
                 if selection.latest {
-                    view.meta.latest = if let Some(source) = row.source {
-                        TimeSeries::open(&source)?
-                            .meta
-                            .rules
-                            .iter()
-                            .find(|rule| rule.dest == hit.key)
-                            .and_then(|rule| rule.latest())
-                    } else {
-                        None
-                    };
+                    view.reconcile_source(&hit.key, row.source.as_deref())?;
                 }
                 select_samples(&mut hit, &view)?;
                 budget.charge(hit.sample_bytes())?;

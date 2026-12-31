@@ -644,6 +644,29 @@ fn distributed_plans_resolve_aliases_and_reject_recreated_indexes() {
 }
 
 #[test]
+fn aggregate_shards_keep_existing_sortable_load_aliases() {
+    let store = seed(&[(b"doc:a", b"apple", b"10")]);
+    let runtime = EmbeddedCommands::memory(&store);
+    let command: &[&[u8]] = &[
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*",
+        b"LOAD",
+        b"3",
+        b"@body",
+        b"AS",
+        b"rank",
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let expected = runtime.connect(version).command(command).unwrap();
+        if version == RespVersion::Resp2 {
+            assert_eq!(expected, b"*2\r\n:1\r\n*2\r\n$4\r\nrank\r\n$2\r\n10\r\n");
+        }
+        assert_eq!(aggregate_reply(&[&store], command, version), expected);
+    }
+}
+
+#[test]
 fn aggregate_uses_global_weighted_statistics_and_keeps_numeric_fields_typed() {
     let a = seed(&[(b"doc:a", b"apple", b"10"), (b"doc:b", b"apple", b"2")]);
     let b = seed(&[(b"doc:c", b"pear", b"3")]);

@@ -24,13 +24,21 @@ use crate::{
 use nazo_state::DatabaseId;
 use std::time::Instant;
 
-pub(super) fn inputs(steps: &[Step<'_>]) -> (BTreeSet<Vec<u8>>, bool) {
+pub(super) fn inputs(schema: &super::Schema, steps: &[Step<'_>]) -> (BTreeSet<Vec<u8>>, bool) {
     let mut names = BTreeSet::new();
     let mut all = false;
     for step in steps {
         match step {
             Step::LoadAll => all = true,
-            Step::Load(fields) => names.extend(fields.iter().map(|(n, _)| n.to_vec())),
+            // load_plan reuses an existing sortable alias instead of reading
+            // its source. This decision also applies before shard transport.
+            Step::Load(fields) => names.extend(fields.iter().map(|&(source, alias)| {
+                if source != alias && query::sortable_value(schema, alias) {
+                    alias.to_vec()
+                } else {
+                    source.to_vec()
+                }
+            })),
             Step::Filter(expr) | Step::Apply(expr, _) => names.extend(expr.properties()),
             Step::Sort(keys, _) => names.extend(keys.iter().map(|(k, _)| k.to_vec())),
             Step::Group(keys, reducers) => {
@@ -56,8 +64,8 @@ pub(in crate::search) fn shard(
     let expression = c.get()?;
     let ((steps, params, _, dialect), mut options) = parse(&mut c, settings)?;
     let (filter, knn, label) = query::parse(expression, dialect, &params)?;
-    let (mut names, all) = inputs(&steps);
     let schema = index.schema();
+    let (mut names, all) = inputs(schema, &steps);
     names.retain(|name| name != &label);
     let load = all
         || names

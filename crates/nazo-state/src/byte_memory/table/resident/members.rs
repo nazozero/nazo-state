@@ -210,6 +210,32 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     }
 }
 impl Table {
+    #[inline]
+    fn set_view(
+        &self,
+        h: u64,
+        key: &[u8],
+        now: impl FnMut() -> Instant,
+    ) -> Option<crate::native::SetView<'_>> {
+        use crate::native::SetView;
+        self.read_container(
+            h,
+            key,
+            now,
+            |c| {
+                Some(match c {
+                    Container::Set(s) => SetView::Resident(s),
+                    Container::Sequence(z) => z.pages.view(None),
+                    Container::ZSet(z) => SetView::Scores(z),
+                    Container::Hash(h) => SetView::Hash(h),
+                    #[cfg(feature = "vector")]
+                    Container::Vector(v) => SetView::Vector(Some(v)),
+                })
+            },
+            |raw| SetView::Bytes(Some(raw)),
+        )
+    }
+
     pub(in crate::byte_memory) fn release_images(&mut self) -> Vec<Box<[u8]>> {
         let mut old = Vec::new();
         for row in self.heap.rows.iter_mut() {
@@ -428,25 +454,36 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(crate::native::SetView) -> R,
     ) -> Option<R> {
+        let (hash, shard) = self.write_route(key);
+        self.shards[shard]
+            .table
+            .read()
+            .set_view(hash, key, Instant::now)
+            .map(f)
+    }
+
+    // A public read owns lazy expiry. A resident visitor above only probes
+    // the current view and leaves fallback and expiry to its caller.
+    #[inline]
+    pub(crate) fn read_set_view<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(crate::native::SetView) -> R,
+    ) -> R {
         use crate::native::SetView;
-        let h = self.hash.hash_bytes(key);
-        let t = self.shards[self.shard_id(h)].table.read();
-        t.read_container(
-            h,
-            key,
-            |c| {
-                Some(match c {
-                    Container::Set(s) => SetView::Resident(s),
-                    Container::Sequence(z) => z.pages.view(None),
-                    Container::ZSet(z) => SetView::Scores(z),
-                    Container::Hash(h) => SetView::Hash(h),
-                    #[cfg(feature = "vector")]
-                    Container::Vector(v) => SetView::Vector(Some(v)),
-                })
-            },
-            |raw| SetView::Bytes(Some(raw)),
-        )
-        .map(f)
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.read();
+        let mut at = None;
+        if let Some(view) = table.set_view(hash, key, crate::byte_memory::clock::cached(&mut at)) {
+            return f(view);
+        }
+        if at.is_none() || !self.lazy_expiry_enabled() {
+            return f(SetView::Bytes(None));
+        }
+        drop(table);
+        self.reclaimed_entry(hash, key, None, |entry, _| {
+            f(SetView::Bytes(entry.map(|row| row.value)))
+        })
     }
     // Only a search-enabled build can prove a key is unrelated to a catalog.
     // Call under the target lock, including for keys moved between namespaces.

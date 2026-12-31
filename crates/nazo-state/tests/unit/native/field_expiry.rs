@@ -78,6 +78,27 @@ fn expired_hash_fields_and_set_members_keep_their_distinct_condition_rules() -> 
 }
 
 #[test]
+fn hash_keep_ttl_only_reclaims_an_expired_field_during_a_condition_lookup() -> io::Result<()> {
+    use crate::native::{HashCondition, HashDeadline, Native, encode_hash_expirations};
+
+    let raw = ByteStore::new(2);
+    raw.native_set_active_expiry(false);
+    let db = Native::new(&raw);
+    let old = encode_hash_expirations([(b"f".as_slice(), b"old".as_slice(), Some(1))])?;
+    raw.native_update(b"h", |_| (old, ()))?;
+    let write = |condition| db.hset_ex(b"h", &[(b"f", b"new")], condition, HashDeadline::Keep);
+    // Unconditional overwrite keeps the physical deadline. FNX first checks
+    // logical existence and replaces the expired field without a deadline.
+    assert!(write(HashCondition::Always)?);
+    assert_eq!(db.hfield_ttls(b"h", &[b"f"], true, false)?, [-2]);
+    assert_eq!(db.hlen(b"h")?, 1);
+    assert!(write(HashCondition::NoneExist)?);
+    assert_eq!(db.hfield_ttls(b"h", &[b"f"], true, false)?, [-1]);
+    assert_eq!(db.hget(b"h", b"f")?.as_deref(), Some(b"new".as_slice()));
+    Ok(())
+}
+
+#[test]
 fn xadd_registers_the_first_producer_on_packed_and_resident_streams() -> io::Result<()> {
     use crate::native::{Native, SetView, StreamAddOptions, StreamProducer};
 

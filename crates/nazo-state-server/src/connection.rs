@@ -152,55 +152,44 @@ impl<S: Channel> Connection<S> {
         if !live && !self.closing {
             return Ok(live);
         }
-        if !live
-            && self.wal_wait == WalWait::Idle
-            && let Err(e) = tls.close_notify()
-            && e.kind() != io::ErrorKind::WouldBlock
-        {
-            return Err(e);
-        }
-        let pending = tls.wants_write();
+        let (pending, handshaking) = tls.finish_turn(!live && self.wal_wait == WalWait::Idle)?;
         if pending {
             self.blocked.get_or_insert_with(Instant::now);
-        } else if self.tx.is_empty() && !tls.handshaking() {
+        } else if self.tx.is_empty() && !handshaking {
             self.blocked = None;
         }
         Ok(live || pending)
     }
 
-    pub(super) fn ready_work(&self) -> bool {
-        #[cfg(feature = "tls")]
-        if let Some(tls) = self.socket.tls() {
-            if tls.wants_write() {
-                return false;
-            }
-            if self.wal_wait == WalWait::Idle && self.tx.is_empty() && tls.read_ready() {
-                return true;
-            }
-        }
-        self.wal_wait == WalWait::Idle
-            && (self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty()))
+    pub(super) fn interests(&self) -> i16 {
+        self.readiness(false).0
     }
 
-    pub(super) fn interests(&self) -> i16 {
+    // The poller and the local ready queue consume the same socket state.
+    pub(super) fn readiness(&self, check_work: bool) -> (i16, bool) {
         match self.wal_wait {
-            WalWait::Pending => return native_io::READ,
-            WalWait::Parked => return 0,
+            WalWait::Pending => return (native_io::READ, false),
+            WalWait::Parked => return (0, false),
             WalWait::Idle => {}
         }
+        let empty = self.tx.is_empty();
         #[cfg(feature = "tls")]
-        if self
-            .socket
-            .tls()
-            .is_some_and(crate::tls::Stream::wants_write)
-        {
-            return native_io::WRITE;
+        if let Some(tls) = self.socket.tls() {
+            let (pending, readable) = tls.readiness(check_work && empty);
+            if pending {
+                return (native_io::WRITE, false);
+            }
+            if readable {
+                return (native_io::READ, true);
+            }
         }
-        if self.tx.is_empty() || self.coalescing {
+        let interests = if empty || self.coalescing {
             native_io::READ
         } else {
             native_io::WRITE
-        }
+        };
+        let ready = self.coalescing || ((self.buffered || self.pushes) && empty);
+        (interests, check_work && ready)
     }
 
     pub(super) fn unregister(&self, delivery: &mut session::Delivery<'_>, slot: usize) {

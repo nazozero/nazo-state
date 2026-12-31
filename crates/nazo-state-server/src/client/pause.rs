@@ -550,7 +550,7 @@ impl Registry {
     }
     pub(crate) fn wake_waiting(&self) {
         for client in self.live() {
-            if client.waiting.load(Ordering::Acquire) {
+            if client.waiting() {
                 client.wake();
             }
         }

@@ -95,7 +95,7 @@ fn empty_buckets_keep_neighbors_on_both_sides_of_the_query_window() -> io::Resul
     for name in [b"last".as_slice(), b"twa", b"countall", b"countnan"] {
         let (lo, hi) = (27, 63);
         let selection = Selection::parse_options(&[b"AGGREGATION", name, b"5", b"EMPTY"], lo, hi)?;
-        let expected = selection.aggregate(&samples, lo, hi, name, 5)?;
+        let expected = selection.aggregate(&samples, lo, hi, name, 5, false)?;
         let actual = selection.rows(&series, lo, hi, false)?;
         assert_eq!(actual, expected);
         if name == b"last" {
@@ -105,6 +105,11 @@ fn empty_buckets_keep_neighbors_on_both_sides_of_the_query_window() -> io::Resul
             assert_eq!(actual.first().copied(), Some((25, 28.5)));
             assert_eq!(actual.last().copied(), Some((60, 61.5)));
         }
+        let mut page = selection;
+        page.count = Some(2);
+        let backwards = page.rows(&series, lo, hi, true)?;
+        assert_eq!(backwards, [actual[7], actual[6]]);
+        assert_eq!(page.rows(&series, lo, hi, false)?, actual[..2]);
     }
     Ok(())
 }
@@ -132,5 +137,37 @@ fn narrow_aligned_pages_keep_the_later_duplicate_and_missing_columns() -> io::Re
         RespVersion::Resp2,
     )?;
     assert_eq!(out, b"*1\r\n*2\r\n:1\r\n*2\r\n+1\r\n+10\r\n");
+    Ok(())
+}
+
+#[test]
+fn empty_aggregation_counts_the_page_not_the_timestamp_span() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let end = 100_000_000;
+    for (ts, value) in [(0, 2.), (end, 6.)] {
+        db.ts_add(
+            b"s",
+            (ts, value),
+            &Default::default(),
+            None,
+            SeriesWrite::Add,
+        )?;
+    }
+    let raw = store.get_owned(b"s").unwrap();
+    let series = TimeSeries::open(&raw)?;
+    let mut query = Selection::parse_options(&[b"AGGREGATION", b"last", b"1", b"EMPTY"], 0, end)?;
+    assert!(query.rows(&series, 0, end, false).is_err());
+    query.count = Some(0);
+    assert!(query.rows(&series, 0, end, true)?.is_empty());
+    query.count = Some(2);
+    assert_eq!(query.rows(&series, 0, end, false)?, [(0, 2.), (1, 2.)]);
+    assert_eq!(
+        query.rows(&series, 0, end, true)?,
+        [(end, 6.), (end - 1, 2.)]
+    );
+    let columns = query.columns(&series, 0, end, Some(b"sum,last"), true)?;
+    assert_eq!(columns[0], [(end - 1, 0.), (end, 6.)]);
+    assert_eq!(columns[1], [(end - 1, 2.), (end, 6.)]);
     Ok(())
 }

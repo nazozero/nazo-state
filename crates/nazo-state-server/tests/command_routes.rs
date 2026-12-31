@@ -999,3 +999,29 @@ fn madd_auto_timestamps_share_the_transaction_clock() -> std::io::Result<()> {
     assert!(times[0].starts_with(':') && times.iter().all(|t| *t == times[0]));
     Ok(())
 }
+
+#[test]
+fn argrep_reports_exhaustion_without_publishing_partial_matches() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut value = vec![b'a'; 1 << 20];
+    *value.last_mut().unwrap() = b'z';
+    assert_eq!(
+        client.command(&[b"ARSET", b"a", b"0", b"z", &value])?,
+        b":2\r\n"
+    );
+    for pattern in [b"*z".as_slice(), b"*Z"] {
+        let mut args = vec![b"ARGREP".as_slice(), b"a", b"-", b"+", b"GLOB", pattern];
+        if pattern == b"*Z" {
+            args.push(b"NOCASE");
+        }
+        assert_eq!(
+            client.command(&args)?,
+            b"-ERR ARGREP pattern work exceeds service limit\r\n"
+        );
+        args.extend([b"LIMIT".as_slice(), b"1"]);
+        assert_eq!(client.command(&args)?, b"*1\r\n:0\r\n");
+    }
+    Ok(())
+}

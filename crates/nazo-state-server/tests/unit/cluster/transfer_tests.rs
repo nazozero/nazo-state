@@ -80,3 +80,31 @@ fn invalid_or_conflicting_image_leaves_all_target_keys_unchanged() {
     target.get(b"{test}one", |v| assert!(v.is_none())).unwrap();
     target.get(b"{test}two", |v| assert!(v.is_none())).unwrap();
 }
+
+#[test]
+fn image_capture_and_conflicts_do_not_count_as_key_access() -> io::Result<()> {
+    let source = Memory::new(1);
+    let target = Memory::new(1);
+    let key = b"{meta}k";
+    let ranges = &[(slot(key), slot(key))];
+    let freq = |db: &Memory| db.key_memory(key).unwrap().frequency;
+    for db in [&source, &target] {
+        db.configure_access(nazo_state::AccessConfig {
+            mode: nazo_state::AccessMode::Lfu,
+            lfu_log_factor: 0,
+            lfu_decay_minutes: 0,
+        })?;
+        db.put(key, b"value", None)?;
+    }
+    let before = (freq(&source), freq(&target));
+    let image = capture(&source, ranges, None)?;
+    assert!(capture(&source, ranges, Some(&image))?.is_empty());
+    assert_eq!(
+        install(&target, ranges, &image).unwrap_err().kind(),
+        io::ErrorKind::AlreadyExists
+    );
+    assert_eq!((freq(&source), freq(&target)), before);
+    source.get(key, |_| ())?;
+    assert_eq!(freq(&source), before.0 + 1);
+    Ok(())
+}

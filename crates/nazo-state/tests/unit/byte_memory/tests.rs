@@ -907,8 +907,8 @@ fn equal_hashes_still_compare_the_whole_key() {
         let h = 5;
         t.upsert(&hash, h, a, b"a", None);
         t.upsert(&hash, h, b, b"b", None);
-        assert_eq!(t.read(h, a), Some(b"a".as_slice()));
-        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+        assert_eq!(t.read_at(h, a, Instant::now), Some(b"a".as_slice()));
+        assert_eq!(t.read_at(h, b, Instant::now), Some(b"b".as_slice()));
         assert_eq!(
             t.take::<true>(h, a, |_| {})
                 .0
@@ -916,7 +916,7 @@ fn equal_hashes_still_compare_the_whole_key() {
                 .as_deref(),
             Some(b"a".as_slice())
         );
-        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+        assert_eq!(t.read_at(h, b, Instant::now), Some(b"b".as_slice()));
     }
 }
 

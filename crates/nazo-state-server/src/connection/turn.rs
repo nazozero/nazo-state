@@ -69,17 +69,15 @@ where
             return Ok(false);
         }
         #[cfg(feature = "tls")]
-        let events = if let Some(mut tls) = self.socket.tls() {
-            if tls.wants_write() {
-                match tls.flush() {
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
-                    result => result?,
-                }
-            }
+        let events = if let Some(tls) = self.socket.tls() {
+            let readable = match tls.begin_turn() {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
+                result => result?,
+            };
             if self.closing && self.tx.is_empty() {
                 return Ok(false);
             }
-            if tls.read_ready() {
+            if readable {
                 events | native_io::READ
             } else {
                 events
@@ -127,14 +125,7 @@ where
                     return Ok(true);
                 };
                 self.session = completion.session;
-                self.session
-                    .record
-                    .waiting
-                    .store(false, std::sync::atomic::Ordering::Release);
-                self.session
-                    .record
-                    .postponed
-                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session.record.finish_wait();
                 self.session
                     .record
                     .bind_notification(&delivery.notifier()?, slot);
@@ -156,7 +147,6 @@ where
             if !paused && !completed_deferred {
                 self.session.finish_command(&mut self.tx, reply_start);
             }
-            self.session.wait = None;
             self.buffered = self.decoder.start < self.rx.len();
         }
         self.pushes = self.session.drain(&mut self.tx)?;
@@ -880,9 +870,6 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     };
-    let _access = nazo_state::AccessNoTouch::client(
-        record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
-    );
     #[cfg(feature = "replication")]
     let history = if pure_control {
         None
@@ -987,10 +974,7 @@ pub(crate) fn execute_deferred(
                 if session.wait.is_none() {
                     return Err(io::Error::other("deferred command cannot resume"));
                 }
-                while !session.poll_wait(db, waiters, &mut out)? {
-                    delivery.wait_in_process(session.wait_deadline())?;
-                }
-                session.wait = None;
+                session.wait_in_process(db, &mut delivery, &mut out)?;
             }
             SlowOutcome::Executed { direct, quit, .. } => {
                 if direct.is_some() {
@@ -999,10 +983,7 @@ pub(crate) fn execute_deferred(
                     ));
                 }
                 if session.wait.is_some() {
-                    while !session.poll_wait(db, waiters, &mut out)? {
-                        delivery.wait_in_process(session.wait_deadline())?;
-                    }
-                    session.wait = None;
+                    session.wait_in_process(db, &mut delivery, &mut out)?;
                     session.finish_command(&mut out, 0);
                 }
                 return Ok((out, quit));

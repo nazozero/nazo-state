@@ -980,10 +980,9 @@ impl NativeBackend for ByteStore {
     fn native_set_read<R>(
         &self,
         key: &[u8],
-        mut read: impl FnMut(SetView) -> io::Result<R>,
+        read: impl FnMut(SetView) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.visit_set_index(key, &mut read)
-            .unwrap_or_else(|| self.read(key, |v| read(SetView::Bytes(v))))
+        self.read_set_view(key, read)
     }
 
     fn native_note_subexpiry(&self, key: &[u8]) {

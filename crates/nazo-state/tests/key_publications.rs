@@ -203,7 +203,7 @@ fn reads_publish_natural_expiration_once_and_routing_probes_do_not() {
     let db = ByteStore::new(4);
     let (callback, events) = listener();
     db.observe_keys(&callback);
-    for method in 0..7 {
+    for method in 0..8 {
         let key = format!("expired-{method}");
         db.put(
             key.as_bytes(),
@@ -226,6 +226,7 @@ fn reads_publish_natural_expiration_once_and_routing_probes_do_not() {
             3 => assert!(!db.contains_key(key.as_bytes())),
             4 => assert!(db.ttl(key.as_bytes()).is_none()),
             5 => assert!(db.expiration(key.as_bytes()).is_none()),
+            6 => assert!(db.get_owned(key.as_bytes()).is_none()),
             _ => db.read_entry_at(key.as_bytes(), Instant::now(), |value| {
                 assert!(value.is_none())
             }),
@@ -531,6 +532,8 @@ fn lfu_counts_the_visible_snapshot_once_per_requested_key() -> io::Result<()> {
             let before = frequency();
             assert!(db.replace_if_present(key, value));
             assert_eq!(frequency(), before + 1);
+            assert_eq!(db.get_owned(key).as_deref(), Some(value));
+            assert_eq!(frequency(), before + 2);
             for n in [2, 4, 17, nazo_state::MAX_READ_KEYS + 1] {
                 let mut keys = vec![b"miss".as_slice(); n];
                 keys[0] = key;

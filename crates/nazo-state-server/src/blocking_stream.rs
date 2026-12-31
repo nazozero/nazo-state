@@ -302,41 +302,25 @@ impl Block {
         Ok(())
     }
 
-    pub(super) fn poll(
-        &mut self,
-        db: &impl Engine,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        self.poll_inner(db, version, out, true)
-    }
-
     pub(super) fn timeout(
         &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
+        client: &crate::client::Record,
     ) -> io::Result<bool> {
         self.request_deadline = Some(Instant::now());
-        self.poll(db, version, out)
+        self.poll(db, version, out, Some(client))
     }
 
-    pub(super) fn initial(
+    pub(super) fn poll(
         &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
+        resumed: Option<&crate::client::Record>,
     ) -> io::Result<bool> {
-        self.poll_inner(db, version, out, false)
-    }
-
-    fn poll_inner(
-        &mut self,
-        db: &impl Engine,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-        timed: bool,
-    ) -> io::Result<bool> {
+        let timed = resumed.is_some();
         let now = Instant::now();
         if !self.is_series() && timed && self.request_deadline.is_some_and(|t| t <= now) {
             out.extend_from_slice(crate::resp::nil_array(version));
@@ -422,7 +406,7 @@ impl Block {
                 .iter()
                 .zip(eligible)
                 .map(|((key, _), yes)| (key.as_slice(), b">".as_slice(), yes)),
-            !timed,
+            resumed,
             out,
             version,
         );

@@ -1039,25 +1039,16 @@ impl<B: Body> Bank<B> {
 
         row.assign(time, None);
     }
-    fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
+    fn contains_permanent(&self, h: u64, k: &[u8]) -> bool {
         if let Some(access) = &self.access {
             let Some(i) = self.find(h, k) else {
                 return false;
             };
             let row = self.rows.get_bucket(i).unwrap();
-            if !permanent
-                && row.body.stored_deadline() != PERMANENT
-                && row.expiry(time).is_some_and(|d| Instant::now() >= d)
-            {
-                return false;
-            }
             row.body.access(access, i).read_touch();
             return true;
         }
-        let Some(row) = self.rows.find(h, |r| r.body.matches(k)) else {
-            return false;
-        };
-        permanent || row.expiry(time).is_none_or(|d| Instant::now() < d)
+        self.rows.find(h, |r| r.body.matches(k)).is_some()
     }
     fn replace_if_present(
         &mut self,
@@ -1065,18 +1056,20 @@ impl<B: Body> Bank<B> {
         k: &[u8],
         v: &[u8],
         time: &mut Deadlines,
-    ) -> Option<bool> {
-        let row = self.rows.find_mut(h, |r| r.body.matches(k))?;
+    ) -> Option<(usize, bool)> {
+        let mut entry = self.rows.find_entry(h, |r| r.body.matches(k)).ok()?;
+        let bucket = entry.bucket_index();
+        let row = entry.get_mut();
         if row.body.stored_deadline() != PERMANENT
             && row.expiry(time).is_some_and(|d| Instant::now() >= d)
         {
-            return Some(false);
+            return Some((bucket, false));
         }
         let before = row.body.footprint();
         row.body.overwrite(v);
         self.allocated = self.allocated - before + row.body.footprint();
         row.assign(time, None);
-        Some(true)
+        Some((bucket, true))
     }
     fn exchange<const RETURN_OLD: bool, const TRACK_ACCESS: bool>(
         &mut self,
@@ -1452,10 +1445,15 @@ impl Compact {
         }
     }
     #[inline(always)]
-    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
-        visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))
+    pub(super) fn contains_permanent(&self, h: u64, k: &[u8]) -> bool {
+        visit!(&self.width,b=>b.contains_permanent(h,k))
     }
-    pub(super) fn replace_if_present(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<bool> {
+    pub(super) fn replace_if_present(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<(usize, bool)> {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {

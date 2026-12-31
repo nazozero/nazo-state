@@ -145,6 +145,7 @@ impl Session {
         #[cfg(feature = "replication")] history: Option<History<'_>>,
         reply: &mut impl Reply,
     ) -> io::Result<(bool, bool)> {
+        let _access = self.record.access_scope();
         let Command {
             db,
             args,

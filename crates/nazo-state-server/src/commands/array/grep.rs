@@ -117,26 +117,33 @@ pub(super) fn run(
                 a == b
             }
         };
-        let matches = |predicate: &Predicate<'_>, value: &[u8]| match predicate {
-            Predicate::Exact(pattern) => equal(pattern, value),
-            Predicate::Contains(pattern) => {
-                pattern.is_empty()
-                    || value
-                        .windows(pattern.len())
-                        .any(|part| equal(part, pattern))
-            }
-            Predicate::Glob(pattern) if nocase => {
-                pattern.matches_ascii_lowercase(value, scan::MATCH_WORK)
-            }
-            Predicate::Glob(pattern) => scan::member_matches(pattern, value),
-            Predicate::Regular(compiled) => compiled.is_match(value),
+        let matches = |predicate: &Predicate<'_>, value: &[u8]| -> io::Result<bool> {
+            Ok(match predicate {
+                Predicate::Exact(pattern) => equal(pattern, value),
+                Predicate::Contains(pattern) => {
+                    pattern.is_empty()
+                        || value
+                            .windows(pattern.len())
+                            .any(|part| equal(part, pattern))
+                }
+                Predicate::Glob(pattern) => {
+                    let mut work = scan::MATCH_WORK;
+                    if nocase {
+                        pattern.matches_ascii_lowercase_with_budget(value, &mut work)
+                    } else {
+                        pattern.matches_with_budget(value, &mut work)
+                    }
+                    .ok_or_else(|| invalid("ERR ARGREP pattern work exceeds service limit"))?
+                }
+                Predicate::Regular(compiled) => compiled.is_match(value),
+            })
         };
         let mut selected = Vec::new();
         for item in array.range(start, end)? {
             let item = item?;
             let mut accepted = all;
             for predicate in &predicates {
-                let matched = matches(predicate, item.1);
+                let matched = matches(predicate, item.1)?;
                 if matched != all {
                     accepted = matched;
                     break;

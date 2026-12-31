@@ -977,7 +977,7 @@ impl Transaction {
             args,
             false,
             #[cfg(feature = "replication")]
-            Some(_waiters.primary.clone()),
+            _waiters.primary.clone(),
             #[cfg(feature = "replication")]
             self.write_offset,
             reply,
@@ -1046,12 +1046,8 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
-        let metadata = crate::commands::acl_metadata(args);
-        let row = metadata.map(|(_, row)| row);
-        if metadata
-            .as_ref()
-            .is_some_and(|(_, row)| row.details().flags().contains(&"no_multi"))
-        {
+        let row = crate::commands::metadata::resolve(args).map(|(_, row)| row);
+        if row.is_some_and(|row| row.details().flags().contains(&"no_multi")) {
             self.poisoned = true;
             resp::error(out, "-ERR Command not allowed inside a transaction");
             return;
@@ -1106,7 +1102,7 @@ impl Transaction {
                 } else {
                     resp::wrong_arity(out, args.at(0));
                 }
-            } else if metadata.is_none() {
+            } else if row.is_none() {
                 resp::unknown_command(out, args);
             } else {
                 out.extend_from_slice(b"-ERR ");
@@ -1135,11 +1131,13 @@ impl Transaction {
         if matches!(command.keys, Keys::None) && crate::config::sets_memory_limit(args) {
             self.sets_memory_limit = true;
         }
-        self.writes |= row.is_some_and(|row| row.writes);
+        if let Some(row) = row {
+            self.writes |= row.writes;
+            self.deny_oom |= row.deny_oom;
+        }
         self.controls_pause |= crate::client::pause::control(args)
             || crate::hash_slot::changes_slots(args)
             || crate::client::pause::changes_replication_role(verb);
-        self.deny_oom |= crate::memory_controls::deny_oom(args);
         self.commands.push(command);
         out.extend_from_slice(b"+QUEUED\r\n");
     }

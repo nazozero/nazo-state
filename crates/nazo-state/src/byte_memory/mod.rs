@@ -480,14 +480,13 @@ impl ByteStore {
             return true;
         }
         let mut table = guard.track();
-        let metadata = Self::search_metadata_key(key);
-        let retained = metadata && table.find(h, key).is_some();
-        let (changed, retired) =
-            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
-        if metadata && changed {
-            self.note_search_catalog(key, Some(value));
-        } else if retained && table.find(h, key).is_none() {
-            self.note_search_catalog(key, None);
+        let Some((changed, retired)) =
+            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled())
+        else {
+            return false;
+        };
+        if Self::search_metadata_key(key) {
+            self.note_search_catalog(key, changed.then_some(value));
         }
         drop(table);
         drop(retired);
@@ -499,10 +498,12 @@ impl ByteStore {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
-        let permanent = shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER;
-        let present = table.contains(hash, key, permanent);
-        if present || !self.reclaim_miss(&table, hash, key, permanent) {
-            return present;
+        if shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER {
+            return table.contains_permanent(hash, key);
+        }
+        let (value, expired) = table.lookup_observed::<false>(hash, key, Instant::now);
+        if !expired || !self.lazy_expiry_enabled() {
+            return value.is_some();
         }
         drop(table);
         self.reclaimed_entry(hash, key, None, |entry, _| entry.is_some())
@@ -576,7 +577,7 @@ impl ByteStore {
     #[inline]
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         // An owned read does not need a second, pinned canonical image.
-        self.visit_set_index(key, |view| match view {
+        self.read_set_view(key, |view| match view {
             crate::native::SetView::Resident(set) => Some(set.owned_value()),
             crate::native::SetView::List(z) => Some(z.owned()),
             crate::native::SetView::Stream(z) => Some(z.owned()),
@@ -594,7 +595,6 @@ impl ByteStore {
             }
             crate::native::SetView::Overlay(..) => unreachable!(),
         })
-        .unwrap_or_else(|| self.read(key, |v| v.map(<[u8]>::to_vec)))
     }
     /// Remove and return a live value. Suitable heap-backed values transfer their
     /// allocation. A disproportionately large packed key is released separately

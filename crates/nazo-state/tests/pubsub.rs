@@ -223,3 +223,34 @@ fn overlapping_rollbacks_cannot_release_later_events() {
     assert_eq!(sub.try_recv().unwrap().unwrap().payload.as_ref(), b"kept");
     assert!(sub.try_recv().unwrap().is_none());
 }
+
+#[test]
+fn deferred_inbox_destruction_can_drop_another_subscription() {
+    let (done, wait) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        for commit in [false, true] {
+            let broker = PubSub::default();
+            let mut captured = broker.subscriber(4096, || {});
+            captured.subscribe(b"captured");
+            let mut sub = broker.subscriber(4096, move || {
+                let _ = captured.len();
+            });
+            sub.subscribe(b"a");
+            // A nonempty inbox needs no notification to keep it alive on commit.
+            assert_eq!(broker.publish(b"a", b"first"), 1);
+            let batch = broker.publication_batch();
+            assert_eq!(broker.publish(b"a", b"second"), 1);
+            drop(sub);
+            if commit {
+                batch.commit();
+            } else {
+                drop(batch);
+            }
+            assert!(broker.channels(None).is_empty());
+        }
+        done.send(()).unwrap();
+    });
+    wait.recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
+    worker.join().unwrap();
+}

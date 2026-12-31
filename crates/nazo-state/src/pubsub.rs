@@ -287,17 +287,20 @@ impl Deferred {
             .push((inbox.clone(), accepted.then(|| message.clone())));
         accepted
     }
-    fn truncate(&mut self, checkpoint: usize) {
+    fn truncate(&mut self, checkpoint: usize) -> Vec<(Arc<Inbox>, Option<Message>)> {
         if self.events.len() == checkpoint {
-            return;
+            return Vec::new();
         }
         // Guards can be dropped in any order. A rollback discarding a younger
         // batch's prefix must move its boundary before more publications arrive.
         for at in self.checkpoints.iter_mut().flatten() {
             *at = (*at).min(checkpoint);
         }
-        self.events.truncate(checkpoint);
         self.pending.clear();
+        if checkpoint == 0 {
+            return std::mem::take(&mut self.events);
+        }
+        let discarded = self.events.split_off(checkpoint);
         for (inbox, message) in &self.events {
             let (bytes, closed) = self.pending.entry(Arc::as_ptr(inbox) as usize).or_default();
             if let Some(message) = message {
@@ -306,6 +309,7 @@ impl Deferred {
                 *closed = true;
             }
         }
+        discarded
     }
 }
 
@@ -319,19 +323,19 @@ impl Drop for PublicationBatch<'_> {
         let mut routes = self.broker.routes.lock().unwrap();
         let pending = routes.deferred.as_mut().expect("active publication batch");
         let checkpoint = pending.checkpoints[self.slot].take().unwrap();
-        if !self.committed {
-            pending.truncate(checkpoint);
-        }
-        let events = if pending.checkpoints.iter().all(Option::is_none) {
+        // The last inbox can own a callback whose captured subscriptions
+        // reenter this broker on drop. Retain both event lists past unlock.
+        let _discarded = (!self.committed).then(|| pending.truncate(checkpoint));
+        let mut events = if pending.checkpoints.iter().all(Option::is_none) {
             routes.deferred.take().unwrap().events
         } else {
             Vec::new()
         };
-        let mut notifications = Vec::new();
-        for (inbox, message) in events {
-            enqueue(&inbox, message, &mut notifications);
-        }
         drop(routes);
+        let mut notifications = Vec::new();
+        for (inbox, message) in &mut events {
+            enqueue(inbox, message.take(), &mut notifications);
+        }
         drop(self.gate.take());
         for inbox in notifications {
             (inbox.notify)();

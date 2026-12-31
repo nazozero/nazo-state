@@ -32,17 +32,18 @@ fn subkey_commands_preserve_error_priority_and_lfu_observations() -> io::Result<
         (b"HPTTL".as_slice(), b"h".as_slice(), b"FIELDS".as_slice()),
         (b"SPTTL", b"s", b"MEMBERS"),
     ] {
+        // Type validation and the field lookup are one user access.
         let before = freq(key);
         let args = [command, key, keyword, b"1", b"f"];
         assert_eq!(run(&args)?, b"*1\r\n:-1\r\n");
-        assert_eq!(freq(key), before + 2);
+        assert_eq!(freq(key), before + 1);
         {
             let _peek = AccessNoTouch::enter();
             assert_eq!(run(&args)?, b"*1\r\n:-1\r\n");
         }
-        assert_eq!(freq(key), before + 2);
+        assert_eq!(freq(key), before + 1);
         assert!(run(&[command, key, keyword, b"bad", b"f"])?.starts_with(b"-ERR Number"));
-        assert_eq!(freq(key), before + 3);
+        assert_eq!(freq(key), before + 2);
         let before = freq(b"wrong");
         assert!(run(&[command, b"wrong"])?.starts_with(b"-ERR wrong number"));
         assert_eq!(freq(b"wrong"), before);
@@ -61,6 +62,38 @@ fn subkey_commands_preserve_error_priority_and_lfu_observations() -> io::Result<
         );
     }
     assert_eq!(freq(b"wrong"), before);
+    let request = |cmd: &str| {
+        run(&cmd
+            .split_ascii_whitespace()
+            .map(str::as_bytes)
+            .collect::<Vec<_>>())
+    };
+    for command in [
+        "HTTL s FIELDS 1 m",
+        "STTL h MEMBERS 1 f",
+        "HEXPIRE s 10 FIELDS 1 f",
+        "SEXPIRE h 10 MEMBERS 1 m",
+        "HPERSIST s FIELDS 1 m",
+        "SPERSIST h MEMBERS 1 f",
+        "HGETDEL s FIELDS 1 m",
+        "HGETEX s FIELDS 1 m",
+        "HTTL s FIELDS 2 m",
+        "STTL h MEMBERS 2 f",
+        "HEXPIRE s bad FIELDS 1 f",
+        "SEXPIRE h bad MEMBERS 1 m",
+        "HGETDEL s FIELDS 2 m",
+        "HGETEX s FIELDS 2 m",
+    ] {
+        assert!(request(command)?.starts_with(b"-WRONGTYPE "), "{command}");
+    }
+    for command in [
+        "SADDEX h MEMBERS 2 m",
+        "HSETEX s FIELDS 2 f v",
+        "HTTL h FIELDS 2 f",
+        "STTL s MEMBERS 2 m",
+    ] {
+        assert!(request(command)?.starts_with(b"-ERR "), "{command}");
+    }
     Ok(())
 }
 

@@ -269,11 +269,10 @@ impl OrderedBatch<'_> {
             }
         }
         self.patches[index] = None;
-        self.dirty |= 1u64 << index;
-        self.deadline_only &= !(1u64 << index);
+        self.dirty |= bit;
         if relative {
-            self.deadline_only |= 1u64 << index;
-            self.renew |= 1u64 << index;
+            self.deadline_only |= bit;
+            self.renew |= bit;
         }
         Ok(())
     }
@@ -409,19 +408,8 @@ impl OrderedBatch<'_> {
         }
         match &mut self.changes[index] {
             RowChange::ContainerDelta(_) => unreachable!("not an ordered edit"),
-            row
-            @ (RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_))
-                if compact =>
-            {
-                *row = RowChange::Expiration(at);
-            }
             RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_) => {
-                let value = self.original[index].unwrap().value.to_vec();
-                self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
-                self.changes[index] = RowChange::Value(Change::Put {
-                    value,
-                    expires_at: at,
-                });
+                self.changes[index] = RowChange::Expiration(at);
             }
             RowChange::Value(Change::Put { expires_at, .. })
             | RowChange::Put { expires_at, .. }
@@ -442,8 +430,6 @@ impl OrderedBatch<'_> {
             if !shorten {
                 self.renew |= bit;
             }
-        } else {
-            self.deadline_only &= !bit;
         }
         self.dirty |= bit;
         Ok(())

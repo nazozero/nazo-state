@@ -60,9 +60,6 @@ impl NativeSequence {
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
 
     pub(crate) fn raw(&self) -> &[u8] {
         &self.image()[..self.canonical_len()]
@@ -178,7 +175,7 @@ impl ByteStore {
                 totals: self.totals.clone(),
             }));
             let mut t = guard.track();
-            let word = t.capture_access(None);
+            let word = t.capture_access(None, false);
             t.touch(key);
             if long {
                 let bytes = Payload::Native(owner);
