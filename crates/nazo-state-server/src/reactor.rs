@@ -193,6 +193,7 @@ where
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
+    let mut wake_buf = Vec::new();
     let mut cpu = diagnostics::Window::default();
 
     ready_to_accept()?;
@@ -333,7 +334,8 @@ where
                 if index == 1 {
                     registered = false;
                     retry_wake_at = Some(now + MAINTENANCE);
-                    for slot in pubsub.take_ready()? {
+                    pubsub.take_ready_into(&mut wake_buf)?;
+                    for slot in wake_buf.drain(..) {
                         schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                     }
                     continue;
@@ -351,7 +353,8 @@ where
                 continue;
             }
             if index == 1 {
-                for slot in pubsub.take_ready()? {
+                pubsub.take_ready_into(&mut wake_buf)?;
+                for slot in wake_buf.drain(..) {
                     schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
             } else if index == 0 {
@@ -812,7 +815,8 @@ where
                 Err(error) => return Err(error),
             }
             if !registered {
-                for slot in pubsub.take_ready()? {
+                pubsub.take_ready_into(&mut wake_buf)?;
+                for slot in wake_buf.drain(..) {
                     schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
             }

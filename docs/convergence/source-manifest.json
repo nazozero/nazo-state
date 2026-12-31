@@ -642,8 +642,8 @@
       "sha256": "5292aa84f15d03406a6c424a59e56ef1da79f1c0c95c829d1e818efc8de7e1fd"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 33306,
-      "sha256": "9b67c9c00b84ae35a5adc41630ecfb2519438ffd8c1bab9b1ccbec4f59d4ae80"
+      "bytes": 33507,
+      "sha256": "e498f208c1d9acbe30b907eb66609853caa1ead1fbed929a70198aed9485d142"
     },
     "crates/nazo-state-server/src/reactor/completion.rs": {
       "bytes": 931,
@@ -926,8 +926,8 @@
       "sha256": "f71a95f8b72d44be048649640ebe688a18347f4d790b0033ecd2c1dce715a0c8"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 70711,
-      "sha256": "012a66803234981e0ac2fef5491a7f8ddc54cf09bd06018b8ea7ea32aeb021a7"
+      "bytes": 72152,
+      "sha256": "e2b82aabb21063d2c9190ffe3f837c06a2f981b098cc8a779db3ac123bd297b5"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 9803,
@@ -1222,8 +1222,8 @@
       "sha256": "0075a8a8aac535b1bcff811f7371cf34a7c5a41db84fd85eed89bb6f919866db"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
-      "bytes": 25966,
-      "sha256": "58aad07b78e9440a4f79bf2882006499ebf91381fe13040abc6656a22982fb76"
+      "bytes": 28270,
+      "sha256": "2a4d33a2f4fae650a87898b9f407142b3cfc928524e7ec7c375a8e6d35e3c049"
     },
     "crates/nazo-state-server/tests/unit/admission.rs": {
       "bytes": 1888,
@@ -1592,6 +1592,10 @@
     "crates/nazo-state-server/tests/unit/session/settings.rs": {
       "bytes": 2979,
       "sha256": "18a0ac752348e2eddee861cbf85724b4d6ba2f5157a452bf5b9939950c9d63f6"
+    },
+    "crates/nazo-state-server/tests/unit/session/wake.rs": {
+      "bytes": 4593,
+      "sha256": "5e984bef272cb3c33e210f4f7cce3cf50d476313f393192589ca1935d5e920ae"
     },
     "crates/nazo-state-server/tests/unit/startup.rs": {
       "bytes": 5254,
@@ -4280,5 +4284,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "cc6a08f774534bc93c21597b8cefd22e630e6de5"
+  "upstream_main": "67041039ca8f095bec1b069cbd9ba2ff2b7d7e81"
 }
