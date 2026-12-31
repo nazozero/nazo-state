@@ -213,7 +213,40 @@ pub(super) fn stats(
     resp::int(out, functions as i64);
 }
 
-/// Read-only catalog operations share parsing between standalone and EXEC.
+/// Only catalog operations participate in EXEC. KILL is handled by the session.
+#[derive(Clone, Copy)]
+pub(crate) enum FunctionControl {
+    Read(ReadControl),
+    Write(WriteControl),
+}
+
+impl FunctionControl {
+    pub(crate) fn from_lookup(lookup: &str) -> Option<Self> {
+        Some(match lookup {
+            "function|help" => Self::Read(ReadControl::Help),
+            "function|list" => Self::Read(ReadControl::List),
+            "function|stats" => Self::Read(ReadControl::Stats),
+            "function|dump" => Self::Read(ReadControl::Dump),
+            "function|load" => Self::Write(WriteControl::Load),
+            "function|restore" => Self::Write(WriteControl::Restore),
+            "function|delete" => Self::Write(WriteControl::Delete),
+            "function|flush" => Self::Write(WriteControl::Flush),
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn parse(args: Args<'_>) -> Option<Self> {
+        if !args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
+            return None;
+        }
+        Self::from_lookup(crate::commands::metadata::resolve(args)?.1.lookup)
+    }
+
+    pub(crate) fn writes(args: Args<'_>) -> bool {
+        matches!(Self::parse(args), Some(Self::Write(_)))
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum ReadControl {
     Help,
@@ -233,42 +266,11 @@ enum PreparedRead {
 }
 
 impl ReadControl {
-    pub(crate) fn parse(args: Args<'_>) -> Option<Self> {
-        if !args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-            return None;
-        }
-        let sub = args.get(1)?;
-        [
-            (b"HELP".as_slice(), Self::Help),
-            (b"LIST", Self::List),
-            (b"STATS", Self::Stats),
-            (b"DUMP", Self::Dump),
-        ]
-        .into_iter()
-        .find_map(|(name, read)| sub.eq_ignore_ascii_case(name).then_some(read))
-    }
-
-    pub(crate) fn arity_error(self, n: usize) -> Option<&'static [u8]> {
-        if n == 2 {
-            return None;
-        }
-        match self {
-            Self::Help => Some(b"function|help"),
-            Self::Stats => Some(b"function|stats"),
-            Self::Dump => Some(b"function|dump"),
-            Self::List => None,
-        }
-    }
-
     pub(crate) fn needs_owner(self) -> bool {
         !matches!(self, Self::Help)
     }
 
     fn prepare(self, args: Args<'_>, out: &mut Vec<u8>) -> Option<PreparedRead> {
-        if let Some(name) = self.arity_error(args.len()) {
-            resp::wrong_arity(out, name);
-            return None;
-        }
         Some(match self {
             Self::Help => PreparedRead::Help,
             Self::Stats => PreparedRead::Stats,
@@ -379,35 +381,7 @@ pub(crate) enum WriteControl {
 }
 
 impl WriteControl {
-    pub(crate) fn parse(args: Args<'_>) -> Option<Self> {
-        if !args.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-            return None;
-        }
-        let sub = args.get(1)?;
-        [
-            (b"LOAD".as_slice(), Self::Load),
-            (b"RESTORE", Self::Restore),
-            (b"DELETE", Self::Delete),
-            (b"FLUSH", Self::Flush),
-        ]
-        .into_iter()
-        .find_map(|(name, write)| sub.eq_ignore_ascii_case(name).then_some(write))
-    }
-
-    pub(crate) fn arity_error(self, n: usize) -> Option<&'static [u8]> {
-        match self {
-            Self::Load if n < 3 => Some(b"function|load"),
-            Self::Restore if n < 3 => Some(b"function|restore"),
-            Self::Delete if n != 3 => Some(b"function|delete"),
-            _ => None,
-        }
-    }
-
     fn prepare(self, a: Args<'_>, out: &mut Vec<u8>) -> Option<Mutation> {
-        if let Some(name) = self.arity_error(a.len()) {
-            resp::wrong_arity(out, name);
-            return None;
-        }
         Some(match self {
             Self::Load => {
                 let mut replace = false;
@@ -579,8 +553,19 @@ fn dispatch_catalog(
         return Ok(());
     }
     if a.at(0).eq_ignore_ascii_case(b"FUNCTION") {
-        if let Some(read) = ReadControl::parse(a) {
-            return match read.prepare(a, out) {
+        let Some((control, row)) = super::resolve_control(a, FunctionControl::from_lookup) else {
+            resp::error(
+                out,
+                "-ERR invalid or unsupported FUNCTION subcommand or arguments",
+            );
+            return Ok(());
+        };
+        if !row.accepts_arity(a.len()) {
+            resp::wrong_arity(out, row.lookup.as_bytes());
+            return Ok(());
+        }
+        return match control {
+            FunctionControl::Read(read) => match read.prepare(a, out) {
                 Some(PreparedRead::Help) => {
                     help(out);
                     Ok(())
@@ -601,20 +586,15 @@ fn dispatch_catalog(
                     }
                 },
                 None => Ok(()),
-            };
-        }
-        if let Some(write) = WriteControl::parse(a) {
-            if let Some(mutation) = write.prepare(a, out) {
-                let result = waiters.functions.mutate(db, mutation)?;
-                write.reply(result, out);
+            },
+            FunctionControl::Write(write) => {
+                if let Some(mutation) = write.prepare(a, out) {
+                    let result = waiters.functions.mutate(db, mutation)?;
+                    write.reply(result, out);
+                }
+                Ok(())
             }
-        } else {
-            resp::error(
-                out,
-                "-ERR invalid or unsupported FUNCTION subcommand or arguments",
-            );
-        }
-        return Ok(());
+        };
     }
     let Some(call) = Call::prepare(a, out) else {
         return Ok(());

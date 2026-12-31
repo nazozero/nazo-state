@@ -77,7 +77,7 @@ pub(super) fn execute_nested_with<T>(
     if metadata.details().flags().contains(&"noscript") || (!read && read_only) {
         return Ok(Err("command is not allowed in this script"));
     }
-    if !crate::transaction::script_scope_supports(args, name) {
+    if !crate::transaction::script_scope_supports(args, name, metadata) {
         // Use public arity only to classify a rejected plan. Some legacy
         // search commands advertise a different arity from their native plan;
         // do not use metadata to reject any plan that the engine admitted.
@@ -229,9 +229,9 @@ pub(super) fn execute_nested_with<T>(
 
 fn nested_read_size(out: &mut Vec<u8>, read: &ReadReply<'_>, inner: RespVersion) -> Option<usize> {
     match read {
-        ReadReply::Value { bytes, .. } => Some(bytes.map_or(resp::nil(inner).len(), |v| {
-            v.len() + resp::decimal_digits(v.len()) + 5
-        })),
+        ReadReply::Value { bytes, .. } => {
+            Some(bytes.map_or(resp::nil(inner).len(), resp::bulk_size))
+        }
         ReadReply::Array(values) if values.len() < MAX_REPLY_NODES => {
             if let Ok(size) = resp::array_size_version(values, inner)
                 && size <= MAX_FRAME

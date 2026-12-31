@@ -126,55 +126,10 @@ impl Engine for Memory {
         Memory::scan_keys(self, cursor, count, visit)
     }
 
-    const ATOMIC_COMMANDS: bool = true;
-    fn command_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        let apply = |read: &dyn nazo_state::TransactionRead| {
-            Ok(crate::engine::scoped_edits(self, run(read)?))
-        };
-        if crate::replay::replaying() {
-            self.transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
-        } else {
-            self.transaction_scope_with_publish(apply, crate::client::tracking::published)
-        }
-    }
+    crate::engine::store_transactions!(self => self, replay = transaction_replay_scope_with_publish);
+
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)
-    }
-
-    fn commit_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            u64,
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                Ok(crate::engine::observed_edits(
-                    self,
-                    keys,
-                    run(entries, expired)?,
-                ))
-            },
-            crate::client::tracking::published,
-        )
-    }
-
-    fn commit_commands<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-        ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.native_transaction_with_publish(keys, run, crate::client::tracking::published)
     }
 
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
@@ -241,11 +196,7 @@ impl Engine for Memory {
                     },
                     (),
                 )
-            })?;
-            if nazo_state::native::has_subexpiry(val) {
-                self.native_note_subexpiry(key);
-            }
-            Ok(())
+            })
         }
     }
     fn byte_edit<R>(
@@ -276,30 +227,23 @@ impl Engine for Memory {
         out: &mut Vec<u8>,
         emit: impl FnOnce(&mut Vec<u8>, Option<&[u8]>),
     ) -> io::Result<()> {
-        match self.try_take(key, |v| {
-            let decoded =
-                nazo_state::native::decode_string(v).map_err(|_| crate::engine::WRONGTYPE)?;
-            if decoded.len() <= crate::resp::MAX_BULK {
-                Ok(())
-            } else {
-                Err("-ERR value exceeds service limit")
-            }
+        let mut prefix = 0;
+        match self.try_take(key, |raw| {
+            let value = crate::engine::string_value(raw)?;
+            crate::resp::check_bulk(value)?;
+            // Validation and removal share a guard. Only the escape prefix
+            // can differ between this view and the detached bytes.
+            prefix = raw.len() - value.len();
+            Ok(())
         }) {
-            Ok(bytes) => emit(
-                out,
-                bytes
-                    .as_deref()
-                    .map(|v| nazo_state::native::decode_string(v).unwrap()),
-            ),
+            Ok(bytes) => emit(out, bytes.as_deref().map(|raw| &raw[prefix..])),
             Err(msg) => crate::resp::error(out, msg),
         }
         Ok(())
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
-        // bulk writes the bounded error reply on failure. In that case the
-        // deadline callback aborts, just as the generic engine returns Keep.
         self.native_expire_if(key, at, |entry| {
-            Ok(crate::engine::string_bulk(out, entry.map(|e| e.value)) && entry.is_some())
+            Ok(crate::engine::getex_change(out, entry, at))
         })?;
         Ok(())
     }

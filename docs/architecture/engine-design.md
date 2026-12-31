@@ -74,16 +74,19 @@ globally atomic and does not remove expired residents.
 
 ## Persistence
 
-`DurableStore` reuses Store; Serde/Postcard apply to encoding/recovery, while
-live reads stay native. One complete checksummed frame encodes each transaction.
-Caller-driven group commit writes complete queued frames and calls sync_data.
-Each caller waits for its own ticket before publication. A lone caller syncs
-immediately; there is no background writer or enqueue-only acknowledgment.
+Embedded stores and the TCP service use one commit coordinator per WAL.
+Writers reserve frame order under the affected shard guards. Each checksummed
+frame advances the sequence by one. The I/O leader commits a contiguous prefix
+and releases the coordinator lock during I/O so later writers can queue.
 
-Lock order is affected shards, then the coordinator. Queued writers have disjoint
-shard sets. Checkpoint keeps all shard write locks through snapshot encoding and
-I/O: sync temporary file, rename over WAL, sync directory, then switch journal.
-The rejected checkpoint/WAL candidates are absent.
+Embedded callers publish after the OS write for `WriteStore` and after sync
+for `DurableStore`. The TCP service can publish before I/O and gate replies
+on the selected acknowledgement policy. On Linux, overlapping permanent
+puts can form a group before taking the same shard guard.
+
+An online checkpoint records a WAL position under each stripe's read guard.
+It projects newer operations from the WAL onto the corresponding stripes
+before publishing the snapshot. See [Reliability contracts](../operations/reliability.md).
 
 Append/checkpoint I/O errors poison the coordinator. Leader unwinding returns
 ownership, marks failure and wakes followers. Encoding errors before append do

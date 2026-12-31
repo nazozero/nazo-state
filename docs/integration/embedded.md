@@ -126,13 +126,13 @@ For 32-bit Linux and WebAssembly use `--no-default-features`, adding
 `--features persistence` for Linux. The default DiskANN engine requires a
 64-bit native target. The browser build includes persistence, time series and
 probabilistic structures. Pass `--search` to `tools/build-browser.sh` to add
-JSON and Search. Use WAL files without vector records for portable recovery.
+JSON and non-vector Search. Use WAL files without vector records for portable recovery.
 
 ### Linux 32-bit server
 
 The `linux-armv7` (hard-float) and `linux-i686` release archives use glibc,
 jemalloc, TLS and the same server defaults as 64-bit Linux except Vector Sets and Search (FT.*).
-Both features require DiskANN, which only builds on 64-bit hosts.
+The service uses 64-bit DiskANN for vector sets and vector search. Embedded browser and ARMv7 Flutter builds can use text, numeric, tag and geo indexes without DiskANN.
 Use the matching archive or install the target standard library and GNU cross
 compiler, configure Cargo's target linker and run one of these commands.
 

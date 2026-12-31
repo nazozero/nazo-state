@@ -39,12 +39,12 @@ impl<'a> Source<'a> {
         }
     }
 }
-struct Row<'a> {
+struct Row<'a, S = Source<'a>> {
     values: Vec<(Vec<u8>, Value<'a>)>,
     visible: Vec<Vec<u8>>,
-    source: Source<'a>,
+    source: S,
 }
-impl<'a> Row<'a> {
+impl<'a, S> Row<'a, S> {
     fn get(&self, key: &[u8]) -> Option<&Value<'a>> {
         self.values.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
@@ -67,6 +67,62 @@ impl<'a> Row<'a> {
         if visible {
             self.expose(name);
         }
+    }
+    // The index validates unique column names. Only later stages and
+    // query-produced fields can replace a value in this initial row.
+    fn push_schema_field(
+        &mut self,
+        charged: &mut usize,
+        name: &[u8],
+        value: Value<'a>,
+    ) -> io::Result<()> {
+        charge(charged, name.len() + value.size() + 64)?;
+        self.values.push((name.to_vec(), value));
+        Ok(())
+    }
+    fn insert_charged(
+        &mut self,
+        charged: &mut usize,
+        name: &[u8],
+        value: Value<'a>,
+        visible: bool,
+    ) -> io::Result<()> {
+        charge_column(charged, name, &value)?;
+        self.insert(name, value, visible);
+        Ok(())
+    }
+    fn evaluate<'r>(&'r mut self, expr: &'r Expr, properties: &[Vec<u8>]) -> io::Result<Value<'r>> {
+        for name in properties {
+            self.expose(name);
+        }
+        expr.evaluate(&|name| self.get(name).map(Value::borrowed))
+    }
+    fn load_field(
+        &self,
+        name: &[u8],
+        document: Option<&SearchMatch<'_>>,
+        schema: &Schema,
+        dialect: u8,
+    ) -> io::Result<Option<Value<'a>>> {
+        if let Some(hit) = document {
+            return Ok(projected(hit, schema, name, dialect, false)?.map(Value::into_owned));
+        }
+        Ok(self.get(name).map(|value| match value {
+            Value::Dual(value) if value.render_first => {
+                if matches!(value.value, Value::Null) && value.rendered == b"null".as_slice() {
+                    Value::Null
+                } else {
+                    Value::Bytes(value.rendered.clone())
+                }
+            }
+            value => value.clone(),
+        }))
+    }
+    fn into_visible(mut self) -> impl Iterator<Item = (Vec<u8>, Value<'a>)> {
+        self.visible.into_iter().filter_map(move |name| {
+            let i = self.values.iter().position(|(key, _)| key == &name)?;
+            Some((name, self.values.swap_remove(i).1))
+        })
     }
 }
 pub(super) enum Step<'a> {
@@ -300,17 +356,18 @@ fn projected<'a>(
     }
     hit.project_expression(schema, name, dialect, retained)
 }
-fn loaded(value: Value<'_>) -> Value<'_> {
-    match value {
-        Value::Dual(value) if value.render_first => {
-            if matches!(value.value, Value::Null) && value.rendered == b"null".as_slice() {
-                Value::Null
-            } else {
-                Value::Bytes(value.rendered)
-            }
-        }
-        value => value,
-    }
+fn projected_field<'a>(
+    hit: &'a SearchMatch<'a>,
+    schema: &Schema,
+    name: &[u8],
+    raw: &'a [u8],
+    dialect: u8,
+) -> io::Result<Value<'a>> {
+    Ok(projected(hit, schema, name, dialect, false)?.unwrap_or(Value::Bytes(Cow::Borrowed(raw))))
+}
+
+fn charge_column(used: &mut usize, name: &[u8], value: &Value<'_>) -> io::Result<()> {
+    charge(used, name.len() * 2 + value.size() + 96)
 }
 
 fn charge(used: &mut usize, bytes: usize) -> io::Result<()> {
@@ -376,13 +433,11 @@ fn group<'a>(
                 let value = rows[0]
                     .get(name)
                     .map_or(Value::Missing, |v| v.borrowed().into_owned());
-                charge(charged, name.len() * 2 + value.size() + 96)?;
-                grouped.insert(name, value, true);
+                grouped.insert_charged(charged, name, value, true)?;
             }
             for reducer in reducers {
                 let value = reducer.apply(&rows, charged)?;
-                charge(charged, reducer.alias.len() * 2 + value.size() + 96)?;
-                grouped.insert(&reducer.alias, value, true);
+                grouped.insert_charged(charged, &reducer.alias, value, true)?;
             }
             Ok(grouped)
         })
@@ -513,15 +568,15 @@ pub(super) fn evaluate(
                 visible: Vec::new(),
                 source: Source::Local(hit),
             };
-            for field in &schema.fields {
-                let value = if hit.needs_content() {
-                    super::loader::project_owner(db, schema, hit.identity, &field.name, dialect)?
-                } else {
-                    projected(hit, schema, &field.name, dialect, true)?
-                };
-                if let Some(value) = value {
-                    charge(&mut charged, field.name.len() + value.size() + 64)?;
-                    row.insert(&field.name, value, false);
+            if hit.needs_content() {
+                super::loader::project_schema(db, schema, hit.identity, dialect, |name, value| {
+                    row.push_schema_field(&mut charged, name, value)
+                })?;
+            } else {
+                for field in &schema.fields {
+                    if let Some(value) = projected(hit, schema, &field.name, dialect, true)? {
+                        row.push_schema_field(&mut charged, &field.name, value)?;
+                    }
                 }
             }
             for (name, value) in seed.values {
@@ -533,6 +588,38 @@ pub(super) fn evaluate(
         })
         .collect::<io::Result<Vec<_>>>()?;
     pipeline(db, id, schema, rows, steps, options, charged)
+}
+
+// LOAD * returns document contents, but only schema fields enter the expression
+// namespace. A non-schema field needs an explicit LOAD even if a row contains it.
+fn register_load_all(
+    schema: &Schema,
+    available: &mut BTreeSet<Vec<u8>>,
+    loaded: &mut BTreeSet<Vec<u8>>,
+) {
+    for field in &schema.fields {
+        available.insert(field.name.clone());
+        loaded.insert(field.name.clone());
+    }
+}
+
+// Resolve an entire LOAD against the names from earlier stages. Within
+// one LOAD, aliases become visible together, even when an alias is repeated.
+fn load_plan<'a>(
+    schema: &Schema,
+    loaded: &BTreeSet<Vec<u8>>,
+    fields: &[(&'a [u8], &'a [u8])],
+) -> impl Iterator<Item = (&'a [u8], &'a [u8], Option<&'a [u8]>)> {
+    fields.iter().map(move |&(source, alias)| {
+        let existing = if loaded.contains(alias) {
+            Some(alias)
+        } else if query::sortable_value(schema, source) {
+            Some(source)
+        } else {
+            None
+        };
+        (source, alias, existing)
+    })
 }
 
 struct PipelineStages<'a, E> {
@@ -564,6 +651,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         })
     }
     fn load_all<'r>(&mut self, rows: Vec<Row<'r>>) -> io::Result<Vec<Row<'r>>> {
+        register_load_all(self.schema, &mut self.available, &mut self.loaded_names);
         let mut selected = Vec::with_capacity(rows.len());
         for mut row in rows {
             if let Some(source) = row.source.hit() {
@@ -574,19 +662,8 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                 };
                 let current = source.with_fields(&fields);
                 for (name, raw) in fields.iter()? {
-                    let value = projected(&current, self.schema, name, self.dialect, false)?
-                        .map(Value::into_owned)
-                        .unwrap_or_else(|| Value::Bytes(Cow::Owned(raw.to_vec())));
-                    charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
-                    row.insert(name, value, true);
-                    self.register_loaded(name);
-                }
-            } else {
-                #[cfg(feature = "cluster")]
-                if matches!(row.source, Source::Remote(_)) {
-                    for name in &row.visible {
-                        self.register_loaded(name);
-                    }
+                    let value = projected_field(&current, self.schema, name, raw, self.dialect)?;
+                    row.insert_charged(&mut self.charged, name, value.into_owned(), true)?;
                 }
             }
             selected.push(row);
@@ -604,14 +681,8 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
             if matches!(row.source, Source::Remote(_)) {
                 row.expose(name);
             }
-            for property in &properties {
-                row.expose(property);
-            }
-            let value = expr
-                .evaluate(&|name| row.get(name).map(Value::borrowed))?
-                .into_owned();
-            charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
-            row.insert(name, value, true);
+            let value = row.evaluate(&expr, &properties)?.into_owned();
+            row.insert_charged(&mut self.charged, name, value, true)?;
         }
         Ok(())
     }
@@ -631,13 +702,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                     row.expose_existing(field);
                 }
             }
-            for property in &properties {
-                row.expose(property);
-            }
-            if expr
-                .evaluate(&|name| row.get(name).map(Value::borrowed))?
-                .truth()
-            {
+            if row.evaluate(&expr, &properties)?.truth() {
                 selected.push(row);
             }
         }
@@ -649,19 +714,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         rows: Vec<Row<'r>>,
         fields: &[(&[u8], &[u8])],
     ) -> io::Result<Vec<Row<'r>>> {
-        let plan: Vec<_> = fields
-            .iter()
-            .map(|&(source, alias)| {
-                let existing = if self.loaded_names.contains(alias) {
-                    Some(alias)
-                } else if query::sortable_value(self.schema, source) {
-                    Some(source)
-                } else {
-                    None
-                };
-                (source, alias, existing)
-            })
-            .collect();
+        let plan: Vec<_> = load_plan(self.schema, &self.loaded_names, fields).collect();
         for &(_, alias) in fields {
             self.register_loaded(alias);
         }
@@ -674,29 +727,18 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                 else {
                     continue;
                 };
-                Some(content)
+                Some((source, content))
             } else {
                 None
             };
+            let current = current_fields
+                .as_ref()
+                .map(|(hit, fields)| hit.with_fields(fields));
             for &(source, alias, existing) in &plan {
-                let value = if existing.is_none()
-                    && let (Some(hit), Some(content)) = (row.source.hit(), current_fields.as_ref())
-                {
-                    projected(
-                        &hit.with_fields(content),
-                        self.schema,
-                        source,
-                        self.dialect,
-                        false,
-                    )?
-                    .map(Value::into_owned)
-                } else {
-                    row.get(existing.unwrap_or(source))
-                        .map(|value| loaded(value.borrowed()).into_owned())
-                };
-                if let Some(value) = value {
-                    charge(&mut self.charged, alias.len() * 2 + value.size() + 96)?;
-                    row.insert(alias, value, true);
+                let name = existing.unwrap_or(source);
+                let document = current.as_ref().filter(|_| existing.is_none());
+                if let Some(value) = row.load_field(name, document, self.schema, self.dialect)? {
+                    row.insert_charged(&mut self.charged, alias, value, true)?;
                 }
             }
             selected.push(row);
@@ -772,8 +814,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
                         row.values.retain(|(key, _)| key != name);
                         continue;
                     };
-                    charge(&mut self.charged, name.len() * 2 + value.size() + 96)?;
-                    row.insert(name, value, false);
+                    row.insert_charged(&mut self.charged, name, value, false)?;
                 }
                 self.register_loaded(name);
             }
@@ -973,13 +1014,9 @@ fn pipeline(
     }
     let rows = rows
         .into_iter()
-        .map(|mut row| {
-            row.visible
-                .into_iter()
-                .filter_map(|name| {
-                    let i = row.values.iter().position(|(key, _)| key == &name)?;
-                    Some((name, row.values.swap_remove(i).1.into_owned()))
-                })
+        .map(|row| {
+            row.into_visible()
+                .map(|(name, value)| (name, value.into_owned()))
                 .collect()
         })
         .collect();
@@ -1043,3 +1080,7 @@ pub(super) fn emit(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/search/aggregate.rs"]
+mod tests;

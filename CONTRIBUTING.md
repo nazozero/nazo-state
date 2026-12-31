@@ -15,7 +15,7 @@ Describe the behavior change and how to reproduce it. Keep file moves separate
 from behavior changes. Preserve third-party notices when importing code or data.
 
 Cargo defaults to [nazo-state](crates/nazo-state/). Use `-p nazo-state-server`
-for the service and `--workspace` for all six members.
+for the service and `--workspace` for all workspace members.
 
 ## Rust and dependency policy
 
@@ -56,3 +56,22 @@ After reviewing the file list, run `python3 tools/source_manifest.py freeze`, re
 manifest diff, then run `python3 tools/source_manifest.py check`. CI checks the frozen inputs.
 For changes to persistence or execution paths, include the relevant fault controls and paired
 performance results. State which checks actually ran and record any regressions.
+
+## Release channels
+
+Push a `v<workspace version>` tag for the reviewed commit. The
+[release workflow](.github/workflows/release.yml) checks the packaged Rust library
+outside the workspace before creating a GitHub release. It then publishes
+`nazo-state` to crates.io, `@nazozero/nazo-state` to npm and the server image to
+GHCR. The final job checks that the tagged version is public on all four channels.
+Pull requests and manual runs do not publish.
+
+Keep the [crates.io trusted publisher](https://crates.io/docs/trusted-publishing/)
+bound to `nazozero/nazo-state` and `release.yml`. Only the library opts into registry
+publication. Linux builds in the workspace use the local `nazo-linux-io` source.
+If it changes, release the helper separately and update its exact version in
+the root manifest before tagging NazoState.
+
+If one channel fails, check the published versions before rerunning failed jobs.
+After a successful upload, retry only the visibility check if that is the sole failure.
+Never move a published tag or overwrite a registry version.

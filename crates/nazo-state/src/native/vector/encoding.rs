@@ -1,7 +1,24 @@
 use super::{corrupt, invalid};
-use std::{borrow::Cow, io};
-mod distance;
+use crate::native::ann::distance;
 pub(super) use distance::scan_float;
+use std::{borrow::Cow, io};
+
+#[inline(always)]
+fn scaled_q8(dot: f32, scale: f32, dim: usize) -> f32 {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if (dim >= 64
+        && std::is_x86_feature_detected!("avx512f")
+        && std::is_x86_feature_detected!("avx512bw")
+        || dim >= 32 && std::is_x86_feature_detected!("avx2"))
+        && std::is_x86_feature_detected!("fma")
+    {
+        // The reference's FMA-enabled vector kernels contract this final
+        // multiply/subtract, while their scalar fallback rounds twice.
+        return (-dot).mul_add(scale, 1.0);
+    }
+    let _ = dim;
+    1.0 - dot * scale
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
@@ -19,9 +36,17 @@ pub(super) fn q8_correction<A: diskann_wide::Architecture>(_: A, query: &[u8]) -
     #[cfg(target_arch = "x86_64")]
     if A::level() == <diskann_wide::arch::x86_64::V4 as diskann_wide::Architecture>::level()
         && query.len() <= 65536
-        && query.len().is_multiple_of(64)
+        && query.len() >= 64
     {
-        return Some(128 * query.iter().map(|&x| i32::from(x as i8)).sum::<i32>());
+        return Some(
+            128 * query
+                .as_chunks::<64>()
+                .0
+                .as_flattened()
+                .iter()
+                .map(|&x| i32::from(x as i8))
+                .sum::<i32>(),
+        );
     }
     let _ = query;
     None
@@ -46,7 +71,13 @@ pub(super) fn packed_q8_dot<A: diskann_wide::Architecture>(
         let r = A::u8x64::from_array(arch, r.map(|x| x ^ 128));
         acc = acc.dot_simd(r, q);
     }
-    (acc.sum_tree() - bias) as f32
+    let tail = query.len() / 64 * 64;
+    let extra = query[tail..]
+        .iter()
+        .zip(&row[tail..])
+        .map(|(&a, &b)| i32::from(a as i8) * i32::from(b as i8))
+        .sum::<i32>();
+    (acc.sum_tree() - bias + extra) as f32
 }
 
 #[inline(always)]
@@ -68,16 +99,16 @@ pub(super) fn q8_dot(a: &[u8], b: &[u8]) -> f32 {
 
 #[inline(always)]
 pub(super) fn q8_distance(dot: f32, a: f32, b: f32, dim: usize) -> f32 {
-    distance::scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
+    scaled_q8(dot, (a / 127.0) * (b / 127.0), dim).clamp(0.0, 2.0)
 }
 
 #[inline]
-fn binary_distance(hamming: f32, dim: usize) -> f32 {
+pub(super) fn binary_distance(hamming: f32, dim: usize) -> f32 {
     hamming * 2.0 / dim as f32
 }
 
-pub(super) fn binary_similarity(hamming: f32, dim: usize) -> f32 {
-    (1.0 - f64::from(binary_distance(hamming, dim)) / 2.0) as f32
+pub(super) fn similarity(distance: f32) -> f64 {
+    1.0 - f64::from(distance) / 2.0
 }
 
 impl Quantization {
@@ -161,10 +192,6 @@ impl Quantization {
         }
     }
 
-    pub(super) fn similarity(self, dim: usize, a: &Embedding<'_>, b: &Embedding<'_>) -> f32 {
-        (1.0_f64 - f64::from(self.distance(dim, a, b)) / 2.0) as f32
-    }
-
     pub(super) fn decode(self, dim: usize, value: &Embedding<'_>) -> Vec<f32> {
         match self {
             Self::Float => value
@@ -221,29 +248,42 @@ pub(crate) struct Embedding<'a> {
     pub range: f32,
 }
 
-/// The leading Hadamard rows used by Redis REDUCE. The weights can be
-/// regenerated from their indices without allocating a projection matrix.
-pub(super) fn project(values: &[f32], dim: usize) -> Vec<f32> {
-    project_with(values, dim, None)
+impl Embedding<'_> {
+    pub(super) fn matches(
+        &self,
+        l2: f32,
+        range: f32,
+        same_bytes: impl FnOnce(&[u8]) -> bool,
+    ) -> bool {
+        self.l2.to_bits() == l2.to_bits()
+            && self.range.to_bits() == range.to_bits()
+            && same_bytes(&self.data)
+    }
+}
+
+/// Redis REDUCE uses the leading rows of a scaled Hadamard matrix.
+pub(super) fn hadamard(input: usize) -> impl Fn(usize, usize) -> f32 + Copy {
+    let scale = (1.0 / (input as f64).sqrt()) as f32;
+    move |i, j| {
+        if (i & j).count_ones().is_multiple_of(2) {
+            scale
+        } else {
+            -scale
+        }
+    }
 }
 
 pub(super) fn project_with(values: &[f32], dim: usize, matrix: Option<&[u8]>) -> Vec<f32> {
     // Redis stores the float coefficients and accumulates each row in order.
     // A Walsh transform re-associates those sums and changes VEMB RAW and the
     // results of subsequent inserts after an RDB round trip.
-    let scale = (1.0 / (values.len() as f64).sqrt()) as f32;
+    let weight = hadamard(values.len());
     (0..dim)
         .map(|i| {
             let mut sum = 0.0_f32;
             for (j, &x) in values.iter().enumerate() {
                 let coefficient = matrix.map_or_else(
-                    || {
-                        if (i & j).count_ones().is_multiple_of(2) {
-                            scale
-                        } else {
-                            -scale
-                        }
-                    },
+                    || weight(i, j),
                     |matrix| {
                         let offset = (i * values.len() + j) * 4;
                         f32::from_le_bytes(matrix[offset..offset + 4].try_into().unwrap())

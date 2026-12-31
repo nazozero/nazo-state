@@ -101,6 +101,24 @@ fn stream_entry(id: &[u8], fields: Option<StreamFieldsRef<'_>>) -> io::Result<Re
     Ok(Reply::List(row))
 }
 
+// Publish the encoded value and its deadline in one indexed update across
+// native commands and both browser stores.
+pub(super) fn set_with_ttl(
+    backend: &impl NativeBackend,
+    key: &[u8],
+    value: &[u8],
+    ms: u64,
+) -> io::Result<()> {
+    let deadline = backend
+        .native_time_instant()
+        .checked_add(Duration::from_millis(ms))
+        .ok_or_else(|| invalid("invalid expiration"))?;
+    let value = encode_string(value).into_owned();
+    backend.native_indexed_update(key, WriteIntent::All, |_| {
+        (Change::until(value, deadline), ())
+    })
+}
+
 pub(super) fn invoke<B: NativeBackend>(
     db: &Native<B>,
     method: &str,
@@ -118,17 +136,7 @@ pub(super) fn invoke<B: NativeBackend>(
         }
         ("set", [k, v, ttl]) => {
             let ms = number::<std::num::NonZeroU64>(ttl)?.get();
-            let deadline = db
-                .backend()
-                .native_time_instant()
-                .checked_add(Duration::from_millis(ms))
-                .ok_or_else(|| invalid("invalid expiration"))?;
-            // A single update publishes both bytes and TTL, also for escaped strings.
-            let value = encode_string(v).into_owned();
-            db.backend()
-                .native_indexed_update(k, WriteIntent::All, |_| {
-                    (Change::until(value, deadline), ())
-                })?;
+            set_with_ttl(db.backend(), k, v, ms)?;
             Null
         }
         ("delete", [k]) => Bool(db.del(k)?),
@@ -382,12 +390,12 @@ pub(super) fn invoke<B: NativeBackend>(
         #[cfg(any(not(target_family = "wasm"), feature = "search"))]
         ("json.del", [k, path]) => count(db.json_del(k, &DocumentPath::parse(path)?)?)?,
         ("ts.add", [k, at, value]) => {
-            #[cfg(target_family = "wasm")]
-            if number::<i64>(at)? >= 1 << 53 {
-                return Err(invalid("timestamp exceeds JS safe integer range"));
-            }
             let at =
                 u64::try_from(number::<i64>(at)?).map_err(|_| invalid("negative timestamp"))?;
+            #[cfg(target_family = "wasm")]
+            if at >= 1 << 53 {
+                return Err(invalid("timestamp exceeds JS safe integer range"));
+            }
             count(db.ts_add(
                 k,
                 (at, parse_float(value)?),

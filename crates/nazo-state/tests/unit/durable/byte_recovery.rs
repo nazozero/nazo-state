@@ -54,6 +54,7 @@ fn vector_replay_rejects_unknown_encodings_and_partial_floats_with_valid_crc() {
             ef: 64,
             enc,
             start_vec: Bytes(&start),
+            projection: Bytes(&[]),
             expires_at: None,
             no_evict: false,
         });

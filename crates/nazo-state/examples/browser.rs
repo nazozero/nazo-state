@@ -8,9 +8,10 @@ mod commands;
 #[cfg(target_arch = "wasm64")]
 #[path = "browser/entropy.rs"]
 mod entropy;
+#[path = "../bindings/commands.rs"]
+mod ops;
 #[path = "browser/pubsub.rs"]
 mod pubsub;
-
 #[path = "browser/stream.rs"]
 mod stream;
 #[path = "browser/wal.rs"]

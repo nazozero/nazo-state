@@ -1,3 +1,4 @@
+import { methods } from "./wire.js";
 import { open, PubSub, utf8 } from "./index.js";
 
 function assert(ok, label) {
@@ -26,6 +27,16 @@ function checkTransfers(db) {
         result[0] = 1;
         assert(db.get(key)[0] === 23 && db.delete(key), "output ownership");
     }
+    // Exercise the same DB 0 escape and TTL on the buffered and raw command paths.
+    const reserved = Uint8Array.of(255, 70, 84);
+    const escaped = Uint8Array.of(255, 0, 255);
+    db.set(reserved, escaped, 60000);
+    assert(String(db.command("get", [reserved])) === String(escaped)
+        && db.command("pttl", [reserved]) > 0, "buffered write visible to commands");
+    db.command("set", [reserved, reserved, utf8.encode("60000")]);
+    assert(String(db.get(reserved)) === String(reserved)
+        && db.command("pttl", [reserved]) > 0, "command write visible to buffered reads");
+    db.delete(reserved);
     const longKey = new Uint8Array(8193).fill(5);
     db.set(longKey, key);
     assert(db.get(longKey)[0] === 17 && db.delete(longKey), "large key fallback");
@@ -90,6 +101,13 @@ function checkTransactions(db) {
 
 export async function check() {
     const [store, nested] = await Promise.all([open({ encoding: "bytes" }), open({ encoding: "bytes" })]);
+    const commands = new Set();
+    for (let proto = store; proto; proto = Object.getPrototypeOf(proto)) {
+        for (const name of Object.getOwnPropertyNames(proto))
+            if (name.startsWith("x") && typeof store[name] === "function") commands.add(name);
+    }
+    assert(commands.size > 0 && [...commands].sort().join() === methods.filter(m => m.startsWith("x")).sort().join(),
+        "shared and local stream methods");
     checkTransfers(store);
     checkTransactions(store);
     // A nested call during conversion must not overwrite the outer key.

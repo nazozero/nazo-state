@@ -51,6 +51,17 @@ impl<V> Change<V> {
             expires_at: Some(deadline),
         }
     }
+
+    pub(crate) fn map<U>(self, map: impl FnOnce(V) -> U) -> Change<U> {
+        match self {
+            Self::Keep => Change::Keep,
+            Self::Delete => Change::Delete,
+            Self::Put { value, expires_at } => Change::Put {
+                value: map(value),
+                expires_at,
+            },
+        }
+    }
 }
 
 /// A byte transaction may replace a value or edit only its deadline.
@@ -159,7 +170,7 @@ pub struct SweepStats {
 }
 
 /// Default number of in-memory lock domains. Chosen once when opening a store.
-/// Explicit shard counts and the on-disk sharded-byte layout are independent.
+/// Explicit shard counts override this choice. Lock sharding does not change the WAL format.
 pub fn default_shard_count() -> usize {
     if std::thread::available_parallelism().is_ok_and(|cpus| cpus.get() == 1) {
         8
@@ -174,6 +185,14 @@ pub const MAX_WRITE_KEYS: usize = 64;
 /// An owned replacement or removal exceeded [`MAX_WRITE_KEYS`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TooManyWriteKeys;
+impl TooManyWriteKeys {
+    pub(crate) fn check(count: usize) -> std::io::Result<()> {
+        if count > MAX_WRITE_KEYS {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, Self));
+        }
+        Ok(())
+    }
+}
 impl fmt::Display for TooManyWriteKeys {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "atomic batch accepts at most {MAX_WRITE_KEYS} positions")

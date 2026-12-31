@@ -1,7 +1,10 @@
 //! One table for point lookups and cursor traversal. SCAN uses the same
 //! hash prefixes as the resident engine, including across a table resize.
 use super::index::Position;
-use crate::byte_memory::{HashBytes, scan::visit_home};
+use crate::byte_memory::{
+    HashBytes,
+    scan::{homes, visit_home},
+};
 use ahash::RandomState;
 use hashbrown::HashTable;
 use std::io;
@@ -60,39 +63,32 @@ impl Rows {
 
     pub(super) fn scan(
         &self,
-        mut rank: u64,
+        cursor: u64,
         count: usize,
         mut visit: impl FnMut(&[u8], &Position) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        const END: u64 = 1 << 48;
-        let buckets = self.table.num_buckets().clamp(1, 1 << (usize::BITS - 7)) as u64;
-        let mask = buckets - 1;
-        let stride = END / buckets;
         let now = Instant::now();
-        for _ in 0..count.clamp(1, 64) {
-            if rank >= END {
-                return Ok(0);
-            }
-            let home = (rank << 16).reverse_bits() & mask;
+        let mut next = 0;
+        for (home, mask, rank) in homes(cursor, self.table.num_buckets()).take(count.clamp(1, 64)) {
             let mut more = true;
             visit_home(
                 &self.table,
                 &self.hash,
                 home,
                 mask,
-                |(key, pos)| (key, &[], pos.deadline),
-                |(key, _, deadline)| {
-                    if deadline.is_none_or(|t| t > now) {
-                        more &= visit(key, self.get(key).unwrap())?;
+                |(key, pos)| (key, pos, pos.deadline),
+                |(key, pos, _)| {
+                    if pos.live(now) {
+                        more &= visit(key, pos)?;
                     }
                     Ok(())
                 },
             )?;
-            rank = (rank | (stride - 1)) + 1;
+            next = rank;
             if !more {
                 break;
             }
         }
-        Ok(if rank >= END { 0 } else { rank })
+        Ok(next)
     }
 }

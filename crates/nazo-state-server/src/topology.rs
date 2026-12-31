@@ -1,4 +1,5 @@
 //! Primary-shard addresses shared by independent distributed query capabilities.
+pub(crate) mod transport;
 use std::net::SocketAddr;
 
 #[derive(Clone, PartialEq, Eq)]

@@ -1,65 +1,4 @@
-pub(crate) const FAST_CMD_COUNT: usize = 25;
-
-pub(crate) const FAST_CMD_IDS: [u16; FAST_CMD_COUNT] = {
-    use crate::commands::metadata::id;
-    [
-        id::PING,
-        id::GET,
-        id::SET,
-        id::EXISTS,
-        id::DEL,
-        id::UNLINK,
-        id::GETDEL,
-        id::INCR,
-        id::DECR,
-        id::INCRBY,
-        id::DECRBY,
-        id::SETEX,
-        id::PSETEX,
-        id::GETEX,
-        id::EXPIRE,
-        id::PEXPIRE,
-        id::EXPIREAT,
-        id::PEXPIREAT,
-        id::TTL,
-        id::PTTL,
-        id::PERSIST,
-        id::MGET,
-        id::MSET,
-        id::STRLEN,
-        id::ECHO,
-    ]
-};
-
-#[repr(u8)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum FastCmd {
-    Ping = 0,
-    Get = 1,
-    Set = 2,
-    Exists = 3,
-    Del = 4,
-    Unlink = 5,
-    Getdel = 6,
-    Incr = 7,
-    Decr = 8,
-    Incrby = 9,
-    Decrby = 10,
-    Setex = 11,
-    Psetex = 12,
-    Getex = 13,
-    Expire = 14,
-    Pexpire = 15,
-    Expireat = 16,
-    Pexpireat = 17,
-    Ttl = 18,
-    Pttl = 19,
-    Persist = 20,
-    Mget = 21,
-    Mset = 22,
-    Strlen = 23,
-    Echo = 24,
-}
+include!(concat!(env!("OUT_DIR"), "/fast_commands.rs"));
 
 impl FastCmd {
     #[inline(always)]
@@ -95,32 +34,12 @@ impl FastCmd {
 
     #[inline(always)]
     pub(crate) fn is_write(self) -> bool {
-        !matches!(
-            self,
-            Self::Ping
-                | Self::Echo
-                | Self::Get
-                | Self::Exists
-                | Self::Ttl
-                | Self::Pttl
-                | Self::Mget
-                | Self::Strlen
-        )
+        WRITES & (1 << self.slot()) != 0
     }
 
     #[inline(always)]
     pub(crate) fn deny_oom(self) -> bool {
-        matches!(
-            self,
-            Self::Set
-                | Self::Incr
-                | Self::Decr
-                | Self::Incrby
-                | Self::Decrby
-                | Self::Setex
-                | Self::Psetex
-                | Self::Mset
-        )
+        DENY_OOM & (1 << self.slot()) != 0
     }
 }
 

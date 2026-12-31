@@ -1,48 +1,146 @@
 use super::*;
-use crate::EntryRef;
-use std::time::{Duration, Instant};
+use crate::native::bytes_only::BytesOnly;
+use std::time::Duration;
 
-struct Failing<'a> {
-    raw: &'a ByteStore,
-    fail: AtomicBool,
-}
-impl NativeBackend for Failing<'_> {
-    fn native_read_many<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        self.raw.native_read_many(keys, read)
-    }
-    fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
-        self.raw.native_put_many(pairs)
-    }
-    fn native_ttl(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
-        self.raw.native_ttl(key)
-    }
-    fn native_expire(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
-        self.raw.native_expire(key, at)
-    }
-    fn native_read<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        self.raw.native_read(key, read)
-    }
-    fn native_update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        if self.fail.swap(false, Ordering::AcqRel) {
-            Err(io::Error::other("injected expiry write failure"))
-        } else {
-            self.raw.native_update(key, edit)
+#[test]
+fn packed_sweeps_return_the_next_live_deadline_at_the_same_instant() -> io::Result<()> {
+    use crate::native::{
+        encode_hash_expirations, encode_set_expirations, hash_next_expiration, set_next_expiration,
+    };
+
+    let stamps = BTreeMap::from([(b"a".as_slice(), 99), (b"b", 100), (b"c", 101), (b"d", 0)]);
+    for (hash, initial) in [
+        (
+            true,
+            encode_hash_expirations(stamps.iter().map(|(&k, &t)| (k, k, Some(t))))?,
+        ),
+        (false, encode_set_expirations(&stamps)?),
+    ] {
+        let Change::Put { mut value, .. } = initial else {
+            panic!()
+        };
+        for (now, expected, kept) in [
+            (0, Some(99), true),
+            (99, Some(99), true),
+            (100, Some(100), false),
+            (101, Some(101), false),
+            (102, None, false),
+            (u64::MAX, None, true),
+        ] {
+            let (change, next) = expire_subkeys(&value, now)?;
+            assert_eq!(next, expected);
+            assert_eq!(matches!(change, Change::Keep), kept);
+            match change {
+                Change::Put { value: new, .. } => value = new,
+                Change::Keep => {}
+                Change::Delete => panic!("permanent member removed"),
+            }
+            let decoded = if hash {
+                hash_next_expiration(&value)?
+            } else {
+                set_next_expiration(&value)?
+            };
+            assert_eq!(decoded, next);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn expired_hash_fields_and_set_members_keep_their_distinct_condition_rules() -> io::Result<()> {
+    use crate::native::{Native, encode_hash_expirations, encode_set_expirations};
+    use HashExpireCondition::{Always, Gt, Lt, Nx, Xx};
+
+    let raw = ByteStore::new(2);
+    raw.native_set_active_expiry(false);
+    let db = Native::new(&raw);
+    let later = Some((1u64 << 48) - 1);
+    let names: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    for padding in [&names[..0], &names[..]] {
+        let mut old = BTreeMap::from([(b"a".as_slice(), 1), (b"b", 0)]);
+        old.extend(padding.iter().map(|name| (name.as_slice(), 0)));
+        for (condition, at, hash_code) in [
+            (Nx, later, 0),
+            (Xx, later, 1),
+            (Gt, later, 1),
+            (Lt, later, 0),
+            (Always, None, -2),
+        ] {
+            let hash = encode_hash_expirations(old.iter().map(|(&k, &t)| (k, k, Some(t))))?;
+            let set = encode_set_expirations(&old)?;
+            raw.native_update(b"h", |_| (hash, ()))?;
+            raw.native_update(b"s", |_| (set, ()))?;
+            assert_eq!(db.hfield_expire(b"h", &[b"a"], at, condition)?, [hash_code]);
+            assert_eq!(db.smember_expire(b"s", &[b"a"], at, condition)?, [-2]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn xadd_registers_the_first_producer_on_packed_and_resident_streams() -> io::Result<()> {
+    use crate::native::{Native, SetView, StreamAddOptions, StreamProducer};
+
+    for resident in [false, true] {
+        let raw = ByteStore::new(2);
+        let db = Native::new(&raw);
+        let key = b"stream";
+        if resident {
+            // A large predecessor promotes on the next append.
+            db.xadd(key, b"1-0", &[(b"f", &[b'x'; 16384])])?;
+        }
+        let add = || {
+            db.xadd_options(
+                key,
+                b"*",
+                &[(b"f", b"value")],
+                StreamAddOptions {
+                    producer: Some(StreamProducer {
+                        producer: b"p",
+                        id: Some(b"once"),
+                    }),
+                    ..Default::default()
+                },
+            )
+        };
+        let id = add()?.unwrap();
+        assert_eq!(
+            raw.native_set_read(key, |v| Ok(matches!(v, SetView::Stream(_))))?,
+            resident
+        );
+        assert_eq!(db.sweep_expired_fields(1)?, 1);
+        assert_eq!(add()?.unwrap(), id);
+
+        let after = raw.native_time_millis() + raw.stream_config().idmp_duration * 1000 + 1;
+        let queue = raw.native_expiry.get().unwrap();
+        assert_eq!(queue.sweep_ready(&raw, &raw, after, 1, true, 0)?, 1);
+        assert_ne!(add()?.unwrap(), id);
+        assert_eq!(db.xlen(key)?, 2 + usize::from(resident));
+    }
+    Ok(())
+}
+
+#[test]
+fn shortening_a_pause_releases_field_alarms_at_the_new_deadline() -> io::Result<()> {
+    let raw = ByteStore::new(2);
+    let db = crate::native::Native::new(&raw);
+    let until = raw.native_time_millis() + 60_000;
+    db.hset(b"h", b"f", b"v")?;
+    db.hfield_expire(b"h", &[b"f"], Some(until - 1), HashExpireCondition::Always)?;
+    raw.native_set_expiry_pause(u64::MAX);
+    assert_eq!(db.sweep_expired_fields(1)?, 0);
+    raw.native_set_expiry_pause(until);
+    assert_eq!(db.sweep_expired_fields(1)?, 0);
+    let queue = raw.native_expiry.get().unwrap();
+    assert_eq!(queue.sweep_ready(&raw, &raw, until, 1, true, 0)?, 1);
+    assert!(!raw.contains_key(b"h"));
+    Ok(())
 }
 
 #[test]
 fn failed_cycle_retains_every_drained_key() -> io::Result<()> {
     let raw = ByteStore::new(2);
-    let backend = Failing {
+    let backend = BytesOnly {
         raw: &raw,
         fail: AtomicBool::new(true),
     };

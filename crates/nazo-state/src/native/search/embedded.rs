@@ -153,7 +153,7 @@ impl Indexes {
             self.0.insert(name.to_vec(), SearchIndex::new(schema)?);
         }
         let index = self.0.get_mut(name).unwrap();
-        index.refresh(snapshot)?;
+        index.refresh_in(db.native_search_cache(), snapshot)?;
         let garbage = index.take_stale_sources();
         if !garbage.is_empty() {
             db.native_search_scope(|read| {
@@ -163,11 +163,21 @@ impl Indexes {
                 ))
             })?;
         }
-        let report = index.query_with_report(query, None, QueryOptions::default())?;
-        let mut hits = report.matches;
-        let total = hits.len();
-        // Only order the requested prefix. Sequence is the native tie-break.
         let end = offset.saturating_add(limit);
+        let (report, total) = index.query_page(
+            query,
+            None,
+            QueryOptions::default(),
+            &[],
+            None,
+            Some(offset..end),
+        )?;
+        let mut hits = report.matches;
+        if let Some(total) = total {
+            return Ok((total, hits));
+        }
+        // Only order the requested prefix. Sequence is the native tie-break.
+        let total = hits.len();
         if report.rank_by_score && offset < total && limit != 0 {
             let compare = |a: &SearchMatch<'_>, b: &SearchMatch<'_>| {
                 b.score

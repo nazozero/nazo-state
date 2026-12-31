@@ -161,6 +161,27 @@ fn family_counters_survive_unknown_subcommands_and_parent_arity_errors() {
     }
 }
 
+#[cfg(any(feature = "json", feature = "timeseries"))]
+#[test]
+fn module_arity_rejections_include_incomplete_tuples_and_excess_arguments() {
+    let cases: &[(&str, &[&[u8]])] = &[
+        #[cfg(feature = "json")]
+        ("json.mset", &[b"JSON.MSET", b"k", b"$", b"1", b"other"]),
+        #[cfg(feature = "json")]
+        ("json.objlen", &[b"JSON.OBJLEN", b"k", b"$", b"extra"]),
+        #[cfg(feature = "timeseries")]
+        ("ts.madd", &[b"TS.MADD", b"k", b"1", b"2", b"other"]),
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        for &(name, command) in cases {
+            expect(&mut client, &[command], name, &[(name, [0, 1, 0])], 1);
+        }
+    }
+}
+
 #[test]
 fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -235,4 +256,13 @@ fn admission_identity_does_not_escape_into_exec_children_or_unknown_verbs() {
             ])
         );
     }
+}
+
+#[test]
+fn memory_info_leaves_the_global_allocator_choice_to_the_host() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let info = String::from_utf8(ask(&mut client, &[b"INFO", b"MEMORY"])).unwrap();
+    assert!(info.lines().any(|line| line == "mem_allocator:rust-global"));
 }

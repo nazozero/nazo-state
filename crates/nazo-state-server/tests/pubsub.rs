@@ -15,6 +15,49 @@ fn ack(version: RespVersion, kind: &str, name: &str, count: usize) -> Vec<u8> {
     .into_bytes()
 }
 
+#[test]
+fn subscriptions_follow_the_runtime_even_when_storage_is_shared() {
+    let store = ByteStore::new(4);
+    let local = EmbeddedCommands::memory(&store);
+    let other = EmbeddedCommands::memory(&store);
+    let version = RespVersion::Resp2;
+    let mut sub = local.connect(version);
+    let mut publisher = local.connect(version);
+    let mut outsider = other.connect(version);
+    assert_eq!(
+        sub.command(&[b"SUBSCRIBE", b"news"]).unwrap(),
+        ack(version, "subscribe", "news", 1)
+    );
+
+    let subscribers: &[&[u8]] = &[b"PUBSUB", b"NUMSUB", b"news"];
+    assert_eq!(
+        publisher.command(subscribers).unwrap(),
+        b"*2\r\n$4\r\nnews\r\n:1\r\n"
+    );
+    assert_eq!(
+        outsider.command(subscribers).unwrap(),
+        b"*2\r\n$4\r\nnews\r\n:0\r\n"
+    );
+    assert_eq!(
+        outsider.command(&[b"PUBLISH", b"news", b"other"]).unwrap(),
+        b":0\r\n"
+    );
+    assert_eq!(
+        publisher.command(&[b"PUBLISH", b"news", b"local"]).unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(
+        sub.drain_pushes().unwrap(),
+        b"*3\r\n$7\r\nmessage\r\n$4\r\nnews\r\n$5\r\nlocal\r\n"
+    );
+    assert!(sub.drain_pushes().unwrap().is_empty());
+    drop(sub);
+    assert_eq!(
+        publisher.command(subscribers).unwrap(),
+        b"*2\r\n$4\r\nnews\r\n:0\r\n"
+    );
+}
+
 fn exercise(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     let mut sub = runtime.connect(version);
     let mut publisher = runtime.connect(version);

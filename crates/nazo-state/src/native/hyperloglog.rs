@@ -10,6 +10,80 @@ static LANES: AtomicBool = AtomicBool::new(true);
 
 mod count;
 
+const DENSE_BYTES: usize = 16 + REGISTERS * 6 / 8;
+const SPARSE_LIMIT: usize = 3000;
+
+struct View<'a>(&'a [u8]);
+
+impl<'a> View<'a> {
+    fn open(raw: &'a [u8]) -> io::Result<Self> {
+        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
+        if raw.len() < 16
+            || &raw[..4] != b"HYLL"
+            || raw[4] > 1
+            || raw[4] == 0 && raw.len() != DENSE_BYTES
+        {
+            return Err(invalid(WRONG));
+        }
+        Ok(Self(raw))
+    }
+
+    fn visit_sparse(&self, mut visit: impl FnMut(usize, u8, usize, u8)) -> io::Result<()> {
+        let mut at = 16;
+        let mut index = 0usize;
+        while at < self.0.len() {
+            let byte = self.0[at];
+            at += 1;
+            let (value, count) = if byte & 128 != 0 {
+                (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
+            } else if byte & 64 != 0 {
+                let next = *self.0.get(at).ok_or_else(|| invalid(CORRUPT))?;
+                at += 1;
+                (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
+            } else {
+                (0, usize::from(byte & 63) + 1)
+            };
+            let end = index
+                .checked_add(count)
+                .filter(|&end| end <= REGISTERS)
+                .ok_or_else(|| invalid(CORRUPT))?;
+            visit(index, value, count, byte);
+            index = end;
+        }
+        if index != REGISTERS {
+            return Err(invalid(CORRUPT));
+        }
+        Ok(())
+    }
+}
+
+fn write_run(out: &mut Vec<u8>, value: u8, mut count: usize) {
+    if value == 0 {
+        if count <= 64 {
+            out.push((count - 1) as u8);
+        } else {
+            out.extend([0x40 | ((count - 1) >> 8) as u8, (count - 1) as u8]);
+        }
+    } else {
+        while count != 0 {
+            let group = count.min(4);
+            out.push(0x80 | ((value - 1) << 2) | (group - 1) as u8);
+            count -= group;
+        }
+    }
+}
+
+#[inline]
+fn write_dense(out: &mut [u8], index: usize, value: u8) {
+    let bit = index * 6;
+    let byte = 16 + bit / 8;
+    let packed = u16::from(value) << (bit % 8);
+    out[byte] |= packed as u8;
+    if byte + 1 < out.len() {
+        out[byte + 1] |= (packed >> 8) as u8;
+    }
+}
+
 fn lane_mode() -> bool {
     if !LANES.load(Ordering::Relaxed) {
         return false;
@@ -100,37 +174,23 @@ impl HyperLogLog {
         !std::mem::replace(&mut self.dense, true)
     }
     pub fn dense(raw: &[u8]) -> io::Result<bool> {
-        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
-        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
-        {
-            return Err(invalid(WRONG));
-        }
-        Ok(raw[4] == 0)
+        Ok(View::open(raw)?.0[4] == 0)
     }
     pub fn sparse_description(raw: &[u8]) -> io::Result<String> {
-        if Self::dense(raw)? {
+        let view = View::open(raw)?;
+        if view.0[4] == 0 {
             return Err(invalid("ERR HLL encoding is not sparse"));
         }
-        Self::decode(Some(raw))?;
-        let raw = decode_string(raw)?;
-        let mut at = 16;
         let mut words = Vec::new();
-        while at < raw.len() {
-            let byte = raw[at];
-            at += 1;
-            words.push(if byte & 128 != 0 {
-                format!("v:{},{}", ((byte >> 2) & 31) + 1, (byte & 3) + 1)
-            } else if byte & 64 != 0 {
-                let next = raw[at];
-                at += 1;
-                format!(
-                    "Z:{}",
-                    ((usize::from(byte & 63) << 8) | usize::from(next)) + 1
-                )
+        view.visit_sparse(|_, value, count, opcode| {
+            words.push(if value != 0 {
+                format!("v:{value},{count}")
+            } else if opcode & 64 != 0 {
+                format!("Z:{count}")
             } else {
-                format!("z:{}", (byte & 63) + 1)
+                format!("z:{count}")
             });
-        }
+        })?;
         Ok(words.join(" "))
     }
     pub fn decode(raw: Option<&[u8]>) -> io::Result<Self> {
@@ -144,11 +204,8 @@ impl HyperLogLog {
             header,
         };
         let Some(raw) = raw else { return Ok(result) };
-        let raw = decode_string(raw).map_err(|_| invalid(WRONG))?;
-        if raw.len() < 16 || &raw[..4] != b"HYLL" || raw[4] > 1 || raw[4] == 0 && raw.len() != 12304
-        {
-            return Err(invalid(WRONG));
-        }
+        let view = View::open(raw)?;
+        let raw = view.0;
         result.header.copy_from_slice(&raw[..16]);
         result.dense = raw[4] == 0;
         if result.dense {
@@ -162,30 +219,9 @@ impl HyperLogLog {
                 *value = ((bits >> shift) & 63) as u8;
             }
         } else {
-            let mut at = 16;
-            let mut index = 0usize;
-            while at < raw.len() {
-                let byte = raw[at];
-                at += 1;
-                let (value, count) = if byte & 128 != 0 {
-                    (((byte >> 2) & 31) + 1, usize::from(byte & 3) + 1)
-                } else if byte & 64 != 0 {
-                    let next = *raw.get(at).ok_or_else(|| invalid(CORRUPT))?;
-                    at += 1;
-                    (0, ((usize::from(byte & 63) << 8) | usize::from(next)) + 1)
-                } else {
-                    (0, usize::from(byte & 63) + 1)
-                };
-                let end = index
-                    .checked_add(count)
-                    .filter(|&end| end <= REGISTERS)
-                    .ok_or_else(|| invalid(CORRUPT))?;
-                result.registers[index..end].fill(value);
-                index = end;
-            }
-            if index != REGISTERS {
-                return Err(invalid(CORRUPT));
-            }
+            view.visit_sparse(|index, value, count, _| {
+                result.registers[index..index + count].fill(value)
+            })?;
         }
         Ok(result)
     }
@@ -241,39 +277,19 @@ impl HyperLogLog {
                     .iter()
                     .take_while(|&&b| b == value)
                     .count();
-                if value == 0 {
-                    if length <= 64 {
-                        sparse.push((length - 1) as u8)
-                    } else {
-                        sparse.extend([0x40 | ((length - 1) >> 8) as u8, (length - 1) as u8]);
-                    }
-                } else {
-                    let mut n = length;
-                    while n > 0 {
-                        let group = n.min(4);
-                        sparse.push(0x80 | ((value - 1) << 2) | (group - 1) as u8);
-                        n -= group
-                    }
-                }
+                write_run(&mut sparse, value, length);
                 i += length;
             }
         }
         let mut out = self.header.to_vec();
-        if !self.dense && sparse.len() + 16 <= 3000 {
+        if !self.dense && sparse.len() + 16 <= SPARSE_LIMIT {
             out[4] = 1;
             out.extend(sparse)
         } else {
             out[4] = 0;
-            out.resize(12304, 0);
+            out.resize(DENSE_BYTES, 0);
             for (i, &value) in self.registers.iter().enumerate() {
-                let bit = i * 6;
-                let byte = 16 + bit / 8;
-                let shift = bit % 8;
-                let packed = u16::from(value) << shift;
-                out[byte] |= packed as u8;
-                if byte + 1 < out.len() {
-                    out[byte + 1] |= (packed >> 8) as u8
-                }
+                write_dense(&mut out, i, value);
             }
         }
         out

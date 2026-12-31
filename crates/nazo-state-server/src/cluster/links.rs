@@ -1,4 +1,4 @@
-use super::{RespVersion, State, array, map, resp};
+use super::{RespVersion, State, array, resp};
 use crate::Transport as TcpStream;
 use std::{
     io::{self, Write},
@@ -97,7 +97,7 @@ impl Links {
         array(out, links.len());
         for link in links {
             let sending = link.sending.load(Ordering::Relaxed);
-            map(out, v, 6);
+            resp::map_header(out, 6, v);
             resp::bulk(out, Some(b"direction"));
             resp::bulk(out, Some(if link.inbound { b"from" } else { b"to" }));
             resp::bulk(out, Some(b"node"));

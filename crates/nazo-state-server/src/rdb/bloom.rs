@@ -2,7 +2,7 @@
 //! Keep the original bit arrays and hash domains; replaying members cannot
 //! reproduce false positives or recover data absent from a Bloom filter.
 use super::len;
-use super::module::{Module, put_bytes, put_double, put_unsigned};
+use super::module::{Module, put_bytes, put_double, put_unsigned, reserve_items};
 use nazo_state::native::probabilistic::{Bloom, BloomFilter, Sketch};
 use std::{borrow::Cow, io};
 
@@ -34,14 +34,6 @@ pub(super) fn save(raw: &[u8], out: &mut Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = MODULE
-        .version(id)
-        .ok_or("Unsupported Bloom RDB encoding version")?;
-    load_version(version, input, budget)
-}
-
 pub(super) fn load_version(
     version: u64,
     input: &mut &[u8],
@@ -57,16 +49,7 @@ pub(super) fn load_version(
     if count == 0 || count > input.len() / 26 {
         return Err("Invalid Bloom filter count".into());
     }
-    let overhead = count
-        .checked_mul(std::mem::size_of::<BloomFilter<'_>>())
-        .ok_or("Bloom filter size overflow")?;
-    *budget = budget
-        .checked_sub(overhead)
-        .ok_or("Bloom filter exceeds decode budget")?;
-    let mut filters = Vec::new();
-    filters
-        .try_reserve_exact(count)
-        .map_err(|e| e.to_string())?;
+    let mut filters = reserve_items(count, budget, "Bloom filter")?;
     let mut total = 0u64;
     for _ in 0..count {
         let capacity = MODULE.unsigned(input)?;

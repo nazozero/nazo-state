@@ -136,7 +136,11 @@ impl Watches {
     }
 
     #[cold]
-    pub(crate) fn register(&mut self, key: &[u8], at: Option<Instant>) -> io::Result<KeyWatch> {
+    pub(crate) fn register(
+        &mut self,
+        key: &[u8],
+        deadline: Option<Instant>,
+    ) -> io::Result<KeyWatch> {
         let registry = self
             .0
             .get_or_insert_with(Default::default)
@@ -162,7 +166,7 @@ impl Watches {
         };
         Ok(KeyWatch {
             changed: Some(changed),
-            deadline: at,
+            deadline,
             registry: Arc::downgrade(registry),
             key,
         })
@@ -291,13 +295,7 @@ impl ByteStore {
         order.sort_unstable_by_key(|&i| routes[i].1);
         let mut locks = Vec::new();
         let mut positions = vec![0; keys.len()];
-        for group in order.chunk_by(|&a, &b| routes[a].1 == routes[b].1) {
-            let position = locks.len();
-            locks.push(self.shards[routes[group[0]].1].table.write());
-            for &i in group {
-                positions[i] = position;
-            }
-        }
+        self.lock_write_routes(&routes, &order, &mut positions, |guard| locks.push(guard));
         let now = Instant::now();
         keys.iter()
             .enumerate()

@@ -64,7 +64,7 @@ fn auxiliary(kind: u16, key: &[u8]) -> bool {
 }
 
 fn normalized(raw: &[u8]) -> Cow<'_, str> {
-    let raw = &raw[..raw.iter().position(|b| *b == 0).unwrap_or(raw.len())];
+    let raw = crate::native::c_string(raw);
     fn simple(c: char) -> char {
         let Ok(scalar) = u16::try_from(c as u32) else {
             return c;

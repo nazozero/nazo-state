@@ -1,97 +1,24 @@
-use super::vector_capability::{contains_pair, request};
-use super::{Frame, Limits, RespVersion, Server, decode, expect, hello};
-use std::collections::BTreeSet;
+use super::request;
+use super::{RespVersion, Server, expect, hello};
 
 #[test]
 fn timeseries_capability_inventory_matches_its_documented_module() {
-    let documents: serde_json::Value =
-        serde_json::from_str(include_str!("../../src/commands/documentation.json")).unwrap();
-    let expected: BTreeSet<Vec<u8>> = documents
-        .as_object()
-        .unwrap()
-        .iter()
-        .filter(|(_, row)| row["module"] == "timeseries")
-        .map(|(name, _)| name.as_bytes().to_vec())
-        .collect();
+    let expected = super::documented_commands("timeseries");
     assert_eq!(expected.len(), 23);
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut socket = server.connect();
         hello(&mut socket, version);
-        let reply = request(
+        super::assert_inventory(&mut socket, version, b"timeseries", &expected, |_| {
+            cfg!(feature = "timeseries")
+        });
+        super::assert_modules(
             &mut socket,
             version,
-            &[b"COMMAND", b"LIST", b"FILTERBY", b"MODULE", b"timeseries"],
-        );
-        let Frame::Array(names) = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("COMMAND LIST is not an array");
-        };
-        let actual: BTreeSet<Vec<u8>> = names
-            .into_iter()
-            .map(|name| {
-                let Frame::Bulk(name) = name else {
-                    panic!("invalid command name")
-                };
-                name.to_ascii_lowercase()
-            })
-            .collect();
-        assert_eq!(
-            actual,
-            if cfg!(feature = "timeseries") {
-                expected.clone()
-            } else {
-                BTreeSet::new()
-            }
-        );
-        for name in &expected {
-            let reply = request(&mut socket, version, &[b"COMMAND", b"INFO", name]);
-            let Frame::Array(rows) = decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            else {
-                panic!("COMMAND INFO is not an array");
-            };
-            assert_eq!(rows.len(), 1);
-            assert_eq!(
-                matches!(&rows[0], Frame::Array(_)),
-                cfg!(feature = "timeseries")
-            );
-            let reply = request(&mut socket, version, &[b"COMMAND", b"DOCS", name]);
-            let count = match decode(&reply, version, Limits::default())
-                .unwrap()
-                .unwrap()
-                .0
-            {
-                Frame::Map(rows) => rows.len(),
-                Frame::Array(rows) => rows.len() / 2,
-                other => panic!("invalid command docs: {other:?}"),
-            };
-            assert_eq!(count, usize::from(cfg!(feature = "timeseries")));
-        }
-        let reply = request(&mut socket, version, &[b"MODULE", b"LIST"]);
-        let Frame::Array(modules) = decode(&reply, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("MODULE LIST is not an array");
-        };
-        assert_eq!(
-            modules
-                .iter()
-                .any(|row| contains_pair(row, b"name", b"timeseries")),
-            cfg!(feature = "timeseries")
-        );
-        assert_eq!(
-            modules
-                .iter()
-                .any(|row| contains_pair(row, b"name", b"search")),
-            cfg!(feature = "search")
+            &[
+                (b"timeseries", cfg!(feature = "timeseries")),
+                (b"search", cfg!(feature = "search")),
+            ],
         );
         // XREAD shares its wait broker with TS.READ. Its route stays available.
         expect(
@@ -168,4 +95,118 @@ fn timeseries_capability_absence_rejects_every_execution_entry() {
         &[&[b"EXISTS", b"blocked"], &[b"PING"]],
         b":0\r\n+PONG\r\n",
     );
+}
+
+#[cfg(feature = "timeseries")]
+fn check_series_replies(cases: &[(&str, &str)]) {
+    let server = Server::start(None);
+    let mut socket = server.connect();
+    for &(command, expected) in cases {
+        let args: Vec<_> = command
+            .split_ascii_whitespace()
+            .map(str::as_bytes)
+            .collect();
+        assert_eq!(
+            request(&mut socket, RespVersion::Resp2, &args),
+            expected.as_bytes(),
+            "{command}"
+        );
+    }
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn timeseries_get_checks_arity_before_lookup_and_option_after_lookup() {
+    check_series_replies(&[
+        ("TS.GET s BAD", "-ERR TSDB: the key does not exist\r\n"),
+        (
+            "TS.GET s LATEST extra",
+            "-ERR wrong number of arguments for 'ts.get' command\r\n",
+        ),
+        ("TS.ADD s 1 2", ":1\r\n"),
+        ("TS.GET s", "*2\r\n:1\r\n+2\r\n"),
+        ("TS.GET s latest", "*2\r\n:1\r\n+2\r\n"),
+        ("TS.GET s BAD", "-ERR TSDB: wrong 3rd argument\r\n"),
+        (
+            "TS.GET s LATEST extra",
+            "-ERR wrong number of arguments for 'ts.get' command\r\n",
+        ),
+    ]);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn timeseries_counts_filter_nan_before_grouping_and_limit_after_alignment() {
+    check_series_replies(&[
+        ("TS.ADD a 1 1 LABELS g x", ":1\r\n"),
+        ("TS.ADD b 1 2 LABELS g x", ":1\r\n"),
+        (
+            "TS.MADD a 2 NaN b 2 NaN a 3 2 b 3 NaN",
+            "*4\r\n:2\r\n:2\r\n:3\r\n:3\r\n",
+        ),
+        (
+            "TS.RANGE a - + AGGREGATION count,countall,countnan 10",
+            "*1\r\n*4\r\n:0\r\n+2\r\n+3\r\n+1\r\n",
+        ),
+        ("TS.RANGE a 2 2 AGGREGATION count 10", "*0\r\n"),
+        (
+            "TS.RANGE a 2 2 AGGREGATION count 10 EMPTY",
+            "*1\r\n*2\r\n:0\r\n+0\r\n",
+        ),
+        (
+            "TS.MRANGE - + FILTER g=x GROUPBY g REDUCE count",
+            "*1\r\n*3\r\n$3\r\ng=x\r\n*0\r\n*3\r\n*2\r\n:1\r\n+2\r\n*2\r\n:2\r\n+NaN\r\n*2\r\n:3\r\n+1\r\n",
+        ),
+        (
+            "TS.MRANGE - + FILTER g=x GROUPBY g REDUCE countall",
+            "-ERR TSDB: Invalid reducer type\r\n",
+        ),
+        (
+            "TS.NREVRANGE 2 a b - + FILTER_BY_TS 1 2 3 COUNT 1 AGGREGATION count countnan 2",
+            "*1\r\n*2\r\n:2\r\n*2\r\n+1\r\n+2\r\n",
+        ),
+        (
+            "TS.NREVRANGE 2 a b - + COUNT 1",
+            "*1\r\n*2\r\n:3\r\n*2\r\n+2\r\n+NaN\r\n",
+        ),
+        ("TS.QUERYLABELS LABELS", "*1\r\n$1\r\ng\r\n"),
+        (
+            "TS.QUERYLABELS VALUES g FILTER",
+            "-ERR TSDB: FILTER given with no filter expressions\r\n",
+        ),
+        (
+            "TS.QUERYINDEX g!=y",
+            "-ERR TSDB: please provide at least one matcher\r\n",
+        ),
+        (
+            "TS.QUERYLABELS LABELS FILTER g=",
+            "-ERR TSDB: please provide at least one matcher\r\n",
+        ),
+        ("TS.QUERYINDEX g=x g!=y", "*2\r\n$1\r\na\r\n$1\r\nb\r\n"),
+    ]);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn timeseries_multi_query_resolves_latest_only_with_a_live_source() {
+    check_series_replies(&[
+        ("TS.CREATE s", "+OK\r\n"),
+        ("TS.CREATE d LABELS g x", "+OK\r\n"),
+        ("TS.CREATERULE s d AGGREGATION sum 10", "+OK\r\n"),
+        ("TS.ADD s 11 3", ":11\r\n"),
+        ("TS.MGET FILTER g=x", "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*0\r\n"),
+        (
+            "TS.MGET LATEST FILTER g=x",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*2\r\n:10\r\n+3\r\n",
+        ),
+        (
+            "TS.MREVRANGE - + LATEST AGGREGATION count,sum 10 FILTER g=x",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*1\r\n*3\r\n:10\r\n+1\r\n+3\r\n",
+        ),
+        ("DEL s", ":1\r\n"),
+        (
+            "TS.MGET LATEST FILTER g=x",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*0\r\n",
+        ),
+    ]);
 }

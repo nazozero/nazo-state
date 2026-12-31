@@ -128,23 +128,9 @@ impl Driver {
         let mut values = Vec::new();
         for arg in raw.into_vec().into_iter().take(16) {
             values.push(match arg {
-                Value::Nil => "nil".into(),
-                Value::Boolean(v) => v.to_string(),
-                Value::Integer(v) => v.to_string(),
-                Value::Number(v) => v.to_string(),
-                Value::String(v) => {
-                    let bytes = v.as_bytes()?;
-                    let escaped: String = bytes
-                        .into_iter()
-                        .take(128)
-                        .flat_map(std::ascii::escape_default)
-                        .map(char::from)
-                        .collect();
-                    format!("\"{escaped}\"")
-                }
                 Value::Table(_) => "<table>".into(),
                 Value::Function(_) => "<function>".into(),
-                _ => "<value unavailable>".into(),
+                other => render_high(other)?,
             });
         }
         let line = self.current_line.get();
@@ -416,27 +402,8 @@ pub(super) fn local_values(
     use lua_types::value::LuaValue;
     fn render(value: LuaValue) -> String {
         match value {
-            LuaValue::Nil => "nil".into(),
-            LuaValue::Bool(v) => v.to_string(),
-            LuaValue::Int(v) => v.to_string(),
-            LuaValue::Float(v) => v.to_string(),
-            LuaValue::Str(v) => {
-                let mut result = String::from("\"");
-                for ch in
-                    v.0.as_bytes()
-                        .iter()
-                        .take(128)
-                        .copied()
-                        .flat_map(std::ascii::escape_default)
-                {
-                    result.push(char::from(ch));
-                }
-                result.push('"');
-                result
-            }
-            LuaValue::Table(_) => "<table>".into(),
             LuaValue::Function(_) => "<function>".into(),
-            _ => "<value unavailable>".into(),
+            value => render_stack(&value),
         }
     }
     let mut values = Vec::new();
@@ -474,18 +441,43 @@ pub(super) fn local_values(
 
 // LDB expressions run in a separate call frame of the same bounded VM.
 // No host privileges or module loaders are installed for debugger input.
-fn eval_source(parts: &[Vec<u8>]) -> Vec<u8> {
-    parts.join(&b' ')
+fn eval_candidates(parts: &[Vec<u8>]) -> (Vec<u8>, Vec<u8>) {
+    let code = parts.join(&b' ');
+    ([b"return ".as_slice(), code.as_slice()].concat(), code)
+}
+
+fn redis_echo(args: &[Vec<u8>]) -> String {
+    format!("<redis> {}", String::from_utf8_lossy(&args.join(&b' ')))
 }
 
 fn quoted(raw: &[u8]) -> String {
-    let escaped: String = raw
-        .iter()
-        .copied()
-        .flat_map(std::ascii::escape_default)
-        .map(char::from)
-        .collect();
-    format!("\"{escaped}\"")
+    let mut output = String::with_capacity(raw.len() + 2);
+    output.push('"');
+    output.extend(
+        raw.iter()
+            .copied()
+            .flat_map(std::ascii::escape_default)
+            .map(char::from),
+    );
+    output.push('"');
+    output
+}
+
+fn quoted_string(raw: &[u8]) -> String {
+    quoted(&raw[..raw.len().min(128)])
+}
+
+fn render_stack(value: &lua_types::value::LuaValue) -> String {
+    use lua_types::value::LuaValue;
+    match value {
+        LuaValue::Nil => "nil".into(),
+        LuaValue::Bool(v) => v.to_string(),
+        LuaValue::Int(v) => v.to_string(),
+        LuaValue::Float(v) => v.to_string(),
+        LuaValue::Str(v) => quoted_string(v.0.as_bytes()),
+        LuaValue::Table(_) => "<table>".into(),
+        _ => "<value unavailable>".into(),
+    }
 }
 
 fn redis_source(args: &[Vec<u8>]) -> String {
@@ -522,7 +514,7 @@ fn render_high(value: omnilua::Value) -> omnilua::Result<String> {
         Boolean(v) => v.to_string(),
         Integer(v) => v.to_string(),
         Number(v) => v.to_string(),
-        String(v) => quoted(&v.as_bytes()?.into_iter().take(128).collect::<Vec<_>>()),
+        String(v) => quoted_string(&v.as_bytes()?),
         Table(v) => {
             if let omnilua::Value::String(s) = v.raw_get::<_, omnilua::Value>("ok")? {
                 let mut bytes = vec![b'+'];
@@ -552,8 +544,7 @@ pub(super) fn inspect_entry(lua: &omnilua::Lua, request: Inspect<'_>) -> Vec<Str
             ]
         }
         Inspect::Eval(parts) => {
-            let code = eval_source(parts);
-            let expr = [b"return ".as_slice(), code.as_slice()].concat();
+            let (expr, code) = eval_candidates(parts);
             let loaded = lua
                 .load(expr)
                 .set_name("@ldb_eval")
@@ -569,10 +560,7 @@ pub(super) fn inspect_entry(lua: &omnilua::Lua, request: Inspect<'_>) -> Vec<Str
         }
         Inspect::Redis(args) => {
             let code = redis_source(args);
-            let mut lines = vec![format!(
-                "<redis> {}",
-                String::from_utf8_lossy(&eval_source(args))
-            )];
+            let mut lines = vec![redis_echo(args)];
             lines.push(
                 lua.load(code)
                     .set_name("@ldb_redis")
@@ -611,8 +599,7 @@ pub(super) fn inspect_running(
         Inspect::Print(name) => return local_values(state, name),
         Inspect::Trace(driver, line) => return stack_frames(state, driver, line),
         Inspect::Eval(parts) => {
-            let code = eval_source(parts);
-            let expr = [b"return ".as_slice(), code.as_slice()].concat();
+            let (expr, code) = eval_candidates(parts);
             let res = chunk(state, expr, b"@ldb_eval");
             let res = if matches!(res, Ok(LuaStatus::Ok)) {
                 res
@@ -625,10 +612,7 @@ pub(super) fn inspect_running(
             (res, "retval")
         }
         Inspect::Redis(args) => {
-            lines.push(format!(
-                "<redis> {}",
-                String::from_utf8_lossy(&eval_source(args))
-            ));
+            lines.push(redis_echo(args));
             (
                 chunk(state, redis_source(args).into_bytes(), b"@ldb_redis"),
                 "reply",
@@ -659,12 +643,7 @@ pub(super) fn inspect_running(
         state.set_hook_mask(hook_mask);
         state.set_old_pc(old_pc);
         called.map_err(vm_error)?;
-        let render = match state.peek_top() {
-            LuaValue::Nil => "nil".into(),
-            LuaValue::Bool(v) => v.to_string(),
-            LuaValue::Int(v) => v.to_string(),
-            LuaValue::Float(v) => v.to_string(),
-            LuaValue::Str(v) => quoted(&v.0.as_bytes()[..v.0.as_bytes().len().min(128)]),
+        let render = match &state.peek_top() {
             LuaValue::Table(_) if label == "reply" => {
                 api::get_field(state, -1, b"ok").map_err(bounded_error)?;
                 match state.peek_top() {
@@ -679,8 +658,7 @@ pub(super) fn inspect_running(
                     _ => "<table>".into(),
                 }
             }
-            LuaValue::Table(_) => "<table>".into(),
-            _ => "<value unavailable>".into(),
+            value => render_stack(value),
         };
         Ok(format!("<{label}> {render}"))
     })();

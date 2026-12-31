@@ -33,7 +33,7 @@ pub(crate) struct Options {
     pub(crate) disk: bool,
     pub(crate) appendonly: Option<bool>,
     pub(crate) appendfsync: Option<Fsync>,
-    pub(crate) ack_after_write: Option<bool>,
+    ack_after_write: Option<bool>,
     pub(crate) directory: PathBuf,
     pub(crate) filename: String,
     backup_dir: String,
@@ -102,37 +102,45 @@ impl Options {
         Ok(())
     }
 
+    pub(crate) fn ack_after_write(&self) -> bool {
+        match self.appendfsync {
+            Some(Fsync::Always) => true,
+            Some(Fsync::Everysec) => self.ack_after_write.unwrap_or(false),
+            Some(Fsync::No) | None => self.ack_after_write.unwrap_or(true),
+        }
+    }
+
     pub(crate) fn resolve(
         &mut self,
         path: Option<PathBuf>,
-        mode: Option<&str>,
-    ) -> Result<Option<PathBuf>, String> {
-        if let Some(mode) = mode {
-            if mode != "sync" {
-                return Err("unknown persistence mode".into());
-            }
-            if self.appendfsync.is_some() {
-                return Err("cannot combine positional sync with --appendfsync".into());
-            }
-        }
-        if self.appendonly == Some(false) && path.is_some() {
-            return Err("--appendonly no conflicts with a WAL directory".into());
-        }
-        if path.is_none() {
+    ) -> Result<Option<(PathBuf, Fsync)>, String> {
+        let Some(path) = path else {
             if self.appendonly == Some(true) {
                 return Err("--appendonly yes requires a WAL directory".into());
             }
             if self.appendfsync.is_some() || self.ack_after_write.is_some() {
                 return Err("WAL options require an enabled WAL".into());
             }
-        } else {
-            self.appendonly = Some(true);
-            let policy = self.appendfsync.get_or_insert(Fsync::Always);
-            if *policy == Fsync::Always {
-                self.ack_after_write = Some(true);
-            }
+            return Ok(None);
+        };
+        if self.appendonly == Some(false) {
+            return Err("--appendonly no conflicts with a WAL directory".into());
         }
-        Ok(path)
+        self.appendonly = Some(true);
+        #[cfg(feature = "disk")]
+        if self.disk {
+            if self.ack_after_write == Some(false)
+                || self
+                    .appendfsync
+                    .is_some_and(|policy| policy != Fsync::Always)
+            {
+                return Err("disk storage requires synchronous commits".into());
+            }
+            self.validate_disk_filename()?;
+            self.appendfsync = Some(Fsync::Always);
+        }
+        let policy = *self.appendfsync.get_or_insert(Fsync::Everysec);
+        Ok(Some((path, policy)))
     }
 
     pub(crate) fn set(
@@ -253,9 +261,16 @@ pub(crate) fn arguments(args: &mut Vec<OsString>) -> Result<Options, String> {
 }
 
 type Execute = dyn Fn(u64) -> io::Result<()> + Send + Sync;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Save {
+    Idle,
+    Foreground,
+    Scheduled,
+    Background,
+}
+
 struct State {
-    saving: bool,
-    job_started: bool,
+    saving: Save,
     background_epoch: u64,
     last_save: u64,
     last_save_ok: bool,
@@ -263,14 +278,23 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            saving: false,
-            job_started: false,
+            saving: Save::Idle,
             background_epoch: 0,
             last_save: now(),
             last_save_ok: true,
         }
     }
 }
+impl State {
+    fn finish_save(&mut self, success: bool) {
+        self.saving = Save::Idle;
+        self.last_save_ok = success;
+        if success {
+            self.last_save = now();
+        }
+    }
+}
+
 pub(crate) struct Persistence {
     options: Mutex<Options>,
     state: Mutex<State>,
@@ -299,30 +323,25 @@ pub(crate) fn unlocked(a: Args<'_>) -> bool {
         || name.eq_ignore_ascii_case(b"SHUTDOWN")
         || name.eq_ignore_ascii_case(b"CONFIG")
 }
+#[inline]
+pub(crate) fn is_command_word(word: &[u8]) -> bool {
+    matches!(
+        word,
+        b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE"
+    )
+}
 pub(crate) fn is_command(name: &[u8]) -> bool {
-    [
-        b"SAVE".as_slice(),
-        b"BGSAVE",
-        b"BGREWRITEAOF",
-        b"LASTSAVE",
-        b"BACKUP",
-        b"MODULE",
-    ]
-    .iter()
-    .any(|v| name.eq_ignore_ascii_case(v))
+    let mut scratch = [0; 32];
+    crate::engine::command_word(name, &mut scratch).is_some_and(is_command_word)
 }
 pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
-    if let Some((name, row)) = crate::commands::acl_metadata(a) {
-        let arity = row.arity;
-        if a.len() < arity.unsigned_abs() as usize || arity > 0 && a.len() != arity as usize {
-            resp::wrong_arity(out, name.as_bytes());
-            return false;
-        }
+    if let Some((name, row)) = crate::commands::acl_metadata(a)
+        && !row.accepts_arity(a.len())
+    {
+        resp::wrong_arity(out, name.as_bytes());
+        return false;
     }
     true
-}
-pub(crate) fn deferred(a: Args<'_>) -> bool {
-    is_command(a.at(0))
 }
 
 // A BGSAVE queued by EXEC starts only after its native scope has released.
@@ -350,6 +369,7 @@ impl Persistence {
     }
     pub(crate) fn config_rows(&self) -> Vec<(&'static [u8], Vec<u8>)> {
         let o = self.options();
+        let ack_after_write = o.ack_after_write();
         let mut rows: Vec<(&'static [u8], Vec<u8>)> = vec![
             (b"dir", o.directory.to_string_lossy().as_bytes().to_vec()),
             (
@@ -380,7 +400,7 @@ impl Persistence {
             rows.push((b"appendfsync", fsync.name().as_bytes().to_vec()));
             rows.push((
                 b"ack-after-write",
-                if o.ack_after_write.unwrap_or(true) {
+                if ack_after_write {
                     b"yes".to_vec()
                 } else {
                     b"no".to_vec()
@@ -409,14 +429,14 @@ impl Persistence {
         let execute = match self.execute.get() {
             Some(execute) => execute.clone(),
             None => {
-                self.state.lock().unwrap().saving = false;
+                self.state.lock().unwrap().saving = Save::Idle;
                 return Err(io::Error::other("background snapshots unavailable"));
             }
         };
         let owner = self.clone();
         let epoch = {
             let mut state = self.state.lock().unwrap();
-            state.job_started = true;
+            state.saving = Save::Background;
             state.background_epoch
         };
         *self.background.lock().unwrap() += 1;
@@ -428,12 +448,7 @@ impl Persistence {
                 let result = execute(epoch);
                 let mut state = owner.state.lock().unwrap();
                 if state.background_epoch == epoch {
-                    state.saving = false;
-                    state.job_started = false;
-                    state.last_save_ok = result.is_ok();
-                    if result.is_ok() {
-                        state.last_save = now();
-                    }
+                    state.finish_save(result.is_ok());
                 }
                 if let Err(error) = result {
                     eprintln!("snapshot: {error}");
@@ -442,8 +457,7 @@ impl Persistence {
             .inspect_err(|_| {
                 let mut state = self.state.lock().unwrap();
                 if state.background_epoch == epoch {
-                    state.saving = false;
-                    state.job_started = false;
+                    state.saving = Save::Idle;
                 }
             })?;
         Ok(())
@@ -452,7 +466,6 @@ impl Persistence {
     pub(crate) fn command(
         self: &Arc<Self>,
         db: &impl Engine,
-        _shared: &Waiters,
         a: Args<'_>,
         version: RespVersion,
         out: &mut Vec<u8>,
@@ -476,36 +489,26 @@ impl Persistence {
             modules::command(&self.options(), a, version, out);
         } else if name.eq_ignore_ascii_case(b"LASTSAVE") {
             resp::int(out, self.state.lock().unwrap().last_save as i64);
-        } else if name.eq_ignore_ascii_case(b"SAVE") {
-            if self.state.lock().unwrap().saving {
-                resp::error(out, "-ERR Background save already in progress");
-                return Ok(true);
-            }
-            let options = self.options();
-            let result = snapshot(db)
-                .and_then(|bytes| atomic_write(&options.directory.join(options.filename), &bytes));
-            let mut state = self.state.lock().unwrap();
-            state.last_save_ok = result.is_ok();
-            if result.is_ok() {
-                state.last_save = now();
-                out.extend_from_slice(resp::OK);
-            } else {
-                resp::error(out, "-ERR");
-            }
-        } else if name.eq_ignore_ascii_case(b"BGSAVE") {
-            if a.len() > 2 || a.len() == 2 && !a.at(1).eq_ignore_ascii_case(b"SCHEDULE") {
+        } else if name.eq_ignore_ascii_case(b"SAVE") || name.eq_ignore_ascii_case(b"BGSAVE") {
+            let background = name.eq_ignore_ascii_case(b"BGSAVE");
+            if background
+                && (a.len() > 2 || a.len() == 2 && !a.at(1).eq_ignore_ascii_case(b"SCHEDULE"))
+            {
                 resp::error(out, "-ERR syntax error");
                 return Ok(true);
             }
+            // Own the destination from capture through rename. The snapshot
+            // releases its storage guards before writing the file.
             let mut state = self.state.lock().unwrap();
-            let in_exec = DEFERRED.with_borrow(Option::is_some);
-            if state.saving && !state.job_started && in_exec {
+            let in_exec = background && DEFERRED.with_borrow(Option::is_some);
+            if state.saving == Save::Scheduled && in_exec {
                 out.extend_from_slice(b"+Background saving scheduled\r\n");
-            } else if state.saving {
+            } else if state.saving == Save::Foreground {
+                resp::error(out, "-ERR Save already in progress");
+            } else if state.saving != Save::Idle {
                 resp::error(out, "-ERR Background save already in progress");
-            } else {
-                state.saving = true;
-                state.job_started = false;
+            } else if background {
+                state.saving = Save::Scheduled;
                 drop(state);
                 self.spawn()?;
                 out.extend_from_slice(if in_exec {
@@ -513,16 +516,32 @@ impl Persistence {
                 } else {
                     b"+Background saving started\r\n"
                 });
+            } else {
+                state.saving = Save::Foreground;
+                drop(state);
+                if self.save(db).is_ok() {
+                    out.extend_from_slice(resp::OK);
+                } else {
+                    resp::error(out, "-ERR");
+                }
             }
         }
         Ok(true)
+    }
+
+    fn save(&self, db: &impl Engine) -> io::Result<()> {
+        let options = self.options();
+        let saved = snapshot(db)
+            .and_then(|bytes| atomic_write(&options.directory.join(options.filename), &bytes));
+        self.state.lock().unwrap().finish_save(saved.is_ok());
+        saved
     }
 
     pub(crate) fn info(&self) -> String {
         let state = self.state.lock().unwrap();
         format!(
             "# Persistence\r\nloading:0\r\nrdb_bgsave_in_progress:{}\r\nrdb_last_save_time:{}\r\nrdb_last_bgsave_status:{}\r\nrdb_bgsave_scheduled:0\r\naof_enabled:0\r\n",
-            u8::from(state.saving),
+            u8::from(matches!(state.saving, Save::Scheduled | Save::Background)),
             state.last_save,
             if state.last_save_ok { "ok" } else { "err" },
         )
@@ -537,8 +556,7 @@ impl Persistence {
         {
             let mut state = self.state.lock().unwrap();
             state.background_epoch = state.background_epoch.wrapping_add(1);
-            state.saving = false;
-            state.job_started = false;
+            state.saving = Save::Idle;
         }
         // Background snapshots release history/storage before publishing files.
         let mut background = self.background.lock().unwrap();
@@ -553,20 +571,11 @@ impl Persistence {
             _shared.primary.capture(history, db);
         }
         let mut result = db.barrier().map(|_| ());
-        if save {
-            let options = self.options();
-            let saved = snapshot(db)
-                .and_then(|bytes| atomic_write(&options.directory.join(options.filename), &bytes));
-            let mut state = self.state.lock().unwrap();
-            state.last_save_ok = saved.is_ok();
-            if saved.is_ok() {
-                state.last_save = now();
-            }
-            if let Err(error) = saved
-                && result.is_ok()
-            {
-                result = Err(error);
-            }
+        if save
+            && let Err(error) = self.save(db)
+            && result.is_ok()
+        {
+            result = Err(error);
         }
         if force {
             if let Err(error) = result {
@@ -592,13 +601,24 @@ impl Drop for Background {
 // store has already recovered its own WAL and must never be replaced here.
 #[cold]
 fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<()> {
-    if !db.native_durable() {
-        let path = options.directory.join(&options.filename);
-        if path.is_file() {
-            let _replay = crate::replay::Replay::enter();
-            crate::rdb::install(db, &fs::read(path)?, shared.databases, || {})?;
-        }
+    if db.native_durable() {
+        return Ok(());
     }
+    let path = options.directory.join(&options.filename);
+    let metadata = match path.symlink_metadata() {
+        Ok(meta) if meta.is_symlink() => path.metadata()?,
+        Ok(meta) => meta,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    if !metadata.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "RDB path must be a regular file",
+        ));
+    }
+    let _replay = crate::replay::Replay::enter();
+    crate::rdb::install(db, &fs::read(path)?, shared.databases, || {})?;
     Ok(())
 }
 
@@ -683,7 +703,7 @@ pub(crate) fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
     file.write(contents)?;
     file.publish()
 }
-struct AtomicFile {
+pub(crate) struct AtomicFile {
     temporary: PathBuf,
     target: PathBuf,
     file: Option<File>,
@@ -694,14 +714,17 @@ impl AtomicFile {
             .parent()
             .ok_or_else(|| io::Error::other("missing persistence directory"))?;
         ensure_directory(parent)?;
-        let temporary = parent.join(format!(
+        let mut options = OpenOptions::new();
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        Self::create(path, &mut options)
+    }
+    fn create(path: &Path, options: &mut OpenOptions) -> io::Result<Self> {
+        let temporary = path.with_file_name(format!(
             ".nazo-{}-{}.tmp",
             std::process::id(),
             crate::identity::new()
         ));
-        let mut options = OpenOptions::new();
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let file = options.create_new(true).write(true).open(&temporary)?;
         Ok(Self {
             temporary,
@@ -709,15 +732,43 @@ impl AtomicFile {
             file: Some(file),
         })
     }
+    #[cfg(any(feature = "cluster", feature = "sentinel"))]
+    pub(crate) fn config(
+        path: &Path,
+        write: impl FnOnce(&mut File) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        // Control files require an existing parent. Never recreate a removed
+        // configuration directory or publish before the keyspace commit.
+        let mut pending = Self::create(path, &mut OpenOptions::new())?;
+        let file = pending.file.as_mut().unwrap();
+        write(file)?;
+        file.sync_all()?;
+        Ok(pending)
+    }
     fn write(&mut self, contents: &[u8]) -> io::Result<()> {
         let file = self.file.as_mut().unwrap();
         file.write_all(contents)?;
         file.sync_all()
     }
-    fn publish(mut self) -> io::Result<()> {
+    #[cfg(any(feature = "cluster", feature = "sentinel"))]
+    pub(crate) fn publish_config(self) -> io::Result<()> {
+        self.rename(cfg!(unix))
+    }
+    fn publish(self) -> io::Result<()> {
+        self.rename(true)
+    }
+    fn rename(mut self, sync_parent: bool) -> io::Result<()> {
         self.file.take();
         fs::rename(&self.temporary, &self.target)?;
-        sync_directory(self.target.parent().unwrap())
+        if !sync_parent {
+            return Ok(());
+        }
+        sync_directory(
+            self.target
+                .parent()
+                .filter(|path| !path.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )
     }
 }
 impl Drop for AtomicFile {

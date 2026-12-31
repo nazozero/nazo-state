@@ -71,18 +71,7 @@ pub(super) fn run(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    let arity: i32 = match name {
-        b"ARGET" | b"ARSEEK" => 3,
-        b"ARLEN" | b"ARCOUNT" | b"ARNEXT" => 2,
-        b"ARGETRANGE" => 4,
-        b"ARMGET" | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" => -3,
-        b"ARSET" | b"ARMSET" | b"ARDELRANGE" | b"ARSCAN" | b"ARRING" => -4,
-        b"AROP" => -5,
-        b"ARGREP" => -6,
-        b"ARINFO" => -2,
-        _ => return Ok(false),
-    };
-    if (arity > 0 && a.len() != arity as usize) || a.len() < arity.unsigned_abs() as usize {
+    if !super::metadata::accepts_arity(name, a.len()) {
         resp::wrong_arity(out, name);
         return Ok(true);
     }
@@ -273,15 +262,7 @@ fn info(array: ArrayView<'_>, full: bool, out: &mut Vec<u8>, ver: RespVersion) -
     }
     let stats = array.slice_statistics()?;
     let fields = if full { 12 } else { 7 };
-    count(
-        out,
-        if ver == RespVersion::Resp3 {
-            b'%'
-        } else {
-            b'*'
-        },
-        fields * if ver == RespVersion::Resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, fields, ver);
     for (name, value) in [
         (b"count".as_slice(), array.count() as u64),
         (b"len", array.len),

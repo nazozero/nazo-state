@@ -1,6 +1,7 @@
 """Exercise the real TLS listener, peer clients and cluster bus using ephemeral identities."""
 from contextlib import ExitStack, closing
 from pathlib import Path
+import secrets
 import socket
 import ssl
 import subprocess
@@ -60,15 +61,15 @@ def run(binary, root, stack):
     ctx.load_cert_chain(*node)
     anonymous = ssl.create_default_context(cafile=ca)
 
-    def start(*extra, credentials=node):
+    def start(*extra, credentials=node, bind=HOST, cleanup=stack):
         port = free_port()
-        args = [binary, f"{HOST}:{port}", "64", *extra]
+        args = [binary, f"{bind}:{port}", "64", *extra]
         if credentials:
             args.extend(["--tls-cert-file", credentials[0], "--tls-key-file", credentials[1],
                          "--tls-ca-cert-file", ca])
         proc = subprocess.Popen(args, cwd=root, stdout=subprocess.DEVNULL)
-        stack.callback(proc.wait, 10)
-        stack.callback(proc.terminate)
+        cleanup.callback(proc.wait, 10)
+        cleanup.callback(proc.terminate)
         for _ in range(500):
             assert proc.poll() is None
             try:
@@ -93,6 +94,20 @@ def run(binary, root, stack):
         probe = subprocess.run([binary, f"{HOST}:{free_port()}", "4", *invalid],
                                capture_output=True, cwd=root, timeout=5)
         assert probe.returncode != 0, "invalid certificate configuration accepted"
+    # Keep wildcard listeners authenticated and close them after each check.
+    for mode in (None, "no", "optional", "yes"):
+        password = secrets.token_hex(16)
+        flags = [] if mode is None else ["--tls-auth-clients", mode]
+        with ExitStack() as scope:
+            port = start("--requirepass", password, *flags, bind="0.0.0.0",
+                         credentials=node if mode else None, cleanup=scope)
+            if mode == "yes":
+                rejected(port, anonymous)
+            client = Connection(port) if mode is None else Peer(port, ctx if mode == "yes" else anonymous)
+            with closing(client):
+                assert client.request("AUTH", password) == OK
+                assert client.request("PING") == ["+", "PONG"]
+
     rsa = identity(root, "rsa", HOST, rsa=True)
     assert peer(start(credentials=rsa)).request("PING") == ["+", "PONG"]
     optional = start("--tls-auth-clients", "optional")
@@ -130,6 +145,29 @@ def run(binary, root, stack):
     for _ in range(16):
         assert slow.read() == ["$", value.hex()]
     assert slow.read() == OK
+    # Fill the send queue before a locally committed SET, GET and QUIT.
+    # On Linux loopback, 43 preceding replies can put the final TLS record
+    # across the send limit. Other socket sizes must also deliver a clean close.
+    buffered = start(root / "buffered", "--appendfsync", "everysec", "--ack-after-write", "yes")
+    tail = b"x" * 60000
+    writer = peer(buffered)
+    assert writer.request("SET", "tail", tail) == OK
+    closing_peer = peer(buffered)
+    closing_peer.sock.suppress_ragged_eofs = False
+    closing_peer.sock.sendall(b"GET tail\r\n" * 43 + b"SET k 1\r\nGET tail\r\nQUIT\r\n")
+    time.sleep(.05)
+    for _ in range(43):
+        assert closing_peer.read() == ["$", tail.hex()]
+    assert closing_peer.read() == OK
+    assert closing_peer.read() == ["$", tail.hex()]
+    assert closing_peer.read() == OK
+    assert closing_peer.reader.read(1) == b""
+    # close_notify can arrive in the same TCP read as the short last record.
+    # No TCP FIN or application reply will wake the reactor a second time.
+    silent = peer(buffered)
+    silent.sock.sendall(b"CLIENT REPLY OFF\r\nSET marker " + b"x" * 32768 + b"\r\n")
+    silent.sock.unwrap().close()
+    assert writer.request("STRLEN", "marker") == [":", "32768"]
     assert primary.request("HELLO", 3)[0] == "%"
     primary.sock.sendall(b"*1\r\n$4\r\nPING\r\n" * 2048)
     for _ in range(2048):

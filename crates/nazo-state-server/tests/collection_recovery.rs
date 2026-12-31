@@ -2,22 +2,9 @@ use nazo_state::{ByteStore, DurableStore, Keyspace, WriteStore};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
 use std::{fs, path::PathBuf, sync::Barrier, time::Duration};
 
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        Self(std::env::temp_dir().join(format!(
-            "nazo-collection-recovery-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        )))
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 fn snapshot(runtime: &EmbeddedCommands<'_>) -> Vec<Vec<u8>> {
     let mut client = runtime.connect(RespVersion::Resp2);

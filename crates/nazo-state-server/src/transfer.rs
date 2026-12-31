@@ -10,7 +10,7 @@ use crate::{
 use nazo_state::{Change, DatabaseId};
 use std::io;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Kind {
     Rename,
     RenameNx,
@@ -18,14 +18,22 @@ pub(crate) enum Kind {
     Move,
 }
 
-pub(super) fn handles(raw: &[u8]) -> bool {
-    [b"RENAME".as_slice(), b"RENAMENX", b"COPY", b"MOVE"]
-        .iter()
-        .any(|name| raw.eq_ignore_ascii_case(name))
-}
+impl Kind {
+    /// Callers have already canonicalized the command word.
+    #[inline]
+    pub(super) fn from_word(word: &[u8]) -> Option<Self> {
+        Some(match word {
+            b"RENAME" => Self::Rename,
+            b"RENAMENX" => Self::RenameNx,
+            b"COPY" => Self::Copy,
+            b"MOVE" => Self::Move,
+            _ => return None,
+        })
+    }
 
-pub(super) fn valid_arity(a: Args<'_>) -> bool {
-    a.len() >= 3 && (a.len() == 3 || a.at(0).eq_ignore_ascii_case(b"COPY"))
+    pub(super) fn valid_arity(self, len: usize) -> bool {
+        len == 3 || (self == Self::Copy && len > 3)
+    }
 }
 
 fn with_pair<R>(source: &[u8], destination: &[u8], run: impl FnOnce(&[&[u8]]) -> R) -> R {
@@ -87,20 +95,12 @@ impl<'a> Transfer<'a> {
     }
 
     pub(super) fn parse(
+        kind: Kind,
         a: Args<'a>,
         current: u64,
         limit: DatabaseLimit,
         cluster: bool,
     ) -> Result<Self, &'static str> {
-        let kind = if a.at(0).eq_ignore_ascii_case(b"RENAME") {
-            Kind::Rename
-        } else if a.at(0).eq_ignore_ascii_case(b"RENAMENX") {
-            Kind::RenameNx
-        } else if a.at(0).eq_ignore_ascii_case(b"COPY") {
-            Kind::Copy
-        } else {
-            Kind::Move
-        };
         if cluster && kind == Kind::Move {
             return Err("-ERR MOVE is not allowed in cluster mode");
         }
@@ -168,7 +168,7 @@ impl<'a> Transfer<'a> {
                 expires_at: entry.expires_at,
             };
             if self.kind != Kind::Copy {
-                rows.set(src, Change::Delete)?
+                rows.set(src, Change::Delete);
             }
             let Change::Put { value, expires_at } = put else {
                 unreachable!()
@@ -204,14 +204,12 @@ impl Outcome {
 pub(super) fn run<E: Engine>(
     db: &E,
     current: u64,
+    kind: Kind,
     a: Args<'_>,
     out: &mut Vec<u8>,
     waiters: &Waiters,
 ) -> io::Result<bool> {
-    if !handles(a.at(0)) {
-        return Ok(false);
-    }
-    if !valid_arity(a) {
+    if !kind.valid_arity(a.len()) {
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
@@ -222,7 +220,7 @@ pub(super) fn run<E: Engine>(
         );
         return Ok(true);
     }
-    let op = match Transfer::parse(a, current, waiters.databases, waiters.cluster_mode()) {
+    let op = match Transfer::parse(kind, a, current, waiters.databases, waiters.cluster_mode()) {
         Ok(op) => op,
         Err(e) => {
             resp::error(out, e);

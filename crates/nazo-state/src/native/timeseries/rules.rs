@@ -2,11 +2,17 @@
 //! destination carries the open bucket separately so ordinary reads see only
 //! completed buckets. Both parts survive checkpointing and WAL replay.
 use super::{
-    Change, Context, NO_KEY, Native, NativeBackend, OpenBucket, Sample, TAG, TimeSeries, corrupt,
-    invalid, io,
+    Change, Context, NO_KEY, NOT_SERIES, Native, NativeBackend, OpenBucket, Sample, SeriesOptions,
+    TAG, TimeSeries, corrupt, invalid, io,
 };
 use crate::{EntryRef, TransactionEdit};
 use std::collections::BTreeSet;
+
+enum Recompute {
+    Range,
+    Open,
+    ThroughEnd,
+}
 
 #[derive(Clone, Copy)]
 pub struct Rule<'a> {
@@ -42,14 +48,12 @@ impl Rule<'_> {
         rows: &[Sample],
         bucket: u64,
         cutoff: u64,
-        unbounded: bool,
+        mode: Recompute,
     ) -> io::Result<OpenBucket> {
-        // Redis's range recomputation invokes the aggregation directly; its
-        // streaming NaN predicate is not applied here. This distinction is
-        // observable for COUNTNAN after a backfill or deletion.
+        let unbounded = matches!(mode, Recompute::ThroughEnd);
         let end = if unbounded { 0 } else { self.end(bucket) };
         let mut state = OpenBucket {
-            start: Some(bucket),
+            start: None,
             valid: false,
             context: Context::new(self.aggregation)?,
         };
@@ -64,9 +68,16 @@ impl Rule<'_> {
             state.context.seed_previous(rows[i - 1]);
         }
         if i < j {
+            // An open window may contain rows but no samples accepted by this
+            // rule. Keep it open without sealing a spurious value. Completed
+            // ranges retain Redis's direct aggregation (notably COUNTNAN).
+            state.start = Some(bucket);
             for &sample in &rows[i..j] {
-                state.context.append(self.aggregation, sample);
-                state.valid = true;
+                if matches!(mode, Recompute::Range) || Context::accepts(self.aggregation, sample.1)
+                {
+                    state.context.append(self.aggregation, sample);
+                    state.valid = true;
+                }
             }
         }
         if self.aggregation == b"twa"
@@ -81,7 +92,7 @@ impl Rule<'_> {
         Ok(state)
     }
     fn result(&self, rows: &[Sample], bucket: u64, cutoff: u64) -> io::Result<Option<Sample>> {
-        let state = self.calculate(rows, bucket, cutoff, false)?;
+        let state = self.calculate(rows, bucket, cutoff, Recompute::Range)?;
         Ok(state
             .valid
             .then(|| (bucket, state.context.value(self.aggregation))))
@@ -93,6 +104,22 @@ pub(super) enum SampleEdit {
     Add(u64),
     Delete(u64, u64),
 }
+impl SampleEdit {
+    fn open<'a>(
+        self,
+        value: Option<&'a [u8]>,
+        create: Option<&'a SeriesOptions>,
+    ) -> io::Result<TimeSeries<'a>> {
+        match (self, value) {
+            (Self::Delete(..), value) => TimeSeries::open(value.ok_or_else(|| invalid(NO_KEY))?),
+            (Self::Add(_), Some(value)) => TimeSeries::open(value).map_err(|e| match e.kind() {
+                io::ErrorKind::InvalidInput => invalid(NOT_SERIES),
+                _ => e,
+            }),
+            (Self::Add(_), None) => TimeSeries::empty(create.ok_or_else(|| invalid(NOT_SERIES))?),
+        }
+    }
+}
 enum Edit<R> {
     Applied(R),
     Discover(Vec<Vec<u8>>),
@@ -103,6 +130,18 @@ fn keep_ttl(entry: Option<EntryRef<'_, [u8]>>, data: Vec<u8>) -> TransactionEdit
         expires_at: entry.and_then(|e| e.expires_at),
     }
     .into()
+}
+
+// A destination may have expired or been replaced independently of its source.
+pub(super) fn destination<'a>(
+    source: &[u8],
+    entry: Option<EntryRef<'a, [u8]>>,
+) -> io::Result<Option<TimeSeries<'a>>> {
+    let Some(entry) = entry.filter(|e| e.value.starts_with(&[super::super::ESC, TAG])) else {
+        return Ok(None);
+    };
+    let dst = TimeSeries::open(entry.value)?;
+    Ok((dst.meta.source == Some(source)).then_some(dst))
 }
 
 fn update_destination(
@@ -157,7 +196,9 @@ fn update_destination(
                     rule.state.valid = true;
                 }
             } else if old_last.is_none_or(|s| bucket >= rule.bucket(s.0)) {
-                rule.state.context = rule.calculate(rows, bucket, cutoff, false)?.context;
+                // A correction can turn a skipped NaN into the first valid sample.
+                // Keep the seal decision and LATEST on the same recomputed state.
+                rule.state = rule.calculate(rows, bucket, cutoff, Recompute::Open)?;
             } else {
                 recompute.insert(bucket);
             }
@@ -184,9 +225,13 @@ fn update_destination(
                 // A deletion spanning the current bucket uses an inclusive
                 // UINT64_MAX endpoint. Its wrapping successor is part of the
                 // reference TWA result; model it with defined Rust arithmetic.
-                let state = rule.calculate(rows, open, cutoff, lo < open)?;
-                rule.state.context = state.context;
-                if !state.valid {
+                let mode = if lo < open {
+                    Recompute::ThroughEnd
+                } else {
+                    Recompute::Open
+                };
+                rule.state = rule.calculate(rows, open, cutoff, mode)?;
+                if rule.state.start.is_none() {
                     // Deleting the current window turns the last completed
                     // source window back into the unfinished one.
                     let previous = sealed
@@ -194,9 +239,8 @@ fn update_destination(
                         .rposition(|s| old_last.is_some_and(|last| s.0 < last.0));
                     let bucket = previous.map_or(0, |i| sealed.remove(i).0);
                     recompute.remove(&bucket);
-                    let state = rule.calculate(rows, rule.bucket(bucket), cutoff, false)?;
-                    rule.state.context = state.context;
-                    rule.state.start = state.valid.then_some(rule.bucket(bucket));
+                    rule.state =
+                        rule.calculate(rows, rule.bucket(bucket), cutoff, Recompute::Range)?;
                 }
             }
         }
@@ -310,28 +354,13 @@ impl<B: NativeBackend> Native<B> {
                 "ERR TSDB: bucketDuration must be greater than zero",
             ));
         }
-        if create.is_some_and(|(op, _, _)| {
-            !matches!(
-                op,
-                b"avg"
-                    | b"sum"
-                    | b"min"
-                    | b"max"
-                    | b"range"
-                    | b"first"
-                    | b"last"
-                    | b"count"
-                    | b"countall"
-                    | b"countnan"
-                    | b"var.p"
-                    | b"var.s"
-                    | b"std.p"
-                    | b"std.s"
-                    | b"twa"
-            )
-        }) {
-            return Err(invalid("ERR TSDB: Unknown aggregation type"));
-        }
+        let create = if let Some((op, width, align)) = create {
+            let context =
+                Context::new(op).map_err(|_| invalid("ERR TSDB: Unknown aggregation type"))?;
+            Some((op, width, align, context))
+        } else {
+            None
+        };
         let mut extra = Vec::<Vec<u8>>::new();
         loop {
             let mut keys = vec![source, dest];
@@ -358,7 +387,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 let mut dst = TimeSeries::open(entries[1].ok_or_else(|| invalid(NO_KEY))?.value)?;
                 reconcile(&mut dst, dest, &keys, &values)?;
-                if let Some((op, width, align)) = create {
+                if let Some((op, width, align, context)) = create {
                     if src.meta.source.is_some() {
                         return Err(invalid(
                             "ERR TSDB: the source key already has a source rule",
@@ -384,7 +413,7 @@ impl<B: NativeBackend> Native<B> {
                         state: OpenBucket {
                             start: None,
                             valid: false,
-                            context: Context::new(op)?,
+                            context,
                         },
                     });
                     dst.meta.source = Some(source);
@@ -393,8 +422,8 @@ impl<B: NativeBackend> Native<B> {
                     dst.meta.source = None;
                     dst.meta.latest = None;
                 }
-                edits[0] = keep_ttl(entries[0], src.with_payload()?);
-                edits[1] = keep_ttl(entries[1], dst.with_payload()?);
+                edits[0] = keep_ttl(entries[0], src.encode()?);
+                edits[1] = keep_ttl(entries[1], dst.encode()?);
                 Ok((edits, missing))
             })?;
             if missing.is_empty() {
@@ -407,22 +436,23 @@ impl<B: NativeBackend> Native<B> {
         &self,
         key: &[u8],
         edit: SampleEdit,
-        apply: impl Fn(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+        create: Option<&SeriesOptions>,
+        apply: impl Fn(&mut TimeSeries<'_>, &[Option<EntryRef<'_, [u8]>>]) -> io::Result<(bool, R)>,
     ) -> io::Result<R> {
-        let affected = |v: Option<&[u8]>| -> io::Result<Vec<Vec<u8>>> {
-            let Some(data) = v else { return Ok(Vec::new()) };
-            Ok(TimeSeries::destinations(data)?
-                .map(<[u8]>::to_vec)
-                .collect())
-        };
+        let destinations =
+            |source: &TimeSeries<'_>| source.meta.rules.iter().map(|r| r.dest.to_vec()).collect();
         let mut progress = self.edit(key, |v| {
-            let dests = affected(v)?;
-            if dests.is_empty() {
-                let (ch, r) = apply(v)?;
-                Ok((ch, Edit::Applied(r)))
-            } else {
-                Ok((Change::Keep, Edit::Discover(dests)))
+            let mut source = edit.open(v, create)?;
+            if !source.meta.rules.is_empty() {
+                return Ok((Change::Keep, Edit::Discover(destinations(&source))));
             }
+            let (changed, result) = apply(&mut source, &[])?;
+            let change = if changed {
+                Change::set(source.encode()?)
+            } else {
+                Change::Keep
+            };
+            Ok((change, Edit::Applied(result)))
         })?;
         loop {
             let dests = match progress {
@@ -432,37 +462,31 @@ impl<B: NativeBackend> Native<B> {
             let mut keys = vec![key];
             keys.extend(dests.iter().map(Vec::as_slice));
             progress = self.0.native_transaction(&keys, |old| {
-                let original = old[0].map(|e| e.value);
-                let destinations = affected(original)?;
+                let mut source = edit.open(old[0].map(|e| e.value), create)?;
                 let mut changes: Vec<TransactionEdit> =
                     (0..keys.len()).map(|_| Change::Keep.into()).collect();
-                if destinations != dests {
-                    return Ok((changes, Edit::Discover(destinations)));
+                if !source.meta.rules.iter().map(|r| r.dest).eq(keys[1..].iter().copied()) {
+                    return Ok((changes, Edit::Discover(destinations(&source))));
                 }
-                let (ch, result) = apply(original)?;
-                if let Change::Put { value, .. } = ch {
-                    let mut source = TimeSeries::open(&value)?;
-                    let prev = original
-                        .map(TimeSeries::open)
-                        .transpose()?
-                        .and_then(|s| s.last);
+                // The locked destinations now follow the source's rule order.
+                let prev = source.last;
+                let (changed, result) = apply(&mut source, &old[1..])?;
+                if changed {
+                    let collected;
                     let samples = if matches!(edit, SampleEdit::Add(t) if prev.is_none_or(|s| t > s.0)) {
-                        source.last.into_iter().collect::<Vec<_>>()
-                    } else { source.samples().collect::<io::Result<Vec<_>>>()? };
+                        source.last.as_slice()
+                    } else {
+                        collected = source.samples().collect::<io::Result<Vec<_>>>()?;
+                        &collected
+                    };
                     let cutoff = source.cutoff();
                     for (i, rule) in source.meta.rules.iter_mut().enumerate() {
-                        let Some(original) =
-                            old[i + 1].filter(|e| e.value.starts_with(&[super::super::ESC, TAG]))
-                        else {
+                        let Some(mut dst) = destination(key, old[i + 1])? else {
                             continue;
                         };
-                        let mut dst = TimeSeries::open(original.value)?;
-                        if dst.meta.source != Some(key) {
-                            continue;
-                        }
                         let updated =
-                            update_destination(rule, prev, &samples, cutoff, edit, &mut dst)?;
-                        changes[i + 1] = keep_ttl(Some(original), updated);
+                            update_destination(rule, prev, samples, cutoff, edit, &mut dst)?;
+                        changes[i + 1] = keep_ttl(old[i + 1], updated);
                     }
                     changes[0] = keep_ttl(old[0], source.encode()?);
                 }

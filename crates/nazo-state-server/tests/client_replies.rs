@@ -58,43 +58,48 @@ fn embedded_pause_releases_postponed_writes_and_rejects_forced_unblock() {
 
 #[test]
 fn embedded_pause_does_not_wait_for_a_dormant_blocked_command() {
-    let store = ByteStore::new(2);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut control = runtime.connect(RespVersion::Resp2);
-    std::thread::scope(|scope| {
-        let (id_sent, id_received) = std::sync::mpsc::channel();
-        let runtime = &runtime;
-        let reader = scope.spawn(move || {
-            let mut client = runtime.connect(RespVersion::Resp2);
-            let id = client.command(&[b"CLIENT", b"ID"]).unwrap();
-            id_sent.send(id[1..id.len() - 2].to_vec()).unwrap();
-            client.command(&[b"BLPOP", b"waiting", b"2"]).unwrap()
+    for (version, expected) in [
+        (RespVersion::Resp2, b"*-1\r\n".as_slice()),
+        (RespVersion::Resp3, b"_\r\n"),
+    ] {
+        let store = ByteStore::new(2);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut control = runtime.connect(RespVersion::Resp2);
+        std::thread::scope(|scope| {
+            let (id_sent, id_received) = std::sync::mpsc::channel();
+            let runtime = &runtime;
+            let reader = scope.spawn(move || {
+                let mut client = runtime.connect(version);
+                let id = client.command(&[b"CLIENT", b"ID"]).unwrap();
+                id_sent.send(id[1..id.len() - 2].to_vec()).unwrap();
+                client.command(&[b"BLPOP", b"waiting", b"2"]).unwrap()
+            });
+            let id = id_received.recv().unwrap();
+            wait_until_blocked(&mut control, &id);
+            let at = Instant::now();
+            assert_eq!(
+                control
+                    .command(&[b"CLIENT", b"PAUSE", b"1000", b"WRITE"])
+                    .unwrap(),
+                b"+OK\r\n"
+            );
+            assert!(
+                at.elapsed() < Duration::from_secs(1),
+                "pause waited for the blocking command's two-second timeout"
+            );
+            assert_eq!(
+                control
+                    .command(&[b"CLIENT", b"UNBLOCK", &id, b"TIMEOUT"])
+                    .unwrap(),
+                b":1\r\n"
+            );
+            assert_eq!(reader.join().unwrap(), expected);
+            assert_eq!(
+                control.command(&[b"CLIENT", b"UNPAUSE"]).unwrap(),
+                b"+OK\r\n"
+            );
         });
-        let id = id_received.recv().unwrap();
-        wait_until_blocked(&mut control, &id);
-        let at = Instant::now();
-        assert_eq!(
-            control
-                .command(&[b"CLIENT", b"PAUSE", b"1000", b"WRITE"])
-                .unwrap(),
-            b"+OK\r\n"
-        );
-        assert!(
-            at.elapsed() < Duration::from_secs(1),
-            "pause waited for the blocking command's two-second timeout"
-        );
-        assert_eq!(
-            control
-                .command(&[b"CLIENT", b"UNBLOCK", &id, b"TIMEOUT"])
-                .unwrap(),
-            b":1\r\n"
-        );
-        assert_eq!(reader.join().unwrap(), b"*-1\r\n");
-        assert_eq!(
-            control.command(&[b"CLIENT", b"UNPAUSE"]).unwrap(),
-            b"+OK\r\n"
-        );
-    });
+    }
 }
 
 #[test]

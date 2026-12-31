@@ -65,6 +65,17 @@ impl Channel for TcpStream {
     }
 }
 
+// The reactor owns interest changes. The separate atomic in Record
+// carries the completion result from the WAL owner.
+#[derive(PartialEq, Eq)]
+pub(super) enum WalWait {
+    Idle,
+    // One read event can resume an optimistic send.
+    Pending,
+    // Readiness arrived before completion. Only an explicit wake can resume us.
+    Parked,
+}
+
 pub(super) struct Connection<S = TcpStream> {
     pub(super) socket: S,
     pub(super) rx: Vec<u8>,
@@ -77,7 +88,7 @@ pub(super) struct Connection<S = TcpStream> {
     pub(super) sent: usize,
     pub(super) closing: bool,
     pub(super) buffered: bool,
-    pub(super) wal_wait: bool,
+    pub(super) wal_wait: WalWait,
     pub(super) control_reply: bool,
     #[cfg(all(
         target_os = "linux",
@@ -85,8 +96,6 @@ pub(super) struct Connection<S = TcpStream> {
         not(feature = "server-jemalloc")
     ))]
     pub(super) wide_request: bool,
-    pub(super) wal_readable: bool,
-    pub(super) wal_spurious: bool,
     pub(super) coalescing: bool,
     release_tx: bool,
     blocked: Option<Instant>,
@@ -117,7 +126,7 @@ impl<S: Channel> Connection<S> {
             sent: 0,
             closing: false,
             buffered: false,
-            wal_wait: false,
+            wal_wait: WalWait::Idle,
             control_reply: false,
             #[cfg(all(
                 target_os = "linux",
@@ -125,8 +134,6 @@ impl<S: Channel> Connection<S> {
                 not(feature = "server-jemalloc")
             ))]
             wide_request: false,
-            wal_readable: false,
-            wal_spurious: false,
             coalescing: false,
             release_tx: false,
             #[cfg(not(feature = "tls"))]
@@ -146,7 +153,7 @@ impl<S: Channel> Connection<S> {
             return Ok(live);
         }
         if !live
-            && !self.wal_wait
+            && self.wal_wait == WalWait::Idle
             && let Err(e) = tls.close_notify()
             && e.kind() != io::ErrorKind::WouldBlock
         {
@@ -167,21 +174,19 @@ impl<S: Channel> Connection<S> {
             if tls.wants_write() {
                 return false;
             }
-            if !self.wal_wait && self.tx.is_empty() && tls.buffered() {
+            if self.wal_wait == WalWait::Idle && self.tx.is_empty() && tls.read_ready() {
                 return true;
             }
         }
-        !self.wal_wait
+        self.wal_wait == WalWait::Idle
             && (self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty()))
     }
 
     pub(super) fn interests(&self) -> i16 {
-        if self.wal_wait {
-            return if self.wal_spurious && !self.wal_readable {
-                0
-            } else {
-                native_io::READ
-            };
+        match self.wal_wait {
+            WalWait::Pending => return native_io::READ,
+            WalWait::Parked => return 0,
+            WalWait::Idle => {}
         }
         #[cfg(feature = "tls")]
         if self
@@ -203,6 +208,12 @@ impl<S: Channel> Connection<S> {
         // PSYNC transfers a live client to the replication thread.
         if !self.session.detached() {
             delivery.waiters.clients.unregister(&self.session.record);
+        }
+    }
+
+    fn register_wait_deadline(&self, delivery: &mut session::Delivery<'_>, slot: usize) {
+        if let Some(at) = self.session.wait_deadline() {
+            delivery.deadlines.insert((at, slot));
         }
     }
 
@@ -234,7 +245,7 @@ impl<S: Channel> Connection<S> {
             && self.decoder.start == 0
             && !self.buffered
             && !self.coalescing
-            && !self.wal_wait
+            && self.wal_wait == WalWait::Idle
             && self.partial.is_none()
             && self.blocked.is_none()
             && (self.rx.capacity() > IDLE_RETAIN_BUFFER
@@ -268,7 +279,7 @@ impl<S: Channel> Connection<S> {
     }
 
     fn receive(&mut self) -> io::Result<()> {
-        self.receive_chunk(RECEIVE).map(drop)
+        self.receive_chunk(0).map(drop)
     }
 
     // A readiness event may contain many bulk commands. Drain only bytes
@@ -282,7 +293,7 @@ impl<S: Channel> Connection<S> {
         }
         let mut total = 0;
         loop {
-            let n = self.receive_chunk(total.max(RECEIVE))?;
+            let n = self.receive_chunk(total)?;
             total += n;
             if n < RECEIVE || total >= budget || self.rx.len() == MAX_FRAME {
                 return Ok(());
@@ -290,7 +301,10 @@ impl<S: Channel> Connection<S> {
         }
     }
 
-    fn receive_chunk(&mut self, quantum: usize) -> io::Result<usize> {
+    // An EOF after a successful read may follow several turns of commands.
+    // Finish those bytes first. An empty read on the next input turn closes.
+    fn receive_chunk(&mut self, received: usize) -> io::Result<usize> {
+        let quantum = received.max(RECEIVE);
         // Reclaim consumed pipeline prefixes independently of the legal frame size.
         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
             self.decoder.compact(&mut self.rx);
@@ -320,7 +334,7 @@ impl<S: Channel> Connection<S> {
                 .truncate(len + result.as_ref().copied().unwrap_or(0));
             return match result {
                 Ok(0) => {
-                    self.closing = true;
+                    self.closing = received == 0;
                     Ok(0)
                 }
                 Err(e)
@@ -335,7 +349,7 @@ impl<S: Channel> Connection<S> {
             };
         }
         match native_io::recv(self.socket.tcp(), &mut self.rx.spare_capacity_mut()[..size]) {
-            Ok(0) => self.closing = true,
+            Ok(0) => self.closing = received == 0,
             Ok(n) => {
                 // recv initialized this prefix of the reserved capacity.
                 unsafe { self.rx.set_len(len + n) };

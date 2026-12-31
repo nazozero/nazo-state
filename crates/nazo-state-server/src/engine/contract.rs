@@ -9,6 +9,12 @@ pub fn clock() -> FixedClock {
     FixedClock::shared()
 }
 
+/// Keep the full millisecond count until the caller checks its protocol range.
+pub(crate) fn epoch_millis(at: Instant) -> Option<u128> {
+    let (wall, _) = clock().sample_at(at)?;
+    Some(wall.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis())
+}
+
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
@@ -42,7 +48,7 @@ pub trait Engine {
     fn logical_key_count(&self) -> io::Result<usize> {
         let mut count = 0;
         self.visit_live_rows(&mut |key, _| {
-            if key.first() != Some(&0xff) || key.len() >= 9 {
+            if nazo_state::DatabaseId::split(key).is_some() {
                 count += 1;
             }
             Ok(())
@@ -204,10 +210,8 @@ pub trait Engine {
                     let plan = plan.copying();
                     let keys = plan.keys();
                     let entries: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
-                    let now = crate::engine::clock()
-                        .sample_at(read.command_time())
-                        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |elapsed| elapsed.as_millis() as u64);
+                    let now =
+                        crate::engine::epoch_millis(read.command_time()).map_or(0, |ms| ms as u64);
                     let (edits, result) = plan.apply(&entries, now, &mut Some(run))?;
                     let changes = keys
                         .into_iter()
@@ -375,8 +379,6 @@ pub trait Engine {
     }
     const MAY_BLOCK: bool = false;
     const NEEDS_SYNC: bool = false;
-    #[cfg(target_os = "linux")]
-    const SYNC_EACH_WRITE: bool = false;
     fn finish_buffered(&self, _reply: impl FnOnce() -> io::Result<bool>) -> io::Result<bool> {
         Ok(false)
     }
@@ -389,6 +391,8 @@ pub trait Engine {
     fn submit_group_async(
         &self,
         _ticket: u64,
+        _turns: usize,
+        _peers: usize,
         _notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
         true
@@ -666,12 +670,11 @@ pub trait Engine {
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         self.update(key, |entry| {
-            if !string_bulk(out, entry.map(|entry| entry.value)) {
+            if !super::getex_change(out, entry, at) {
                 return (Change::Keep, ());
             }
             let change = match entry {
                 None => Change::Keep,
-                Some(entry) if at.is_none() && entry.expires_at.is_none() => Change::Keep,
                 Some(_) if at.is_some_and(|at| at <= Instant::now()) => Change::Delete,
                 Some(entry) => Change::Put {
                     value: entry.value.to_vec(),
@@ -766,23 +769,64 @@ pub(crate) fn arm_watches(
 
 pub(crate) type ScopeEdits<R> = (Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R);
 
-pub(crate) fn scoped_edits<R>(
-    backend: &impl nazo_state::native::NativeBackend,
-    (edits, result): ScopeEdits<R>,
-) -> ScopeEdits<R> {
-    for (key, edit) in &edits {
-        nazo_state::native::note_subexpiry_edit(backend, key, edit);
-    }
-    (edits, result)
-}
+// Disk storage supports transactions but cannot replay a replication stream.
+// Keep replay selection and publication in one place without a second backend
+// trait or a dynamic callback on the commit path.
+macro_rules! store_transactions {
+    ($this:ident => $store:expr $(, replay = $replay:ident)?) => {
+        const ATOMIC_COMMANDS: bool = true;
 
-pub(crate) fn observed_edits<R>(
-    backend: &impl nazo_state::native::NativeBackend,
-    keys: &[&[u8]],
-    (edits, result): (Vec<nazo_state::TransactionEdit>, R),
-) -> (Vec<nazo_state::TransactionEdit>, R) {
-    for (key, edit) in keys.iter().zip(&edits) {
-        nazo_state::native::note_subexpiry_edit(backend, key, edit);
-    }
-    (edits, result)
+        fn command_scope<R>(
+            &$this,
+            run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+        ) -> io::Result<R> {
+            let store = $store;
+            let apply = |read: &dyn nazo_state::TransactionRead| {
+                let (edits, result) = run(read)?;
+                for (key, edit) in &edits {
+                    nazo_state::native::note_subexpiry_edit(store, key, edit);
+                }
+                Ok((edits, result))
+            };
+            $(
+                if crate::replay::replaying() {
+                    return store.$replay(apply, crate::client::tracking::published);
+                }
+            )?
+            store.transaction_scope_with_publish(apply, crate::client::tracking::published)
+        }
+
+        fn commit_observed<R>(
+            &$this,
+            keys: &[&[u8]],
+            run: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+                u64,
+            ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+        ) -> io::Result<R> {
+            let store = $store;
+            store.transaction_observed_with_publish(
+                keys,
+                |entries, expired| {
+                    let (edits, result) = run(entries, expired)?;
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        nazo_state::native::note_subexpiry_edit(store, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                crate::client::tracking::published,
+            )
+        }
+
+        fn commit_commands<R>(
+            &$this,
+            keys: &[&[u8]],
+            run: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+            ) -> io::Result<(Vec<nazo_state::TransactionEdit>, R)>,
+        ) -> io::Result<R> {
+            $store.native_transaction_with_publish(keys, run, crate::client::tracking::published)
+        }
+    };
 }
+pub(crate) use store_transactions;

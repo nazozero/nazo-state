@@ -235,12 +235,16 @@ fn write_pairs(
         }
         pairs.push(pair?);
     }
-    let (kind, length) = match (version, set) {
-        (RespVersion::Resp3, true) => (b'~', pairs.len()),
-        (RespVersion::Resp3, false) => (b'%', pairs.len()),
-        (RespVersion::Resp2, _) => (b'*', pairs.len() * multiplier),
-    };
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], kind, length as i64));
+    if set {
+        let tag = if version == RespVersion::Resp3 {
+            b'~'
+        } else {
+            b'*'
+        };
+        resp::aggregate_header(out, tag, pairs.len());
+    } else {
+        resp::map_header(out, pairs.len(), version);
+    }
     for (key, value) in pairs {
         write_value(out, version, inner, key, depth + 1, items)?;
         if !set {
@@ -277,7 +281,7 @@ impl Packed {
                     "ERR value exceeds service limit",
                 ));
             }
-            size += bytes.len() + resp::decimal_digits(bytes.len()) + 5;
+            size += resp::bulk_size(bytes);
             if size > MAX_FRAME || result.ends.len() + 1 >= MAX_REPLY_NODES {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,

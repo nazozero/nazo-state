@@ -447,6 +447,93 @@ fn scores_use_numeric_then_binary_order_and_reject_nan_atomically() -> io::Resul
 }
 
 #[test]
+fn hash_pages_match_live_ranks_across_encodings_and_leaf_boundaries() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let names: Vec<_> = (0..640u32).map(u32::to_be_bytes).collect();
+    let large = vec![0x7f; 70_000];
+    for (count, timed, mixed) in [
+        (8, false, false),
+        (64, true, false),
+        (640, false, false),
+        (640, false, true),
+        (640, true, true),
+    ] {
+        let fields = names[..count].iter().enumerate().map(|(i, name)| {
+            let value = if mixed && i == 129 {
+                large.as_slice()
+            } else {
+                name.as_slice()
+            };
+            (name.as_slice(), value, (timed && i % 3 == 2).then_some(1))
+        });
+        let hash = encode_hash_expirations(fields)?;
+        store.native_update(b"h", |_| (hash, ()))?;
+        db.hset(b"h", &names[0], &names[0])?;
+        assert_eq!(
+            store.native_set_read(b"h", |v| Ok(matches!(v, SetView::Hash(_))))?,
+            count == 640
+        );
+        let all = db.hgetall(b"h")?;
+        assert_eq!(all.len(), count - if timed { count / 3 } else { 0 });
+        for page in [
+            0..0,
+            0..10,
+            121..133,
+            250..520,
+            639..usize::MAX,
+            usize::MAX..usize::MAX,
+            0..usize::MAX,
+        ] {
+            let mut next = page.start.min(all.len());
+            let total = db.visit_hash_page(b"h", page.clone(), |k, v| {
+                assert_eq!((k, v), (all[next].0.as_slice(), all[next].1.as_slice()));
+                next += 1;
+                Ok(())
+            })?;
+            assert_eq!(next, page.end.min(all.len()));
+            assert_eq!(total, all.len());
+        }
+        let failed = db.visit_hash_page(b"h", 2..3, |_, _| Err(io::ErrorKind::Interrupted.into()));
+        assert_eq!(failed.unwrap_err().kind(), io::ErrorKind::Interrupted);
+    }
+    let fields = [(b"a".as_slice(), b"v".as_slice(), None), (b"b", b"w", None)];
+    let Change::Put { mut value, .. } = encode_hash_expirations(fields)? else {
+        panic!()
+    };
+    value.pop();
+    store.set(b"h", &value);
+    let mut seen = 0;
+    let result = db.visit_hash_page(b"h", 0..1, |_, _| {
+        seen += 1;
+        Ok(())
+    });
+    assert_eq!(seen, 1);
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert!(db.visit_hash_page(b"h", 0..0, |_, _| Ok(())).is_err());
+    Ok(())
+}
+
+#[test]
+fn array_deletes_count_unique_positions_and_keep_misses_unchanged() -> io::Result<()> {
+    let raw = ByteStore::new(1);
+    let db = Native::new(&raw);
+    db.arset(b"a", 10, &[b"a", b"b", b"c", b"d", b"e"])?;
+    #[cfg(feature = "key-watch")]
+    let watch = raw.watch_keys(&[b"a"])?;
+    assert_eq!(db.ardel(b"a", &[0, 1, 1])?, 0);
+    assert_eq!(db.ardelrange(b"a", &[(2, 7), (8, 9)])?, 0);
+    #[cfg(feature = "key-watch")]
+    assert!(watch[0].unchanged_at(Instant::now()));
+    assert_eq!(db.ardel(b"a", &[10, 10, u64::MAX])?, 1);
+    assert_eq!(db.ardelrange(b"a", &[(12, 11), (12, 13)])?, 3);
+    assert!(raw.contains_key(b"a"));
+    assert_eq!(db.ardelrange(b"a", &[(13, 14)])?, 1);
+    assert!(!raw.contains_key(b"a"));
+    Ok(())
+}
+
+#[test]
 fn stream_id_order_ranges_and_empty_stream_high_water_mark() -> io::Result<()> {
     let db = Native::new(ByteStore::new(1));
     let fields: &[(&[u8], &[u8])] = &[(b"f", b"one"), (b"f", b"two")];
@@ -476,12 +563,19 @@ fn stream_id_order_ranges_and_empty_stream_high_water_mark() -> io::Result<()> {
         .is_err()
     );
     assert!(db.xrange(b"x", b"-", b"(0-0", None).is_err());
+    assert!(db.xsetid(b"x", b"1-0", None, None).is_err());
     assert_eq!(db.xdel(b"x", &[b"0-1", b"1", b"1", b"1-1"])?, 3);
     assert_eq!(db.key_type(b"x")?, "stream");
     assert_eq!(db.xlen(b"x")?, 0);
     assert!(db.xadd(b"x", b"1-0", fields).is_err());
     assert_eq!(db.xadd(b"x", b"1-*", fields)?, b"1-2");
     db.xadd(b"x", b"18446744073709551615-18446744073709551615", fields)?;
+    db.xsetid(
+        b"x",
+        b"18446744073709551615-18446744073709551615",
+        None,
+        None,
+    )?;
     assert!(db.xadd(b"x", b"*", fields).is_err());
     assert_eq!(db.xlen(b"x")?, 2);
     Ok(())
@@ -579,11 +673,11 @@ fn bounded_replies_abort_before_mutation_and_visitors_stop_early() -> io::Result
 
 #[cfg(feature = "persistence")]
 #[test]
-fn publish_first_uses_the_same_native_schema_and_command_boundaries() -> io::Result<()> {
-    let temp = std::env::temp_dir().join(format!("nazo-native-published-{}", std::process::id()));
+fn write_store_reopens_with_the_same_native_schema_in_sync_mode() -> io::Result<()> {
+    let temp = std::env::temp_dir().join(format!("nazo-native-cross-mode-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp);
     {
-        let store = crate::PublishFirstStore::<true>::open_with_shards(&temp, 4)?;
+        let store = crate::WriteStore::open_with_shards(&temp, 4)?;
         let db = crate::Keyspace::select(&store, 9999);
         db.mset(&[(b"b", b"old"), (b"a", b"one"), (b"b", b"\xffnew")])?;
         assert_eq!(
@@ -840,6 +934,36 @@ fn competing_getdel_calls_transfer_exactly_one_owner() -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "key-watch")]
+#[test]
+fn equal_length_hash_writes_publish_even_empty_or_unchanged_fields() -> io::Result<()> {
+    for key in [b"h".as_slice(), &[b'k'; 256]] {
+        for len in [0, 1, 48, 49, 64, 4096] {
+            let store = ByteStore::new(1);
+            let db = Native::new(&store);
+            let deadline = Instant::now() + Duration::from_secs(60);
+            db.hset(key, b"a", b"before")?;
+            db.hset(key, b"b", &vec![1; len])?;
+            db.hset(key, b"c", b"after")?;
+            store.expire(key, Some(deadline))?;
+            let before = store.memory_usage();
+            for byte in [1, 2] {
+                let watch = store.watch_keys(&[key])?;
+                let mut value = vec![byte; len];
+                assert_eq!(db.hset(key, b"b", &value)?, 0);
+                value.fill(0);
+                assert!(!watch[0].unchanged_at(Instant::now()));
+                assert_eq!(db.hget(key, b"b")?, Some(vec![byte; len]));
+                assert_eq!(db.hget(key, b"a")?.as_deref(), Some(b"before".as_slice()));
+                assert_eq!(db.hget(key, b"c")?.as_deref(), Some(b"after".as_slice()));
+                assert_eq!(store.expiration(key), Some(Some(deadline)));
+                assert_eq!(store.memory_usage().payload_bytes, before.payload_bytes);
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn hash_overwrite_preserves_sparse_offsets_and_key_deadline() -> std::io::Result<()> {
     let store = crate::ByteStore::new(4);
@@ -1007,5 +1131,79 @@ fn ordered_names_disambiguate_zero_padding_and_prefixes_across_leaves() -> io::R
         }
     }
     assert_eq!(db.zrange_withscores(b"z", 0, -1)?, expected);
+    Ok(())
+}
+
+#[test]
+fn lcs_length_matches_traceback_and_keeps_memory_admission() -> io::Result<()> {
+    for (first, second) in [
+        (b"".as_slice(), b"abcd".as_slice()),
+        (b"abc", b""),
+        (b"abc", b"abc"),
+        (b"ababc", b"bcaba"),
+        (b"aaab", b"baaa"),
+    ] {
+        let full = longest_common_subsequence(first, second, LcsOptions::default())?;
+        let mut options = LcsOptions {
+            length_only: true,
+            max_temporary_bytes: (first.len() + 1) * (second.len() + 1) * 4,
+            ..Default::default()
+        };
+        let len = longest_common_subsequence(first, second, options)?;
+        assert_eq!(len.length, full.sequence.len());
+        assert!(len.sequence.is_empty() && len.matches.is_empty());
+        options.max_temporary_bytes -= 1;
+        assert!(longest_common_subsequence(first, second, options).is_err());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Result<()> {
+    use timeseries::{
+        aggregate::{aggregate_samples, aggregate_values, weighted_average},
+        context::Context,
+    };
+    let values = [(0, f64::MAX), (2, f64::NAN), (3, f64::MAX)];
+    assert_eq!(aggregate_samples(b"avg", &values), f64::MAX);
+    let overflow = [(0, f64::MAX), (1, f64::MAX), (2, -f64::MAX)];
+    let mut rule = Context::new(b"avg")?;
+    for sample in overflow {
+        rule.append(b"avg", sample);
+    }
+    assert_eq!(aggregate_samples(b"avg", &overflow), rule.value(b"avg"));
+    assert_eq!(aggregate_values(b"count", values.iter().map(|s| s.1)), 2.);
+    for op in [
+        b"count".as_slice(),
+        b"sum",
+        b"first",
+        b"last",
+        b"std.s",
+        b"var.s",
+    ] {
+        assert!(aggregate_values(op, [f64::NAN].into_iter()).is_nan());
+        assert_eq!(aggregate_samples(op, &[(0, f64::NAN)]), 0.);
+    }
+    assert_eq!(aggregate_samples(b"min", &[]), f64::INFINITY);
+    assert_eq!(aggregate_samples(b"max", &[]), f64::NEG_INFINITY);
+    assert_eq!(aggregate_samples(b"range", &[]), f64::NEG_INFINITY);
+    for op in [b"avg".as_slice(), b"std.p", b"var.p"] {
+        assert!(aggregate_samples(op, &[]).is_nan());
+    }
+    let rows = [(0, 0.), (1, f64::NAN), (4, 4.), (6, f64::NAN), (8, 0.)];
+    for op in [b"avg".as_slice(), b"std.p", b"std.s", b"var.p", b"var.s"] {
+        let mut rule = Context::new(op)?;
+        for &sample in &rows {
+            if Context::accepts(op, sample.1) {
+                rule.append(op, sample);
+            }
+        }
+        assert_eq!(aggregate_samples(op, &rows), rule.value(op));
+    }
+    assert_eq!(weighted_average(&rows, 2, 3, 2, 6), 3.);
+    assert_eq!(weighted_average(&rows, 1, 2, 1, 3), 2.);
+    assert_eq!(weighted_average(&rows, 1, 2, 2, 2), 2.);
+    assert_eq!(weighted_average(&[(0, 1e30), (1, 3.)], 1, 2, 1, 1), 3.);
     Ok(())
 }

@@ -7,13 +7,13 @@ the transport once at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server --features tls
-target/release/nazo-state-server 127.0.0.1:6380 128 \
+target/release/nazo-state-server 127.0.0.1:6380 \
   --tls-cert-file node.pem --tls-key-file node.key --tls-ca-cert-file nodes-ca.pem
 redis-cli -h 127.0.0.1 -p 6380 --tls --cacert nodes-ca.pem \
   --cert client.pem --key client.key PING
 ```
 
-The address selects one listener. Supplying TLS options requires all three
+The address selects one listener. All addresses support plaintext when no TLS options are set. Supplying TLS options requires all three
 files and makes the listener TLS-only. There is no plaintext fallback. The
 same settings work in a server config file without the leading `--`. Restart
 the process to rotate certificates. CONFIG REWRITE preserves file directives.
@@ -31,9 +31,9 @@ A DNS-only certificate will fail that check.
 | --- | --- |
 | `tls-ca-cert-file` | Trust roots for node connections, outbound servers and incoming clients. Use a private node CA. |
 | `tls-client-ca-cert-file` | Additional application client roots for the RESP listener only. These cannot authorize cluster bus peers. |
-| `tls-auth-clients yes` | Default. Require and verify client certificates. Required to bind off loopback. |
-| `tls-auth-clients optional` | Allow clients without certificates on loopback. Verify any certificate presented. |
-| `tls-auth-clients no` | Server authentication only on loopback. |
+| `tls-auth-clients yes` | Default. Require and verify client certificates. |
+| `tls-auth-clients optional` | Allow clients without certificates. Verify any certificate presented. |
+| `tls-auth-clients no` | Server authentication only. |
 | `tls-hybrid prefer` | Default. Prefer X25519MLKEM768 and allow classical TLS 1.3 groups. |
 | `tls-hybrid require` | Offer and accept only X25519MLKEM768, including on outbound connections. |
 

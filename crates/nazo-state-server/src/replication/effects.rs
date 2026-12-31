@@ -9,7 +9,6 @@ use std::{
     collections::BTreeSet,
     io,
     sync::atomic::{AtomicU64, Ordering},
-    time::UNIX_EPOCH,
 };
 
 #[cfg(test)]
@@ -63,8 +62,7 @@ pub(crate) fn key(physical: &[u8]) -> bool {
     if physical == crate::rdb::function_payload::KEY {
         return true;
     }
-    physical.first() != Some(&0xff)
-        || physical.len() >= 9
+    nazo_state::DatabaseId::split(physical).is_some()
         || physical == nazo_state::native::catalog::SEARCH
 }
 
@@ -97,23 +95,20 @@ pub(crate) fn canonical(args: &[&[u8]]) {
     canonical_sequence(&[args]);
 }
 pub(crate) fn canonical_sequence(commands: &[&[&[u8]]]) {
+    replace_commands(commands, Replacement::Command);
+}
+/// Commands such as TRIMSLOTS propagate even when their range is empty.
+pub(crate) fn force(args: &[&[u8]]) {
+    replace_commands(&[args], Replacement::ForcedCommand);
+}
+fn replace_commands(commands: &[&[&[u8]]], wrap: impl FnOnce(Vec<u8>) -> Replacement) {
     CURRENT.with_borrow_mut(|current| {
         if current.keys.is_some() {
             let mut frame = Vec::new();
             for args in commands {
                 crate::resp::command(&mut frame, args);
             }
-            current.replacement = Some(Replacement::Command(frame));
-        }
-    });
-}
-/// Commands such as TRIMSLOTS propagate even when their range is empty.
-pub(crate) fn force(args: &[&[u8]]) {
-    CURRENT.with_borrow_mut(|current| {
-        if current.keys.is_some() {
-            let mut frame = Vec::new();
-            crate::resp::command(&mut frame, args);
-            current.replacement = Some(Replacement::ForcedCommand(frame));
+            current.replacement = Some(wrap(frame));
         }
     });
 }
@@ -521,7 +516,7 @@ fn encode(
             crate::resp::command(&mut frame, &[b"DEL", logical]);
         }
         select(&mut frame, id);
-        crate::resp::command(&mut frame, &args.tail(0).collect::<Vec<_>>());
+        crate::resp::command_parts(&mut frame, args.tail(0));
         return Ok(frame);
     }
     #[cfg(feature = "search")]
@@ -619,25 +614,14 @@ fn afterimage(db: &impl Engine, physical: &[u8], out: &mut Vec<u8>) -> io::Resul
     db.replication_entry(physical, |entry| encode_afterimage(out, key, entry))?
 }
 
-fn encode_afterimage(
+pub(super) fn encode_afterimage(
     out: &mut Vec<u8>,
     key: &[u8],
     entry: Option<nazo_state::EntryRef<'_, [u8]>>,
 ) -> io::Result<()> {
     if let Some(entry) = entry {
-        let ttl = entry
-            .expires_at
-            .map(|at| {
-                crate::engine::clock()
-                    .sample_at(at)
-                    .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                    .and_then(|time| u64::try_from(time.as_millis()).ok())
-                    .ok_or_else(|| io::Error::other("invalid replication TTL"))
-            })
-            .transpose()?
-            .unwrap_or(0);
-        let body = crate::rdb::object_at(entry.value, key, true)?;
-        let dump = crate::rdb::dump(&body);
+        let ttl = crate::rdb::deadline(entry.expires_at)?.unwrap_or(0);
+        let dump = crate::rdb::dump_at(entry.value, key, true)?;
         crate::resp::command(
             out,
             &[

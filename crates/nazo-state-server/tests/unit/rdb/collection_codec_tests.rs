@@ -18,6 +18,161 @@ fn bytes(text: &str) -> Vec<u8> {
         .collect()
 }
 
+fn restore(raw: &[u8]) -> io::Result<Vec<u8>> {
+    restored_object(raw, 17, Default::default(), Default::default())
+}
+
+fn short_listpack(entries: &[&[u8]]) -> Vec<u8> {
+    let mut pack = vec![0; 4];
+    pack.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    for entry in entries {
+        assert!(entry.len() < 64);
+        pack.push(0x80 | entry.len() as u8);
+        pack.extend_from_slice(entry);
+        pack.push(1 + entry.len() as u8);
+    }
+    pack.push(255);
+    let size = pack.len() as u32;
+    pack[..4].copy_from_slice(&size.to_le_bytes());
+    pack
+}
+
+#[test]
+fn lists_match_a_single_rpush_across_page_promotion() -> io::Result<()> {
+    for n in [1, 127, 128, 513] {
+        let entries: Vec<&[u8]> = [b"".as_slice(), b"a", b"\0\xff"]
+            .into_iter()
+            .cycle()
+            .take(n)
+            .collect();
+        let mut raw = vec![1];
+        len(&mut raw, n as u64);
+        for item in &entries {
+            string_out(&mut raw, item);
+        }
+        let store = nazo_state::ByteStore::new(1);
+        nazo_state::native::Native::new(&store).rpush(b"r", &entries)?;
+        let expected = store.get_owned(b"r").unwrap();
+        let image = restore(&raw)?;
+        assert_eq!(image, expected);
+        assert_eq!(object(&image)?, raw);
+        let mut quick = vec![18, 1, 2];
+        string_out(&mut quick, &short_listpack(&entries));
+        assert_eq!(restore(&quick)?, expected);
+    }
+    assert!(restore(&[1, 0]).is_err());
+    assert!(restore(&[18, 0]).is_err());
+    Ok(())
+}
+
+#[test]
+fn binary_and_listpack_scores_preserve_zadd_semantics() -> io::Result<()> {
+    let mut entries = vec![
+        (f64::NEG_INFINITY, b"min".as_slice()),
+        (-0., b"zero"),
+        (f64::from_bits(1), b"tiny"),
+        (f64::MAX, b"large"),
+        (f64::INFINITY, b"max"),
+        (7., b"repeat"),
+        (-1.25, b"repeat"),
+    ];
+    let keys: Vec<_> = (0..256u32).map(u32::to_be_bytes).collect();
+    entries.extend(
+        keys.iter()
+            .enumerate()
+            .map(|(i, k)| (i as f64, k.as_slice())),
+    );
+    let mut raw = vec![5];
+    len(&mut raw, entries.len() as u64);
+    for (score, key) in &entries {
+        string_out(&mut raw, key);
+        raw.extend_from_slice(&score.to_le_bytes());
+    }
+    let store = nazo_state::ByteStore::new(1);
+    nazo_state::native::Native::new(&store).zadd_multiple(b"r", &entries)?;
+    let image = restore(&raw)?;
+    assert_eq!(image, store.get_owned(b"r").unwrap());
+    assert_eq!(restore(&object(&image)?)?, image);
+    let mut packed = vec![17];
+    string_out(
+        &mut packed,
+        &short_listpack(&[b"z", b"-0", b"a", b"1", b"a", b"-1.25"]),
+    );
+    let decoded = restore(&packed)?;
+    let rows = nazo_state::native::sorted_set_members(Some(&decoded), false)?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[b"z".as_slice()].to_bits(), 0);
+    assert_eq!(rows[b"a".as_slice()], -1.25);
+    let mut nan = vec![5, 1, 1, b'x'];
+    nan.extend_from_slice(&f64::NAN.to_le_bytes());
+    assert!(restore(&nan).is_err());
+    assert!(restore(&[5, 0]).is_err());
+    for entries in [&[b"x".as_slice(), b"NaN"][..], &[b"x".as_slice()], &[]] {
+        let mut packed = vec![17];
+        string_out(&mut packed, &short_listpack(entries));
+        assert!(restore(&packed).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn sets_and_hashes_preserve_relative_deadlines_and_reject_duplicate_members() -> io::Result<()> {
+    for tag in [24, 35] {
+        let mut raw = vec![tag];
+        raw.extend_from_slice(&((1u64 << 48) - 2).to_le_bytes());
+        raw.push(4);
+        for (key, relative) in [(b'a', 1), (b'b', 1), (b'c', 2), (b'd', 0)] {
+            raw.extend_from_slice(&[relative, 1, key]);
+            if tag == 24 {
+                string_out(&mut raw, b"value");
+            }
+        }
+        assert_eq!(object(&restore(&raw)?)?, raw);
+    }
+    let mut packed = vec![20];
+    string_out(&mut packed, &short_listpack(&[b"a", b"a"]));
+    let mut intset = vec![11];
+    string_out(&mut intset, &[2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 0]);
+    let mut timed = vec![35];
+    timed.extend_from_slice(&1u64.to_le_bytes());
+    timed.extend_from_slice(&[2, 1, 1, b'a', 0, 1, b'a']);
+    for bad in [
+        packed.as_slice(),
+        &intset,
+        &timed,
+        b"\x02\x02\x01a\x01a",
+        &[2, 0],
+    ] {
+        assert!(restore(bad).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn snapshot_inserts_the_key_after_the_object_type_and_streams_the_same_bytes() -> io::Result<()> {
+    let mut list = vec![1, 1];
+    string_out(&mut list, &vec![9; 1024 * 1024 + 17]);
+    let database = DatabaseId(3);
+    let key = [0x80; 128];
+    for body in [list.as_slice(), b"\x04\x01\x01k\x01v", b"\x00\x03abc"] {
+        let image = restore(body)?;
+        let db = nazo_state::ByteStore::new(1);
+        database.with_key(&key, |physical| db.put(physical, &image, None))?;
+        let mut expected = b"REDIS0017\xfe\x03".to_vec();
+        expected.push(body[0]);
+        string_out(&mut expected, &key);
+        expected.extend_from_slice(&body[1..]);
+        expected.push(255);
+        expected.extend_from_slice(&crc64(&expected).to_le_bytes());
+        let snapshot = db.transaction_scope(|read| Ok((Vec::new(), snapshot(read)?)))?;
+        assert_eq!(snapshot, expected);
+        let mut streamed = Vec::new();
+        write_snapshot(&db, &mut streamed)?;
+        assert_eq!(streamed, expected);
+    }
+    Ok(())
+}
+
 #[test]
 fn actual_array_payload_preserves_logical_state() {
     let config = ArrayConfig {
@@ -46,6 +201,18 @@ fn actual_array_payload_preserves_logical_state() {
         restored_object(&object(&array).unwrap(), 17, Default::default(), config).unwrap(),
         array
     );
+}
+
+#[test]
+fn unknown_module_does_not_consume_its_body_or_budget() {
+    let mut input = b"opaque".as_slice();
+    let mut budget = 123;
+    assert_eq!(
+        load_module(0, &mut input, &mut budget).unwrap_err(),
+        "Unsupported Redis module data type"
+    );
+    assert_eq!(input, b"opaque");
+    assert_eq!(budget, 123);
 }
 
 #[test]

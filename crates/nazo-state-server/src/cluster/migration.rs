@@ -1,6 +1,6 @@
 //! One bounded, authenticated transfer per primary. No migration state is
 //! consulted on the command data path. The normal topology remains authoritative.
-use super::{Args, Cluster, Engine, RespVersion, State, array, fail, map, resp, transfer};
+use super::{Args, Cluster, Engine, RespVersion, State, array, fail, resp, transfer};
 use crate::Transport as TcpStream;
 use crate::engine::EngineSource;
 use std::{
@@ -53,7 +53,9 @@ fn invalid() -> io::Error {
 fn check_ranges(ranges: &mut [(u16, u16)]) -> io::Result<()> {
     ranges.sort_unstable();
     if ranges.is_empty()
-        || ranges.iter().any(|&(a, b)| a > b || b >= 16384)
+        || ranges
+            .iter()
+            .any(|&(a, b)| a > b || usize::from(b) >= super::SLOT_COUNT)
         || ranges.windows(2).any(|r| r[0].1 >= r[1].0)
     {
         return Err(invalid());
@@ -154,7 +156,7 @@ impl Task {
             .map(|(a, b)| format!("{a}-{b}"))
             .collect::<Vec<_>>()
             .join(" ");
-        map(out, v, 18);
+        resp::map_header(out, 18, v);
         for (k, val) in [
             ("id", self.id.as_str()),
             ("slots", &slots),
@@ -358,7 +360,7 @@ impl Cluster {
             return Err(invalid());
         }
         let id = |bytes: &[u8]| {
-            if bytes.iter().all(u8::is_ascii_hexdigit) {
+            if super::valid_node_id(bytes) {
                 Ok(String::from_utf8(bytes.to_vec()).unwrap())
             } else {
                 Err(invalid())
@@ -368,7 +370,7 @@ impl Cluster {
         let source = id(&header[84..124])?;
         let task_id = id(&header[124..164])?;
         let count = u16::from_be_bytes([header[164], header[165]]) as usize;
-        if count > 16384 {
+        if count > super::SLOT_COUNT {
             return Err(invalid());
         }
         let mut data = vec![0; count * 4];

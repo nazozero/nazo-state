@@ -13,24 +13,18 @@ pub(super) enum Operation {
     FunctionWrite(scripting::FunctionWrite),
 }
 impl Operation {
-    pub(super) fn parse(name: &[u8], args: Args<'_>) -> Option<Self> {
+    pub(super) fn parse(name: &[u8], metadata: Option<&Metadata>) -> Option<Self> {
+        use scripting::FunctionControl;
+        // plan_word has already folded the verb and resolved the catalog row.
         match name {
-            b"EVAL" | b"EVAL_RO" | b"EVALSHA" | b"EVALSHA_RO" => Some(Self::Eval),
-            b"FCALL" | b"FCALL_RO" => Some(Self::Fcall),
-            b"SCRIPT" => scripting::Control::parse(args).map(Self::Script),
-            b"FUNCTION" => scripting::FunctionRead::parse(args)
-                .map(Self::FunctionRead)
-                .or_else(|| scripting::FunctionWrite::parse(args).map(Self::FunctionWrite)),
+            [b'E', ..] if scripting::is_eval(name) => Some(Self::Eval),
+            [b'F', ..] if scripting::is_fcall(name) => Some(Self::Fcall),
+            b"SCRIPT" => scripting::Control::from_lookup(metadata?.lookup).map(Self::Script),
+            b"FUNCTION" => Some(match FunctionControl::from_lookup(metadata?.lookup)? {
+                FunctionControl::Read(read) => Self::FunctionRead(read),
+                FunctionControl::Write(write) => Self::FunctionWrite(write),
+            }),
             _ => None,
-        }
-    }
-    pub(super) fn arity_error(self, args: Args<'_>) -> Option<&[u8]> {
-        let n = args.len();
-        match self {
-            Self::Eval | Self::Fcall => (n < 3).then(|| args.at(0)),
-            Self::Script(c) => c.arity_error(n),
-            Self::FunctionRead(c) => c.arity_error(n),
-            Self::FunctionWrite(c) => c.arity_error(n),
         }
     }
     pub(super) fn keys(self, args: Args<'_>) -> Args<'_> {

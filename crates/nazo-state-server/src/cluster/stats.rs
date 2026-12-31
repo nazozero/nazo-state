@@ -1,9 +1,8 @@
 //! Default Redis slot diagnostics, computed on demand without per-key counters.
 use super::{
-    Args, Cluster, Codec, DecimalI64, Engine, RespVersion, array, fail, io, map, resp, slot,
+    Args, Cluster, Codec, DecimalI64, Engine, RespVersion, SLOT_COUNT, array, fail, io, resp, slot,
 };
 
-const SLOTS: usize = 16384;
 const DUPLICATE: &str = "Multiple filters of the same type are disallowed.";
 const LIMIT: &str = "Limit has to lie in between 1 and 16384 (maximum number of slots).";
 
@@ -22,7 +21,7 @@ fn selection(a: Args<'_>) -> Result<Selection, String> {
     if a.at(2).eq_ignore_ascii_case(b"SLOTSRANGE") && a.len() == 5 {
         let slot = |raw| {
             number(raw)
-                .filter(|n| usize::from(*n) < SLOTS)
+                .filter(|n| usize::from(*n) < SLOT_COUNT)
                 .ok_or("Invalid or out of range slot")
         };
         let (first, last) = (slot(a.at(3))?, slot(a.at(4))?);
@@ -53,7 +52,7 @@ fn selection(a: Args<'_>) -> Result<Selection, String> {
             limit = Some(
                 number(raw)
                     .map(usize::from)
-                    .filter(|n| (1..=SLOTS).contains(n))
+                    .filter(|n| (1..=SLOT_COUNT).contains(n))
                     .ok_or(LIMIT)?,
             );
         } else if arg.eq_ignore_ascii_case(b"ASC") || arg.eq_ignore_ascii_case(b"DESC") {
@@ -69,7 +68,7 @@ fn selection(a: Args<'_>) -> Result<Selection, String> {
     }
     Ok(Selection::Ordered {
         ascending: ascending.unwrap_or(false),
-        limit: limit.unwrap_or(SLOTS),
+        limit: limit.unwrap_or(SLOT_COUNT),
     })
 }
 
@@ -109,7 +108,7 @@ impl Cluster {
             };
             let (lo, hi) = match query {
                 Selection::Range(lo, hi) => (lo, hi),
-                _ => (0, SLOTS as u16 - 1),
+                _ => (0, SLOT_COUNT as u16 - 1),
             };
             let mut slots = (lo..=hi)
                 .filter(|n| bitmap[usize::from(*n) / 8] & (1 << (*n % 8)) != 0)
@@ -137,7 +136,7 @@ impl Cluster {
             for n in slots {
                 array(out, 2);
                 resp::int(out, i64::from(n));
-                map(out, v, 1);
+                resp::map_header(out, 1, v);
                 resp::bulk(out, Some(b"key-count"));
                 resp::int(out, count(n));
             }

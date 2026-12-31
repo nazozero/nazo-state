@@ -1,8 +1,9 @@
 use super::super::RetiredPayload;
 use super::ranks::Ranks;
+use super::transaction::{DeltaSource, PendingRow};
 use super::{
-    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
-    Payload, ResidentEdit, Table, Totals, io,
+    Arc, Bucket, ByteStore, Container, ContainerDelta, Effects, Ids, Instant, OnceLock,
+    ResidentEdit, Table, Totals, io,
 };
 use crate::native::{ScoreEdit, ScoreEdits, ScoreView};
 pub struct NativeZSet {
@@ -160,22 +161,9 @@ impl ScoreView for NativeZSet {
 }
 impl Table {
     pub(in crate::byte_memory) fn resident_zset(&self, b: Bucket) -> Option<&NativeZSet> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::ZSet(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::ZSet(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::ZSet(base) => Some(base),
+            _ => None,
         }
     }
 }
@@ -329,10 +317,7 @@ impl ByteStore {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "zset predecessor mismatch");
-        let b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         if t.resident_zset(b).is_none() {
             let Some(h) = t.prepare_zset(b, key, &self.totals) else {
                 return Ok(false);
@@ -353,13 +338,8 @@ impl ByteStore {
 // positions for removals and the final positions for insertions.
 type Changes = std::collections::BTreeMap<Vec<u8>, Option<f64>>;
 pub(super) struct Pending<'a> {
-    pub(super) row: usize,
-    key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     base: &'a NativeZSet,
-    deadline: Option<Instant>,
-    protected: bool,
-    access: Option<crate::AccessState>,
-    notify: fn(&[u8]),
     edits: std::cell::RefCell<Changes>,
     changed: std::cell::Cell<bool>,
     count: std::cell::Cell<usize>,
@@ -412,43 +392,18 @@ impl ScoreView for View<'_> {
         self.base.nth(r)
     }
 }
-impl<'a> Batch<'a> {
-    pub(super) fn score_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (a, b) = self.score_range.get();
-        let rows = &self.scores[a..b];
-        rows.binary_search_by_key(&k, |p| p.key)
-            .ok()
-            .map(|i| &rows[i])
-    }
-}
 impl<'a> Pending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: &'a NativeZSet,
-        deadline: Option<Instant>,
-        protected: bool,
-        access: Option<crate::AccessState>,
-        notify: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: &'a NativeZSet) -> Self {
         Self {
             row,
-            key,
             base,
-            deadline,
-            protected,
-            access,
-            notify,
             edits: Default::default(),
             changed: false.into(),
             count: base.count().into(),
         }
     }
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        if let Some(a) = &self.access {
-            a.reference().observe();
-        }
-        (self.count.get(), self.deadline)
+        self.row.metadata(self.count.get())
     }
     pub(super) fn with<R>(&self, f: impl FnOnce(&dyn ScoreView) -> R) -> R {
         f(&View {
@@ -458,7 +413,7 @@ impl<'a> Pending<'a> {
         })
     }
     pub(super) fn edit(&self, edit: &mut ScoreEdit<'_>) -> io::Result<()> {
-        let ops = self.with(|v| edit(v, self.deadline))?;
+        let ops = self.with(|v| edit(v, self.row.deadline))?;
         if ops.is_empty() {
             self.metadata();
             return Ok(());
@@ -475,43 +430,33 @@ impl<'a> Pending<'a> {
                 edits.insert(k, v);
             }
         }
-        if let Some(a) = &self.access {
-            a.reference().modified()
-        }
         self.changed.set(true);
-        (self.notify)(self.key);
+        self.row.modified();
         Ok(())
     }
-    pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+    pub(super) fn effect(&self, source: DeltaSource) -> io::Result<Option<crate::TransactionEdit>> {
         let changed = self.changed.get();
-        let access = self.access.as_ref().map(|a| a.word());
-        if !changed && access.is_none() {
-            return Ok(None);
-        }
-        if self.count.get() == 0 {
-            return Ok(Some(crate::Change::Delete.into()));
-        }
-        let ops: ScoreEdits = self.edits.take().into_iter().collect();
-        let previous = ops.iter().map(|(k, _)| self.base.score(k)).collect();
-        let after = self.base.projected(&ops)?;
-        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
-            ContainerDelta {
+        self.row.member_effect(changed, self.count.get(), |access| {
+            let ops: ScoreEdits = self.edits.take().into_iter().collect();
+            let previous = source.previous(ops.iter().map(|(k, _)| self.base.score(k)));
+            let after = self.base.projected(&ops)?;
+            Ok(ContainerDelta {
                 effects: Effects::Scores {
                     ops,
                     after,
                     previous,
                 },
-                previous: self.deadline,
-                deadline: self.deadline,
-                protected: self.protected,
+                previous: self.row.deadline,
+                deadline: self.row.deadline,
+                protected: self.row.protected,
                 timed: false,
                 len: self.base.canonical_len(),
                 count: self.base.count(),
                 terms: 0,
                 changed,
                 access,
-            },
-        ))))
+            })
+        })
     }
 }
 

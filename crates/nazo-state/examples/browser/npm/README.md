@@ -206,6 +206,12 @@ store native strings. The database does not record the choice of codec.
 | `{ encoding: "bytes" }` | `Uint8Array` | `Uint8Array` |
 | `{ encoding: myCodec }` | `string` | Your type, via `encode(value)` and `decode(bytes)` |
 
+**Upgrading a named database from a build without `command()`**
+The new storage format escapes a leading `0xff` in keys and string values.
+If your byte keys or encoded values can start with that byte, read the data
+with the previous build and write it to a fresh database with this build.
+The built-in JSON and UTF-8 codecs need no conversion.
+
 ## Durability and maintenance
 
 Named databases write changes to a local write-ahead log. Choose a policy

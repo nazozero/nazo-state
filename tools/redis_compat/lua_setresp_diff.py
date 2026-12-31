@@ -1,24 +1,15 @@
 """Verify Redis Lua 5.1 setresp arity, coercion and result shape."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
-import tempfile
 
-from replica import process
-from topology import free_port, request, wait_for
-from wire import Connection
+from replica import standalone
 
 
 def run(binary, redis):
     with ExitStack() as stack:
-        directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        port = free_port()
-        args = (["--bind", "127.0.0.1", "--port", str(port), "--save", ""]
-                if redis else [f"127.0.0.1:{port}", "64"])
-        process(stack, [binary] + args, directory)
-        wait_for(lambda: request(port, "PING") == ["+", "PONG"])
-        c = stack.enter_context(closing(Connection(port, 3)))
+        c, _ = standalone(stack, binary, redis, protocol=3)
         body = """local out = {}
 for i,v in ipairs({2,3,2.5,3.9,'2','3.9','0x3',1,4,false,'abc'}) do
   local ok = pcall(redis.setresp,v)

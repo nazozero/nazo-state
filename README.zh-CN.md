@@ -30,11 +30,11 @@ NazoState 可以嵌入 Rust 应用，也可以独立运行，供 Redis 客户端
 
 ## 快速开始
 
-在仓库根目录使用[项目指定的 Rust 工具链](rust-toolchain.toml)构建服务端。以下命令只监听本机，最多接受 128 个连接。未指定数据目录时，数据只保存在内存中。
+在仓库根目录使用[项目指定的 Rust 工具链](rust-toolchain.toml)构建服务端。无参数启动时，服务端使用内存模式，监听 `127.0.0.1:6379`，连接上限为 10000。传入目录（如 `./data`）即可启用 WAL。服务端在启动时自动选择 I/O 工作线程数。
 
 ```sh
 cargo build --release --locked -p nazo-state-server
-target/release/nazo-state-server 127.0.0.1:6380 128
+target/release/nazo-state-server
 ```
 
 [发行包](https://github.com/nazozero/nazo-state/releases)覆盖 Linux（AMD64、ARM64、ARMv7 硬浮点和 i686）、macOS 和 Windows（AMD64、ARM64）。Linux 可选常规 glibc 版或静态链接的 `-musl` 版。两者均提供 TLS，32 位版本不含依赖 64 位 DiskANN 的向量集合和搜索命令（FT.*）。参见 [32 位构建说明](docs/integration/embedded.md#linux-32-bit-server)。
@@ -46,8 +46,8 @@ Linux GNU 独立服务默认使用 jemalloc，启动时会请求 Linux 仅对本
 在另一个终端用 RESP2 写入，用 RESP3 读取。
 
 ```sh
-redis-cli -p 6380 SET language Rust
-redis-cli -3 -p 6380 GET language
+redis-cli SET language Rust
+redis-cli -3 GET language
 # Rust
 ```
 
@@ -59,19 +59,21 @@ redis-cli -3 -p 6380 GET language
 cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
 # jobs:done = 41
 
-target/release/nazo-state-server 127.0.0.1:6380 128 ./counter-db
+target/release/nazo-state-server ./counter-db
 ```
 
 在另一个终端用 `redis-cli` 把 Rust 写入的计数器加一。
 
 ```sh
-redis-cli -p 6380 INCR jobs:done
+redis-cli INCR jobs:done
 # 42
-redis-cli -3 -p 6380 GET jobs:done
+redis-cli -3 GET jobs:done
 # 42
+redis-cli NZSYNC
+# OK
 ```
 
-按 Ctrl+C 停止服务端，重新运行 Rust 示例，确认它读到了更新后的值。
+等 `NZSYNC` 确认写入已刷盘后，按 Ctrl+C 停止服务端，再运行 Rust 示例，确认它读到了更新后的值。
 
 ```sh
 cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
@@ -82,7 +84,7 @@ cargo run --locked -p nazo-state --features persistence --example shared_counter
 
 ## 嵌入 Rust 应用
 
-只需引入 [nazo-state](crates/nazo-state/) 就能在进程内读写。下面的例子直接比较借用的字符串，无需复制用户名。
+运行 `cargo add nazo-state` 安装 [nazo-state](https://crates.io/crates/nazo-state)，即可在进程内读写。需要 WAL 持久化时，使用 `cargo add nazo-state --features persistence`。
 
 ```rust
 use nazo_state::NazoState;
@@ -108,11 +110,11 @@ fn main() -> std::io::Result<()> {
 | 服务端策略 | 成功回复的含义 |
 | --- | --- |
 | 不指定目录 | 变更已在内存中可见。 |
-| `--appendfsync always`（指定目录时的默认值） | 本次写入及之前的所有 WAL 记录均已刷盘。 |
-| `--appendfsync everysec` | 默认等待操作系统接收写入，服务端周期性刷盘。 |
+| `--appendfsync everysec`（指定目录时的默认值） | 变更在内存中可见，日志已进入写入队列。服务端约每秒刷盘一次。 |
+| `--appendfsync always` | 本次写入及之前的所有 WAL 记录均已刷盘。 |
 | `--appendfsync no` | 默认等待操作系统接收写入。需要明确的刷盘屏障时调用 `NZSYNC`。 |
 
-在 `everysec` 和 `no` 下，设置 `--ack-after-write no` 后，只要变更在内存中可见、日志已进入有界写入队列，服务端就可以回复。此时操作系统可能尚未收到数据，进程崩溃可能丢失已确认的写入。其他 TCP 连接可能在刷盘前读到新值。嵌入式 `DurableStore` 则在刷盘后才发布变更。
+**升级时请留意默认值变化。** `everysec` 现在默认使用 `--ack-after-write no`。进程崩溃时，仍在队列中的已确认写入可能丢失。要等操作系统接收写入后再回复，请设置 `--ack-after-write yes`。要保留原先指定目录时的同步刷盘保证，请设置 `--appendfsync always`。其他 TCP 连接可能在刷盘前读到新值。嵌入式 `DurableStore` 在刷盘后才发布变更。
 
 开发版本仅支持当前存储格式。详见[恢复保证](docs/operations/reliability.md)和[部署配置](docs/operations/server.md)。
 
@@ -123,6 +125,10 @@ fn main() -> std::io::Result<()> {
 虚拟 Cargo 工作区默认构建存储核心。运行 `cargo test --workspace --all-features --locked` 测试所有包。[官方 Linux 构建](tools/pgo/README.md)使用 PGO 和 LLD，普通 Cargo 构建无需训练。
 
 [架构](docs/architecture/README.md) · [性能测试](docs/performance/results.md) · [贡献指南](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
+
+## 社区
+
+感谢 [LINUX DO 社区](https://linux.do) 提供交流与反馈的平台。
 
 ## 开发历程与分工
 

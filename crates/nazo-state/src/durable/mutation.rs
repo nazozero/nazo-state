@@ -1,7 +1,6 @@
 use super::{
     Bytes, Change, EntryRef, Instant, Operation, PersistentStore, Serialize, SystemTime, WalOp,
-    can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation,
-    set_put_frame_metadata,
+    can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation, wire,
 };
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
@@ -74,7 +73,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let op = operation(key, change, times)?
             .map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
         if let (Some(op), Change::Put { expires_at, .. }) = (&op, change)
-            && let Some(delta) = self.set_delta(old, op, *expires_at)
+            && let Some(delta) = self.container_delta(old, op, *expires_at)
         {
             return Ok(Some(delta));
         }
@@ -91,8 +90,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
         ) = (old, &op, change)
             && value.0.len() >= 1024
-            && row.expires_at == *new_at
-            && (new_at.is_none() || self.fixed_deadline_mapping())
+            && wire::can_reuse_preimage(row.expires_at, *new_at, self.fixed_deadline_mapping())
             && let Some(prefix) = crate::native::stream_directory_offset(value.0)
             && prefix >= 512
             && crate::native::stream_directory_offset(row.value) == Some(prefix)
@@ -128,21 +126,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 if N >= value.len() || (expires_at.is_some() && !self.fixed_deadline_mapping()) {
                     return self.append_change_with_metadata(key, &change, no_evict);
                 }
-                let bytes = Bytes(&value[offset..][..N]);
+                let bytes = &value[offset..][..N];
                 let op = match operation(key, &change, || self.times())?
                     .expect("a field edit changes a live value")
                 {
-                    Operation::Put {
-                        key,
-                        expires_at: Some(expires_at),
-                        ..
-                    } => Operation::TimedField {
-                        key,
-                        offset,
-                        expires_at,
-                        bytes,
-                    },
-                    Operation::Put { key, .. } => Operation::Field { key, offset, bytes },
+                    Operation::Put { expires_at, .. } => {
+                        super::wire::field(key, expires_at, offset, bytes)
+                    }
                     op => op,
                 };
                 self.append(&[op])
@@ -200,22 +190,54 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if self.opaque_search_catalog() {
             return Ok(0);
         }
-        let prefix = crate::journal::FRAME_HEADER_LEN;
         let m = self
             .inner
             .put_many_borrowed_prefix(entries, |m, protected| {
-                self.healthy()?;
-                let mut frame = encode_put_many(
-                    &entries[..m],
-                    protected,
-                    crate::commit::lanes::take_frame_buf(),
-                    prefix,
-                )?;
-                crate::journal::seal_frame(&mut frame);
-                self.journal.append_framed(frame)
+                self.append_puts(&entries[..m], protected)
             })?;
         self.healthy()?;
         Ok(m)
+    }
+
+    fn append_puts(&self, entries: &[(&[u8], &[u8])], protected: &[bool]) -> io::Result<()> {
+        self.healthy()?;
+        let mut frame = encode_put_many(
+            entries,
+            protected,
+            crate::commit::lanes::take_frame_buf(),
+            crate::journal::FRAME_HEADER_LEN,
+        )?;
+        crate::journal::seal_frame(&mut frame);
+        self.journal.append_framed(frame)
+    }
+
+    #[cfg(feature = "search")]
+    pub(crate) fn replace_many_borrowed(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
+        self.healthy()?;
+        crate::TooManyWriteKeys::check(pairs.len())?;
+        if pairs.is_empty() {
+            return Ok(());
+        }
+        // Only sort references. Keep the last submitted value for each key.
+        let mut entries = smallvec::SmallVec::<[_; 16]>::from_slice(pairs);
+        entries.reverse();
+        entries.sort_by_key(|&(k, _)| k);
+        entries.dedup_by_key(|p| p.0);
+        let result = self.inner.replace_many_committed(&entries, |protected| {
+            crate::native::search::order::admit_unindexed(
+                self.inner.search_cache(),
+                entries.iter().map(|p| p.0),
+            )?;
+            self.append_puts(&entries, protected)
+        });
+        if result
+            .as_ref()
+            .is_err_and(crate::native::search::order::deferred)
+        {
+            return crate::native::search::order::replace_unique(self, &entries);
+        }
+        result?;
+        self.healthy()
     }
 
     pub fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
@@ -297,8 +319,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.native_expiry_note(key);
             }
             if entry.is_some_and(|row| row.no_evict) {
-                set_put_frame_metadata(&mut frame, true);
-                crate::journal::seal_frame(&mut frame);
+                wire::protect_put_frame(&mut frame);
             }
             match self.journal.append_framed(frame) {
                 Ok(()) => (Change::set(value), Ok(true)),
@@ -450,12 +471,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(not(feature = "search"))] native: bool,
     ) -> io::Result<()> {
         self.healthy()?;
-        if entries.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(entries.len())?;
         if entries.is_empty() {
             return Ok(());
         }
@@ -494,42 +510,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         pending &= pending - 1;
                     }
                 }
-                if let [value] = values {
-                    return self.append(&[WalOp::Put {
-                        key: Bytes(&keys[0]),
-                        value: Bytes(value),
-                        expires_at: None,
-                        no_evict: rows[0].is_some_and(|row| row.no_evict),
-                    }]);
-                }
-                struct Puts<'a> {
-                    keys: &'a [Vec<u8>],
-                    values: &'a [Vec<u8>],
-                    rows: &'a [Option<EntryRef<'a, [u8]>>],
-                }
-                impl Serialize for Puts<'_> {
-                    fn serialize<S: serde::Serializer>(
-                        &self,
-                        serializer: S,
-                    ) -> Result<S::Ok, S::Error> {
-                        serializer.collect_seq(
-                            self.keys.iter().zip(self.values).zip(self.rows).map(
-                                |((key, value), row)| WalOp::Put {
-                                    key: Bytes(key),
-                                    value: Bytes(value),
-                                    expires_at: None,
-                                    no_evict: row.is_some_and(|row| row.no_evict),
-                                },
-                            ),
-                        )
-                    }
-                }
-                let puts = Puts {
-                    keys: &keys,
-                    values,
-                    rows,
-                };
-                self.append_sized(&puts)
+                let pairs: smallvec::SmallVec<[_; 16]> = keys
+                    .iter()
+                    .zip(values)
+                    .map(|(k, v)| (k.as_slice(), v.as_slice()))
+                    .collect();
+                let protected: smallvec::SmallVec<[_; 16]> = rows
+                    .iter()
+                    .map(|row| row.is_some_and(|e| e.no_evict))
+                    .collect();
+                self.append_puts(&pairs, &protected)
             });
         #[cfg(feature = "search")]
         if result
@@ -541,7 +531,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 .zip(&values)
                 .map(|(key, value)| (key.as_slice(), value.as_slice()))
                 .collect();
-            return crate::native::search::order::replace_many(self, &pairs);
+            return crate::native::search::order::replace_unique(self, &pairs);
         }
         result?;
         self.healthy()
@@ -561,12 +551,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
 
     fn dedup_delete_keys<K: Ord>(&self, keys: &mut Vec<K>) -> io::Result<()> {
         self.healthy()?;
-        if keys.len() > crate::MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                crate::TooManyWriteKeys,
-            ));
-        }
+        crate::TooManyWriteKeys::check(keys.len())?;
         keys.sort_unstable();
         keys.dedup();
         Ok(())

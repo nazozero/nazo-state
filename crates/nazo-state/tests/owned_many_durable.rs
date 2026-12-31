@@ -326,6 +326,88 @@ fn ordered_commands_keep_independent_frames_and_recover_every_complete_prefix() 
 }
 
 #[test]
+fn typed_presence_observes_live_keys_without_encoding_resident_values() -> io::Result<()> {
+    use nazo_state::{AccessConfig, AccessMode, MemoryIntrospection, WriteStore};
+    use std::sync::Arc;
+
+    let dir = Directory::new();
+    let store = Arc::new(WriteStore::open_with_shards(&dir.0, 1)?);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        ..Default::default()
+    })?;
+    let typed = store.typed::<[u8], [u8]>();
+    assert!(!typed.contains_key(b"missing")?);
+    store.put(b"raw", b"bytes", None)?;
+    let before = store.key_memory(b"raw")?.unwrap().frequency;
+    assert!(typed.contains_key(b"raw")?);
+    assert_eq!(store.key_memory(b"raw")?.unwrap().frequency, before + 1);
+    store.put(b"raw", b"bytes", Some(Instant::now()))?;
+    assert!(!typed.contains_key(b"raw")?);
+
+    #[cfg(feature = "vector")]
+    {
+        store.track_memory_limit(true);
+        nazo_state::native::Native::new(store.as_ref()).vadd(b"v", b"member", &[1., 0.])?;
+        let before = store.memory_allocated()?;
+        assert!(typed.contains_key(b"v")?);
+        assert_eq!(store.memory_allocated()?, before);
+        store.read(b"v", |v| assert!(v.is_some()))?;
+        assert!(store.memory_allocated()? > before);
+    }
+    Ok(())
+}
+
+#[test]
+fn ordered_byte_patches_validate_the_latest_view_before_any_publication() -> io::Result<()> {
+    use nazo_state::{ByteEdit, BytePatch, Change, WriteStore};
+
+    fn patch(len: usize, offset: usize, bytes: &[u8]) -> io::Result<ByteEdit> {
+        let mut patch = BytePatch::new(len);
+        patch.replace(offset, bytes)?;
+        Ok(ByteEdit::Patch(patch))
+    }
+
+    let dir = Directory::new();
+    let store = WriteStore::open(&dir.0)?;
+    store.put(b"key", b"old", None)?;
+    for bytes in [b"".as_slice(), b"x"] {
+        let error = store
+            .ordered_batch(&[b"key"], |batch| {
+                batch.set(0, Change::set(b"longer".to_vec()))?;
+                batch.finish_command()?;
+                batch.edit_bytes(0, patch(3, 0, bytes)?)
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+        assert_eq!(store.written_prefix()?.sequence(), 1);
+        store.read(b"key", |v| assert_eq!(v, Some(b"old".as_slice())))?;
+    }
+
+    store.ordered_batch(&[b"key"], |batch| {
+        batch.edit_bytes(0, patch(3, 0, b"")?)?;
+        batch.finish_command()?;
+        assert_eq!(batch.staged_bytes(), 0);
+        batch.representation(0, b"first".to_vec(), None)?;
+        batch.edit_bytes(0, patch(5, 0, b"F")?)?;
+        batch.finish_command()?;
+        assert_eq!(batch.entry(0).unwrap().value, b"First");
+        batch.edit_bytes(0, patch(5, 4, b"T")?)?;
+        batch.finish_command()
+    })?;
+    store.ordered_batch(&[b"key"], |batch| {
+        batch.edit_bytes(0, patch(5, 1, b"I")?)?;
+        batch.finish_command()
+    })?;
+    assert_eq!(store.written_prefix()?.sequence(), 4);
+    store.sync()?;
+    drop(store);
+    let reopened = WriteStore::open(&dir.0)?;
+    reopened.read(b"key", |v| assert_eq!(v, Some(b"FIrsT".as_slice())))
+}
+
+#[test]
 fn ordered_callback_errors_panic_and_unfinished_commands_leave_no_trace() {
     use nazo_state::Change;
     let dir = Directory::new();
@@ -423,4 +505,55 @@ fn immediately_due_ordered_expiration_removes_the_resident_value_and_logs_delete
         DurableStore::open(&dir.0).unwrap().resident_len().unwrap(),
         0
     );
+}
+
+#[test]
+fn mset_logs_one_atomic_frame_with_final_values_and_live_metadata() -> io::Result<()> {
+    let dir = Directory::new();
+    let store = nazo_state::WriteStore::open_with_shards(&dir.0, 8)?;
+    store.ordered_batch(&[b"k"], |batch| {
+        batch.put_object(
+            0,
+            b"old".to_vec(),
+            Some(Instant::now() + Duration::from_secs(60)),
+            true,
+        )?;
+        batch.finish_command()
+    })?;
+    #[cfg(feature = "key-watch")]
+    let watch = store.watch_keys(&[b"k"])?;
+    let before = frames(&dir.0).len();
+    let large = vec![42; 16384];
+    let keys: Vec<_> = (0..62u8).map(|n| [n]).collect();
+    let mut pairs = vec![(b"k".as_slice(), b"ignored".as_slice())];
+    pairs.extend(keys.iter().map(|k| (k.as_slice(), &large[..128])));
+    pairs.push((b"k", &large));
+    nazo_state::native::Native::new(&store).mset(&pairs)?;
+    #[cfg(feature = "key-watch")]
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    let wal = frames(&dir.0);
+    assert_eq!(wal.len(), before + 1);
+    let batch = &wal[before];
+    assert_eq!(batch.len(), 63);
+    assert!(batch.contains(&Operation::Put {
+        key: b"k".to_vec(),
+        value: large.clone(),
+        expires_at: None,
+        no_evict: true,
+    }));
+    let check = |db: &nazo_state::WriteStore| -> io::Result<()> {
+        db.ordered_batch(&[b"k"], |b| {
+            let entry = b.entry(0).unwrap();
+            assert!(entry.no_evict && entry.expires_at.is_none());
+            assert_eq!(entry.value, large);
+            Ok(())
+        })?;
+        for key in &keys {
+            db.read(key, |v| assert_eq!(v, Some(&large[..128])))?;
+        }
+        Ok(())
+    };
+    check(&store)?;
+    drop(store);
+    check(&nazo_state::WriteStore::open_with_shards(&dir.0, 8)?)
 }

@@ -9,6 +9,18 @@ use nazo_state::{DurableStore, WriteStore};
 #[cfg(feature = "cluster")]
 use std::sync::mpsc;
 
+#[cfg(feature = "cluster")]
+impl Outcome {
+    pub(super) fn decode(raw: &[u8]) -> io::Result<Self> {
+        let (frame, length) =
+            crate::resp_codec::decode(raw, RespVersion::Resp2, transport::limits())
+                .map_err(io::Error::other)?
+                .ok_or_else(|| io::Error::other("invalid Search shard reply"))?;
+        assert_eq!(length, raw.len());
+        Self::from_frame(frame, raw)
+    }
+}
+
 fn ask(client: &mut EmbeddedConnection<'_, '_>, command: &[&[u8]]) -> Vec<u8> {
     client.command(command).unwrap()
 }

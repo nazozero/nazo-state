@@ -7,12 +7,13 @@ use std::{collections::VecDeque, sync::Arc};
 #[cfg(all(test, not(feature = "search")))]
 #[path = "../../tests/unit/durable/overlap/admission_tests.rs"]
 mod admission_tests;
-type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
+type Reply = Arc<Mutex<Option<io::Result<()>>>>;
+#[derive(Default)]
 struct Put {
-    // Borrowed ordinary puts already own their serialized frame. Only the
-    // last row in an overlapping group needs an allocation for publication.
-    owned: Option<(Vec<u8>, Vec<u8>)>,
     frame: Vec<u8>,
+    hash: u64,
+    key_len: usize,
+    value_len: usize,
     // Only reduced builds distinguish the Native contract from physical
     // restoration. These bits travel with an already prepared queued frame.
     #[cfg(not(feature = "search"))]
@@ -23,42 +24,30 @@ struct Put {
     subexpiry: bool,
 }
 impl Put {
-    fn fields(&self) -> io::Result<(&[u8], &[u8])> {
-        if let Some((key, value)) = &self.owned {
-            return Ok((key, value));
-        }
-        Self::frame_fields(&self.frame)
-    }
-
-    fn frame_fields(frame: &[u8]) -> io::Result<(&[u8], &[u8])> {
-        let body = frame
-            .get(crate::journal::FRAME_HEADER_LEN..)
-            .ok_or_else(|| invalid("truncated blind put frame"))?;
-        let (count, body) = postcard::take_from_bytes::<usize>(body).map_err(codec_error)?;
-        let op: Operation<&[u8], &[u8]> = postcard::from_bytes(body).map_err(codec_error)?;
-        match op {
-            Operation::Put {
-                key,
-                value,
-                expires_at: None,
-                ..
-            } if count == 1 => Ok((key, value)),
-            _ => Err(invalid("unexpected blind put frame")),
-        }
-    }
-
-    fn take_row(&mut self) -> io::Result<(Vec<u8>, Vec<u8>)> {
-        if let Some(row) = self.owned.take() {
-            return Ok(row);
-        }
-        let (key, value) = self.fields()?;
-        Ok((key.to_vec(), value.to_vec()))
+    fn fields<'a>(&self, frame: &'a [u8]) -> (&'a [u8], &'a [u8]) {
+        super::wire::put_fields(frame, self.key_len, self.value_len)
     }
 }
 struct Waiting {
     put: Put,
     reply: Reply,
 }
+
+// Indexed puts can complete individually before a later append fails.
+#[cold]
+fn fail_pending(waiters: &[Waiting], error: &io::Error) {
+    for waiter in waiters {
+        let mut reply = waiter.reply.lock();
+        if reply.is_none() {
+            let error = error.raw_os_error().map_or_else(
+                || io::Error::new(error.kind(), error.to_string()),
+                io::Error::from_raw_os_error,
+            );
+            *reply = Some(Err(error));
+        }
+    }
+}
+
 // Extracted waiters no longer belong to Queue. Keep their reply cells
 // reachable until each result is installed, including an unwinding writer.
 struct Followers<'a, const SYNC: bool> {
@@ -83,7 +72,6 @@ impl<const SYNC: bool> Drop for Followers<'_, SYNC> {
 }
 struct Queue {
     active: bool,
-    reserved: usize,
     entries: VecDeque<Waiting>,
 }
 pub(super) struct Lane {
@@ -97,36 +85,10 @@ impl Lane {
         Self {
             queue: Mutex::new(Queue {
                 active: false,
-                reserved: 0,
                 entries: VecDeque::new(),
             }),
             wake: Condvar::new(),
             slow: AtomicBool::new(false),
-        }
-    }
-}
-// Reserve bounded capacity before preparing the byte frame outside the mutex.
-struct Preparing<'a> {
-    lane: &'a Lane,
-    armed: bool,
-}
-impl<'a> Preparing<'a> {
-    fn complete(mut self) -> parking_lot::MutexGuard<'a, Queue> {
-        let mut q = self.lane.queue.lock();
-        q.reserved -= 1;
-        self.armed = false;
-        q
-    }
-}
-impl Drop for Preparing<'_> {
-    fn drop(&mut self) {
-        if self.armed {
-            let mut q = self.lane.queue.lock();
-            q.reserved -= 1;
-            if q.reserved == 0 && q.entries.is_empty() && !q.active {
-                self.lane.slow.store(false, Ordering::Release);
-            }
-            self.lane.wake.notify_all();
         }
     }
 }
@@ -135,7 +97,7 @@ impl Drop for Lead<'_> {
     fn drop(&mut self) {
         let mut q = self.0.queue.lock();
         q.active = false;
-        if q.reserved == 0 && q.entries.is_empty() {
+        if q.entries.is_empty() {
             self.0.slow.store(false, Ordering::Release);
         }
         self.0.wake.notify_all();
@@ -165,21 +127,22 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             && let Some(_slot) = self.journal.try_group_slot()
         {
             let lane = slot.get_or_init(|| Box::new(Lane::new()));
-            let preparing = self.reserve_put(lane)?;
-            return self
-                .contended_put(preparing, (hash, id), || {
-                    Ok(Put {
-                        owned: None,
-                        frame,
-                        #[cfg(not(feature = "search"))]
-                        native: native_request,
-                        #[cfg(not(feature = "search"))]
-                        catalog: key == crate::native::catalog::SEARCH,
-                        #[cfg(not(feature = "search"))]
-                        subexpiry,
-                    })
-                })
-                .map(drop);
+            return self.contended_put(
+                lane,
+                id,
+                Put {
+                    frame,
+                    hash,
+                    key_len: key.len(),
+                    value_len: value.len(),
+                    #[cfg(not(feature = "search"))]
+                    native: native_request,
+                    #[cfg(not(feature = "search"))]
+                    catalog: key == crate::native::catalog::SEARCH,
+                    #[cfg(not(feature = "search"))]
+                    subexpiry,
+                },
+            );
         }
         // A full coordinator never delays admission to an unrelated shard.
         let mut table = direct.unwrap_or_else(|| native.write());
@@ -200,8 +163,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         let protected = table.protected_at(hash, key, Instant::now());
         if protected {
-            set_put_frame_metadata(&mut frame, true);
-            crate::journal::seal_frame(&mut frame);
+            wire::protect_put_frame(&mut frame);
         }
         self.journal.append_framed(frame)?;
         let old = self.inner.publish_borrowed(&mut table, hash, key, value);
@@ -213,31 +175,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         self.healthy()
     }
 
-    fn reserve_put<'a>(&self, lane: &'a Lane) -> io::Result<Preparing<'a>> {
+    #[inline(never)]
+    fn contended_put(&self, lane: &Lane, id: usize, put: Put) -> io::Result<()> {
+        let native = self.inner.write_table(id);
+        let reply = Arc::new(Mutex::new(None));
         let mut q = lane.queue.lock();
-        while q.entries.len() + q.reserved >= crate::MAX_WRITE_KEYS {
-            lane.wake.wait(&mut q);
-        }
+        // Every queued or in-flight put already holds a store-wide group slot.
         self.healthy()?;
         lane.slow.store(true, Ordering::Release);
-        q.reserved += 1;
-        Ok(Preparing { lane, armed: true })
-    }
-
-    // Keep preparation, coordination, unwind handling and completion off the
-    // much shorter direct-put path. Both paths use the same native shard guard.
-    #[inline(never)]
-    fn contended_put(
-        &self,
-        preparing: Preparing<'_>,
-        (hash, id): (u64, usize),
-        prepare: impl FnOnce() -> io::Result<Put>,
-    ) -> io::Result<Option<Vec<u8>>> {
-        let native = self.inner.write_table(id);
-        let lane = preparing.lane;
-        let put = prepare()?;
-        let reply = Arc::new(Mutex::new(None));
-        let mut q = preparing.complete();
         q.entries.push_back(Waiting {
             put,
             reply: reply.clone(),
@@ -256,8 +201,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let done = reply.lock().take();
             if let Some(res) = done {
                 drop(q);
-                self.healthy()?;
-                return res;
+                // Preserve the original I/O error. A concurrent fence still
+                // prevents any successful result from escaping.
+                return res.and(self.healthy());
             }
             if !q.active
                 && q.entries
@@ -266,29 +212,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             {
                 let first = q.entries.pop_front().unwrap().put;
                 q.active = true;
-                // Include the elected leader in the admission bound while it
-                // waits for an unrelated native reader/writer to leave.
-                q.reserved += 1;
                 drop(q);
-                let _lead = Lead(lane);
+                let lead = Lead(lane);
                 let table = native.write();
-                let mut q = lane.queue.lock();
-                q.reserved -= 1;
-                let pending = std::mem::take(&mut q.entries);
-                let held = pending.len();
-                q.reserved += held;
-                drop(q);
-                // Every entry in this lane belongs to the guarded shard.
-                let others: Vec<_> = pending.into();
-                if held != 0 {
-                    let mut q = lane.queue.lock();
-                    q.reserved -= held;
-                    lane.wake.notify_all();
-                }
+                let pending = std::mem::take(&mut lane.queue.lock().entries);
                 // The native guard now orders publication against all other
                 // operations. The next coordinator may prepare its own group.
-                drop(_lead);
-                return self.commit_overlapping(lane, (hash, table), first, others);
+                drop(lead);
+                return self.commit_overlapping(lane, table, first, pending.into());
             }
             lane.wake.wait(&mut q);
         }
@@ -297,10 +228,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     fn commit_overlapping(
         &self,
         lane: &Lane,
-        locked: (u64, crate::byte_memory::TableWrite<'_>),
+        locked: crate::byte_memory::TableWrite<'_>,
         mut first: Put,
         others: Vec<Waiting>,
-    ) -> io::Result<Option<Vec<u8>>> {
+    ) -> io::Result<()> {
         #[cfg(not(feature = "search"))]
         if std::iter::once(&first)
             .chain(others.iter().map(|w| &w.put))
@@ -312,22 +243,18 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         {
             return self.commit_opaque_overlapping(lane, locked, first, others);
         }
-        let (hash, mut table) = locked;
+        let mut table = locked;
         #[cfg(feature = "search")]
         if self.search_cache().generation() != 0
             && std::iter::once(&first)
                 .chain(others.iter().map(|w| &w.put))
-                .any(|put| {
-                    put.fields()
-                        .is_ok_and(|(key, _)| self.search_cache().matches(key))
-                })
+                .any(|put| self.search_cache().matches(put.fields(&put.frame).0))
         {
             // Schema publication uses every shard guard. Admission here closes
             // the race with a schema created while these puts were queued.
             drop(table);
             return self.commit_indexed_overlapping(lane, first, others);
         }
-        let needs_predecessor = first.owned.is_some();
         let mut followers = Followers {
             lane,
             journal: &self.journal,
@@ -338,141 +265,106 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         crate::native::admission_test_hook::run(
             crate::native::admission_test_hook::Point::BeforeAppend,
         );
+        self.healthy()?;
         let others = &mut followers.entries;
         let now = Instant::now();
-        for put in std::iter::once(&mut first).chain(others.iter_mut().map(|w| &mut w.put)) {
-            let (key, _) = put.fields()?;
+        let prepare = |put: &mut Put| {
+            let key = put.fields(&put.frame).0;
             #[cfg(not(feature = "search"))]
             if put.subexpiry {
                 self.native_expiry_note(key);
             }
-            let (hash, _) = self.inner.write_route(key);
-            let protected = table.protected_at(hash, key, now);
+            let protected = table.protected_at(put.hash, key, now);
             if protected {
-                set_put_frame_metadata(&mut put.frame, true);
-                crate::journal::seal_frame(&mut put.frame);
+                wire::protect_put_frame(&mut put.frame);
             }
+            protected
+        };
+        let protected = prepare(&mut first);
+        let key = first.fields(&first.frame).0;
+        let mut mixed = false;
+        for waiter in others.iter_mut() {
+            let put = &mut waiter.put;
+            prepare(put);
+            mixed |= put.hash != first.hash || put.fields(&put.frame).0 != key;
         }
-        if !others.is_empty()
-            && first.fields().is_ok_and(|(key, _)| {
-                others
-                    .iter()
-                    .any(|w| w.put.fields().is_ok_and(|(other, _)| other != key))
-            })
-        {
+        if mixed {
             let frames: Arc<[Vec<u8>]> = std::iter::once(std::mem::take(&mut first.frame))
                 .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
                 .collect();
-            let mut retired = Vec::new();
-            let result = self
-                .journal
-                .append_shared_framed(frames.clone())
-                .and_then(|()| {
-                    let mut previous: Option<(&[u8], &[u8])> = None;
-                    let mut publish = |key: &[u8], value: &[u8]| {
-                        let (hash, _) = self.inner.write_route(key);
-                        let protected = table.protected_at(hash, key, now);
-                        if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value)
-                        {
-                            retired.push(old);
-                        }
-                        if protected {
-                            table.overwrite_metadata(hash, key, true);
-                        }
-                    };
-                    for frame in frames.iter() {
-                        let current = Put::frame_fields(frame)?;
-                        if let Some((key, value)) = previous.replace(current)
-                            && key != current.0
-                        {
-                            publish(key, value);
-                        }
-                    }
-                    if let Some((key, value)) = previous {
-                        publish(key, value);
-                    }
-                    Ok(())
-                });
-            // Followers fences on error or unwind, including any internal
-            // decode failure after synchronization.
-            result?;
-            for waiter in others.iter() {
-                *waiter.reply.lock() = Some(Ok(None));
+            if let Err(error) = self.journal.append_shared_framed(frames.clone()) {
+                self.journal.fence();
+                fail_pending(others, &error);
+                followers.armed = false;
+                return Err(error);
             }
-            followers.armed = false;
+            let mut retired = Vec::new();
+            let mut rows = std::iter::once(&first)
+                .chain(others.iter().map(|w| &w.put))
+                .zip(frames.iter())
+                .map(|(put, frame)| {
+                    let (key, value) = put.fields(frame);
+                    (put.hash, key, value, wire::put_frame_protected(frame))
+                })
+                .peekable();
+            while let Some((hash, key, value, protected)) = rows.next() {
+                if rows.peek().is_some_and(|row| row.1 == key) {
+                    continue;
+                }
+                if let Some(old) = self.inner.publish_borrowed(&mut table, hash, key, value) {
+                    retired.push(old);
+                }
+                if protected {
+                    table.overwrite_metadata(hash, key, true);
+                }
+            }
             drop(table);
-            drop(followers);
-            return self.healthy().map(|()| None);
-        }
-        let result = self.healthy().and_then(|()| {
-            let last = others.last_mut().map_or(&mut first, |w| &mut w.put);
-            let (key, value) = last.take_row()?;
-            let (bucket, live) = table.predecessor(hash, &key);
-            let protected = table.protected_at(hash, &key, now);
-            if others.is_empty() {
-                self.journal
-                    .append_framed(std::mem::take(&mut first.frame))?;
+        } else {
+            let hash = first.hash;
+            let last = others.last().map_or(&first, |w| &w.put);
+            let (key, value) = last.fields(&last.frame);
+            let bucket = table.find(hash, key);
+            let (key, value) = (key.to_vec(), value.to_vec());
+            let result = if others.is_empty() {
+                self.journal.append_framed(first.frame)
             } else {
                 self.journal.append_frames_framed(
-                    std::iter::once(std::mem::take(&mut first.frame))
+                    std::iter::once(first.frame)
                         .chain(others.iter_mut().map(|w| std::mem::take(&mut w.put.frame)))
                         .collect(),
-                )?;
-            }
-            Ok((key, value, bucket, live, protected))
-        });
-        let (key, value, bucket, live, protected) = match result {
-            Ok(row) => row,
-            Err(e) => {
-                for Waiting { reply, .. } in others.iter() {
-                    let error = e.raw_os_error().map_or_else(
-                        || io::Error::new(e.kind(), e.to_string()),
-                        io::Error::from_raw_os_error,
-                    );
-                    *reply.lock() = Some(Err(error));
-                }
+                )
+            };
+            if let Err(e) = result {
+                fail_pending(others, &e);
                 followers.armed = false;
                 drop(table);
                 return Err(e);
             }
-        };
-        let previous = self
-            .inner
-            .publish_put(&mut table, hash, &key, value, bucket);
-        if protected {
-            table.overwrite_metadata(hash, &key, true);
+            let previous = self
+                .inner
+                .publish_put(&mut table, hash, &key, value, bucket);
+            if protected {
+                table.overwrite_metadata(hash, &key, true);
+            }
+            drop(table);
+            drop(previous);
         }
-        let mut prior = first.owned.as_mut().map(|(_, value)| std::mem::take(value));
-        for waiter in others.iter_mut() {
-            *waiter.reply.lock() = Some(Ok(prior));
-            prior = waiter
-                .put
-                .owned
-                .as_mut()
-                .map(|(_, value)| std::mem::take(value));
+        for waiter in others.iter() {
+            *waiter.reply.lock() = Some(Ok(()));
         }
         followers.armed = false;
-        drop(table);
         drop(followers);
-        self.healthy()?;
-        Ok(detached_value(
-            key.len(),
-            if needs_predecessor && live {
-                previous.map(|value| value.detached(key.len()))
-            } else {
-                None
-            },
-        ))
+        self.healthy()
     }
 
     #[cfg(not(feature = "search"))]
     fn commit_opaque_overlapping(
         &self,
         lane: &Lane,
-        locked: (u64, crate::byte_memory::TableWrite<'_>),
+        locked: crate::byte_memory::TableWrite<'_>,
         mut first: Put,
         others: Vec<Waiting>,
-    ) -> io::Result<Option<Vec<u8>>> {
+    ) -> io::Result<()> {
         // Keep every reply reachable until its result is installed, including
         // a promoted first writer. An expected rejection never triggers a fence;
         // an unwind while accepted frames are committing still fences all.
@@ -488,13 +380,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let mut previous = std::collections::BTreeMap::new();
             let mut decisions = Vec::with_capacity(followers.entries.len() + 1);
             for put in std::iter::once(&first).chain(followers.entries.iter().map(|w| &w.put)) {
-                let (key, value) = put.fields()?;
+                let (key, value) = put.fields(&put.frame);
                 let error = if put.native && present {
-                    let (hash, _) = self.inner.write_route(key);
                     let old = previous
                         .get(key)
                         .copied()
-                        .or_else(|| locked.1.read_at(hash, key, || now));
+                        .or_else(|| locked.read_at(put.hash, key, || now));
                     crate::native::catalog::put(true, key, old, value).err()
                 } else {
                     None
@@ -515,16 +406,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut admitted = Vec::with_capacity(followers.entries.len());
         for (waiter, error) in followers.entries.iter_mut().zip(decisions.as_slice()) {
             if error.is_none() {
-                let mut put = std::mem::replace(
-                    &mut waiter.put,
-                    Put {
-                        owned: None,
-                        frame: Vec::new(),
-                        native: false,
-                        catalog: false,
-                        subexpiry: false,
-                    },
-                );
+                let mut put = std::mem::take(&mut waiter.put);
                 // Re-enter the original exact-frame batching body with an
                 // already admitted group, under the same source guard.
                 put.native = false;
@@ -537,13 +419,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let result = if let Some(error) = first_error {
             if !admitted.is_empty() {
                 let promoted = admitted.remove(0);
-                let (key, _) = promoted.put.fields()?;
-                let (hash, _) = self.inner.write_route(key);
-                let result =
-                    self.commit_overlapping(lane, (hash, locked.1), promoted.put, admitted);
+                let result = self.commit_overlapping(lane, locked, promoted.put, admitted);
                 *promoted.reply.lock() = Some(result);
             } else {
-                drop(locked.1);
+                drop(locked);
             }
             self.healthy().and(Err(error))
         } else {
@@ -565,50 +444,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         lane: &Lane,
         first: Put,
         others: Vec<Waiting>,
-    ) -> io::Result<Option<Vec<u8>>> {
+    ) -> io::Result<()> {
         let mut followers = Followers {
             lane,
             journal: &self.journal,
             entries: others,
             armed: true,
         };
-        let put = |mut put: Put| {
-            let previous = put.owned.is_some();
-            let (key, value) = put.take_row()?;
-            crate::native::search::order::update(
-                self,
-                &key,
-                crate::native::WriteIntent::All,
-                |entry| {
-                    (
-                        Change::set(value),
-                        entry.filter(|_| previous).map(|row| row.value.to_vec()),
-                    )
-                },
-            )
+        let put = |put: &Put| {
+            let (key, value) = put.fields(&put.frame);
+            crate::native::search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
         };
         let result = (|| {
-            let old = put(first)?;
-            for waiter in &mut followers.entries {
-                let queued = std::mem::replace(
-                    &mut waiter.put,
-                    Put {
-                        owned: None,
-                        frame: Vec::new(),
-                    },
-                );
-                let previous = put(queued)?;
-                *waiter.reply.lock() = Some(Ok(previous));
+            put(&first)?;
+            for waiter in &followers.entries {
+                put(&waiter.put)?;
+                *waiter.reply.lock() = Some(Ok(()));
             }
-            Ok::<_, io::Error>(old)
+            Ok::<_, io::Error>(())
         })();
         if let Err(error) = &result {
-            for waiter in &followers.entries {
-                let mut reply = waiter.reply.lock();
-                if reply.is_none() {
-                    *reply = Some(Err(io::Error::new(error.kind(), error.to_string())));
-                }
-            }
+            fail_pending(&followers.entries, error);
         }
         followers.armed = false;
         result

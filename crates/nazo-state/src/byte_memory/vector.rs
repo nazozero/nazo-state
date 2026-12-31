@@ -9,7 +9,7 @@ use crate::native::{
     VectorAdd, VectorHit, VectorInfo, VectorNeighbors, VectorQuery, VectorRaw, VectorSearch,
     vector::{
         DiskAnnBackend,
-        diskann_store::{NativeVector, check_add, is_canonical_vector, is_vector_image},
+        diskann_store::{NativeVector, is_vector_image},
     },
 };
 use std::{io, sync::Arc, time::Instant};
@@ -35,21 +35,24 @@ impl ByteStore {
         shard: usize,
         hash: u64,
         key: &[u8],
-        now: Instant,
+        fixed: Option<Instant>,
     ) -> io::Result<()> {
+        // Replay pins a single observation time. Live promotion rechecks the
+        // current deadline after decoding without holding the shard guard.
+        let expired = |at| at <= fixed.unwrap_or_else(Instant::now);
         let raw_opt = {
             let table = self.shards[shard].table.read();
             let Some(bucket) = table.find(hash, key) else {
                 return Ok(());
             };
-            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+            if table.set_deadline_at(bucket).is_some_and(expired) {
                 return Ok(());
             }
             if table.resident_vector(bucket).is_some() {
                 return Ok(());
             }
             let entry = table.physical_entry(bucket);
-            if is_canonical_vector(entry.value) {
+            if is_vector_image(entry.value) {
                 Some(entry.value.to_vec())
             } else {
                 None
@@ -63,7 +66,7 @@ impl ByteStore {
                 if table.resident_vector(bucket).is_some() {
                     return Ok(());
                 }
-                if table.set_deadline_at(bucket).is_some_and(|t| t <= now) {
+                if table.set_deadline_at(bucket).is_some_and(expired) {
                     return Ok(());
                 }
                 let entry = table.physical_entry(bucket);
@@ -84,32 +87,29 @@ impl ByteStore {
         missing: Option<R>,
         read: impl FnOnce(&NativeVector) -> io::Result<R>,
     ) -> io::Result<Option<R>> {
-        let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        let mut table = self.shards[shard].table.read();
         loop {
+            let (hash, table) = self.entry_guard(key);
             let Some(bucket) = table.find(hash, key) else {
                 return Ok(missing);
             };
-            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+            if table
+                .set_deadline_at(bucket)
+                .is_some_and(|at| at <= Instant::now())
+            {
                 return Ok(missing);
             }
             if let Some(rv) = table.resident_vector(bucket) {
                 return read(&rv.inner).map(Some);
             }
             let raw = table.physical_entry(bucket).value;
-            if !is_canonical_vector(raw) {
-                if is_vector_image(raw) {
-                    return Ok(None);
-                }
+            if !is_vector_image(raw) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "WRONGTYPE Operation against a key holding the wrong kind of value",
                 ));
             }
             drop(table);
-            self.promote_canonical_if_needed(shard, hash, key, now)?;
-            table = self.shards[shard].table.read();
+            self.promote_canonical_if_needed(self.shard_id(hash), hash, key, None)?;
         }
     }
 
@@ -137,12 +137,15 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
 
         let apply = |nv: &NativeVector, deadline, no_evict| {
-            check_add(nv.dim, nv.input_dim, nv.enc, nv.m, vector, opt)?;
             // Encoding validates the projected norm before the WAL can record it.
-            let encoded = nv.encode_input(vector)?;
-            commit_wal(deadline, no_evict)?;
-            nv.add_encoded(member, encoded, opt.attr)
-                .inspect_err(&on_post_wal_err)
+            let encoded = nv.encode_add(vector, opt)?;
+            nv.add_with_admission(
+                member,
+                encoded,
+                opt.attr,
+                || commit_wal(deadline, no_evict),
+                &on_post_wal_err,
+            )
         };
         {
             let table = self.shards[shard].table.read();
@@ -160,7 +163,7 @@ impl ByteStore {
                 }
             }
         }
-        self.promote_canonical_if_needed(shard, hash, key, Instant::now())?;
+        self.promote_canonical_if_needed(shard, hash, key, None)?;
         // Key lifecycle changes, image invalidation and WATCH publication
         // require the exclusive guard. Recheck the current binding under it.
         let _retired;
@@ -190,8 +193,12 @@ impl ByteStore {
         }
 
         let target_dim = opt.reduce.unwrap_or(vector.len());
-        let nv = NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
-        let added = apply(&nv, None, false)?;
+        let (nv, first) =
+            NativeVector::from_first(vector, target_dim, opt.m, opt.ef, opt.quantization)?;
+        commit_wal(None, false)?;
+        let added = nv
+            .add_encoded(member, first, opt.attr)
+            .inspect_err(on_post_wal_err)?;
         table.touch(key);
         self.install_vector_locked(&mut table, hash, key, nv, None, false);
         Ok(Some(added))
@@ -252,14 +259,18 @@ impl ByteStore {
         edit: impl FnOnce(&NativeVector, Option<Instant>, bool) -> io::Result<usize>,
     ) -> io::Result<Option<bool>> {
         let (hash, shard) = self.write_route(key);
-        let now = Instant::now();
-        self.promote_canonical_if_needed(shard, hash, key, now)?;
+        self.promote_canonical_if_needed(shard, hash, key, None)?;
         let _retired;
+        #[cfg(test)]
+        super::tests::before_entry_lock();
         let mut table = self.shards[shard].table.write();
         let Some(bucket) = table.find(hash, key) else {
             return Ok(Some(false));
         };
-        if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+        if table
+            .set_deadline_at(bucket)
+            .is_some_and(|at| at <= Instant::now())
+        {
             _retired = self.reclaim_expired_locked(&mut table, key, bucket);
             return Ok(Some(false));
         }
@@ -336,7 +347,7 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         // The entire replay shares a clock sample. A later Renew can still
         // depend on a copied image whose deadline passed during open.
-        self.promote_canonical_if_needed(shard, hash, key, mono)?;
+        self.promote_canonical_if_needed(shard, hash, key, Some(mono))?;
         let mut table = self.shards[shard].table.write();
         match op {
             1 => {
@@ -347,7 +358,7 @@ impl ByteStore {
                     .iter()
                     .map(|&c| f32::from_le_bytes(c))
                     .collect();
-                let nv = if let Some(bucket) = table.find(hash, key)
+                if let Some(bucket) = table.find(hash, key)
                     && let Some(rv) = table.resident_vector(bucket)
                 {
                     let nv = rv.inner.clone();
@@ -355,20 +366,12 @@ impl ByteStore {
                     table.set_deadline(bucket, deadline);
                     self.note(&self.shards[shard], key, deadline);
                     table.set_no_evict(bucket, no_evict);
-                    nv
+                    nv.vadd(member, &vec, attr)?;
                 } else {
-                    let nv = NativeVector::from_first(&vec, dim, m, ef, enc)?;
-                    self.install_vector_locked(
-                        &mut table,
-                        hash,
-                        key,
-                        nv.clone(),
-                        deadline,
-                        no_evict,
-                    );
-                    nv
-                };
-                let _ = nv.vadd(member, &vec, attr)?;
+                    let (nv, first) = NativeVector::from_first(&vec, dim, m, ef, enc)?;
+                    nv.add_encoded(member, first, attr)?;
+                    self.install_vector_locked(&mut table, hash, key, nv, deadline, no_evict);
+                }
             }
             2 => {
                 if let Some(bucket) = table.find(hash, key)

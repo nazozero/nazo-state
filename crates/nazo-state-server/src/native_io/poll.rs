@@ -17,10 +17,16 @@ impl Poller {
     }
 
     pub(crate) fn add(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
-        self.modify(fd, index, mask)
+        self.modify(fd, index, 0, mask)
     }
 
-    pub(crate) fn modify(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+    pub(crate) fn modify(
+        &mut self,
+        fd: RawSocket,
+        index: usize,
+        _before: i16,
+        mask: i16,
+    ) -> io::Result<()> {
         if index >= self.0.len() {
             self.0.resize(
                 index + 1,
@@ -31,10 +37,11 @@ impl Poller {
                 },
             );
         }
-        let events = if mask & READ != 0 {
-            libc::POLLIN
-        } else {
-            libc::POLLOUT
+        let events = match mask {
+            READ => libc::POLLIN,
+            WRITE => libc::POLLOUT,
+            0 => 0,
+            _ => unreachable!(),
         };
         self.0[index] = libc::pollfd {
             fd,

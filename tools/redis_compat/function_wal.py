@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from compat_support import WAL_OPTIONS
 from function_standalone import NAME_REPLY, SOURCE
 from matrix import running
 from wire import Connection, recording
@@ -180,10 +181,7 @@ def main():
         subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
                         str(source), "-o", str(probe)], check=True)
         for protocol in (2, 3):
-            for mode, options in (
-                ("write", ["--appendfsync", "no", "--ack-after-write", "yes"]),
-                ("sync", []),
-            ):
+            for mode, options in WAL_OPTIONS.items():
                 for case, mutation in (
                     (lifecycle, None),
                     (hash_edits, None),

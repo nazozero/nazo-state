@@ -5,6 +5,160 @@ use std::time::{Duration, Instant};
 const SOURCE: &[u8] = b"move:source";
 const TARGET: &[u8] = b"move:target";
 
+#[test]
+fn score_lookups_match_full_rank_order_across_the_index_boundary() -> io::Result<()> {
+    for len in [16, index::MIN - 1, index::MIN, index::MIN * 8] {
+        let mut entries: Vec<_> = (0..len)
+            .map(|i| (((i * 13) % 9) as f64 - 4., i.to_be_bytes().to_vec()))
+            .collect();
+        entries[0] = (-0., Vec::new());
+        entries[1].0 = f64::NEG_INFINITY;
+        entries[2].0 = f64::INFINITY;
+        let Change::Put { value, .. } = encode_new_sorted_set(&entries)? else {
+            unreachable!()
+        };
+        let all = sorted_set_rows(Some(&value))?;
+        let view = SortedSetLookup::open(Some(&value))?;
+        for &(name, score) in &all {
+            assert_eq!(view.score(name)?, Some(score));
+        }
+        assert_eq!(view.score(b"absent")?, None);
+        for (lo, hi) in [
+            (0., 1.),
+            (2., f64::INFINITY),
+            (f64::NEG_INFINITY, -2.),
+            (-1.5, 2.5),
+            (-0., 0.),
+            (5., 2.),
+        ] {
+            let expected = all
+                .iter()
+                .copied()
+                .filter(|(_, s)| lo <= *s && *s < hi)
+                .collect::<Vec<_>>();
+            assert_eq!(
+                view.range(lo, hi)?.collect::<io::Result<Vec<_>>>()?,
+                expected
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn rank_windows_match_packed_and_live_sets_in_both_directions() -> io::Result<()> {
+    fn check(iter: SortedSetIter<'_>, len: usize) -> io::Result<()> {
+        for (start, stop, indices) in [
+            (0, -1, 0..len),
+            (-3, -2, len - 3..len - 1),
+            (1, -2, 1..len - 1),
+            (i64::MIN, 2, 0..3),
+            (-2, i64::MAX, len - 2..len),
+            (i64::MAX, -1, len..len),
+            (0, i64::MIN, 0..0),
+            (2, 1, 2..2),
+        ] {
+            for reverse in [false, true] {
+                let window = iter.rank_window(start, stop, reverse)?;
+                assert_eq!(window.len(), indices.len());
+                for (row, i) in window.zip(indices.clone()) {
+                    let rank = if reverse { len - 1 - i } else { i };
+                    assert_eq!(row?.1, rank as f64);
+                }
+            }
+        }
+        let mut inner = iter;
+        inner.skip_n(1)?;
+        inner.skip_back(1)?;
+        let tail = inner
+            .rank_window(-2, -1, false)?
+            .collect::<io::Result<Vec<_>>>()?;
+        assert_eq!([tail[0].1, tail[1].1], [(len - 3) as f64, (len - 2) as f64]);
+        Ok(())
+    }
+
+    for len in [7, index::MIN + 7, 1024] {
+        let store = crate::ByteStore::new(1);
+        let db = Native::new(&store);
+        let keys: Vec<_> = (0..len).map(usize::to_be_bytes).collect();
+        let entries: Vec<_> = keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (i as f64, k.as_slice()))
+            .collect();
+        db.zadd_multiple(SOURCE, &entries)?;
+        store.native_read(SOURCE, |raw| check(sorted_set_stream(raw)?, len))??;
+        db.zadd(SOURCE, &keys[0], -1.)?;
+        db.zadd(SOURCE, &keys[0], 0.)?;
+        db.with_sorted_set(SOURCE, |iter| check(iter, len))?;
+        assert_eq!(db.zremrange_by_rank(SOURCE, -2, i64::MAX)?, 2);
+        assert_eq!(db.zrange(SOURCE, -1, -1)?, [keys[len - 3].to_vec()]);
+    }
+    Ok(())
+}
+
+#[test]
+fn zadd_accounts_for_prior_edits_and_preserves_the_unrounded_reply() -> io::Result<()> {
+    for len in [0, 1024] {
+        let store = crate::ByteStore::new(1);
+        let db = Native::new(&store);
+        if len != 0 {
+            let keys: Vec<_> = (0..len).map(usize::to_be_bytes).collect();
+            let entries: Vec<_> = keys.iter().map(|key| (1., key.as_slice())).collect();
+            db.zadd_multiple(SOURCE, &entries)?;
+        }
+        let nx = ZAddOptions {
+            nx: true,
+            ..Default::default()
+        };
+        let added = db.zadd_options(SOURCE, &[(-0., b"a"), (2., b"a")], nx)?;
+        assert_eq!((added.0, added.1), (1, 1));
+        assert!(added.2.unwrap().is_sign_negative());
+        assert_eq!(db.zscore(SOURCE, b"a")?.unwrap().to_bits(), 0);
+        let gt = ZAddOptions {
+            xx: true,
+            gt: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            db.zadd_options(
+                SOURCE,
+                &[(4., b"a"), (2., b"a"), (6., b"a"), (9., b"x")],
+                gt
+            )?,
+            (0, 2, Some(6.))
+        );
+        let lt = ZAddOptions {
+            lt: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            db.zadd_options(SOURCE, &[(5., b"a"), (7., b"a")], lt)?,
+            (0, 1, Some(5.))
+        );
+        let increment = ZAddOptions {
+            increment: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            db.zadd_options(SOURCE, &[(0., b"a")], increment)?,
+            (0, 0, Some(5.))
+        );
+        db.zadd(SOURCE, b"inf", f64::INFINITY)?;
+        assert!(
+            db.zadd_options(
+                SOURCE,
+                &[(1., b"a"), (f64::NEG_INFINITY, b"inf")],
+                increment
+            )
+            .is_err()
+        );
+        assert_eq!(db.zscore(SOURCE, b"a")?, Some(5.));
+        assert_eq!(db.zscore(SOURCE, b"inf")?, Some(f64::INFINITY));
+    }
+    Ok(())
+}
+
 fn minimum() -> ZMoveSelection<'static> {
     ZMoveSelection::Rank {
         reverse: false,
@@ -164,48 +318,28 @@ fn sorted_move_visits_business_keys_in_order() -> io::Result<()> {
 #[cfg(feature = "persistence")]
 #[test]
 fn sorted_move_lookup_publication_survives_durable_backends() -> io::Result<()> {
-    fn run<const SYNC: bool>(publish_first: bool) -> io::Result<()> {
-        let path = std::env::temp_dir().join(format!(
-            "nazo-sorted-move-{SYNC}-{publish_first}-{}",
-            std::process::id()
-        ));
+    fn run<const SYNC: bool>() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("nazo-sorted-move-{SYNC}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
-        if publish_first {
-            let store = crate::PublishFirstStore::<SYNC>::open_with_shards(&path, 4)?;
-            let expected = exercise(&store, DatabaseId(0))?;
-            let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
-            drop(store);
-            let reopened = crate::PublishFirstStore::<SYNC>::open_with_shards(&path, 4)?;
-            assert_eq!(
-                Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
-                expected
-            );
-            assert_eq!(
-                Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
-                scoped_expected
-            );
-        } else {
-            let store = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-            let expected = exercise(&store, DatabaseId(0))?;
-            let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
-            drop(store);
-            let reopened = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
-            assert_eq!(
-                Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
-                expected
-            );
-            assert_eq!(
-                Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
-                scoped_expected
-            );
-        }
+        let store = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+        let expected = exercise(&store, DatabaseId(0))?;
+        let scoped_expected = exercise(Keyspace::select(&store, 7).backend(), DatabaseId(7))?;
+        drop(store);
+        let reopened = crate::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
+        assert_eq!(
+            Native::new(&reopened).zrange_withscores(TARGET, 0, -1)?,
+            expected
+        );
+        assert_eq!(
+            Keyspace::select(&reopened, 7).zrange_withscores(TARGET, 0, -1)?,
+            scoped_expected
+        );
+        drop(reopened);
         std::fs::remove_dir_all(path)
     }
-    for publish_first in [false, true] {
-        run::<false>(publish_first)?;
-        run::<true>(publish_first)?;
-    }
-    Ok(())
+    run::<false>()?;
+    run::<true>()
 }
 
 #[test]

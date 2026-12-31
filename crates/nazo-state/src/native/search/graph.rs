@@ -8,7 +8,12 @@ use super::{
 use crate::native::ann;
 use diskann_inmem::{Index, Metric as Distance, repr::Full};
 use hashbrown::HashTable;
-use std::{cmp::Ordering, collections::HashSet, io, sync::Arc};
+use std::{
+    cmp::Ordering,
+    collections::{BinaryHeap, HashSet},
+    io,
+    sync::Arc,
+};
 const LINK_BATCH: usize = 16;
 
 struct Node {
@@ -16,28 +21,36 @@ struct Node {
     sequence: u64,
 }
 #[derive(Copy, Clone)]
-struct Candidate {
+struct Candidate<T = usize> {
     distance: f64,
     sequence: u64,
-    id: usize,
+    id: T,
 }
-impl PartialEq for Candidate {
+impl<T: Ord> PartialEq for Candidate<T> {
     fn eq(&self, rhs: &Self) -> bool {
         self.cmp(rhs) == Ordering::Equal
     }
 }
-impl Eq for Candidate {}
-impl PartialOrd for Candidate {
+impl<T: Ord> Eq for Candidate<T> {}
+impl<T: Ord> PartialOrd for Candidate<T> {
     fn partial_cmp(&self, rhs: &Self) -> Option<Ordering> {
         Some(self.cmp(rhs))
     }
 }
-impl Ord for Candidate {
+impl<T: Ord> Ord for Candidate<T> {
     fn cmp(&self, rhs: &Self) -> Ordering {
         self.distance
             .total_cmp(&rhs.distance)
             .then(self.sequence.cmp(&rhs.sequence))
-            .then(self.id.cmp(&rhs.id))
+            .then_with(|| self.id.cmp(&rhs.id))
+    }
+}
+
+fn offer<T: Ord>(best: &mut BinaryHeap<T>, limit: usize, candidate: T) {
+    if best.len() < limit {
+        best.push(candidate);
+    } else if best.peek().is_some_and(|worst| candidate < *worst) {
+        *best.peek_mut().unwrap() = candidate;
     }
 }
 
@@ -101,6 +114,9 @@ pub(super) struct Graph {
     hash: ahash::RandomState,
     documents: usize,
     points: Vec<Option<Point>>,
+    // FLAT f32 fields store 16 points per tile, one SIMD lane per point.
+    // Slots and deletion holes are shared with the document directory.
+    tiles: Vec<Vec<[f32; 16]>>,
     index: Option<Box<Links>>,
     // Slots below this cursor (including holes) have passed through DiskANN.
     linked: usize,
@@ -117,6 +133,7 @@ impl Graph {
             hash: Default::default(),
             documents: 0,
             points: Vec::new(),
+            tiles: Vec::new(),
             index: None,
             linked: 0,
             calibration,
@@ -159,6 +176,8 @@ impl Graph {
             + self.nodes.capacity() * size_of::<Option<Node>>()
             + self.vacant.capacity() * size_of::<usize>()
             + self.points.capacity() * size_of::<Option<Point>>()
+            + self.tiles.capacity() * size_of::<Vec<[f32; 16]>>()
+            + self.tiles.len() * self.field.dim * size_of::<[f32; 16]>()
             + coordinates
     }
     pub(super) fn memory_bytes(&self) -> usize {
@@ -214,15 +233,21 @@ impl Graph {
 
     #[cfg(test)]
     pub fn nearest(&self, query: &[f64], limit: usize, window: usize) -> Vec<(Vec<u8>, f64)> {
-        self.nearest_with_deadline(query, limit, window, None, super::QueryOptions::default())
-            .unwrap()
-            .into_iter()
-            .map(|(name, score)| (name.to_vec(), score))
-            .collect()
+        self.nearest_with_deadline(
+            &Point::from_slice(self.field, query),
+            limit,
+            window,
+            None,
+            super::QueryOptions::default(),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|(name, score)| (name.to_vec(), score))
+        .collect()
     }
     pub fn nearest_with_deadline(
         &self,
-        query: &[f64],
+        q: &Point,
         limit: usize,
         window: usize,
         selected: Option<&Names<'_>>,
@@ -234,7 +259,6 @@ impl Graph {
         if size == 0 || limit == 0 {
             return Ok(Vec::new());
         }
-        let q = Point::new(self.field, Arc::from(query));
         let width = window.max(limit).min(size);
         let metric = self.field.metric;
         let distance = |id: usize| {
@@ -258,11 +282,11 @@ impl Graph {
                 self.candidates(
                     index,
                     &q.route(),
-                    (count, width),
+                    (limit, count, width),
                     selected,
                     options,
                     |id, raw| {
-                        if let (Point::Float(q), Some(raw)) = (&q, raw) {
+                        if let (Point::Float(q), Some(raw)) = (q, raw) {
                             metric.score_f32(
                                 q.iter().copied().zip(
                                     raw.as_chunks::<4>()
@@ -280,14 +304,14 @@ impl Graph {
             }
             Some(Links::Scalar(index, scales)) => {
                 let model = self.calibration.as_ref().unwrap();
-                let Point::Float(values) = &q else {
+                let Point::Float(values) = q else {
                     unreachable!()
                 };
-                let bytes = model.probe(metric, &q);
+                let bytes = model.probe(metric, q);
                 self.candidates(
                     index,
                     &bytes,
-                    (width, width),
+                    (limit, width, width),
                     selected,
                     options,
                     |id, raw| {
@@ -303,7 +327,7 @@ impl Graph {
                     },
                 )?
             }
-            None => self.scan(selected, options, |id| Ok(distance(id)))?,
+            None => self.scan(selected, limit, options, |id| Ok(distance(id)))?,
         };
         // One point per document needs only a sorted result prefix.
         let distinct = selected.is_some() || size == self.documents;
@@ -334,7 +358,7 @@ impl Graph {
         &self,
         index: &Index<Full<T>, u32>,
         q: &[T],
-        (count, width): (usize, usize),
+        (limit, count, width): (usize, usize, usize),
         selected: Option<&Names<'_>>,
         options: super::QueryOptions,
         score: impl Fn(usize, Option<&[u8]>) -> f64,
@@ -350,7 +374,7 @@ impl Graph {
         };
         // A broad traversal visits most points anyway and can miss isolated points.
         if self.linked < self.nodes.len() || selected.is_some() || width >= self.len().div_ceil(2) {
-            return self.scan(selected, options, distance);
+            return self.scan(selected, limit, options, distance);
         }
         let mut hits = ann::search(&reader, q, (count + 1).min(width), width, None)?;
         // DiskANN orders equal distances by slot, Search by document sequence.
@@ -372,57 +396,207 @@ impl Graph {
     fn scan(
         &self,
         selected: Option<&Names<'_>>,
+        limit: usize,
         options: super::QueryOptions,
         distance: impl Fn(usize) -> io::Result<f64>,
     ) -> io::Result<Vec<Candidate>> {
-        let mut found =
-            Vec::with_capacity(selected.map_or(self.len(), |keys| keys.len().min(self.documents)));
+        let mut best = BinaryHeap::new();
+        self.visit_minima(selected, options, distance, |id, distance| {
+            offer(
+                &mut best,
+                limit,
+                Candidate {
+                    id,
+                    distance,
+                    sequence: self.node(id).sequence,
+                },
+            );
+        })?;
+        Ok(best.into_vec())
+    }
+
+    pub(super) fn flat_nearest(
+        &self,
+        q: &Point,
+        limit: usize,
+        selected: Option<&Names<'_>>,
+        radius: Option<f64>,
+        options: super::QueryOptions,
+    ) -> io::Result<Vec<(&[u8], f64)>> {
+        options.check_deadline()?;
+        let metric = self.field.metric;
+        // Range queries keep every matching document. There is no top-k
+        // cutoff to maintain before the final document ordering.
+        let all = limit >= self.documents;
+        let mut matches = Vec::new();
+        let mut best = BinaryHeap::new();
+        let mut visit = |id: usize, distance: f64| {
+            if radius.is_none_or(|r| distance <= r) {
+                let node = self.node(id);
+                let name = node.name.as_ref();
+                if all {
+                    matches.push((name, distance));
+                } else {
+                    offer(
+                        &mut best,
+                        limit,
+                        Candidate {
+                            id: name,
+                            distance,
+                            sequence: node.sequence,
+                        },
+                    );
+                }
+            }
+        };
+        if let Point::Float(values) = q
+            && self.len() == self.documents
+            && selected.is_none_or(|keys| keys.len() >= self.tiles.len().div_ceil(16))
+        {
+            // A sparse posting can fill entire tiles after a bulk load. Scan
+            // only occupied tiles, bounding mask work to 16 tiles per hit.
+            // Smaller postings still probe individual rows directly.
+            let mut masks = Vec::new();
+            if let Some(keys) = selected {
+                masks.resize(self.tiles.len(), 0u16);
+                // Bulk-loaded TAG runs usually follow posting order. Check
+                // the actual identity since updates can reuse any vacant slot.
+                let mut next = 0;
+                for (i, key) in keys.iter().enumerate() {
+                    if i % 256 == 0 {
+                        options.check_deadline()?;
+                    }
+                    let id = if let Some(Some(node)) = self.nodes.get(next)
+                        && node.name.as_ref() == key
+                    {
+                        next
+                    } else if let Some(&id) = self.slots.find(self.hash.hash_one(key), |&id| {
+                        self.node(id as usize).name.as_ref() == key
+                    }) {
+                        id as usize
+                    } else {
+                        continue;
+                    };
+                    masks[id / 16] |= 1 << (id % 16);
+                    next = id + 1;
+                }
+            }
+            ann::distance::scan_columns(
+                values,
+                &self.tiles,
+                &masks,
+                metric == Metric::L2,
+                |start, scores, mut mask| {
+                    if start % 256 == 0 {
+                        options.check_deadline()?;
+                    }
+                    if mask == u16::MAX {
+                        for (offset, score) in scores.into_iter().enumerate() {
+                            let id = start + offset;
+                            if self.nodes.get(id).is_some_and(Option::is_some) {
+                                visit(id, f64::from(score));
+                            }
+                        }
+                        return Ok(());
+                    }
+                    while mask != 0 {
+                        let offset = mask.trailing_zeros() as usize;
+                        mask &= mask - 1;
+                        let score = scores[offset];
+                        let id = start + offset;
+                        visit(id, f64::from(score));
+                    }
+                    Ok(())
+                },
+            )?;
+        } else {
+            self.visit_minima(
+                selected,
+                options,
+                |id| {
+                    Ok(match q {
+                        Point::Float(values) => metric.score_f32(
+                            values
+                                .iter()
+                                .copied()
+                                .zip(self.tiles[id / 16].iter().map(|col| col[id % 16])),
+                        ),
+                        _ => q.distance(
+                            self.points[id].as_ref().unwrap(),
+                            metric,
+                            self.field.precision,
+                            None,
+                        ),
+                    })
+                },
+                visit,
+            )?;
+        }
+        options.check_deadline()?;
+        if all {
+            return Ok(matches);
+        }
+        Ok(best.into_iter().map(|c| (c.id, c.distance)).collect())
+    }
+
+    fn visit_minima(
+        &self,
+        selected: Option<&Names<'_>>,
+        options: super::QueryOptions,
+        distance: impl Fn(usize) -> io::Result<f64>,
+        mut visit: impl FnMut(usize, f64),
+    ) -> io::Result<()> {
+        // Reduce a document before top-k so multiple values cost one slot.
+        let mut document = |key: &[u8], owner: Option<usize>| -> io::Result<()> {
+            let mut ids = self
+                .slots
+                .iter_hash(self.hash.hash_one(key))
+                .map(|&id| id as usize)
+                .filter(|&id| self.node(id).name.as_ref() == key);
+            let Some(id) = ids.next() else { return Ok(()) };
+            if owner.is_some_and(|other| other != id) {
+                return Ok(());
+            }
+            let mut best = distance(id)?;
+            for (j, other) in ids.enumerate() {
+                if j % 256 == 0 {
+                    options.check_deadline()?;
+                }
+                let next = distance(other)?;
+                if next.total_cmp(&best).is_lt() {
+                    best = next;
+                }
+            }
+            visit(id, best);
+            Ok(())
+        };
         if let Some(keys) = selected {
-            // The posting list identifies documents. Reduce multi-value JSON
-            // fields here so a document costs only one result slot.
-            for (i, &key) in keys.iter().enumerate() {
+            for (i, key) in keys.iter().enumerate() {
                 if i % 256 == 0 {
                     options.check_deadline()?;
                 }
-                let mut ids = self
-                    .slots
-                    .iter_hash(self.hash.hash_one(key))
-                    .map(|&id| id as usize)
-                    .filter(|&id| self.node(id).name.as_ref() == key);
-                let Some(id) = ids.next() else {
-                    continue;
-                };
-                let mut best = distance(id)?;
-                for (j, other) in ids.enumerate() {
-                    if j % 256 == 0 {
-                        options.check_deadline()?;
-                    }
-                    let next = distance(other)?;
-                    if next.total_cmp(&best).is_lt() {
-                        best = next;
-                    }
+                document(key, None)?;
+            }
+        } else if self.documents != self.len() {
+            for (id, node) in self.nodes.iter().enumerate() {
+                if id % 256 == 0 {
+                    options.check_deadline()?;
                 }
-                found.push(Candidate {
-                    id,
-                    sequence: self.node(id).sequence,
-                    distance: best,
-                });
+                if let Some(node) = node {
+                    document(&node.name, Some(id))?;
+                }
             }
         } else {
             for (id, node) in self.nodes.iter().enumerate() {
                 if id % 256 == 0 {
                     options.check_deadline()?;
                 }
-                if let Some(node) = node {
-                    found.push(Candidate {
-                        id,
-                        sequence: node.sequence,
-                        distance: distance(id)?,
-                    });
+                if node.is_some() {
+                    visit(id, distance(id)?);
                 }
             }
         }
-        Ok(found)
+        Ok(())
     }
 
     pub fn set_sequence(&mut self, name: &[u8], sequence: u64) {
@@ -464,21 +638,23 @@ impl Graph {
     ) -> io::Result<()> {
         let dim = self.field.dim;
         let hash = self.hash.hash_one(name.as_ref());
-        let mut add = |row| -> io::Result<()> {
-            let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+        let register = |graph: &mut Self, id: usize| -> io::Result<()> {
             let slot = u32::try_from(id).map_err(|_| io::Error::other("too many vector points"))?;
-            self.slots.insert_unique(hash, slot, |&id| {
-                self.hash
-                    .hash_one(self.nodes[id as usize].as_ref().unwrap().name.as_ref())
+            graph.slots.insert_unique(hash, slot, |&id| {
+                graph
+                    .hash
+                    .hash_one(graph.nodes[id as usize].as_ref().unwrap().name.as_ref())
             });
             Ok(())
         };
         if coordinates.len() == dim {
-            add(coordinates)?;
+            let id = self.add_point(name.clone(), coordinates, sequence, pending)?;
+            register(self, id)?;
         } else {
             debug_assert!(!coordinates.is_empty() && coordinates.len().is_multiple_of(dim));
             for row in coordinates.chunks_exact(dim) {
-                add(Arc::from(row))?;
+                let id = self.add_point(name.clone(), row, sequence, pending.as_deref_mut())?;
+                register(self, id)?;
             }
         }
         self.documents += 1;
@@ -487,12 +663,19 @@ impl Graph {
     fn add_point(
         &mut self,
         name: Arc<[u8]>,
-        coordinates: Arc<[f64]>,
+        coordinates: impl AsRef<[f64]> + Into<Arc<[f64]>>,
         sequence: u64,
         pending: Option<&mut Vec<u32>>,
     ) -> io::Result<usize> {
         self.insertions = self.insertions.saturating_add(1);
-        let mut point = Point::new(self.field, coordinates);
+        // Only unnormalized FLOAT64 needs to own the input. A single row can
+        // transfer its Arc, while converted rows borrow their document slice.
+        let mut point =
+            if self.field.precision == Precision::Float64 && self.field.metric != Metric::Cosine {
+                Point::Raw(coordinates.into())
+            } else {
+                Point::from_slice(self.field, coordinates.as_ref())
+            };
         if let Some(c) = &self.calibration {
             point = point.compressed(c);
         }
@@ -503,6 +686,21 @@ impl Graph {
             self.nodes.push(node);
         } else {
             self.nodes[id] = node;
+        }
+        if self.field.algorithm == Algorithm::Flat {
+            if let Point::Float(row) = point {
+                if id / 16 == self.tiles.len() {
+                    self.tiles.push(vec![[0.; 16]; self.field.dim]);
+                }
+                for (col, x) in self.tiles[id / 16].iter_mut().zip(row) {
+                    col[id % 16] = x;
+                }
+            } else if id == self.points.len() {
+                self.points.push(Some(point));
+            } else {
+                self.points[id] = Some(point);
+            }
+            return Ok(id);
         }
         let indexed = ready || id < self.linked;
         if indexed {
@@ -614,6 +812,7 @@ impl Graph {
                 self.linked = 0;
                 self.points = Vec::new();
                 self.nodes = Vec::new();
+                self.tiles = Vec::new();
                 self.vacant = Vec::new();
             }
         }

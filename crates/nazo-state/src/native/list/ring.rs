@@ -94,6 +94,36 @@ fn length(raw: &[u8], at: usize) -> usize {
     bytes[a.len()..].copy_from_slice(b);
     u32::from_le_bytes(bytes) as usize
 }
+// Read only the two lengths, even when the payload wraps.
+#[inline]
+fn record(
+    front: usize,
+    back: usize,
+    left: bool,
+    read: impl Fn(usize) -> usize,
+) -> io::Result<(usize, usize)> {
+    if back - front < 8 {
+        return Err(corrupt());
+    }
+    let n = read(if left { front } else { back - 4 });
+    if n > back - front - 8 {
+        return Err(corrupt());
+    }
+    let at = if left { front } else { back - (n + 8) };
+    if read(if left { at + n + 4 } else { at }) != n {
+        return Err(corrupt());
+    }
+    Ok((at, n))
+}
+#[inline]
+fn contiguous<'a>(slice: &mut &'a [u8], left: bool) -> io::Result<&'a [u8]> {
+    let raw = *slice;
+    let (at, n) = record(0, raw.len(), left, |i| {
+        u32::from_le_bytes(raw[i..i + 4].try_into().unwrap()) as usize
+    })?;
+    *slice = if left { &raw[n + 8..] } else { &raw[..at] };
+    Ok(&raw[at + 4..at + 4 + n])
+}
 pub(crate) struct View<'a> {
     pub h: Head,
     raw: &'a [u8],
@@ -113,6 +143,18 @@ impl<'a> View<'a> {
         })
     }
     #[inline]
+    fn wrapped(&self, front: usize, back: usize, left: bool) -> io::Result<(usize, usize)> {
+        let body = &self.raw[HEADER..];
+        record(front, back, left, |i| {
+            let at = self.h.position(i);
+            if at + 4 <= body.len() {
+                u32::from_le_bytes(body[at..at + 4].try_into().unwrap()) as usize
+            } else {
+                length(self.raw, at)
+            }
+        })
+    }
+    #[inline]
     pub fn skip_n(&mut self, left: bool, count: usize) -> io::Result<()> {
         if count == 0 {
             return Ok(());
@@ -127,89 +169,22 @@ impl<'a> View<'a> {
         let mut back = self.back;
         if head + back <= cap {
             let mut slice = &body[head + front..head + back];
+            for _ in 0..count {
+                contiguous(&mut slice, left)?;
+            }
             if left {
-                for _ in 0..count {
-                    if slice.len() < 8 {
-                        return Err(corrupt());
-                    }
-                    let n = u32::from_le_bytes(slice[..4].try_into().unwrap()) as usize;
-                    if n > slice.len() - 8 {
-                        return Err(corrupt());
-                    }
-                    let total = n + 8;
-                    let far =
-                        u32::from_le_bytes(slice[total - 4..total].try_into().unwrap()) as usize;
-                    if far != n {
-                        return Err(corrupt());
-                    }
-                    slice = &slice[total..];
-                }
                 front = back - slice.len();
             } else {
-                for _ in 0..count {
-                    let len = slice.len();
-                    if len < 8 {
-                        return Err(corrupt());
-                    }
-                    let n = u32::from_le_bytes(slice[len - 4..len].try_into().unwrap()) as usize;
-                    if n > len - 8 {
-                        return Err(corrupt());
-                    }
-                    let start = len - (n + 8);
-                    let far =
-                        u32::from_le_bytes(slice[start..start + 4].try_into().unwrap()) as usize;
-                    if far != n {
-                        return Err(corrupt());
-                    }
-                    slice = &slice[..start];
-                }
                 back = front + slice.len();
             }
-            self.front = front;
-            self.back = back;
-            self.remaining -= count;
-            if self.remaining == 0 && self.front != self.back {
-                return Err(corrupt());
-            }
-            return Ok(());
-        }
-        for _ in 0..count {
-            let avail = back - front;
-            if avail < 8 {
-                return Err(corrupt());
-            }
-            let pos = {
-                let off = if left { front } else { back - 4 };
-                let at = head + off;
-                if at >= cap { at - cap } else { at }
-            };
-            let n = if pos + 4 <= cap {
-                u32::from_le_bytes(body[pos..pos + 4].try_into().unwrap()) as usize
-            } else {
-                length(self.raw, pos)
-            };
-            let total = n
-                .checked_add(8)
-                .filter(|&t| t <= avail)
-                .ok_or_else(corrupt)?;
-            let at = if left { front } else { back - total };
-            let other_off = if left { at + 4 + n } else { at };
-            let other_pos = {
-                let p = head + other_off;
-                if p >= cap { p - cap } else { p }
-            };
-            let far = if other_pos + 4 <= cap {
-                u32::from_le_bytes(body[other_pos..other_pos + 4].try_into().unwrap()) as usize
-            } else {
-                length(self.raw, other_pos)
-            };
-            if far != n {
-                return Err(corrupt());
-            }
-            if left {
-                front += total;
-            } else {
-                back -= total;
+        } else {
+            for _ in 0..count {
+                let (_, n) = self.wrapped(front, back, left)?;
+                if left {
+                    front += n + 8;
+                } else {
+                    back -= n + 8;
+                }
             }
         }
         self.front = front;
@@ -256,20 +231,7 @@ impl<'a> View<'a> {
         if self.h.head + self.back <= self.h.capacity {
             let mut slice = &body[self.h.head + self.front..self.h.head + self.back];
             for _ in 0..count {
-                if slice.len() < 8 {
-                    return Err(corrupt());
-                }
-                let n = u32::from_le_bytes(slice[..4].try_into().unwrap()) as usize;
-                if n > slice.len() - 8 {
-                    return Err(corrupt());
-                }
-                let total = n + 8;
-                let far = u32::from_le_bytes(slice[total - 4..total].try_into().unwrap()) as usize;
-                if far != n {
-                    return Err(corrupt());
-                }
-                visit(&slice[4..4 + n])?;
-                slice = &slice[total..];
+                visit(contiguous(&mut slice, true)?)?;
             }
             self.front = self.back - slice.len();
             self.remaining -= count;
@@ -285,34 +247,13 @@ impl<'a> View<'a> {
     }
 
     pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
-        if self.remaining == 0 || self.back - self.front < 8 {
+        if self.remaining == 0 {
             return Err(corrupt());
         }
+        let (at, n) = self.wrapped(self.front, self.back, left)?;
+        let total = n + 8;
         let body = &self.raw[HEADER..];
         let cap = self.h.capacity;
-        let near_pos = self
-            .h
-            .position(if left { self.front } else { self.back - 4 });
-        let n = if near_pos + 4 <= cap {
-            u32::from_le_bytes(body[near_pos..near_pos + 4].try_into().unwrap()) as usize
-        } else {
-            length(self.raw, near_pos)
-        };
-        let total = n
-            .checked_add(8)
-            .filter(|&n| n <= self.back - self.front)
-            .ok_or_else(corrupt)?;
-        let at = if left { self.front } else { self.back - total };
-        // The length was read from the near end. Validate the far end.
-        let other_pos = self.h.position(if left { at + 4 + n } else { at });
-        let far = if other_pos + 4 <= cap {
-            u32::from_le_bytes(body[other_pos..other_pos + 4].try_into().unwrap()) as usize
-        } else {
-            length(self.raw, other_pos)
-        };
-        if far != n {
-            return Err(corrupt());
-        }
         let data_pos = self.h.position(at + 4);
         let value = if data_pos + n <= cap {
             Cow::Borrowed(&body[data_pos..data_pos + n])
@@ -382,13 +323,35 @@ fn records<V: AsRef<[u8]>>(out: &mut [u8], values: impl IntoIterator<Item = V>) 
     }
     Ok(())
 }
+// Match a single RPUSH into an empty memory store, including the capacity
+// used by the resident pages that large input batches create directly.
+pub fn encode_new_list(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
+    if values.is_empty() {
+        return Err(invalid("push requires at least one element"));
+    }
+    encode_image(values, values.len() >= super::pages::PROMOTE)
+}
+
 pub(crate) fn encode(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
+    encode_image(values, false)
+}
+
+fn encode_image(values: &[impl AsRef<[u8]>], resident: bool) -> io::Result<Vec<u8>> {
     let used = values.iter().try_fold(0usize, |n, v| {
-        n.checked_add(v.as_ref().len())
+        let len = v.as_ref().len();
+        u32::try_from(len).map_err(|_| invalid("list element too large"))?;
+        n.checked_add(len)
             .and_then(|n| n.checked_add(8))
             .ok_or_else(|| invalid("list too large"))
     })?;
-    let cap = capacity(used, 0)?;
+    let cap = if resident {
+        if used > isize::MAX as usize - HEADER {
+            return Err(invalid("list too large"));
+        }
+        super::pages::capacity(used)
+    } else {
+        capacity(used, 0)?
+    };
     let mut out = allocate(HEADER + cap)?;
     let h = Head {
         count: values.len(),

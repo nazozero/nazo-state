@@ -5,6 +5,7 @@ mod ring;
 #[cfg(test)]
 #[path = "../../tests/unit/native/list/tests.rs"]
 mod tests;
+pub use ring::encode_new_list;
 pub(super) use ring::{View as ListView, encode as encode_list};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

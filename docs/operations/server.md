@@ -1,17 +1,42 @@
 # Running the RESP server
 
-Build the separate `nazo-state-server` workspace member for the RESP2 and RESP3 service. Pass a loopback address and connection limit. A third
-argument selects synchronous storage in a trusted state directory. Port zero
-lets the kernel choose a port. The process prints the bound address when ready.
+Run `nazo-state-server` without arguments for an in-memory RESP2 and RESP3
+service on `127.0.0.1:6379` with a limit of 10,000 clients. Pass a trusted
+directory to enable the native WAL. The process prints the bound address
+when ready. Use `--help` for the startup syntax.
 
 ```sh
 cargo +1.100.0 build -p nazo-state-server --release --locked
-target/release/nazo-state-server 127.0.0.1:6380 128
-# For appendfsync always, start the service with a durable directory:
-target/release/nazo-state-server 127.0.0.1:6380 128 ./state
+target/release/nazo-state-server
+# Alternatively, enable the WAL with periodic synchronization
+target/release/nazo-state-server ./state
+# Wait for synchronization before acknowledging each write
+target/release/nazo-state-server ./state --appendfsync always
 ```
 
-For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). Binding outside loopback requires mutual TLS.
+The directory default is now `--appendfsync everysec --ack-after-write no`.
+A process crash can lose acknowledged writes still in the queue. See the
+[WAL policy and upgrade guidance](reliability.md#loopback-service).
+
+To change the address, run `nazo-state-server 127.0.0.1:6380`. Port zero lets
+the kernel choose a port. The legacy form `IP:PORT LIMIT DIRECTORY [sync]`
+remains valid. A bare number selects the connection limit. Use `./123` for
+a numeric directory. The client limit controls admission. On Unix, budget
+two file descriptors per connected TCP client plus headroom for listeners,
+workers and storage. Check the process file descriptor limit before serving
+10,000 simultaneous clients.
+
+A replica starts as an ordinary client. After a successful SYNC or PSYNC
+handoff it releases its client slot and uses a separate worker slot until
+the transfer or replication session ends. Allow extra file descriptors
+for up to 64 such workers, including one-shot RDB transfers. Disconnecting
+a replica removes it from acknowledgement tracking immediately. Its worker
+slot remains occupied until the worker exits.
+
+Without a WAL directory, the memory service still
+imports an existing `dump.rdb` in its working directory at startup.
+
+For encrypted RESP and node connections, build with the optional [TLS feature](../protocol/tls.md). The default listener stays on loopback. Explicit addresses such as `0.0.0.0:6379` and `[::]:6379` accept plaintext unless you configure TLS. A non-loopback plaintext listener prints a startup warning. Restrict network access and configure ACLs before exposing the service.
 
 Enable the optional Lua 5.5 command service only when required:
 
@@ -53,12 +78,27 @@ from the store's reserved names.
 
 ## Configuration files
 
-Start with an existing file, for example
-`nazo-state-server 127.0.0.1:6380 128 --config ./server.conf`. Use a supported
-option name without the leading dashes and one value per line. Lines starting
+Start with `nazo-state-server --config ./server.conf`. For example, this file
+changes the port and enables the WAL while keeping the default connection limit.
+
+```text
+listen 127.0.0.1:6380
+wal-dir ./data
+```
+
+The positional address, client limit and directory correspond to `--listen`,
+`--maxclients` and `--wal-dir`. Both CLI forms override file settings.
+Relative paths use the process working directory. The separate `dir` setting
+controls RDB and backup paths and does not enable the WAL.
+
+Use a supported option name without the leading dashes and one value per line. Lines starting
 with `#` are comments. Quoted values, inline ACL users and a two-argument
-`replicaof` directive are supported. Explicit command-line options take priority.
+`replicaof` directive are supported.
 Keep the file and its parent directory private. The file can contain credentials.
+
+The client idle timeout accepts 0 through 2147483647 seconds in the configuration
+file, on the command line (`--timeout`) and through `CONFIG SET timeout`.
+Zero disables idle disconnection.
 
 `CONFIG REWRITE` atomically replaces the selected file with current mutable
 settings and inline ACLs, preserving comments and startup-only directives.
@@ -86,10 +126,13 @@ both complete snapshots exist. Otherwise verify and use the published
 `base.rdb` if available.
 
 To restore, start a fresh Memory instance with `--dir /path/to/copy
---dbfilename final.rdb` and the original feature set. Verify the data before
-switching traffic. A durable instance recovers from its native WAL and
-checkpoint and does not import an RDB over its state. In a cluster, back up
-each node separately. There is no cluster-wide snapshot barrier.
+--dbfilename final.rdb` and the original feature set. Memory starts empty
+if the snapshot is absent. An existing path must resolve to a readable,
+regular RDB file. A broken symlink or an invalid snapshot stops startup.
+Verify the data before switching traffic. A durable instance recovers from
+its native WAL and checkpoint and does not import an RDB over its state.
+In a cluster, back up each node separately. There is no cluster-wide snapshot
+barrier.
 
 ## Service features
 
@@ -110,7 +153,7 @@ Build the optional network backend and select it at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server --features io-uring
-NAZO_NETWORK_IO=auto target/release/nazo-state-server 127.0.0.1:6380 128
+NAZO_NETWORK_IO=auto target/release/nazo-state-server
 ```
 
 | `NAZO_NETWORK_IO` | Behavior |
@@ -130,11 +173,22 @@ network dependency. Its default `vector`, `timeseries` and `probabilistic`
 features retain the native vector-set, time-series and sketch APIs. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
-The service uses up to the smaller of the connection limit and the available
-CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worker on the incoming socket's physical core receives a one-connection
-load preference when capacity permits.
+At startup the server reads Rust's `available_parallelism()` estimate, falling
+back to one CPU. Memory uses that many I/O workers. WAL uses at least two
+so a blocking writer can leave another worker available. The startup client
+limit caps both counts. For example, with four available CPUs and a limit of
+two clients, either mode uses two workers. Changing `maxclients` at runtime
+adjusts admission only. Restart to resize the worker pool.
 
-Memory and WAL-backed connections use the worker pool. Concurrent writes may share a WAL sync. The [acknowledgement policy](reliability.md#loopback-service) determines which prefix must be complete before a reply. A read alone does not confirm durability.
+A single worker accepts connections itself. With multiple workers a separate
+dispatcher accepts connections. WAL writing and periodic synchronization
+use separate threads. On Linux the server tries to pin one worker per CPU
+when the affinity mask contains exactly as many CPUs as there are workers.
+When workers are bound, Memory and buffered WAL give a worker
+on the incoming socket's physical core a one-connection load preference.
+With `always`, locality only breaks ties between equally loaded workers.
+
+Memory and WAL-backed connections use the worker pool. Concurrent writes may share a WAL sync. In `always` mode, if the last sync was faster than the short batching window and there is enough CPU capacity for the connected clients, the WAL worker can drain the queue without waiting for more writes. It still syncs the WAL before replying. The [acknowledgement policy](reliability.md#loopback-service) determines which prefix must be complete before a reply. A read alone does not confirm durability.
 
 Omitting `vector` from the server disables vector-set commands, metadata,
 configuration, algorithms and the vectorset RDB codec. Search vector fields
@@ -172,11 +226,15 @@ capabilities currently remain compiled independently of these four feature flags
 
 At open, the native store and loopback service use eight lock shards when the
 process has one available CPU. Both use 256 lock shards when more than one CPU is available
-or when the CPU budget is unknown. Explicit shard
-constructors keep the requested count.
-The byte backend with per-shard files keeps its separate on-disk layout.
+or when the CPU budget is unknown. Explicit shard constructors keep the
+requested count. These shards share one WAL in persistent stores. For legacy
+per-shard directories, see the [migration instructions](../releases/v0.2.0.md#embedded-sharded-persistence).
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
+
+`INFO MEMORY` reports `mem_allocator:rust-global`. The host application chooses
+Rust's global allocator. The standalone Linux GNU binary uses jemalloc when built
+with the default `server-jemalloc` feature.
 
 ## Build and test
 

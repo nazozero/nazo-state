@@ -1,5 +1,5 @@
 //! Byte-key operations shared by the in-memory and OPFS bindings.
-use super::{Store, bytes, wal::WalStore};
+use super::{Store, bytes, ops, wal::WalStore};
 use js_sys::{Array, Uint8Array};
 use nazo_state::native::{NativeBackend, decode_string};
 use wasm_bindgen::prelude::*;
@@ -44,9 +44,6 @@ fn increment(
         Ok((ByteEdit::Value(change), n as f64))
     })
 }
-
-#[path = "../../bindings/commands.rs"]
-mod ops;
 
 fn to_js(reply: ops::Reply) -> Result<JsValue, JsError> {
     use ops::Reply::*;

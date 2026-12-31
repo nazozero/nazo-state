@@ -25,10 +25,7 @@ impl<'a> Pack<'a> {
     }
     #[inline(always)]
     pub fn one(&mut self) -> io::Result<&'a [u8]> {
-        let len = u32::from_le_bytes(take_array(&mut self.data)?) as usize;
-        let (value, rest) = self.data.split_at_checked(len).ok_or_else(corrupt)?;
-        self.data = rest;
-        Ok(value)
+        take(&mut self.data)
     }
     pub fn done(self) -> io::Result<()> {
         if self.data.is_empty() {
@@ -37,6 +34,13 @@ impl<'a> Pack<'a> {
             Err(corrupt())
         }
     }
+}
+#[inline(always)]
+pub(super) fn take<'a>(input: &mut &'a [u8]) -> io::Result<&'a [u8]> {
+    let size = u32::from_le_bytes(take_array(input)?) as usize;
+    let (bytes, rest) = input.split_at_checked(size).ok_or_else(corrupt)?;
+    *input = rest;
+    Ok(bytes)
 }
 pub(super) fn take_array<const N: usize>(data: &mut &[u8]) -> io::Result<[u8; N]> {
     let (bytes, rest) = data.split_first_chunk::<N>().ok_or_else(corrupt)?;

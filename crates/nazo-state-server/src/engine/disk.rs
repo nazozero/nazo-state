@@ -1,9 +1,8 @@
 //! Standalone disk and tiered services use the ordinary RESP command engine.
 //! Each changed batch is already synced when its store call returns.
-use super::{Engine, LiveRowVisitor, string_bulk};
+use super::{Engine, LiveRowVisitor, getex_change};
 use nazo_state::{
-    AccessConfig, AccessMode, Change, DatabaseId, DiskStore, EntryRef, MemoryUsage,
-    TransactionEdit, TypedBackend,
+    AccessConfig, AccessMode, Change, DatabaseId, DiskStore, EntryRef, MemoryUsage, TypedBackend,
     native::{ArrayConfig, NativeBackend, StreamConfig},
 };
 use std::{
@@ -62,15 +61,11 @@ impl Disk {
 }
 
 impl Engine for Disk {
-    #[cfg(feature = "disk")]
     const DISK: bool = true;
-    const ATOMIC_COMMANDS: bool = true;
     #[cfg(feature = "replication")]
     const REPLICATION: bool = false;
     const MAY_BLOCK: bool = true;
     const NEEDS_SYNC: bool = true;
-    #[cfg(target_os = "linux")]
-    const SYNC_EACH_WRITE: bool = true;
 
     fn native_durable(&self) -> bool {
         true
@@ -142,42 +137,8 @@ impl Engine for Disk {
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.watch_keys(keys)
     }
-    fn command_scope<R>(
-        &self,
-        run: impl FnOnce(
-            &dyn nazo_state::TransactionRead,
-        ) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
-    ) -> io::Result<R> {
-        self.store.transaction_scope_with_publish(
-            |read| Ok(super::scoped_edits(self.store.as_ref(), run(read)?)),
-            crate::client::tracking::published,
-        )
-    }
-    fn commit_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(Vec<TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.store.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                Ok(super::observed_edits(
-                    self.store.as_ref(),
-                    keys,
-                    run(entries, expired)?,
-                ))
-            },
-            crate::client::tracking::published,
-        )
-    }
-    fn commit_commands<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.store
-            .native_transaction_with_publish(keys, run, crate::client::tracking::published)
-    }
+    super::store_transactions!(self => self.store.as_ref());
+
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
         self.store.expiration(key)
     }
@@ -197,10 +158,8 @@ impl Engine for Disk {
     }
     fn getex(&self, key: &[u8], at: Option<Instant>, out: &mut Vec<u8>) -> io::Result<()> {
         // Use the command adapter's expiration edit to avoid rewriting the value.
-        crate::commands::Adapter(self).native_expire_if(key, at, |entry| {
-            Ok(string_bulk(out, entry.map(|row| row.value))
-                && entry.is_some_and(|row| at.is_some() || row.expires_at.is_some()))
-        })?;
+        crate::commands::Adapter(self)
+            .native_expire_if(key, at, |entry| Ok(getex_change(out, entry, at)))?;
         Ok(())
     }
     fn logical_key_count(&self) -> io::Result<usize> {

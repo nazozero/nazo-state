@@ -63,12 +63,11 @@ pub(super) fn dictionary(
         if dict.is_empty() {
             dictionaries.remove(name);
         }
-        let aliases = state.aliases.clone();
         state.save(
             db,
             None,
             None,
-            &aliases,
+            None,
             super::catalog::SaveOptions {
                 dictionaries: Some(&dictionaries),
                 ..Default::default()
@@ -86,11 +85,7 @@ pub(super) fn syndump(index: &SearchIndex, v: RespVersion, out: &mut Vec<u8>) {
             terms.entry(word).or_default().push(group);
         }
     }
-    header(
-        out,
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        terms.len() * if v == RespVersion::Resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, terms.len(), v);
     for (term, groups) in terms {
         bulk(out, Some(term));
         header(out, b'*', groups.len());
@@ -225,9 +220,7 @@ pub(super) fn spell(
             if modern {
                 header(out, b'%', 1);
                 bulk(out, Some(term));
-                out.push(b',');
-                out.extend_from_slice(score.as_bytes());
-                out.extend_from_slice(b"\r\n");
+                crate::resp::double(out, score.as_bytes(), true);
             } else {
                 header(out, b'*', 2);
                 bulk(out, Some(score.as_bytes()));

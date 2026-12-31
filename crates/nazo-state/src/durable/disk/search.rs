@@ -3,7 +3,7 @@ use super::{DiskStore, Index};
 use crate::{
     Change, TransactionEdit,
     native::{
-        NativeBackend, hash_field_deadline,
+        NativeBackend,
         search::{IndexDocument, ShardStamp, ShardVisit, order},
     },
 };
@@ -52,8 +52,9 @@ impl DiskStore {
             let epoch = {
                 let mut watches = index.watches.lock();
                 if watches.registrations.index_epoch() == 0 {
-                    let epochs = std::sync::Arc::from([std::sync::atomic::AtomicU64::new(0)]);
-                    watches.registrations.track_index(&epochs, 0);
+                    watches
+                        .registrations
+                        .track_index(self.search.shard_epochs(1), 0);
                 }
                 watches.registrations.index_epoch()
             };
@@ -65,6 +66,7 @@ impl DiskStore {
                 return Ok(vec![*stamp]);
             }
             let wall = self.native_time_millis();
+            let mut snapshot = order::Snapshot::new(wall, Some(&self.search));
             let mut deadline = None;
             visit(0, None)?;
             for (key, pos) in index.rows.table.iter() {
@@ -76,7 +78,12 @@ impl DiskStore {
                     continue;
                 }
                 let value = pos.load(&index.file)?;
-                let field_deadline = hash_field_deadline(&value, wall)?;
+                let (value, field_deadline) = snapshot.try_value(key, &value, |source| {
+                    index
+                        .observed(source, now)
+                        .map(|pos| pos.load(&index.file))
+                        .transpose()
+                })?;
                 if visit(
                     0,
                     Some(IndexDocument {

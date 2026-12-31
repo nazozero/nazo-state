@@ -24,6 +24,142 @@ use nazo_state_server::resp_codec::{Decoder, Frame, Limits, RespVersion, decode}
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
+fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
+    socket.write_all(&frame(args)).unwrap();
+    message(socket, version)
+}
+
+#[cfg(feature = "lua")]
+fn resp2_requests(server: &Server) -> impl FnMut(&[&[u8]]) -> Vec<u8> {
+    let mut peer = server.connect();
+    move |args| request(&mut peer, RespVersion::Resp2, args)
+}
+
+fn contains_pair(value: &Frame<'_>, name: &[u8], expected: &[u8]) -> bool {
+    match value {
+        Frame::Map(rows) => rows
+            .iter()
+            .any(|(key, value)| key == &Frame::Bulk(name) && value == &Frame::Bulk(expected)),
+        Frame::Array(rows) => {
+            let (pairs, remainder) = rows.as_chunks::<2>();
+            assert!(remainder.is_empty(), "protocol map has an unmatched key");
+            pairs
+                .iter()
+                .any(|pair| pair == &[Frame::Bulk(name), Frame::Bulk(expected)])
+        }
+        other => panic!("expected protocol map: {other:?}"),
+    }
+}
+
+fn assert_modules(socket: &mut TcpStream, version: RespVersion, expected: &[(&[u8], bool)]) {
+    let reply = request(socket, version, &[b"MODULE", b"LIST"]);
+    let Frame::Array(modules) = decode(&reply, version, Limits::default())
+        .unwrap()
+        .unwrap()
+        .0
+    else {
+        panic!("MODULE LIST is not an array");
+    };
+    for &(name, enabled) in expected {
+        assert_eq!(
+            modules.iter().any(|row| contains_pair(row, b"name", name)),
+            enabled,
+            "MODULE LIST: {name:?}"
+        );
+    }
+}
+
+fn documented_commands(module: &str) -> std::collections::BTreeSet<Vec<u8>> {
+    let documents: serde_json::Value =
+        serde_json::from_str(include_str!("../../src/commands/documentation.json")).unwrap();
+    documents
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, row)| row["module"] == module)
+        .map(|(name, _)| name.as_bytes().to_vec())
+        .collect()
+}
+
+fn assert_inventory(
+    socket: &mut TcpStream,
+    version: RespVersion,
+    module: &[u8],
+    expected: &std::collections::BTreeSet<Vec<u8>>,
+    enabled: impl Fn(&[u8]) -> bool,
+) {
+    use std::collections::BTreeSet;
+    let reply = request(
+        socket,
+        version,
+        &[b"COMMAND", b"LIST", b"FILTERBY", b"MODULE", module],
+    );
+    let Frame::Array(names) = decode(&reply, version, Limits::default())
+        .unwrap()
+        .unwrap()
+        .0
+    else {
+        panic!("COMMAND LIST is not an array");
+    };
+    let actual: BTreeSet<Vec<u8>> = names
+        .into_iter()
+        .map(|name| {
+            let Frame::Bulk(name) = name else {
+                panic!("invalid command name")
+            };
+            if module == b"vectorset" {
+                name.to_vec()
+            } else {
+                name.to_ascii_lowercase()
+            }
+        })
+        .collect();
+    let exposed = expected
+        .iter()
+        .filter(|name| enabled(name))
+        .cloned()
+        .collect();
+    assert_eq!(actual, exposed);
+    for name in expected {
+        assert_command_metadata(socket, version, name, enabled(name));
+    }
+}
+
+fn assert_command_metadata(
+    socket: &mut TcpStream,
+    version: RespVersion,
+    name: &[u8],
+    enabled: bool,
+) {
+    let reply = request(socket, version, &[b"COMMAND", b"INFO", name]);
+    let Frame::Array(rows) = decode(&reply, version, Limits::default())
+        .unwrap()
+        .unwrap()
+        .0
+    else {
+        panic!("COMMAND INFO is not an array");
+    };
+    assert_eq!(rows.len(), 1);
+    assert_eq!(matches!(&rows[0], Frame::Array(_)), enabled);
+    if !enabled {
+        assert!(matches!(
+            rows[0],
+            Frame::Null | Frame::NullBulk | Frame::NullArray
+        ));
+    }
+    let reply = request(socket, version, &[b"COMMAND", b"DOCS", name]);
+    let count = match decode(&reply, version, Limits::default())
+        .unwrap()
+        .unwrap()
+        .0
+    {
+        Frame::Map(rows) => rows.len(),
+        Frame::Array(rows) => rows.len() / 2,
+        other => panic!("invalid command docs: {other:?}"),
+    };
+    assert_eq!(count, usize::from(enabled));
+}
+
 /// Read precisely one message without swallowing any following push or reply.
 fn message(socket: &mut TcpStream, version: RespVersion) -> Vec<u8> {
     let mut decoder = Decoder::default();
@@ -255,6 +391,21 @@ fn invalid_select_preserves_database_for_later_commands_in_same_pipeline() {
 }
 
 #[test]
+fn xadd_preserves_binary_fields_and_order_across_inline_capacity() {
+    let server = Server::start(None);
+    let mut peer = server.connect();
+    expect(
+        &mut peer,
+        &[
+            &[b"XADD", b"s", b"1-0", b"f", b"v"],
+            &[b"XADD", b"s", b"2-0", b"a", b"\x00", b"a", b"", b"b", b"\xff"],
+            &[b"XRANGE", b"s", b"2-0", b"2-0"],
+        ],
+        b"$3\r\n1-0\r\n$3\r\n2-0\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*6\r\n$1\r\na\r\n$1\r\n\x00\r\n$1\r\na\r\n$0\r\n\r\n$1\r\nb\r\n$1\r\n\xff\r\n",
+    );
+}
+
+#[test]
 fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -320,7 +471,7 @@ fn xread_negotiates_map_or_array_and_returns_null_when_caught_up() {
 fn xread_plus_returns_last_survivor_after_sync_reopen() {
     let directory = Directory::new();
     for reopen in [false, true] {
-        let server = Server::start(Some(&directory.0));
+        let server = Server::start_mode(Some(&directory.0), Some("sync"));
         if !reopen {
             expect(
                 &mut server.connect(),

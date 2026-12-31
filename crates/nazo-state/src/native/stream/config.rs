@@ -27,6 +27,11 @@ impl Default for StreamConfig {
 }
 
 impl StreamConfig {
+    /// Accepted producer deduplication window in seconds, inclusive.
+    pub const IDMP_DURATION: std::ops::RangeInclusive<u64> = 1..=86_400;
+    /// Accepted number of retained IDs per producer, inclusive.
+    pub const IDMP_MAX_SIZE: std::ops::RangeInclusive<usize> = 1..=10_000;
+
     pub fn validate(self) -> io::Result<()> {
         if self.node_max_bytes > i64::MAX as u64 {
             return Err(invalid("stream-node-max-bytes is out of range"));
@@ -34,10 +39,10 @@ impl StreamConfig {
         if self.node_max_entries > i64::MAX as u64 {
             return Err(invalid("stream-node-max-entries is out of range"));
         }
-        if !(1..=86400).contains(&self.idmp_duration) {
+        if !Self::IDMP_DURATION.contains(&self.idmp_duration) {
             return Err(invalid("stream-idmp-duration must be between 1 and 86400"));
         }
-        if !(1..=10000).contains(&self.idmp_max_size) {
+        if !Self::IDMP_MAX_SIZE.contains(&self.idmp_max_size) {
             return Err(invalid("stream-idmp-maxsize must be between 1 and 10000"));
         }
         Ok(())

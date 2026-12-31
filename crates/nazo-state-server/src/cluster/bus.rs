@@ -38,7 +38,7 @@ fn text(b: &[u8]) -> &str {
 }
 fn nodeid(b: &[u8]) -> Option<String> {
     let s = std::str::from_utf8(b).ok()?;
-    (s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_owned())
+    super::valid_node_id(b).then(|| s.to_owned())
 }
 fn flags(n: &Node) -> u16 {
     (if n.master.is_some() { 2 } else { 1 }) | if n.failed { 8 } else { 0 }
@@ -392,7 +392,7 @@ fn accept_with(
                 accept_with(cluster, bytes, remote, Acceptance::Quiesced)
             });
         }
-        let owned_slots = s.own.master.is_none() && s.own.slots.iter().any(|byte| *byte != 0);
+        let owned_slots = s.own.is_slot_primary();
         // UPDATE can carry two different claimants. A local route change has
         // already drained admission and rechecked live state here; no witness
         // survives that boundary. Resolve its owner after both observations.
@@ -425,10 +425,7 @@ fn accept_with(
             if n > (bytes.len() - HEADER) / GOSSIP {
                 return Err(io::Error::other("invalid gossip count"));
             }
-            let reporter = s
-                .nodes
-                .get(&id)
-                .is_some_and(|n| n.master.is_none() && n.slots.iter().any(|b| *b != 0));
+            let reporter = s.nodes.get(&id).is_some_and(Node::is_slot_primary);
             for row in bytes[HEADER..HEADER + n * GOSSIP].as_chunks::<GOSSIP>().0 {
                 let Some(target) = nodeid(&row[..40]) else {
                     continue;

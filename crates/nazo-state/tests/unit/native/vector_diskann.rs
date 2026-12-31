@@ -577,6 +577,98 @@ fn epsilon_and_projection_match_exact_and_indexed_search() {
 
 #[cfg(feature = "persistence")]
 #[test]
+fn staged_reduce_reuses_only_the_matching_add_and_replays_original_inputs() -> std::io::Result<()> {
+    use crate::native::{RowUse, SetBackend, SetPlan};
+    let dir = temp_dir("staged-reduce");
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        reduce: Some(3),
+        ..Default::default()
+    };
+    let first = [1., 2., -3., 4., 5.];
+    let last = [4., -3., 2., 1., 5.];
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    db.vadd_with(b"old", b"seed", &first, opt)?;
+    db.vadd_with(b"old", b"other", &last, opt)?;
+    let expected = db.vemb_raw(b"old", b"seed")?.unwrap();
+    let replaced = db.vemb_raw(b"old", b"other")?.unwrap();
+    assert_ne!(expected.data, replaced.data);
+    let keys = [b"old", b"new"];
+    for key in keys {
+        store
+            .stage_set(
+                SetPlan {
+                    physical: &[key],
+                    logical: &[key],
+                    member_keys: &[RowUse::Vectors],
+                    millis: &|| 0,
+                    resident_only: false,
+                    bound: 1,
+                    changed: |_| {},
+                    published: || {},
+                },
+                &mut |batch, _| {
+                    let v = batch.vector_backend().unwrap();
+                    assert_eq!(v.vec_vadd(key, b"a", &first, opt)?, Some(true));
+                    v.vec_vsetattr(key, b"a", b"one")?;
+                    v.vec_vsetattr(key, b"a", b"two")?;
+                    for _ in 0..2 {
+                        let raw = v.vec_vemb_raw(key, b"a")?.unwrap().unwrap();
+                        assert_eq!(raw.data, expected.data);
+                        assert_eq!(raw.norm.to_bits(), expected.norm.to_bits());
+                    }
+                    assert!(v.vec_vadd(key, b"a", &first[..4], opt).is_err());
+                    assert_eq!(v.vec_vadd(key, b"a", &last, opt)?, Some(false));
+                    assert_eq!(
+                        v.vec_vemb_raw(key, b"a")?.unwrap().unwrap().data,
+                        replaced.data
+                    );
+                    assert_eq!(v.vec_vgetattr(key, b"a")?.unwrap().unwrap(), b"two");
+                    v.vec_vadd(
+                        key,
+                        b"b",
+                        &first,
+                        VectorAdd {
+                            attr: Some(b"one"),
+                            ..opt
+                        },
+                    )?;
+                    v.vec_vadd(
+                        key,
+                        b"b",
+                        &last,
+                        VectorAdd {
+                            attr: Some(b""),
+                            ..opt
+                        },
+                    )?;
+                    assert_eq!(v.vec_vinfo(key)?.unwrap().attrs, 1);
+                    Ok(vec![crate::Change::Keep.into()])
+                },
+            )
+            .expect("staged vector transaction")?;
+    }
+    drop(store);
+    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let db = Native::new(&store);
+    for key in keys {
+        let info = db.vinfo(key)?.unwrap();
+        assert_eq!((info.dim, info.input, info.attrs), (3, 5, 1));
+        assert_eq!(db.vgetattr(key, b"a")?.unwrap(), b"two");
+        assert_eq!(db.vgetattr(key, b"b")?, None);
+        for member in [b"a", b"b"] {
+            let raw = db.vemb_raw(key, member)?.unwrap();
+            assert_eq!(raw.data, replaced.data);
+            assert_eq!(raw.norm.to_bits(), replaced.norm.to_bits());
+        }
+    }
+    drop(store);
+    std::fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "persistence")]
+#[test]
 fn reduced_wal_preserves_dimensions_and_concurrent_overwrites() {
     let dir = temp_dir("reduced-wal");
     let opt = VectorAdd {
@@ -734,7 +826,7 @@ fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
     for dim in [2, 128] {
         let mut q = vec![0.0; dim];
         q[..2].copy_from_slice(&[1.0, 0.48]);
-        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Q8).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Q8).unwrap();
         for (name, y) in [(b"b", 0.485), (b"a", 0.484), (b"c", -1.0)] {
             let mut row = q.clone();
             row[1] = y;
@@ -771,7 +863,7 @@ fn flat_q8_selects_by_cosine_but_reports_and_filters_by_stored_score() {
 #[test]
 fn packed_scan_keeps_scores_after_cross_block_removal() {
     for enc in [Quantization::Q8, Quantization::Binary] {
-        for dim in [17, 128, 385] {
+        for dim in [17, 64, 100, 127, 128, 130, 385] {
             let q = enc.encode(&make_vec(17, dim)).unwrap();
             let mut rows = Vec::new();
             let mut flat = super::Flat::default();
@@ -925,7 +1017,7 @@ fn cold_links_bound_large_m_without_starting_writer_helpers() {
     std::thread::spawn(|| {
         crate::native::vector::Linkers::new(|| panic!("a single VLINKS started the writer pool"))
             .install();
-        let nv =
+        let (nv, _) =
             super::NativeVector::from_first(&make_vec(0, 17), 17, 4096, 64, Quantization::Float)
                 .unwrap();
         for i in 0..256usize {
@@ -946,7 +1038,7 @@ fn partial_graph_and_flat_prefix_contribute_to_the_same_top_k() {
     let enc = Quantization::Float;
     assert_eq!(super::flat_limit(enc, 128), 4096);
     assert_eq!(super::flat_limit(enc, 1024), 512);
-    let nv = super::NativeVector::from_first(&[1., 0.], 2, 8, 32, enc).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&[1., 0.], 2, 8, 32, enc).unwrap();
     for i in 0..256u16 {
         let angle = f32::from(i) * 0.01;
         nv.vadd(&i.to_le_bytes(), &[angle.cos(), angle.sin()], None)
@@ -996,6 +1088,15 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
         flat.remove(rows, width);
         assert_eq!(append(&mut flat, rows * 9), 0);
         assert_eq!(append(&mut flat, rows * 10), 0);
+        let id = (rows * 11) as u64;
+        let mut replacement = vec![id as u8; width];
+        replacement[..8].copy_from_slice(&id.to_le_bytes());
+        flat.replace(rows, id, &replacement, id as f32);
+        assert_eq!(flat.ids[rows], id);
+        assert_eq!(
+            flat.q8[rows].inv_norm,
+            super::Q8Scale::new(&replacement, id as f32).inv_norm
+        );
         for (i, id) in flat.ids.iter().enumerate() {
             let row = flat.row(i, width);
             assert_eq!(flat.q8[i].range, *id as f32);
@@ -1010,7 +1111,7 @@ fn flat_blocks_swap_and_reuse_whole_rows() {
 fn flat_rows_migrate_once_across_overwrites_and_deletes() {
     use std::sync::atomic::Ordering;
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, enc).unwrap();
         let add = |i: usize| nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap();
         let limit = super::flat_limit(enc, 17);
         assert_eq!(limit, 4096);
@@ -1110,10 +1211,94 @@ fn float_scan_preserves_fused_lanes_and_scalar_tail() {
 }
 
 #[test]
+fn vector_input_errors_precede_wal_and_replay_checks_dimensions() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    let opt = VectorAdd {
+        quantization: Quantization::Float,
+        reduce: Some(2),
+        ..Default::default()
+    };
+    Native::new(&store).vadd_with(b"k", b"a", &[1., 2., 3., 4.], opt)?;
+    for (options, expected) in [
+        (
+            VectorAdd {
+                quantization: Quantization::Q8,
+                m: 4,
+                ..opt
+            },
+            "ERR asked quantization mismatch with existing vector set",
+        ),
+        (
+            VectorAdd { m: 4, ..opt },
+            "ERR asked M value mismatch with existing vector set",
+        ),
+        (
+            VectorAdd {
+                reduce: None,
+                ..opt
+            },
+            "ERR Vector dimension mismatch - got 3 but set has 2",
+        ),
+        (
+            opt,
+            "ERR Input dimension mismatch for projection - got 3 but projection expects 4",
+        ),
+    ] {
+        let error = store
+            .vec_vadd_with_wal(
+                b"k",
+                b"new",
+                &[1.; 3],
+                options,
+                |_, _| panic!("invalid input reached WAL"),
+                |_| panic!("invalid input reached apply"),
+            )
+            .unwrap_err();
+        assert_eq!(error.to_string(), expected);
+    }
+    let (nv, _) = super::NativeVector::from_first(&[1.; 4], 2, 16, 32, Quantization::Float)?;
+    assert!(nv.vadd(b"new", &[1.; 3], None).is_err());
+    assert_eq!(nv.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn linked_float_and_q8_keep_the_exact_score_for_the_same_member() -> std::io::Result<()> {
+    for enc in [Quantization::Float, Quantization::Q8] {
+        let (nv, _) = super::NativeVector::from_first(&[3., 4., 0.], 3, 8, 32, enc)?;
+        nv.vadd(b"a", &[3., 4., 0.], None)?;
+        nv.vadd(b"b", &[-3., -4., 0.], None)?;
+        let query = VectorQuery::Values(&[1., 1., 1.]);
+        let opt = VectorSearch {
+            count: 1,
+            ..Default::default()
+        };
+        let exact = nv.vsearch(query, &VectorSearch { truth: true, ..opt })?;
+        nv.vlinks(b"a")?.unwrap();
+        let linked = nv.vsearch(query, &opt)?;
+        assert_eq!(linked[0].member, exact[0].member);
+        assert_eq!(linked[0].score, exact[0].score);
+        let missing = VectorFilter::parse(b".price == 1")?;
+        assert!(
+            nv.vsearch(
+                query,
+                &VectorSearch {
+                    filter: Some(&missing),
+                    ..opt
+                }
+            )?
+            .is_empty()
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
     for dim in [64, 65, 100, 128, 129] {
         let q = make_vec(0, dim);
-        let nv = super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Binary).unwrap();
+        let (nv, _) =
+            super::NativeVector::from_first(&q, dim, 8, 32, Quantization::Binary).unwrap();
         for i in 0..8 {
             nv.vadd(&[i as u8], &make_vec(i, dim), None).unwrap();
         }
@@ -1126,8 +1311,7 @@ fn binary_graph_matches_the_exact_scan_across_word_boundaries() {
             nv.vsearch(VectorQuery::Values(&q), &opts)
                 .unwrap()
                 .into_iter()
-                // ANN returns f32 similarities. Compare at that same precision.
-                .map(|h| h.score as f32)
+                .map(|h| h.score)
                 .collect::<Vec<_>>()
         };
         let flat = scores();
@@ -1163,7 +1347,7 @@ fn binary_reranking_only_reads_the_cutoff_tie() {
 fn migrating_q8_limits_graph_candidates_but_truth_and_filters_still_scan() {
     // Encoded cosine prefers a. Rounding makes b win by stored score.
     let q = [1.0, 0.48];
-    let nv = super::NativeVector::from_first(&q, 2, 8, 32, Quantization::Q8).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&q, 2, 8, 32, Quantization::Q8).unwrap();
     nv.vadd(b"flat", &[-1.0, -1.0], None).unwrap();
     nv.vadd(b"a", &[1.0, 0.484], None).unwrap();
     nv.vadd(b"b", &[1.0, 0.485], Some(br#"{"tag":"hot"}"#))
@@ -1208,7 +1392,7 @@ fn migrating_q8_limits_graph_candidates_but_truth_and_filters_still_scan() {
 #[test]
 fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
     let q = [0.25, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
-    let nv = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&q, 8, 8, 32, Quantization::Binary).unwrap();
     for i in (0..8).rev() {
         let mut v = q;
         v[i] = -v[i];
@@ -1249,7 +1433,7 @@ fn binary_boundary_ties_use_query_magnitude_without_changing_scores() {
 #[test]
 fn cold_links_keep_every_flat_member_and_release_flat_capacity() {
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
         let count = super::flat_limit(enc, 33);
         for i in 0..count {
             nv.vadd(&i.to_le_bytes(), &make_vec(i, 33), None).unwrap();
@@ -1371,7 +1555,7 @@ fn check_queued_edges(enc: Quantization) {
     std::thread::spawn(move || {
         let (tx, rx) = mpsc::sync_channel(2);
         Linkers::new(move || Ok(tx.clone())).install();
-        let nv = super::NativeVector::new(17, 17, 8, 32, enc, &make_vec(0, 17)).unwrap();
+        let nv = super::NativeVector::new(17, 17, 8, 32, enc, &make_vec(0, 17), None).unwrap();
         let insert = |i: usize| {
             let key = i.to_le_bytes();
             assert!(nv.vadd(&key, &make_vec(i, 17), None).unwrap());
@@ -1432,7 +1616,7 @@ fn check_queued_edges(enc: Quantization) {
 #[test]
 fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
     for enc in [Quantization::Float, Quantization::Q8, Quantization::Binary] {
-        let nv = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
+        let (nv, _) = super::NativeVector::from_first(&make_vec(0, 33), 33, 8, 32, enc).unwrap();
         for i in 0..10u8 {
             nv.vadd(&[i], &make_vec(i as usize, 33), None).unwrap();
         }
@@ -1465,7 +1649,7 @@ fn first_links_publish_reciprocal_edges_and_leave_the_next_slot_free() {
 
 #[test]
 fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
-    let nv =
+    let (nv, _) =
         super::NativeVector::from_first(&make_vec(0, 17), 17, 8, 32, Quantization::Q8).unwrap();
     let names: Vec<_> = (0u64..)
         .map(u64::to_le_bytes)
@@ -1482,10 +1666,10 @@ fn colliding_member_stripe_survives_growth_overwrite_and_delete() {
     assert!(nv.vrem(&names[64]).unwrap());
     assert_eq!(nv.len(), 128);
     assert_eq!(nv.vrange(b"-", b"+", -1).unwrap().len(), 128);
-    for count in [-1, 1] {
+    for count in [-8_i64, -1, 1, 8] {
         let sample = nv.vrandmember(count).unwrap();
-        assert_eq!(sample.len(), 1);
-        assert!(nv.vismember(&sample[0]));
+        assert_eq!(sample.len(), count.unsigned_abs() as usize);
+        assert!(sample.iter().all(|name| nv.vismember(name)));
     }
     assert!(nv.vrandmember(0).unwrap().is_empty());
     for (i, name) in names.iter().enumerate() {
@@ -1501,7 +1685,8 @@ fn queued_replacement_keeps_duplicate_rows_out_of_search() {
     use std::time::Duration;
 
     let (tx, rx) = mpsc::sync_channel(2);
-    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    let nv =
+        super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17), None).unwrap();
     let other = nv.clone();
     let writer = std::thread::spawn(move || {
         Linkers::new(move || Ok(tx.clone())).install();
@@ -1548,7 +1733,8 @@ fn queued_replacement_keeps_duplicate_rows_out_of_search() {
 
 #[test]
 fn excess_readers_keep_rows_visible_and_delay_slot_reclamation() {
-    let nv = super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17)).unwrap();
+    let nv =
+        super::NativeVector::new(17, 17, 8, 32, Quantization::Q8, &make_vec(0, 17), None).unwrap();
     for i in 0usize..8 {
         assert!(nv.vadd(&i.to_le_bytes(), &make_vec(i, 17), None).unwrap());
     }
@@ -1588,8 +1774,16 @@ fn excess_readers_keep_rows_visible_and_delay_slot_reclamation() {
 #[test]
 fn binary_seed_is_charged_even_before_graph_materialization() {
     let seed = vec![1.0; 65_536];
-    let nv = super::NativeVector::new(seed.len(), seed.len(), 8, 32, Quantization::Binary, &seed)
-        .unwrap();
+    let nv = super::NativeVector::new(
+        seed.len(),
+        seed.len(),
+        8,
+        32,
+        Quantization::Binary,
+        &seed,
+        None,
+    )
+    .unwrap();
     assert!(nv.memory_bytes() >= std::mem::size_of_val(seed.as_slice()));
 }
 
@@ -1597,7 +1791,7 @@ fn binary_seed_is_charged_even_before_graph_materialization() {
 #[test]
 fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
     // Retain a live member across bursts so the container cannot reset.
-    let nv = super::NativeVector::new(8, 8, 4, 8, Quantization::Q8, &make_vec(0, 8)).unwrap();
+    let nv = super::NativeVector::new(8, 8, 4, 8, Quantization::Q8, &make_vec(0, 8), None).unwrap();
     nv.vadd(b"anchor", &make_vec(0, 8), None).unwrap();
     const N: u32 = 1280;
     for round in 0..5 {
@@ -1635,7 +1829,7 @@ fn retired_slots_survive_bursts_larger_than_the_recycle_queue() {
 #[test]
 fn vectors_without_attributes_keep_the_attribute_table_lazy() {
     let v = [1.0, -2.0, 3.0, -4.0];
-    let nv = super::NativeVector::from_first(&v, 4, 4, 8, Quantization::Q8).unwrap();
+    let (nv, _) = super::NativeVector::from_first(&v, 4, 4, 8, Quantization::Q8).unwrap();
     nv.vadd(b"m", &v, None).unwrap();
     assert!(nv.vlinks(b"m").unwrap().unwrap()[0].is_empty());
     assert!(nv.index.get().is_none());
@@ -1660,7 +1854,7 @@ fn vectors_without_attributes_keep_the_attribute_table_lazy() {
 fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
     for enc in [Quantization::Q8, Quantization::Binary, Quantization::Float] {
         let v = [1.0, -2.0, 3.0, -4.0];
-        let nv = super::NativeVector::new(4, 4, 4, 8, enc, &v).unwrap();
+        let nv = super::NativeVector::new(4, 4, 4, 8, enc, &v, None).unwrap();
         assert!(nv.vadd(b"m", &v, Some(b"initial")).unwrap());
         let first = nv.member_id(b"m").unwrap();
         for attr in [None, Some(b"new".as_slice()), Some(b"".as_slice())] {
@@ -1675,10 +1869,89 @@ fn equal_vector_overwrites_keep_the_slot_but_not_stale_attributes_or_scale() {
                 }
             );
         }
+        if enc == Quantization::Q8 {
+            let mut same_bytes = enc.encode(&v).unwrap();
+            same_bytes.range = same_bytes.range.next_up();
+            assert!(!nv.add_encoded(b"m", same_bytes, None).unwrap());
+            assert_ne!(nv.member_id(b"m"), Some(first));
+        }
+        let previous = nv.member_id(b"m");
         assert!(!nv.vadd(b"m", &v.map(|x| x * 2.0), None).unwrap());
-        assert_ne!(nv.member_id(b"m"), Some(first));
+        assert_ne!(nv.member_id(b"m"), previous);
         assert_eq!(nv.len(), 1);
     }
+}
+
+#[test]
+fn vector_transaction_checks_id_capacity_before_committing_any_edits() -> std::io::Result<()> {
+    use crate::native::{VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot};
+    let store = ByteStore::new(1);
+    let key = b"vx";
+    let image = encode_vector_snapshot(
+        VectorSnapshotConfig {
+            encoding: Quantization::Float,
+            dimensions: 2,
+            input_dimensions: 0,
+            m: 4,
+            projection: None,
+        },
+        &[VectorSnapshotNode {
+            id: u64::MAX - 2,
+            member: b"a",
+            attributes: None,
+            vector: &[1f32, 0.].map(f32::to_le_bytes).concat(),
+            norm: 1.,
+            range: 0.,
+        }],
+    )?;
+    store.insert(key, &image);
+    let db = Native::new(&store);
+    assert_eq!(db.vcard(key)?, 1);
+    let opts = VectorAdd {
+        quantization: Quantization::Float,
+        m: 4,
+        ..Default::default()
+    };
+    // A failed admission must leave the last ID available for the next batch.
+    let rejected = store.vec_vadd_with_wal(
+        key,
+        b"b",
+        &[0., 1.],
+        opts,
+        |_, _| Err(std::io::Error::other("admission rejected")),
+        |_| panic!("rejected write reached apply"),
+    );
+    assert_eq!(rejected.unwrap_err().to_string(), "admission rejected");
+    let batch = |replace: bool| {
+        store.transaction_scope_after(
+            |read| {
+                let mut sets = crate::byte_memory::ScopedSets::new(|_| {});
+                assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+                let backend = sets.backend().unwrap().vector_backend().unwrap();
+                assert_eq!(backend.vec_vadd(key, b"b", &[0., 1.], opts)?, Some(true));
+                let last = if replace { [1., 1.] } else { [0., 1.] };
+                assert_eq!(backend.vec_vadd(key, b"b", &last, opts)?, Some(false));
+                let mut edits = Vec::new();
+                sets.finish(|_, edit| edits.push((key.to_vec(), edit)))?;
+                Ok((edits, ()))
+            },
+            |_, _| {
+                assert!(!replace, "exhausted delta reached WAL");
+                Ok(())
+            },
+            || {},
+        )
+    };
+    assert_eq!(
+        batch(true).unwrap_err().kind(),
+        std::io::ErrorKind::InvalidInput
+    );
+    assert_eq!(db.vcard(key)?, 1);
+    batch(false)?;
+    assert_eq!(db.vcard(key)?, 2);
+    assert!(!db.vadd_with(key, b"b", &[0., 1.], opts)?);
+    assert!(db.vadd_with(key, b"c", &[1., 1.], opts).is_err());
+    Ok(())
 }
 
 #[test]
@@ -1705,4 +1978,56 @@ fn detached_vector_delta_requires_a_live_predecessor() -> std::io::Result<()> {
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
     assert_eq!(Native::new(&store).vcard(key)?, 0);
     Ok(())
+}
+
+#[test]
+fn replacement_sampling_uses_the_same_ranks_as_the_pinned_member_list() -> std::io::Result<()> {
+    let (nv, _) = super::NativeVector::from_first(&[1., 0.], 2, 4, 8, Quantization::Q8)?;
+    for i in 0..512_u16 {
+        nv.vadd(&i.to_le_bytes(), &[1., 0.], None)?;
+    }
+    {
+        let guards = nv.read_directories();
+        let names = super::member_names(&guards, nv.len());
+        for (mut rank, &name) in names.iter().enumerate() {
+            let selected = guards
+                .iter()
+                .find_map(|ids| super::take_rank(ids, &mut rank));
+            assert_eq!(selected, Some(name));
+        }
+    }
+    assert!(nv.vrandmember(i64::MIN).is_err());
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for i in 512..640_u16 {
+                let member = i.to_le_bytes();
+                nv.vadd(&member, &[1., 0.], None).unwrap();
+                assert!(nv.vrem(&member).unwrap());
+            }
+        });
+        for _ in 0..128 {
+            let names = nv.vrandmember(-8).unwrap();
+            assert_eq!(names.len(), 8);
+            for name in names {
+                assert!(u16::from_le_bytes(name.try_into().unwrap()) < 640);
+            }
+        }
+    });
+    Ok(())
+}
+
+#[test]
+fn random_member_charges_actual_slots_before_drawing() {
+    let count = (crate::native::vector::MAX_SET_BYTES / size_of::<Vec<u8>>() + 1) as i64;
+    let too_many = super::sample_by(1, -count, |_, _| panic!("over budget before sampling"));
+    assert_eq!(
+        too_many.unwrap_err().to_string(),
+        "ERR reply exceeds service limit"
+    );
+    assert_eq!(super::sample_by(1, count, |_, _| Ok(b"x")).unwrap(), [b"x"]);
+    assert!(
+        super::sample_by(0, -count, |_, _| unreachable!())
+            .unwrap()
+            .is_empty()
+    );
 }

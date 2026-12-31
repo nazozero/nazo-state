@@ -1,10 +1,10 @@
 """Same-key moves retain the surviving object's expiry, protection and access state."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser
 from search_indexed_expiry import reference
 from streams import server
 from wire import Connection
@@ -19,6 +19,15 @@ def commands(key, length):
     for order in ('OBO', 'BULK'):
         yield ('LMOVEM', key, key, 'LEFT', 'RIGHT', 'EXACTLY', length, order)
         yield ('BLMOVEM', key, key, 'RIGHT', 'LEFT', 1, 'COUNT', length, order)
+
+
+def read_state(client):
+    rows = []
+    for key in ('move:key', 'move:new'):
+        rows.append(client.request('LRANGE', key, 0, -1))
+        rows.append(client.request('PEXPIRETIME', key))
+        rows.append(client.request('BLESS', 'GET', key))
+    return rows
 
 
 def exercise(port, protocol):
@@ -65,19 +74,12 @@ def exercise(port, protocol):
         q('PEXPIRETIME', 'move:new')
         q('BLESS', 'GET', 'move:new')
         q('EXEC')
-        state = [c.request('LRANGE', 'move:key', 0, -1), c.request('PEXPIRETIME', 'move:key'),
-                 c.request('BLESS', 'GET', 'move:key'), c.request('LRANGE', 'move:new', 0, -1),
-                 c.request('PEXPIRETIME', 'move:new'), c.request('BLESS', 'GET', 'move:new')]
+        state = read_state(c)
     return result, state
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
+    args = module_parser(__doc__, server_type=str).parse_args()
     checks = differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
@@ -104,9 +106,7 @@ def main():
                     assert state == actual_state, (protocol, mode, state, actual_state)
                     if mode:
                         with server(args.nazo_server, root, mode) as port, closing(Connection(port, protocol)) as c:
-                            reopened = [c.request('LRANGE', 'move:key', 0, -1), c.request('PEXPIRETIME', 'move:key'),
-                                        c.request('BLESS', 'GET', 'move:key'), c.request('LRANGE', 'move:new', 0, -1),
-                                        c.request('PEXPIRETIME', 'move:new'), c.request('BLESS', 'GET', 'move:new')]
+                            reopened = read_state(c)
                         assert state == reopened, (protocol, mode, state, reopened)
                         checks += len(state)
         print(json.dumps(dict(checks=checks, differences=differences)), flush=True)

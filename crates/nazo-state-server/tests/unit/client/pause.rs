@@ -55,6 +55,57 @@ fn maintenance_expires_producers_during_pause_and_resumes() {
     assert_eq!(registry.with_maintenance(|| 1), Some(1));
 }
 
+#[cfg(feature = "replication")]
+#[test]
+fn overlapping_generations_restore_the_client_pause_only_after_both_resume() {
+    for shutdown_first in [false, true] {
+        let registry = Registry::default();
+        let controller = Record::new(1);
+        registry.register(&controller);
+        let db = crate::memory::Memory::new(2);
+        let deadline = millis(Instant::now()) + 60_000;
+        let barrier = registry.admit(&controller, true, || Some(false));
+        registry.publish_pause(
+            &db,
+            Pending {
+                state: ALL | deadline,
+                changed: true,
+            },
+        );
+        drop(barrier);
+        registry.failover_request(7);
+        registry.failover_quiesce(&db, 7);
+        assert!(!registry.pause.transition.load(Ordering::SeqCst));
+        registry.shutdown_request(8);
+        registry.shutdown_quiesce(&db, 8, true);
+        registry.shutdown_resume(&db, 7);
+        registry.failover_resume(&db, 8);
+        assert!(registry.pause.transition.load(Ordering::SeqCst));
+        assert!(registry.pause.controller.lock().unwrap().is_some());
+        assert!(registry.background_transition().is_err());
+
+        if shutdown_first {
+            registry.shutdown_resume(&db, 8);
+        } else {
+            registry.failover_resume(&db, 7);
+        }
+        assert_eq!(
+            registry.pause.transition.load(Ordering::SeqCst),
+            !shutdown_first
+        );
+        assert_eq!(registry.pause.expiry_deadline(None), DEADLINE);
+        if shutdown_first {
+            registry.failover_resume(&db, 7);
+        } else {
+            registry.shutdown_resume(&db, 8);
+        }
+        assert!(!registry.pause.transition.load(Ordering::SeqCst));
+        assert!(registry.pause.controller.lock().unwrap().is_none());
+        assert_eq!(registry.pause.expiry_deadline(None), deadline);
+        assert!(registry.pause.client_blocked(false));
+    }
+}
+
 #[test]
 fn transition_waits_for_running_commands_including_closed_transports() {
     for closed in [false, true] {

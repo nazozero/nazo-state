@@ -66,6 +66,7 @@ fn assert_released(
     weak_peer: Weak<Peer>,
     record: Arc<crate::client::Record>,
 ) {
+    assert_eq!(primary.workers.load(Ordering::Relaxed), 0);
     let unregistered = primary.replicas.lock().unwrap().is_empty();
     let observed = (
         unregistered,
@@ -168,7 +169,7 @@ fn sockets() -> (TcpStream, TcpStream) {
 
 fn full_attach(
     primary: &Arc<Primary>,
-    db: &Memory,
+    db: &impl Engine,
     socket: &TcpStream,
     rdb_only: bool,
     record: Arc<crate::client::Record>,
@@ -198,22 +199,120 @@ fn await_closed(record: &crate::client::Record) {
     );
 }
 
+// Insert a host publication after attach's preflight, before the snapshot
+// acquires storage. The existing key observer sees the real publication.
+struct LateWrite {
+    store: Memory,
+    key: &'static [u8],
+}
+impl Engine for LateWrite {
+    const ATOMIC_COMMANDS: bool = true;
+
+    fn command_scope<R>(
+        &self,
+        run: impl FnOnce(&dyn nazo_state::TransactionRead) -> io::Result<crate::engine::ScopeEdits<R>>,
+    ) -> io::Result<R> {
+        Engine::put(&self.store, self.key, b"[[],[],[],1]", None)?;
+        Engine::command_scope(&self.store, run)
+    }
+
+    fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
+        Engine::get(&self.store, key, read)
+    }
+    crate::test_engine::forward_mutations_and_reads!(store);
+}
+
 #[test]
-fn attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered() {
+fn full_sync_publishes_late_writes_even_if_the_snapshot_codec_fails() {
+    for codec_error in [false, true] {
+        let primary = Arc::new(Primary::default());
+        let db = LateWrite {
+            store: Memory::new(1),
+            key: b"late",
+        };
+        if codec_error {
+            // Service-private metadata cannot be emitted as a logical key.
+            Engine::put(&db.store, b"\xffprivate", b"opaque", None).unwrap();
+        }
+        primary.enable(&db.store).unwrap();
+        let (id, before) = primary.failover_cursor(&db.store);
+        drop(registered(&primary, 99));
+        let (local, mut remote) = sockets();
+        let record = crate::client::Record::new(100);
+        let result = full_attach(&primary, &db, &local, true, record);
+        let history = primary.state.lock().unwrap();
+        assert_eq!(history.id, id);
+        assert!(history.offset > before);
+        assert_eq!(primary.offset(), history.offset);
+        assert_eq!(primary.acked(73), 1);
+        if codec_error {
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                "unsupported service metadata in replication snapshot"
+            );
+        } else {
+            result.unwrap();
+            let mut initial = Vec::new();
+            remote.read_to_end(&mut initial).unwrap();
+            assert!(
+                initial.starts_with(format!("+FULLRESYNC {id} {}\r\n", history.offset).as_bytes())
+            );
+        }
+    }
+}
+
+#[test]
+fn full_sync_invalidates_old_history_on_an_unrepresentable_late_write() {
+    let primary = Arc::new(Primary::default());
+    let db = LateWrite {
+        store: Memory::new(1),
+        key: nazo_state::native::catalog::SEARCH,
+    };
+    primary.enable(&db.store).unwrap();
+    Engine::put(&db.store, b"seed", b"accepted", None).unwrap();
+    let (id, before) = primary.failover_cursor(&db.store);
+    assert!(before > 0);
+    drop(registered(&primary, 99));
+    let (local, _remote) = sockets();
+    let record = crate::client::Record::new(100);
+    let error = full_attach(&primary, &db, &local, true, record).unwrap_err();
+    assert_eq!(error.to_string(), "unjournaled Search catalog publication");
+    let history = primary.state.lock().unwrap();
+    assert_ne!(history.id, id);
+    assert_eq!(primary.identity(), history.id);
+    assert_eq!((history.offset, primary.offset()), (0, 0));
+    assert!(history.backlog.is_empty());
+    assert_eq!(primary.acked(73), 0);
+}
+
+#[test]
+fn attach_counts_one_shot_and_draining_workers_until_they_exit() {
     let primary = Arc::new(Primary::default());
     let db = Memory::new(1);
-    for token in 0..64 {
-        drop(registered(&primary, token));
-    }
+    // Model all but the last occupied slot without starting 63 OS threads.
+    primary
+        .workers
+        .store(MAX_REPLICA_WORKERS - 1, Ordering::Relaxed);
+    let (release, wait) = mpsc::channel();
+    let worker = spawn_peer(&primary, 1, move || {
+        let _ = wait.recv();
+    })
+    .unwrap();
+    primary.disconnect_replicas();
     let (local, mut remote) = sockets();
     let record = crate::client::Record::new(100);
     for rdb_only in [false, true] {
         let error = full_attach(&primary, &db, &local, rdb_only, record.clone()).unwrap_err();
         assert_eq!(error.to_string(), "replica connection limit exceeded");
-        assert_eq!(primary.replicas.lock().unwrap().len(), 64);
+        assert!(primary.replicas.lock().unwrap().is_empty());
         assert!(!record.closed.load(Ordering::Acquire));
     }
-    primary.disconnect_replicas();
+    release.send(()).unwrap();
+    worker.join().unwrap();
+    assert_eq!(
+        primary.workers.load(Ordering::Relaxed),
+        MAX_REPLICA_WORKERS - 1
+    );
     full_attach(&primary, &db, &local, true, record.clone()).unwrap();
     let mut initial = Vec::new();
     remote.read_to_end(&mut initial).unwrap();

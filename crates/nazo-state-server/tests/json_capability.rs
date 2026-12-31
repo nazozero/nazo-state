@@ -2,30 +2,13 @@
 //! enables the core JSON algorithms. The native representation stays portable.
 use nazo_state::{ByteStore, Change, DatabaseId, TransactionEdit, native::NativeBackend};
 use nazo_state_server::{EmbeddedCommands, resp_codec::RespVersion};
-use std::{
-    path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 const NATIVE_NULL: &[u8] = b"\xffjnull";
-static SERIAL: AtomicU64 = AtomicU64::new(0);
 
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        Self(std::env::temp_dir().join(format!(
-            "nazo-json-capability-{}-{}",
-            std::process::id(),
-            SERIAL.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 fn bytes(store: &impl NativeBackend, logical: &[u8]) -> Option<Vec<u8>> {
     DatabaseId(0).with_key(logical, |key| {
@@ -72,6 +55,16 @@ fn command_contract(
             RespVersion::Resp3 => b"_\r\n",
         };
         assert_eq!(watched.command(&[b"EXEC"]).unwrap(), aborted);
+        assert_eq!(
+            client
+                .command(&[b"JSON.MSET", b"doc", b"$.n", b"2", b"doc", b"$.n", b"3",])
+                .unwrap(),
+            b"+OK\r\n"
+        );
+        assert_eq!(
+            client.command(&[b"JSON.GET", b"doc", b"$.n"]).unwrap(),
+            b"$3\r\n[3]\r\n"
+        );
     } else {
         assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
         let reply = client

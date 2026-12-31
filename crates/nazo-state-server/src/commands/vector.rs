@@ -42,26 +42,6 @@ fn input(a: Args<'_>, pos: usize) -> io::Result<(Vec<f32>, usize)> {
     Ok((values, end))
 }
 
-fn boolean(out: &mut Vec<u8>, result: bool, version: RespVersion) {
-    if version == RespVersion::Resp3 {
-        out.extend_from_slice(if result { b"#t\r\n" } else { b"#f\r\n" });
-    } else {
-        int(out, i64::from(result));
-    }
-}
-fn status(out: &mut Vec<u8>, s: &str) {
-    out.push(b'+');
-    out.extend_from_slice(s.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
-fn map(out: &mut Vec<u8>, n: usize, v: RespVersion) {
-    if v == RespVersion::Resp3 {
-        count(out, b'%', n)
-    } else {
-        count(out, b'*', n * 2)
-    }
-}
-
 fn add(
     db: &Native<impl NativeBackend>,
     a: Args<'_>,
@@ -96,12 +76,12 @@ fn add(
         } else if let Some(arg) = a.get(i) {
             if opt.eq_ignore_ascii_case(b"EF") {
                 opts.ef = integer(arg).map_err(|_| invalid("ERR invalid EF"))?;
-                if !(1..=1000000).contains(&opts.ef) {
+                if !VectorAdd::EF_RANGE.contains(&opts.ef) {
                     return Err(invalid("ERR invalid EF"));
                 }
             } else if opt.eq_ignore_ascii_case(b"M") {
                 opts.m = integer(arg).map_err(|_| invalid("ERR invalid M"))?;
-                if !(4..=4096).contains(&opts.m) {
+                if !VectorAdd::M_RANGE.contains(&opts.m) {
                     return Err(invalid("ERR invalid M"));
                 }
             } else if opt.eq_ignore_ascii_case(b"SETATTR") {
@@ -114,7 +94,7 @@ fn add(
             return Err(invalid("ERR invalid option after element"));
         }
     }
-    boolean(out, db.vadd_with(a.at(1), member, &values, opts)?, v);
+    resp::boolean(out, db.vadd_with(a.at(1), member, &values, opts)?, v);
     Ok(())
 }
 
@@ -190,7 +170,7 @@ fn search(
     };
     let is_map = v == RespVersion::Resp3 && (scores || opt.attributes);
     if is_map {
-        map(out, hits.len(), v);
+        resp::map_header(out, hits.len(), v);
     } else {
         count(
             out,
@@ -229,10 +209,10 @@ pub(super) fn execute(
             0 => return Err(invalid("ERR key does not exist")),
             dim => int(out, dim as i64),
         },
-        b"VREM" if n == 3 => boolean(out, db.vrem(a.at(1), a.at(2))?, v),
-        b"VISMEMBER" if n == 3 => boolean(out, db.vismember(a.at(1), a.at(2))?, v),
+        b"VREM" if n == 3 => resp::boolean(out, db.vrem(a.at(1), a.at(2))?, v),
+        b"VISMEMBER" if n == 3 => resp::boolean(out, db.vismember(a.at(1), a.at(2))?, v),
         b"VGETATTR" if n == 3 => item(out, db.vgetattr(a.at(1), a.at(2))?.as_deref(), v),
-        b"VSETATTR" if n == 4 => boolean(out, db.vsetattr(a.at(1), a.at(2), a.at(3))?, v),
+        b"VSETATTR" if n == 4 => resp::boolean(out, db.vsetattr(a.at(1), a.at(2), a.at(3))?, v),
         b"VEMB" if n >= 3 => {
             if !a.tail(3).all(|arg| arg.eq_ignore_ascii_case(b"RAW")) {
                 return Err(invalid("ERR invalid option"));
@@ -249,7 +229,7 @@ pub(super) fn execute(
             } else if let Some(raw) = db.vemb_raw(a.at(1), a.at(2))? {
                 let q8 = raw.encoding == Quantization::Q8;
                 count(out, b'*', 3 + usize::from(q8));
-                status(out, raw.encoding.name());
+                resp::simple(out, raw.encoding.name());
                 bulk(out, Some(&raw.data));
                 float(out, f64::from(raw.norm), v);
                 if q8 {
@@ -264,7 +244,7 @@ pub(super) fn execute(
                 count(out, b'*', layers.len());
                 for links in layers {
                     if n == 4 {
-                        map(out, links.len(), v);
+                        resp::map_header(out, links.len(), v);
                     } else {
                         count(out, b'*', links.len());
                     }
@@ -281,9 +261,9 @@ pub(super) fn execute(
         }
         b"VINFO" if n == 2 => {
             if let Some(info) = db.vinfo(a.at(1))? {
-                map(out, 9, v);
-                status(out, "quant-type");
-                status(out, info.encoding.name());
+                resp::map_header(out, 9, v);
+                resp::simple(out, "quant-type");
+                resp::simple(out, info.encoding.name());
                 for (name, number) in [
                     ("hnsw-m", info.m as u64),
                     ("vector-dim", info.dim as u64),
@@ -294,15 +274,11 @@ pub(super) fn execute(
                     ("vset-uid", info.uid),
                     ("hnsw-max-node-uid", info.serial),
                 ] {
-                    status(out, name);
+                    resp::simple(out, name);
                     int(out, number as i64);
                 }
             } else {
-                out.extend_from_slice(if v == RespVersion::Resp3 {
-                    b"_\r\n"
-                } else {
-                    b"*-1\r\n"
-                });
+                out.extend_from_slice(resp::nil_array(v));
             }
         }
         b"VRANGE" if n == 4 || n == 5 => {

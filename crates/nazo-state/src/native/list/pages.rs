@@ -91,7 +91,7 @@ pub(crate) struct Pages {
 }
 // Retain bounded space in the exported ring for clients which subsequently
 // apply byte patches. This reserve is virtual until an image is requested.
-fn capacity(used: usize) -> usize {
+pub(super) fn capacity(used: usize) -> usize {
     (used + (used / 64).min(512)).max(64)
 }
 fn encoded_len(count: usize, used: usize) -> usize {
@@ -255,6 +255,7 @@ impl Pages {
             initial: self.count,
             count: self.count,
             used: self.used,
+            invalidate: false,
             log: Default::default(),
             parts: smallvec::smallvec![Part::Base(0..self.count)],
         }
@@ -409,6 +410,7 @@ pub(crate) struct Patch {
     initial: usize,
     count: usize,
     used: usize,
+    pub(crate) invalidate: bool,
     parts: smallvec::SmallVec<[Part; 3]>,
     pub(crate) log: smallvec::SmallVec<[u8; 64]>,
 }
@@ -597,12 +599,7 @@ impl Patch {
                 log = tail;
                 let mut values = smallvec::SmallVec::<[&[u8]; 4]>::new();
                 for _ in 0..count {
-                    let (n, tail) = log.split_at_checked(4).ok_or_else(corrupt)?;
-                    let (v, tail) = tail
-                        .split_at_checked(u32::from_le_bytes(n.try_into().unwrap()) as usize)
-                        .ok_or_else(corrupt)?;
-                    values.push(v);
-                    log = tail;
+                    values.push(crate::native::packed::take(&mut log)?);
                 }
                 self.push_many(h[0] == 131, &values)?;
                 continue;
@@ -629,14 +626,7 @@ impl Patch {
             log = tail;
             let value = match h[0] {
                 128 if n != 0 => None,
-                129 => {
-                    let (len, tail) = log.split_at_checked(4).ok_or_else(corrupt)?;
-                    let (value, tail) = tail
-                        .split_at_checked(u32::from_le_bytes(len.try_into().unwrap()) as usize)
-                        .ok_or_else(corrupt)?;
-                    log = tail;
-                    Some(value)
-                }
+                129 => Some(crate::native::packed::take(&mut log)?),
                 _ => return Err(corrupt()),
             };
             self.splice(base, i, n, value)?;
@@ -644,15 +634,15 @@ impl Patch {
         Ok(())
     }
     pub(crate) fn edit(&mut self, base: &Pages, edit: &mut Edit<'_>) -> io::Result<bool> {
-        let old = self.log.len();
+        let old = (self.log.len(), self.invalidate);
         (edit.0)(self, base)?;
-        Ok(self.log.len() != old)
+        Ok((self.log.len(), self.invalidate) != old)
     }
 }
 type Resolve<'a> = dyn FnMut(&mut Patch, &Pages) -> io::Result<()> + 'a;
 #[doc(hidden)]
 pub struct Edit<'a>(&'a mut Resolve<'a>);
-const PROMOTE: usize = 128;
+pub(super) const PROMOTE: usize = 128;
 pub(crate) fn promote(raw: &[u8], compact: bool) -> Option<bool> {
     let head = Head::open(Some(raw)).ok()?;
     (!compact || head.count >= PROMOTE).then_some(true)
@@ -824,6 +814,11 @@ impl<B: super::NativeBackend> super::Native<B> {
             let keep = range(p.count, first, last);
             if keep.is_empty() {
                 return p.splice(b, 0, p.count, None);
+            }
+            // A full-range LTRIM invalidates WATCH without changing any pages.
+            if keep.len() == p.count {
+                p.invalidate = true;
+                return Ok(());
             }
             p.splice(b, keep.end, p.count - keep.end, None)?;
             p.splice(b, 0, keep.start, None)

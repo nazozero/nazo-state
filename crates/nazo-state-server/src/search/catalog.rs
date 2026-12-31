@@ -162,12 +162,36 @@ impl State {
         }
         Ok(())
     }
+    pub(super) fn replace_schema(
+        &mut self,
+        db: &impl Engine,
+        canonical: Vec<u8>,
+        schema: Schema,
+        scan: Scan,
+    ) -> io::Result<()> {
+        let mut replacement = SearchIndex::with_content_loader(schema)?;
+        self.save(
+            db,
+            Some((&canonical, replacement.schema())),
+            Some(&canonical),
+            None,
+            SaveOptions {
+                scan,
+                ..Default::default()
+            },
+        )?;
+        let previous = self.indices.remove(&canonical).unwrap();
+        replacement.retain_documents(previous);
+        self.indices.insert(canonical, replacement);
+        Ok(())
+    }
+
     pub fn save<E: Engine>(
         &mut self,
         db: &E,
         add: Option<(&[u8], &Schema)>,
         drop: Option<&[u8]>,
-        aliases: &Aliases,
+        aliases: Option<&Aliases>,
         options: SaveOptions<'_>,
     ) -> io::Result<()> {
         let schemas = self
@@ -184,7 +208,7 @@ impl State {
             self.epoch
         };
         let image = {
-            let aliases = aliases.iter().collect::<Vec<_>>();
+            let aliases = aliases.unwrap_or(&self.aliases).iter().collect::<Vec<_>>();
             let bytes =
                 serde_json::to_vec(&(schemas, aliases, dicts.iter().collect::<Vec<_>>(), epoch))
                     .map_err(io::Error::other)?;
@@ -320,7 +344,7 @@ impl State {
                 db,
                 None,
                 Some(&name),
-                &aliases,
+                Some(&aliases),
                 SaveOptions {
                     delete_documents: Some(DatabaseId(0)),
                     ..Default::default()
@@ -339,6 +363,10 @@ impl State {
     pub fn instance(&self, name: &[u8]) -> Option<(u64, u64)> {
         self.indices
             .get(self.resolve(name))
-            .map(|index| (index.schema().incarnation, self.epoch))
+            .map(|index| self.index_instance(index))
+    }
+
+    pub(super) fn index_instance(&self, index: &SearchIndex) -> (u64, u64) {
+        (index.schema().incarnation, self.epoch)
     }
 }

@@ -106,9 +106,8 @@ def main():
             damaged = bytearray(suffix)
             damaged[-1] ^= 1
             (directory / "state.wal").write_bytes(damaged)
-            env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE="reopen", NAZO_WRITE_EXPECT="2")
-            failed = subprocess.run([str(binary), "--exact", "write_fault_worker", "--ignored"], env=env, capture_output=True)
-            assert failed.returncode != 0
+            output = run(binary, directory, "bad-crc")
+            assert "REJECTED InvalidData" in output, output
             assert (directory / "state.wal").read_bytes() == damaged
             receipt["cases"].append({"phase": "constructed-complete-bad-crc-rejected", "passed": True})
     a.output.parent.mkdir(parents=True, exist_ok=True)

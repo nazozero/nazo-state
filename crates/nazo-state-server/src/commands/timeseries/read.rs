@@ -120,28 +120,34 @@ pub(super) fn nrange(
     }
     let lo = bound(a.at(n + 2))?;
     let hi = bound(a.at(n + 3))?;
-    let options: Vec<_> = a.tail(n + 4).collect();
-    let agg = options.iter().position(|p| eq(p, b"AGGREGATION"));
-    let mut selections = Vec::new();
-    for i in 0..n {
-        let mut opts = Vec::new();
-        if let Some(at) = agg {
-            if options.len() < at + n + 2
-                || super::super::integer::<i64>(options[at + 1 + i]).is_ok()
-            {
-                return Err(invalid(
-                    "ERR TSDB: the number of AGGREGATION arguments must be equal to numkeys",
-                ));
-            }
-            opts.extend_from_slice(&options[..=at]);
-            opts.push(options[at + 1 + i]);
-            opts.extend_from_slice(&options[at + n + 1..]);
-        } else {
-            opts.extend_from_slice(&options);
+    let start = n + 4;
+    let mut options: Vec<_> = a.tail(start).collect();
+    // NRANGE inserts one aggregation name per key before the shared duration.
+    let mut names = Vec::new();
+    let selection = if let Some(at) = options.iter().position(|p| eq(p, b"AGGREGATION")) {
+        let wrong_count =
+            || invalid("ERR TSDB: the number of AGGREGATION arguments must be equal to numkeys");
+        if options.len() < at + n + 2 || super::super::integer::<i64>(options[at + 1]).is_ok() {
+            return Err(wrong_count());
         }
-        let selection = Selection::parse_options(&opts, lo, hi)?;
-        selections.push(selection);
-    }
+        let additional = at + 2..at + n + 1;
+        options.drain(additional.clone());
+        let selection = Selection::parse_options(&options, lo, hi)?;
+        for index in additional {
+            let name = a.at(start + index);
+            if super::super::integer::<i64>(name).is_ok() {
+                return Err(wrong_count());
+            }
+            names.push(Selection::aggregation_names(name)?);
+        }
+        if options[at + 3..].iter().any(|arg| eq(arg, b"AGGREGATION")) {
+            // As in RANGE, a later aggregation replaces the earlier one.
+            names.clear();
+        }
+        selection
+    } else {
+        Selection::parse_options(&options, lo, hi)?
+    };
     let mut extra = Vec::<Vec<u8>>::new();
     loop {
         let keys: Vec<_> = a
@@ -157,7 +163,7 @@ pub(super) fn nrange(
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let mut more = Vec::new();
-            for (index, (view, selection)) in views.iter_mut().zip(&selections).enumerate() {
+            for (index, view) in views.iter_mut().enumerate() {
                 if selection.latest
                     && let Some(source) = view.meta.source
                 {
@@ -182,13 +188,17 @@ pub(super) fn nrange(
                 return Ok(more);
             }
             let mut columns = Vec::new();
-            for (view, selection) in views.iter().zip(&selections) {
-                let mut selection = selection.clone();
-                selection.count = None;
-                columns.extend(selection.columns(view, lo, hi)?);
+            let mut names = names.iter();
+            for (index, view) in views.iter().enumerate() {
+                let name = if index == 0 {
+                    None
+                } else {
+                    names.next().map(Vec::as_slice)
+                };
+                columns.extend(selection.columns(view, lo, hi, name)?);
             }
             let rows = aligned(&columns);
-            emit_aligned(out, &rows, reverse, selections[0].count, true, v)?;
+            emit_aligned(out, &rows, reverse, selection.count, true, v)?;
             Ok(more)
         })??;
         if more.is_empty() {

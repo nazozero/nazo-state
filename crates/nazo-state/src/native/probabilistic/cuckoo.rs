@@ -1,4 +1,4 @@
-use super::{Cow, Reader, append, corrupt, hash64, invalid, io, take_array, zeros};
+use super::{Cow, Reader, append, chunk_range, corrupt, hash64, invalid, io, take_array, zeros};
 pub struct Cuckoo<'a> {
     pub bucket_size: u32,
     pub iterations: u32,
@@ -55,7 +55,7 @@ impl<'a> Cuckoo<'a> {
         let expansion = if expansion == 0 {
             0
         } else {
-            expansion.checked_next_power_of_two().unwrap_or(0)
+            expansion.next_power_of_two()
         };
         let n = usize::try_from(buckets)
             .ok()
@@ -81,19 +81,38 @@ impl<'a> Cuckoo<'a> {
         deleted: u64,
         filters: Vec<Cow<'a, [u8]>>,
     ) -> io::Result<Self> {
+        let mut value = Self::empty(
+            bucket_size,
+            iterations,
+            expansion,
+            buckets,
+            items,
+            deleted,
+            filters.len(),
+        )?;
+        for filter in &filters {
+            value.check_block(filter)?;
+        }
+        value.filters = filters;
+        Ok(value)
+    }
+    fn empty(
+        bucket_size: u32,
+        iterations: u32,
+        expansion: u32,
+        buckets: u64,
+        items: u64,
+        deleted: u64,
+        n: usize,
+    ) -> io::Result<Self> {
         if !(1..=255).contains(&bucket_size)
             || !(1..=65535).contains(&iterations)
             || expansion > 32768
             || !buckets.is_power_of_two()
             || buckets > 0x00ff_ffff_ffff_ffff
-            || filters.is_empty()
-            || filters.len() > u16::MAX as usize
-            || (expansion == 0 && filters.len() != 1)
-            || filters.iter().any(|filter| {
-                !filter.len().is_multiple_of(bucket_size as usize)
-                    || !(filter.len() / bucket_size as usize).is_power_of_two()
-                    || (filter.len() / bucket_size as usize) as u64 > 0x00ff_ffff_ffff_ffff
-            })
+            || n == 0
+            || n > u16::MAX as usize
+            || (expansion == 0 && n != 1)
         {
             return Err(corrupt());
         }
@@ -104,8 +123,19 @@ impl<'a> Cuckoo<'a> {
             buckets,
             items,
             deleted,
-            filters,
+            filters: Vec::new(),
         })
+    }
+    fn check_block(&self, block: &[u8]) -> io::Result<()> {
+        let size = self.bucket_size as usize;
+        let buckets = block.len() / size;
+        if !block.len().is_multiple_of(size)
+            || !buckets.is_power_of_two()
+            || buckets as u64 > 0x00ff_ffff_ffff_ffff
+        {
+            return Err(corrupt());
+        }
+        Ok(())
     }
     pub fn filters(&self) -> &[Cow<'a, [u8]>] {
         &self.filters
@@ -255,26 +285,24 @@ impl<'a> Cuckoo<'a> {
         let items = rd.u64()?;
         let deleted = rd.u64()?;
         let n = rd.u32()? as usize;
-        if bucket_size == 0 || n == 0 || n > rd.0.len() / 4 {
+        if n > rd.0.len() / 4 {
             return Err(corrupt());
         }
-        let mut filters = Vec::new();
-        for _ in 0..n {
-            let f = rd.bytes()?;
-            if f.is_empty() || !f.len().is_multiple_of(bucket_size as usize) {
-                return Err(corrupt());
-            }
-            filters.push(Cow::Borrowed(f));
-        }
-        Self::from_parts(
+        let mut value = Self::empty(
             bucket_size,
             iterations,
             expansion,
             buckets,
             items,
             deleted,
-            filters,
-        )
+            n,
+        )?;
+        for _ in 0..n {
+            let filter = rd.bytes()?;
+            value.check_block(filter)?;
+            value.filters.push(Cow::Borrowed(filter));
+        }
+        Ok(value)
     }
 }
 impl Cuckoo<'_> {
@@ -377,25 +405,13 @@ impl Cuckoo<'_> {
         })
     }
     pub fn load_chunk(&mut self, cursor: i64, bytes: &[u8]) -> io::Result<()> {
-        let offset = cursor
-            .checked_sub(bytes.len() as i64)
-            .and_then(|n| n.checked_sub(1));
-        let Some(mut offset) = offset
-            .and_then(|n| usize::try_from(n).ok())
-            .filter(|_| !bytes.is_empty())
-        else {
+        if bytes.is_empty() {
             return Err(invalid("Couldn't load chunk!"));
-        };
-        for f in &mut self.filters {
-            if offset < f.len() {
-                let Some(end) = offset.checked_add(bytes.len()).filter(|n| *n <= f.len()) else {
-                    break;
-                };
-                f.to_mut()[offset..end].copy_from_slice(bytes);
-                return Ok(());
-            }
-            offset -= f.len();
         }
-        Err(invalid("Couldn't load chunk!"))
+        let layers = self.filters.iter().map(|filter| filter.len());
+        let (index, range) = chunk_range(cursor, bytes.len(), layers)
+            .map_err(|_| invalid("Couldn't load chunk!"))?;
+        self.filters[index].to_mut()[range].copy_from_slice(bytes);
+        Ok(())
     }
 }

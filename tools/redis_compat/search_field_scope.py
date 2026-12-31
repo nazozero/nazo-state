@@ -6,14 +6,13 @@ including types and errors, are retained without normalization. With no candidat
 this records reference evidence and reports zero candidate comparisons.
 """
 import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
+from matrix import settle_reference_index
+from search_diff import candidate_connection, reference_connection
 
 
 QUERIES = [
@@ -92,10 +91,9 @@ def main():
         for protocol in (2, 3):
             for mode in ((None, 'sync') if args.candidate else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    references = [] if cached is not None else [stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol))) for _ in range(2)]
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
+                    references = [] if cached is not None else [
+                        reference_connection(stack, args, protocol) for _ in range(2)]
+                    candidate = candidate_connection(stack, args, directory, mode, protocol)
                     for command in cases():
                         if cached is not None:
                             previous = cached[(protocol, request_identity(command))]

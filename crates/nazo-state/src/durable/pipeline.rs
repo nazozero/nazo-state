@@ -20,10 +20,60 @@ const ACTIVE: u8 = 1;
 const NOTIFIED: u8 = 2;
 
 type Completion = Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>;
+const MAX_GROUP: usize = 256;
+
+#[cfg(test)]
+#[path = "../../tests/unit/durable/pipeline.rs"]
+mod tests;
+
+// Only the WAL owner samples completed syncs. Queue draining and the
+// durable prefix are independent of this optional wait for more turns.
+struct SyncWindow {
+    short_left: u8,
+    immediate: bool,
+    max_immediate_peers: u16,
+}
+
+impl SyncWindow {
+    const SHORT: Duration = Duration::from_micros(20);
+
+    fn new(parallelism: usize) -> Self {
+        Self {
+            short_left: 1,
+            immediate: false,
+            // Leave room for the WAL owner and admission. A saturated peer
+            // count cannot prove there is any scheduling headroom.
+            max_immediate_peers: parallelism.min(MAX_GROUP).saturating_sub(2) as u16,
+        }
+    }
+
+    fn observe(&mut self, elapsed: Duration) {
+        self.immediate = elapsed < Self::SHORT;
+        self.short_left = if elapsed < Duration::from_micros(100) {
+            3
+        } else {
+            self.short_left.saturating_sub(1)
+        };
+    }
+
+    fn duration(&self, peers: u16) -> Duration {
+        // Small groups can still benefit from coalescing wakeups even
+        // when the sync itself takes less than the short wait.
+        if self.immediate && (6..=self.max_immediate_peers).contains(&peers) {
+            Duration::ZERO
+        } else if self.short_left != 0 {
+            Self::SHORT
+        } else {
+            Duration::from_micros(200)
+        }
+    }
+}
+
 struct Request {
     cut: Cut,
     notify: Option<Completion>,
-    peers: usize,
+    peers: u16,
+    turns: u16,
 }
 impl Drop for Request {
     fn drop(&mut self) {
@@ -56,6 +106,7 @@ impl CheckpointWorker {
             .send(Request {
                 cut: request.cut,
                 peers: 0,
+                turns: 1,
                 notify: request.notify.take(),
             })
             .map_err(|_| io::Error::other("checkpoint worker stopped"))
@@ -85,11 +136,6 @@ impl CheckpointWorker {
                             .map(|_| Instant::now() + Duration::from_secs(1));
                         result
                     };
-                    if let Err(e) = &result
-                        && e.kind() != io::ErrorKind::WouldBlock
-                    {
-                        store.journal.fence();
-                    }
                     for mut request in requests {
                         if let Some(notify) = request.notify.take() {
                             notify(result.as_ref().map(|_| ()).map_err(io::Error::kind));
@@ -124,10 +170,10 @@ impl CommitPort {
     /// Allocate the worker mailbox before parsing the first (possibly large)
     /// request. Its lifetime must not pin transient request allocations.
     pub fn prepare_worker(&self) {
-        commit::lanes::prepare();
+        commit::lanes::prepare(self.id);
     }
 
-    pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Option<Self>> {
+    pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Self> {
         Self::start(store, false, true)
     }
 
@@ -136,7 +182,7 @@ impl CommitPort {
         store: Arc<PersistentStore<SYNC>>,
         everysec: bool,
         ack_after_write: bool,
-    ) -> io::Result<Option<Self>> {
+    ) -> io::Result<Self> {
         if SYNC {
             return Self::new(store);
         }
@@ -147,7 +193,7 @@ impl CommitPort {
         store: Arc<PersistentStore<SYNC>>,
         everysec: bool,
         ack_after_write: bool,
-    ) -> io::Result<Option<Self>> {
+    ) -> io::Result<Self> {
         let id = store.journal.identity();
         let (tx, rx) = mpsc::channel::<Request>();
         let queued = (!ack_after_write).then(|| Arc::new(AtomicU8::new(IDLE)));
@@ -180,9 +226,19 @@ impl CommitPort {
             .name("nazo-wal".into())
             .spawn(move || {
                 let journal = &store.journal;
+                // Completion callbacks run after I/O leadership has ended.
+                // An unwinding owner must still close admission for all producers.
+                let _owner = std::mem::DropGuard::new(journal, |journal| {
+                    if thread::panicking() {
+                        journal.fence();
+                    }
+                });
                 let mut batch = Vec::new();
-                // A newly concurrent burst gets one bounded chance to join.
-                // Unrelated single-connection work cannot disable its first window.
+                let mut sync_window = SyncWindow::new(if SYNC {
+                    thread::available_parallelism().map_or(0, usize::from)
+                } else {
+                    0
+                });
                 let mut contended = true;
                 let mut retry = None;
                 let mut checkpoint = None;
@@ -192,11 +248,8 @@ impl CommitPort {
                 } else {
                     rx.recv().ok()
                 } {
-                    if let Some(flag) = &wake
-                        && first.peers == 0
-                        && !first.cut.barrier
-                        && first.notify.is_none()
-                    {
+                    if first.turns == 0 {
+                        let flag = wake.as_ref().expect("only buffered drains have no turns");
                         flag.swap(ACTIVE, Ordering::AcqRel);
                         if journal.drain_visible().is_err() {
                             journal.fence();
@@ -210,80 +263,77 @@ impl CommitPort {
                         }
                         continue;
                     }
-                    // One outstanding turn per connection. The connection count
-                    // is only a hint, never a quorum or a durability boundary.
-                    let target = first.peers.min(256);
-                    let gather = SYNC && target > 1 && !first.cut.barrier;
-                    contended |= first.cut.interleaved;
-                    let first_barrier = first.cut.barrier;
+                    let target = first.peers;
+                    let control = first.cut.is_control();
+                    let gather = SYNC && target > 1 && !control;
+                    let interleaved = first.cut.interleaved;
+                    let mut turns = first.turns;
                     batch.push(first);
-                    if gather {
-                        // After a solitary turn, require actual fan-in before
-                        // waiting again. Bound the whole window, not each arrival.
-                        let start = Instant::now();
-                        while batch.len() < target {
-                            let next = if !contended && batch.len() == 1 {
-                                rx.try_recv().ok()
+                    if !control {
+                        let window = sync_window.duration(target);
+                        let start = (gather && (contended || interleaved) && !window.is_zero())
+                            .then(Instant::now);
+                        while batch.len() < MAX_GROUP {
+                            let next = if let Some(start) = start
+                                && turns < target
+                                && let Some(left) = window.checked_sub(start.elapsed())
+                            {
+                                rx.recv_timeout(left).ok()
                             } else {
-                                Duration::from_micros(200)
-                                    .checked_sub(start.elapsed())
-                                    .and_then(|left| rx.recv_timeout(left).ok())
+                                rx.try_recv().ok()
                             };
                             let Some(next) = next else { break };
-                            let control = next.cut.barrier;
+                            // A drain owns the NOTIFIED -> ACTIVE transition. Never
+                            // consume it as a regular completion in this batch.
+                            if next.turns == 0 {
+                                retry = Some(next);
+                                break;
+                            }
+                            let control = next.cut.is_control();
+                            turns = turns.saturating_add(next.turns);
                             batch.push(next);
                             if control {
                                 break;
                             }
                         }
-                        contended = batch.len() > 1;
-                    } else if !first_barrier {
-                        while batch.len() < 256 {
-                            let Ok(next) = rx.try_recv() else { break };
-                            let control = next.cut.barrier;
-                            batch.push(next);
-                            if control {
-                                break;
-                            }
-                        }
-                        contended = true;
-                    } else {
-                        contended = true;
                     }
+
+                    contended = !gather || turns > 1;
                     let mut max_plain = 0u64;
                     for req in &batch {
-                        if !req.cut.barrier && !req.cut.checkpoint {
+                        if !req.cut.is_control() {
                             max_plain = max_plain.max(req.cut.ticket);
                         }
                     }
                     let batch_res = if max_plain != 0 {
+                        let mut sample = None;
                         let r = journal
-                            .complete_visible(max_plain)
+                            .complete_visible(max_plain, SYNC.then_some(&mut sample))
                             .and_then(|()| store.healthy());
+                        if let (Ok(()), Some(elapsed)) = (&r, sample) {
+                            sync_window.observe(elapsed);
+                        }
                         if r.is_err() {
                             journal.fence();
                         }
-                        r
+                        r.map_err(|_| io::ErrorKind::Other)
                     } else {
                         Ok(())
                     };
                     for mut request in batch.drain(..) {
                         let cut = request.cut;
-                        let result = if !cut.barrier && !cut.checkpoint {
+                        let result = if !cut.is_control() {
                             batch_res
-                                .as_ref()
-                                .map(|_| ())
-                                .map_err(|e| io::Error::new(e.kind(), e.to_string()))
                         } else {
                             let r = (|| -> io::Result<()> {
-                                journal.complete_visible(cut.ticket)?;
                                 if cut.checkpoint {
+                                    journal.complete_visible(cut.ticket, None)?;
                                     CheckpointWorker::submit(
                                         &mut checkpoint,
                                         &store,
                                         &mut request,
                                     )?;
-                                } else if cut.barrier && !SYNC {
+                                } else {
                                     journal.sync_through(cut.ticket)?;
                                 }
                                 store.healthy()
@@ -291,10 +341,10 @@ impl CommitPort {
                             if r.is_err() {
                                 journal.fence();
                             }
-                            r
+                            r.map_err(|_| io::ErrorKind::Other)
                         };
                         if let Some(observer) = request.notify.take() {
-                            observer(result.map_err(|_| io::ErrorKind::Other))
+                            observer(result)
                         }
                     }
                 }
@@ -302,15 +352,28 @@ impl CommitPort {
                     drop(worker.sender);
                     let _ = worker.thread.join();
                 }
+                // A reactor can exit before posting its final group or drain.
+                // After disconnect there are no more port producers or waiters.
+                // Append errors already fence the journal.
+                let _ = journal.drain_visible();
             })?;
-        Ok(Some(Self {
+        Ok(Self {
             id,
             queued,
             sender: Some(tx),
             worker: Some(worker),
             periodic,
-        }))
+        })
     }
+    /// Command turns hand the barrier to the WAL owner. A lifecycle thread
+    /// (e.g. shutdown) has no turn and must drive the admitted prefix itself.
+    pub fn barrier<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
+        if store.journal.capturing() {
+            return store.durability_barrier();
+        }
+        store.journal.sync_through(store.journal.issued())
+    }
+
     pub fn finish_local<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
         if self.queued.is_some() {
             let _ = commit::take_queued();
@@ -337,6 +400,7 @@ impl CommitPort {
                     cut: Cut::EMPTY,
                     notify: None,
                     peers: 0,
+                    turns: 0,
                 })
                 .is_err()
         {
@@ -381,29 +445,45 @@ impl CommitPort {
         store: &PersistentStore<SYNC>,
         ticket: u64,
     ) -> io::Result<bool> {
-        if ticket == 0 {
-            store.healthy()?;
-            return Ok(true);
-        }
         store.journal.try_complete_visible(ticket)
     }
-    pub fn submit_group_async<const SYNC: bool>(
+    /// A single completion covers a reactor turn through its last ticket.
+    /// The connection counts guide batching only.
+    pub fn submit_turns<const SYNC: bool>(
         &self,
         store: &PersistentStore<SYNC>,
         ticket: u64,
+        turns: usize,
+        peers: usize,
         notify: Completion,
     ) -> bool {
-        let req = Request {
-            cut: Cut::for_ticket(ticket),
-            notify: Some(notify),
-            peers: 0,
-        };
-        if self.sender.as_ref().unwrap().send(req).is_err() {
+        if !self.submit(Cut::for_ticket(ticket), turns, peers, Some(notify)) {
             store.journal.fence();
             return false;
         }
         true
     }
+
+    fn submit(&self, cut: Cut, turns: usize, peers: usize, notify: Option<Completion>) -> bool {
+        let req = Request {
+            cut,
+            notify,
+            peers: peers.min(MAX_GROUP) as u16,
+            turns: turns.clamp(1, MAX_GROUP) as u16,
+        };
+        // A stopped owner has fenced the store. Dropping an undelivered
+        // request notifies its waiter with BrokenPipe.
+        self.sender.as_ref().unwrap().send(req).is_ok()
+    }
+
+    fn capture<R>(&self, run: impl FnOnce() -> R) -> (R, Cut) {
+        commit::capture(self.id, run, |ticket| {
+            // Only transfer the write obligation. Do not replay an aborted
+            // control command or send a success reply.
+            self.submit(Cut::for_ticket(ticket), 1, 0, None);
+        })
+    }
+
     pub fn turn_group<const SYNC: bool, T, R>(
         &self,
         store: &PersistentStore<SYNC>,
@@ -411,14 +491,9 @@ impl CommitPort {
         run: impl FnOnce(&mut T) -> R,
         notify: impl FnOnce(&mut T, &R) -> Option<Completion>,
     ) -> (R, u64, bool) {
-        let (r, cut) = commit::capture(self.id, || run(context));
-        if cut.barrier || cut.checkpoint {
-            let req = Request {
-                cut,
-                notify: notify(context, &r),
-                peers: 0,
-            };
-            if self.sender.as_ref().unwrap().send(req).is_err() {
+        let (r, cut) = self.capture(|| run(context));
+        if cut.is_control() {
+            if !self.submit(cut, 1, 0, notify(context, &r)) {
                 store.journal.fence();
             }
             return (r, 0, true);
@@ -432,15 +507,11 @@ impl CommitPort {
         run: impl FnOnce(&mut T) -> R,
         notify: impl FnOnce(&mut T, &R) -> Option<Completion>,
     ) -> (R, bool) {
-        let (r, cut) = commit::capture(self.id, || run(context));
-        let wait = cut.ticket != 0 || cut.barrier;
+        let (r, cut) = self.capture(|| run(context));
+        let wait = cut.pending();
         if wait {
-            let req = Request {
-                cut,
-                notify: notify(context, &r),
-                peers: peers(),
-            };
-            let _ = self.sender.as_ref().unwrap().send(req);
+            let completion = notify(context, &r);
+            self.submit(cut, 1, peers(), completion);
         }
         (r, wait)
     }

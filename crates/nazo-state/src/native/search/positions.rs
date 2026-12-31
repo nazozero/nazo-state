@@ -14,14 +14,10 @@ pub(super) fn visit(
         return Ok(());
     };
     let (indexing, columns) = projection::decode(projection)?;
-    let language = columns
-        .iter()
-        .find(|column| column.index == projection::METADATA)
-        .map(|column| projection::metadata(column.value))
-        .transpose()?
-        .and_then(|metadata| metadata.language);
-    let document_stemmer = language.map(text::stemmer).transpose()?;
-    let stemmer = document_stemmer.as_ref().unwrap_or(&index.stemmer);
+    let stemmer = projection::language(
+        projection::document_metadata(&columns)?.as_ref(),
+        index.stemmer,
+    )?;
     let mut position = 0usize;
     for column in columns {
         if column
@@ -61,19 +57,15 @@ pub(super) fn visit(
             if value_index != 0 {
                 position = position.saturating_add(100);
             }
-            for raw in text::tokens_for(*stemmer, &value) {
-                let word = text::lowercase(&raw);
-                if *stemmer != text::Language::Chinese && index.stopwords.contains(&word) {
+            for raw in text::tokens_for(stemmer, &value) {
+                let Some(word) = index.word(stemmer, &raw) else {
                     continue;
-                }
-                let stem =
-                    (stems && !field.options.nostem && word.len() >= indexing.min_stem as usize)
-                        .then(|| text::stem(stemmer, &word))
-                        .flatten();
-                let phonetic = (stems
-                    && field.options.phonetic
-                    && word.len() >= indexing.min_phonetic as usize)
-                    .then(|| text::phonetic(&word))
+                };
+                let stem = stems
+                    .then(|| indexing.stem(&field.options, &stemmer, &word))
+                    .flatten();
+                let phonetic = stems
+                    .then(|| indexing.phonetic(&field.options, &word))
                     .flatten();
                 visit(word, stem, phonetic, position)?;
                 position = position.saturating_add(1);

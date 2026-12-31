@@ -1,6 +1,6 @@
 //! Actual downstream sessions, byte offsets and bounded PSYNC history.
 use crate::Transport as TcpStream;
-use crate::{database::unpack, identity::new as id, rdb::deadline, resp::command as wire};
+use crate::{database::unpack, identity::new as id, resp::command as wire};
 use crate::{
     engine::Engine,
     resp::{self, Args},
@@ -11,12 +11,13 @@ use std::{
     net::{Shutdown, SocketAddr},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock, TryLockError,
-        atomic::{AtomicBool, AtomicI64, Ordering},
+        atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
 };
 const BACKLOG: usize = 1 << 20;
+const MAX_REPLICA_WORKERS: usize = 64;
 
 #[cfg(test)]
 #[path = "../../tests/unit/replication/primary/tests.rs"]
@@ -45,6 +46,7 @@ impl Drop for PeerRegistration {
         // Peer retirement closes the client and wakes its reactor. Keep those
         // callbacks outside the registration lock, including during unwind.
         drop(peer);
+        self.primary.workers.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
@@ -53,6 +55,8 @@ fn spawn_peer(
     token: u64,
     work: impl FnOnce() + Send + 'static,
 ) -> io::Result<thread::JoinHandle<()>> {
+    // Attach serializes the capacity check and launch under the history lock.
+    primary.workers.fetch_add(1, Ordering::Relaxed);
     let registration = PeerRegistration {
         primary: primary.clone(),
         token,
@@ -102,6 +106,8 @@ pub(crate) struct Primary {
     // Replica feedback must remain reachable during a history
     // transaction. This registry never waits for storage or history.
     replicas: Mutex<BTreeMap<u64, Arc<Peer>>>,
+    // Include one-shot RDB transfers and workers still draining after disconnect.
+    workers: AtomicUsize,
     pub(super) state: Mutex<State>,
 }
 
@@ -301,35 +307,7 @@ impl State {
                 wire(&mut fallback, &[b"SELECT", database.to_string().as_bytes()]);
                 selected = Some(database);
             }
-            if let Some(row) = row {
-                let data = crate::rdb::object_at(row.value, key, true)?;
-                let dump = crate::rdb::dump(&data);
-                wire(
-                    &mut fallback,
-                    &[
-                        b"RESTORE",
-                        key,
-                        deadline(row.expires_at)?
-                            .unwrap_or(0)
-                            .to_string()
-                            .as_bytes(),
-                        &dump,
-                        b"REPLACE",
-                        b"ABSTTL",
-                    ],
-                );
-                wire(
-                    &mut fallback,
-                    &[
-                        b"BLESS",
-                        if row.no_evict { b"SET" } else { b"CLEAR" },
-                        key,
-                        b"NO-EVICT",
-                    ],
-                );
-            } else {
-                wire(&mut fallback, &[b"DEL", key]);
-            }
+            super::effects::encode_afterimage(&mut fallback, key, row)?;
         }
         let mut payload = Vec::new();
         publications.append_to(self, &mut payload);
@@ -491,19 +469,21 @@ impl Primary {
         if state.id.is_empty() {
             state.id = self.identity();
         }
-        let offset = match self.refresh(state, db) {
-            Ok(position) => position,
-            Err(e) => {
-                eprintln!("replication history invalidated: {e}");
-                *self.publications.lock().unwrap() = Publications::default();
-                state.reset();
-                self.identity.lock().unwrap().clone_from(&state.id);
-                self.replicas.lock().unwrap().clear();
-                0
-            }
-        };
+        let captured = self.refresh(state, db);
+        self.finish_capture(state, captured).unwrap_or(0)
+    }
+    // Both ordinary capture and the final drain under a full-sync snapshot
+    // consume notifications. Either publish their cursor or retire the history.
+    fn finish_capture<R>(&self, state: &mut State, captured: io::Result<R>) -> io::Result<R> {
+        if let Err(error) = &captured {
+            eprintln!("replication history invalidated: {error}");
+            *self.publications.lock().unwrap() = Publications::default();
+            state.reset();
+            self.identity.lock().unwrap().clone_from(&state.id);
+            self.replicas.lock().unwrap().clear();
+        }
         self.published(state);
-        offset
+        captured
     }
     /// Called at the store's snapshot publication boundary. The persisted RDB
     /// is the new baseline; downstream replicas must request that baseline too.
@@ -649,7 +629,7 @@ impl Primary {
         out.extend_from_slice(b"*3\r\n");
         resp::bulk(out, Some(b"master"));
         resp::int(out, self.published_offset.load(Ordering::Acquire));
-        out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', online.len() as i64));
+        resp::array(out, online.len());
         for p in online {
             out.extend_from_slice(b"*3\r\n");
             resp::bulk(out, Some(&p.ip));
@@ -669,9 +649,9 @@ impl Primary {
         }
     }
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn attach(
+    pub(crate) fn attach<E: Engine>(
         self: &Arc<Self>,
-        db: &impl Engine,
+        db: &E,
         sock: &impl crate::connection::Channel,
         port: i64,
         a: Args<'_>,
@@ -685,7 +665,7 @@ impl Primary {
         {
             return Err(io::Error::other("invalid SYNC/PSYNC arguments"));
         }
-        if !supports_replication(db) {
+        if !E::REPLICATION {
             return Err(io::Error::other("storage does not support replication"));
         }
         if (options.exclude_data || options.exclude_functions) && !options.eof {
@@ -703,11 +683,8 @@ impl Primary {
         };
         self.enable(db)?;
         let mut s = self.state.lock().unwrap();
-        if self.replicas.lock().unwrap().len() >= 64 {
+        if self.workers.load(Ordering::Relaxed) >= MAX_REPLICA_WORKERS {
             return Err(io::Error::other("replica connection limit exceeded"));
-        }
-        if s.id.is_empty() {
-            s.id = self.identity();
         }
         self.capture(&mut s, db);
         let offset = if !legacy && a.at(1).eq_ignore_ascii_case(s.id.as_bytes()) {
@@ -727,12 +704,15 @@ impl Primary {
                 },
             )
         } else {
-            let raw = db.command_scope(|read| {
+            let captured = db.command_scope(|read| {
                 let dirty = std::mem::take(&mut *self.dirty.lock().unwrap());
                 let publications = std::mem::take(&mut *self.publications.lock().unwrap());
                 s.refresh(Some(read), &dirty, publications)?;
-                Ok((Vec::new(), crate::rdb::snapshot_with(read, options.into())?))
-            })?;
+                // Snapshot encoding can fail independently of a successful
+                // history refresh. Existing replicas still own that prefix.
+                Ok((Vec::new(), crate::rdb::snapshot_with(read, options.into())))
+            });
+            let raw = self.finish_capture(&mut s, captured)??;
             let mut buf = if legacy {
                 Vec::new()
             } else {
@@ -885,9 +865,6 @@ impl Primary {
             }
         }
     }
-}
-fn supports_replication<E: Engine>(_: &E) -> bool {
-    E::REPLICATION
 }
 
 #[cfg(test)]

@@ -19,8 +19,8 @@ pub(crate) mod bless;
 mod catalog;
 mod collections;
 
-pub(crate) use catalog::acl_metadata;
-pub(super) use catalog::{key_arguments, replica_write, validate_family};
+pub(crate) use catalog::{acl_metadata, key_range};
+pub(super) use catalog::{key_arguments, replica_write, validate_family, validate_known_family};
 
 pub(crate) mod geo;
 pub(crate) mod groups;
@@ -172,10 +172,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         self.0.command_time()
     }
     fn native_time_millis(&self) -> u64 {
-        crate::engine::clock()
-            .sample_at(self.0.command_time())
-            .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_millis() as u64)
+        crate::engine::epoch_millis(self.0.command_time()).map_or(0, |ms| ms as u64)
     }
     fn native_transaction<R>(
         &self,
@@ -279,15 +276,34 @@ fn score(v: &[u8]) -> io::Result<f64> {
     nazo_state::native::parse_float(v)
 }
 use crate::resp::aggregate_header as count;
+fn emit_members<'a, T>(
+    out: &mut Vec<u8>,
+    rows: impl ExactSizeIterator<Item = (&'a [u8], T)>,
+    extra: bool,
+    ver: RespVersion,
+    encode: impl Fn(&mut Vec<u8>, T),
+) {
+    let start = out.len();
+    let nested = extra && ver == RespVersion::Resp3;
+    count(out, b'*', rows.len() * if extra && !nested { 2 } else { 1 });
+    for (key, value) in rows {
+        if nested {
+            count(out, b'*', 2);
+        }
+        bulk(out, Some(key));
+        if extra {
+            encode(out, value);
+        }
+        // finish_reply replaces this frame. Stop expanding repeated draws now.
+        if out.len() - start > resp::MAX_FRAME {
+            break;
+        }
+    }
+}
+
 fn float(out: &mut Vec<u8>, v: f64, ver: RespVersion) {
     let text = nazo_state::native::format_float(v);
-    if ver == RespVersion::Resp3 {
-        out.push(b',');
-        out.extend_from_slice(text.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        bulk(out, Some(text.as_bytes()));
-    }
+    crate::resp::double(out, text.as_bytes(), ver == RespVersion::Resp3);
 }
 fn item(out: &mut Vec<u8>, value: Option<&[u8]>, ver: RespVersion) {
     if let Some(b) = value {
@@ -319,19 +335,27 @@ impl<'a> Aggregate<'a> {
         if bytes.len() > resp::MAX_BULK {
             return Err(invalid("ERR value exceeds service limit"));
         }
-        self.room(bytes.len() + resp::decimal_digits(bytes.len()) + 5)?;
+        self.room(resp::bulk_size(bytes))?;
         resp::bulk(self.out, Some(bytes));
         Ok(())
     }
     fn header(&mut self, n: usize) -> io::Result<()> {
-        if n < 10 {
+        self.checked_header(b'*', n)
+    }
+    fn map_header(&mut self, pairs: usize, version: RespVersion) -> io::Result<()> {
+        let (marker, count) = resp::map_shape(pairs, version);
+        self.checked_header(marker, count)
+    }
+    #[inline]
+    fn checked_header(&mut self, marker: u8, count: usize) -> io::Result<()> {
+        if count < 10 {
             self.room(4)?;
             self.out
-                .extend_from_slice(&[b'*', b'0' + n as u8, b'\r', b'\n']);
+                .extend_from_slice(&[marker, b'0' + count as u8, b'\r', b'\n']);
             return Ok(());
         }
         let mut buf = [0; 24];
-        let line = resp::numeric_line(&mut buf, b'*', n as i64);
+        let line = resp::numeric_line(&mut buf, marker, count as i64);
         self.room(line.len())?;
         self.out.extend_from_slice(line);
         Ok(())
@@ -344,9 +368,7 @@ impl<'a> Aggregate<'a> {
             return self.bytes(s);
         }
         self.room(3 + s.len())?;
-        self.out.push(b',');
-        self.out.extend_from_slice(s);
-        self.out.extend_from_slice(b"\r\n");
+        resp::double(self.out, s, true);
         Ok(())
     }
     fn stream_entry(
@@ -409,11 +431,17 @@ fn execute_dyn(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    if builtin_help(args, out) {
-        return Ok(true);
-    }
     let start = out.len();
     let result = dispatch(db, name, args, out, ver);
+    finish_reply(out, start, result, true)
+}
+
+fn finish_reply<T>(
+    out: &mut Vec<u8>,
+    start: usize,
+    result: io::Result<T>,
+    handled: T,
+) -> io::Result<T> {
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
         error(out, "-ERR reply exceeds service limit");
@@ -422,7 +450,7 @@ fn execute_dyn(
         Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
             out.truncate(start);
             native_error(out, &e);
-            Ok(true)
+            Ok(handled)
         }
         other => other,
     }
@@ -496,101 +524,123 @@ pub(super) struct PlainRead<'a> {
     pub block: Option<u64>,
     pub limits: StreamLimits,
 }
+
 impl<'a> PlainRead<'a> {
     pub fn parse(a: Args<'a>) -> io::Result<Self> {
         check_stream_arity(a)?;
-        let mut i = 1;
-        let mut count = None;
-        let mut block = None;
-        let mut limits = StreamLimits::default();
-        let syntax = || invalid("ERR syntax error");
-        while let Some(token) = a.get(i) {
-            if token.eq_ignore_ascii_case(b"STREAMS") {
-                break;
-            }
-            let raw = a.get(i + 1).ok_or_else(syntax)?;
-            if token.eq_ignore_ascii_case(b"COUNT") {
-                count = Some(count_limit(integer(raw)?));
-            } else if token.eq_ignore_ascii_case(b"BLOCK") {
-                block = Some(integer(raw)?);
-            } else if !limits.set(token, raw)? {
-                return Err(syntax());
-            }
-            i += 2;
-        }
-        if a.len() < i + 3 || !(a.len() - i - 1).is_multiple_of(2) {
-            return Err(syntax());
-        }
-        let streams = (a.len() - i - 1) / 2;
-        limits.validate(count.unwrap_or(0))?;
+        let req = stream_request::<false>(a)?;
         Ok(Self {
-            limits,
-            keys: a.tail(i + 1).take(streams).collect(),
-            ids: a.tail(i + 1 + streams).collect(),
-            count,
-            block,
+            limits: req.limits,
+            keys: req.streams.keys().collect(),
+            ids: req.streams.ids().collect(),
+            count: req.count,
+            block: req.block,
         })
     }
 }
 
-pub(crate) fn check_stream_arity(a: Args<'_>) -> io::Result<()> {
-    let mut name = [0u8; 16];
-    let Some(name) = name.get_mut(..a.at(0).len()) else {
-        return Ok(());
+/// The validated tail after STREAMS contains all keys followed by all IDs.
+#[derive(Clone, Copy)]
+pub(crate) struct StreamInputs<'a>(Args<'a>);
+
+impl<'a> StreamInputs<'a> {
+    pub(crate) fn keys(self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        self.0.tail(0).take(self.0.len() / 2)
+    }
+
+    fn ids(self) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        self.0.tail(self.0.len() / 2)
+    }
+}
+
+pub(crate) struct StreamRequest<'a> {
+    pub(crate) streams: StreamInputs<'a>,
+    count: Option<usize>,
+    block: Option<u64>,
+    limits: StreamLimits,
+    group: Option<(&'a [u8], &'a [u8])>,
+    no_ack: bool,
+    claim: Option<u64>,
+}
+
+// GROUP consumes two arbitrary names, either of which may itself be STREAMS.
+pub(crate) fn stream_request<const GROUP: bool>(args: Args<'_>) -> io::Result<StreamRequest<'_>> {
+    let n = args.len();
+    let is = |at, name: &[u8]| {
+        args.get(at)
+            .is_some_and(|arg| arg.eq_ignore_ascii_case(name))
     };
-    name.copy_from_slice(a.at(0));
-    name.make_ascii_uppercase();
-    let (label, arity): (&[u8], i64) = match &*name {
-        b"XACK" => (b"xack", -4),
-        b"XREAD" => (b"xread", -4),
-        b"XREADGROUP" => (b"xreadgroup", -7),
-        b"XSETID" => (b"xsetid", -3),
-        b"XDELEX" => (b"xdelex", -5),
-        b"XADD" => (b"xadd", -5),
-        b"XAUTOCLAIM" => (b"xautoclaim", -6),
-        b"XNACK" => (b"xnack", -7),
-        b"XIDMPRECORD" => (b"xidmprecord", 5),
-        b"XLEN" => (b"xlen", 2),
-        b"XREVRANGE" => (b"xrevrange", -4),
-        b"XCFGSET" => (b"xcfgset", -2),
-        b"XDEL" => (b"xdel", -3),
-        b"XPENDING" => (b"xpending", -3),
-        b"XTRIM" => (b"xtrim", -4),
-        b"XACKDEL" => (b"xackdel", -6),
-        b"XCLAIM" => (b"xclaim", -6),
-        b"XRANGE" => (b"xrange", -4),
-        b"XGROUP" | b"XINFO" => {
-            let mut sub = [0u8; 20];
-            let raw = a.get(1).unwrap_or_default();
-            let Some(sub) = sub.get_mut(..raw.len()) else {
-                return Ok(());
-            };
-            sub.copy_from_slice(raw);
-            sub.make_ascii_uppercase();
-            match (&*name, &*sub) {
-                (b"XGROUP", b"CREATE") => (b"xgroup|create", -5),
-                (b"XGROUP", b"SETID") => (b"xgroup|setid", -5),
-                (b"XGROUP", b"DESTROY") => (b"xgroup|destroy", 4),
-                (b"XGROUP", b"CREATECONSUMER") => (b"xgroup|createconsumer", 5),
-                (b"XGROUP", b"DELCONSUMER") => (b"xgroup|delconsumer", 5),
-                (b"XGROUP", b"HELP") => (b"xgroup|help", 2),
-                (b"XINFO", b"STREAM") => (b"xinfo|stream", -3),
-                (b"XINFO", b"GROUPS") => (b"xinfo|groups", 3),
-                (b"XINFO", b"CONSUMERS") => (b"xinfo|consumers", 4),
-                (b"XINFO", b"HELP") => (b"xinfo|help", 2),
-                (b"XGROUP", _) => (b"xgroup", -2),
-                _ => (b"xinfo", -2),
-            }
+    let syntax = || invalid("ERR syntax error");
+    let mut group = None;
+    let mut claim = None;
+    let mut i = 1;
+    let mut count = None;
+    let mut limits = StreamLimits::default();
+    let mut no_ack = false;
+    let mut block = None;
+    while i < n && !is(i, b"STREAMS") {
+        if GROUP && is(i, b"GROUP") {
+            group = Some((
+                args.get(i + 1).ok_or_else(syntax)?,
+                args.get(i + 2).ok_or_else(syntax)?,
+            ));
+            i += 3;
+        } else if GROUP && is(i, b"CLAIM") {
+            let value: i64 = integer(args.get(i + 1).ok_or_else(syntax)?)
+                .map_err(|_| invalid("ERR min-idle-time is not an integer or out of range"))?;
+            claim = Some(
+                value
+                    .try_into()
+                    .map_err(|_| invalid("ERR min-idle-time must be a positive integer"))?,
+            );
+            i += 2;
+        } else if GROUP && is(i, b"NOACK") {
+            no_ack = true;
+            i += 1;
+        } else if is(i, b"COUNT") {
+            count = Some(count_limit(integer(args.get(i + 1).ok_or_else(syntax)?)?));
+            i += 2;
+        } else if is(i, b"BLOCK") {
+            block = Some(integer::<u64>(args.get(i + 1).ok_or_else(syntax)?)?);
+            i += 2;
+        } else if limits.set(args.at(i), args.get(i + 1).ok_or_else(syntax)?)? {
+            i += 2;
+        } else {
+            return Err(syntax());
         }
-        _ => return Ok(()),
-    };
-    if arity > 0 && a.len() != arity as usize || arity < 0 && a.len() < (-arity) as usize {
+    }
+
+    if GROUP {
+        limits.validate(count.unwrap_or_default())?;
+        if group.is_none() {
+            return Err(invalid("ERR Missing GROUP option for XREADGROUP"));
+        }
+    }
+    let tail = n.saturating_sub(i + 1);
+    if tail < 2 || !tail.is_multiple_of(2) {
+        return Err(syntax());
+    }
+    if !GROUP {
+        limits.validate(count.unwrap_or_default())?;
+    }
+    Ok(StreamRequest {
+        streams: StreamInputs(args.skip(i + 1)),
+        count,
+        limits,
+        block,
+        group,
+        no_ack,
+        claim,
+    })
+}
+
+fn check_stream_arity(a: Args<'_>) -> io::Result<()> {
+    if let Some((_, row)) = metadata::resolve(a)
+        && !row.accepts_arity(a.len())
+    {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            format!(
-                "ERR wrong number of arguments for '{}' command",
-                String::from_utf8_lossy(label)
-            ),
+            format!("ERR wrong number of arguments for '{}' command", row.lookup),
         ));
     }
     Ok(())
@@ -634,9 +684,7 @@ pub(super) fn render_xread<B: NativeBackend>(
     })?;
     if streams == 0 {
         reply.out.truncate(reply.start);
-        reply
-            .out
-            .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+        reply.out.extend_from_slice(resp::nil_array(v));
     } else {
         reply.finish(streams)?;
     }
@@ -701,7 +749,7 @@ fn dispatch<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<bool> {
-    if name.starts_with(b"X") {
+    if name.starts_with(b"X") && !matches!(name, b"XREAD" | b"XREADGROUP") {
         check_stream_arity(a)?;
     }
     let adapter = Adapter(db);
@@ -709,7 +757,6 @@ fn dispatch<E: Engine>(
     let n = a.len();
     let key = || a.at(1);
     let tail = || a.tail(2).collect::<Vec<_>>();
-    let resp3 = v == RespVersion::Resp3;
     // Route each owned verb once. A command in the native match below must not
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
@@ -717,7 +764,7 @@ fn dispatch<E: Engine>(
     match name {
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
         | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
-        b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
+        b"INCRBYFLOAT" | b"INCREX" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
             return strings::run(adapter.0, name, a, out, v);
         }
         b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v),
@@ -747,16 +794,7 @@ fn dispatch<E: Engine>(
         | b"GEORADIUS"
         | b"GEORADIUS_RO"
         | b"GEORADIUSBYMEMBER"
-        | b"GEORADIUSBYMEMBER_RO" => {
-            let handled = geo::run(adapter.0, name, a, out, v)?;
-            if handled
-                && name == b"GEOADD"
-                && let Some(key) = a.get(1)
-            {
-                adapter.0.list_pushed(key);
-            }
-            return Ok(handled);
-        }
+        | b"GEORADIUSBYMEMBER_RO" => return geo::run(adapter.0, name, a, out, v),
         b"PFSELFTEST" | b"PFDEBUG" | b"PFADD" | b"PFCOUNT" | b"PFMERGE" => {
             return hll::run(adapter.0, name, a, out);
         }
@@ -764,14 +802,7 @@ fn dispatch<E: Engine>(
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
         | b"ZREMRANGEBYRANK" | b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE"
         | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX" | b"ZREVRANGEBYLEX" => {
-            let handled = sorted::run(&db, name, a, out, v)?;
-            if handled
-                && matches!(name, b"ZADD" | b"ZINCRBY")
-                && let Some(key) = a.get(1)
-            {
-                adapter.0.list_pushed(key);
-            }
-            return Ok(handled);
+            return sorted::run(adapter.0, name, a, out, v);
         }
         b"ZUNION" | b"ZINTER" | b"ZDIFF" | b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE"
         | b"ZINTERCARD" => return multi_sorted::run(adapter.0, name, a, out, v),
@@ -822,7 +853,7 @@ fn dispatch<E: Engine>(
                 db.write_range_bounded(key(), Some(offset), a.at(3), resp::MAX_BULK)? as i64,
             )
         }
-        b"GETRANGE" if n == 4 => {
+        b"GETRANGE" | b"SUBSTR" if n == 4 => {
             db.read_range(key(), integer(a.at(2))?, integer(a.at(3))?, |value| {
                 item(out, Some(value), v)
             })?
@@ -1002,7 +1033,7 @@ fn dispatch<E: Engine>(
                 if n < at + 3 || (n - at).is_multiple_of(2) {
                     return Err(invalid("ERR wrong number of arguments for 'xadd' command"));
                 }
-                let fields: Vec<_> = (at + 1..n)
+                let fields: smallvec::SmallVec<[(&[u8], &[u8]); 2]> = (at + 1..n)
                     .step_by(2)
                     .map(|i| (a.at(i), a.at(i + 1)))
                     .collect();
@@ -1078,13 +1109,6 @@ fn dispatch<E: Engine>(
         b"XLEN" if n == 2 => int(out, db.xlen(key())? as i64),
         b"XRANGE" | b"XREVRANGE" => {
             let descending = name == b"XREVRANGE";
-            if n < 4 {
-                return Err(invalid(if descending {
-                    "ERR wrong number of arguments for 'xrevrange' command"
-                } else {
-                    "ERR wrong number of arguments for 'xrange' command"
-                }));
-            }
             let (min, max) = if descending {
                 (a.at(3), a.at(2))
             } else {
@@ -1108,9 +1132,7 @@ fn dispatch<E: Engine>(
                 reply.finish(count)?;
             } else {
                 reply.out.truncate(reply.start);
-                reply
-                    .out
-                    .extend_from_slice(if resp3 { b"_\r\n" } else { b"*-1\r\n" });
+                reply.out.extend_from_slice(resp::nil_array(v));
             }
         }
         b"XREAD" => {
@@ -1158,9 +1180,9 @@ fn dispatch<E: Engine>(
         | b"VSETATTR" | b"VINFO" | b"VEMB" | b"VRANGE" | b"VRANDMEMBER" | b"VLINKS" => {
             vector::execute(&db, name, a, out, v)?
         }
-        b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SETNX" | b"XDEL" | b"TYPE" | b"HSET"
-        | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"LPUSH" | b"RPUSH" | b"LPOP"
-        | b"RPOP" | b"LLEN" | b"LINDEX" | b"SADD" | b"SREM" | b"SCARD" | b"SISMEMBER"
+        b"APPEND" | b"SETRANGE" | b"GETRANGE" | b"SUBSTR" | b"SETNX" | b"XDEL" | b"TYPE"
+        | b"HSET" | b"HMSET" | b"HGET" | b"HEXISTS" | b"HDEL" | b"HLEN" | b"LPUSH" | b"RPUSH"
+        | b"LPOP" | b"RPOP" | b"LLEN" | b"LINDEX" | b"SADD" | b"SREM" | b"SCARD" | b"SISMEMBER"
         | b"ZSCORE" | b"ZCARD" | b"ZREM" | b"XLEN" | b"GETBIT" | b"SETBIT" => {
             resp::wrong_arity(out, name)
         }
@@ -1191,7 +1213,7 @@ fn dispatch<E: Engine>(
         }
         #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
-        _ => return Ok(false),
+        _ => return Ok(builtin_help(a, out)),
     }
     Ok(true)
 }

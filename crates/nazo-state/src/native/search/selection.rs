@@ -18,7 +18,56 @@ mod tests;
 
 use super::argument_error as invalid;
 
-pub(super) type Names<'a> = BTreeSet<&'a [u8]>;
+type Keys<'a> = BTreeSet<&'a [u8]>;
+
+// A single posting is already sorted and unique. Only materialize keys for
+// predicates that actually combine or modify sets.
+pub(super) enum Names<'a> {
+    Posting(&'a super::Posting, &'a SearchIndex, &'a (usize, Vec<u8>)),
+    Keys(Keys<'a>),
+}
+impl<'a> FromIterator<&'a [u8]> for Names<'a> {
+    fn from_iter<T: IntoIterator<Item = &'a [u8]>>(iter: T) -> Self {
+        Self::Keys(iter.into_iter().collect())
+    }
+}
+impl<'a> Names<'a> {
+    pub(super) fn iter(&self) -> impl Iterator<Item = &'a [u8]> + '_ {
+        let (posting, keys) = match self {
+            Self::Posting(set, ..) => (Some(*set), None),
+            Self::Keys(set) => (None, Some(set)),
+        };
+        posting
+            .into_iter()
+            .flatten()
+            .map(|(_, key)| key.as_ref())
+            .chain(keys.into_iter().flatten().copied())
+    }
+    pub(super) fn len(&self) -> usize {
+        match self {
+            Self::Posting(s, ..) => s.len(),
+            Self::Keys(s) => s.len(),
+        }
+    }
+    pub(super) fn contains(&self, key: &[u8]) -> bool {
+        match self {
+            Self::Posting(_, index, term) => index
+                .data
+                .docs
+                .get(key)
+                .and_then(|doc| doc.extras.as_ref())
+                .is_some_and(|extras| extras.terms.binary_search(term).is_ok()),
+            Self::Keys(s) => s.contains(key),
+        }
+    }
+    fn into_keys(self) -> Keys<'a> {
+        match self {
+            Self::Posting(s, ..) => s.iter().map(|(_, key)| key.as_ref()).collect(),
+            Self::Keys(s) => s,
+        }
+    }
+}
+
 pub(super) struct ScoreTerm {
     pub word: Vec<u8>,
     pub fields: Vec<usize>,
@@ -178,6 +227,23 @@ struct Attributes {
     in_order: Option<bool>,
     phonetic: Option<bool>,
 }
+
+impl Attributes {
+    fn apply(self, options: &mut QueryOptions, child: &Node<'_>) {
+        if let Some(slop) = self.slop {
+            options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+        }
+        if let Some(in_order) = self.in_order {
+            options.in_order = in_order;
+        }
+        if let Some(phonetic) = self.phonetic
+            && child.is_term()
+        {
+            options.phonetic = Some(phonetic);
+        }
+    }
+}
+
 enum Node<'q> {
     Ignore,
     Empty,
@@ -294,9 +360,10 @@ impl<'a> Selection<'a> {
         match (self, rhs) {
             (Self::Ignore | Self::All, b) => b,
             (a, Self::Ignore | Self::All) => a,
-            (Self::Rows(mut a), Self::Rows(b)) => {
+            (Self::Rows(a), Self::Rows(b)) => {
+                let mut a = a.into_keys();
                 a.retain(|key| b.contains(key));
-                Self::Rows(a)
+                Self::Rows(Names::Keys(a))
             }
         }
     }
@@ -305,9 +372,13 @@ impl<'a> Selection<'a> {
             (Self::Ignore, b) => b,
             (a, Self::Ignore) => a,
             (Self::All, _) | (_, Self::All) => Self::All,
-            (Self::Rows(mut a), Self::Rows(b)) => {
-                a.extend(b);
-                Self::Rows(a)
+            (Self::Rows(a), Self::Rows(b)) => {
+                if a.len() == 0 {
+                    return Self::Rows(b);
+                }
+                let mut a = a.into_keys();
+                a.extend(b.iter());
+                Self::Rows(Names::Keys(a))
             }
         }
     }
@@ -343,7 +414,7 @@ impl SearchIndex {
         Ok(QueryPlan {
             hits: match result {
                 Selection::All => None,
-                Selection::Ignore => Some(Names::new()),
+                Selection::Ignore => Some(Names::Keys(Keys::new())),
                 Selection::Rows(rows) => Some(rows),
             },
             scoring: evaluate.scoring,
@@ -390,11 +461,7 @@ impl SearchIndex {
         ) -> io::Result<()> {
             match node {
                 Node::Scope(fields, child) => {
-                    let fields: Vec<_> = fields
-                        .iter()
-                        .copied()
-                        .filter(|&field| allows(scope, field))
-                        .collect();
+                    let fields = scope_fields(fields, scope);
                     return visit(index, child, Some(&fields), global, local);
                 }
                 Node::Attributes(attributes, child) => {
@@ -472,12 +539,7 @@ impl SearchIndex {
                 QueryFilter::Numeric { field, .. } => (*field, false),
                 QueryFilter::Geo { field, .. } => (*field, true),
             };
-            let field = self
-                .schema
-                .fields
-                .iter()
-                .position(|field| field.name == name);
-            let Some(field) = field else {
+            let Some((field, definition)) = self.schema.field(name) else {
                 if options.dialect == 1 {
                     children.push(Node::Empty);
                     continue;
@@ -490,7 +552,7 @@ impl SearchIndex {
                 }));
             };
             let compatible = matches!(
-                (geo, &self.schema.fields[field].kind),
+                (geo, &definition.kind),
                 (true, FieldKind::Geo) | (false, FieldKind::Numeric)
             );
             if !compatible {
@@ -557,14 +619,14 @@ impl SearchIndex {
         lo: (f64, bool),
         hi: (f64, bool),
         options: QueryOptions,
-    ) -> io::Result<Names<'_>> {
+    ) -> io::Result<Keys<'_>> {
         if lo.0.is_nan() || hi.0.is_nan() {
-            return Ok(Names::new());
+            return Ok(Keys::new());
         }
         let (lo, inclo) = (numeric_key(lo.0), lo.1);
         let (hi, inchi) = (numeric_key(hi.0), hi.1);
         if lo > hi || lo == hi && !(inclo && inchi) {
-            return Ok(Names::new());
+            return Ok(Keys::new());
         }
         let bound = |number, inclusive| {
             if inclusive {
@@ -573,7 +635,7 @@ impl SearchIndex {
                 Bound::Excluded((field, number))
             }
         };
-        let mut names = Names::new();
+        let mut names = Keys::new();
         extend_names(
             &mut names,
             self.data
@@ -587,7 +649,7 @@ impl SearchIndex {
 }
 
 fn extend_names<'a>(
-    target: &mut Names<'a>,
+    target: &mut Keys<'a>,
     names: impl IntoIterator<Item = &'a [u8]>,
     options: QueryOptions,
 ) -> io::Result<()> {
@@ -608,6 +670,17 @@ struct Evaluation<'i> {
     positional_work: usize,
     postings_read: usize,
 }
+fn scope_fields<'a>(fields: &'a [usize], scope: Option<&[usize]>) -> std::borrow::Cow<'a, [usize]> {
+    if scope.is_none() {
+        return fields.into();
+    }
+    fields
+        .iter()
+        .copied()
+        .filter(|&field| allows(scope, field))
+        .collect()
+}
+
 fn allows(scope: Option<&[usize]>, field: usize) -> bool {
     scope.is_none_or(|fields| fields.contains(&field))
 }
@@ -662,7 +735,7 @@ impl<'i> Evaluation<'i> {
                 match &result {
                     Selection::Rows(rows) => Some(
                         rows.iter()
-                            .map(|key| self.index.data.docs[*key].order)
+                            .map(|key| self.index.data.docs[key].order)
                             .collect(),
                     ),
                     Selection::Ignore => Some(BTreeSet::new()),
@@ -695,7 +768,7 @@ impl<'i> Evaluation<'i> {
     ) -> io::Result<Selection<'i>> {
         Ok(match node {
             Node::Ignore => Selection::Ignore,
-            Node::Empty => Selection::Rows(Names::new()),
+            Node::Empty => Selection::Rows(Names::Keys(Keys::new())),
             Node::EmptyText => Selection::Rows(self.term(
                 Term {
                     raw: b"",
@@ -734,7 +807,7 @@ impl<'i> Evaluation<'i> {
                 self.scoring.push(ScorePart::Predicate {
                     estimated: rows.len(),
                 });
-                Selection::Rows(rows)
+                Selection::Rows(Names::Keys(rows))
             }
             Node::Geo {
                 field,
@@ -743,13 +816,8 @@ impl<'i> Evaluation<'i> {
                 unit,
             } => {
                 let meters = radius
-                    * match *unit {
-                        "km" => 1000.,
-                        "ft" => 0.3048,
-                        "mi" => 1609.34,
-                        _ => 1.,
-                    };
-                let mut candidates = Names::new();
+                    * crate::native::GeoPoint::meters_per_unit(unit.as_bytes()).unwrap_or(1.);
+                let mut candidates = Keys::new();
                 if !meters.is_finite() || center.latitude.abs() > 85.05112878 {
                     candidates = self.index.numeric_range(
                         *field,
@@ -782,7 +850,7 @@ impl<'i> Evaluation<'i> {
                 self.scoring.push(ScorePart::Predicate {
                     estimated: candidates.len(),
                 });
-                Selection::Rows(candidates)
+                Selection::Rows(Names::Keys(candidates))
             }
             Node::GeoShape {
                 field,
@@ -790,7 +858,7 @@ impl<'i> Evaluation<'i> {
                 shape,
                 ..
             } => {
-                let mut rows = Names::new();
+                let mut rows = Keys::new();
                 if let Some(index) = self.index.data.geometry.get(field) {
                     for key in index.query(*predicate, shape) {
                         self.options.check_deadline()?;
@@ -801,7 +869,7 @@ impl<'i> Evaluation<'i> {
                 self.scoring.push(ScorePart::Geometry {
                     estimated: rows.len(),
                 });
-                Selection::Rows(rows)
+                Selection::Rows(Names::Keys(rows))
             }
             Node::Tag { field, terms } => {
                 if terms.iter().any(|term| {
@@ -813,11 +881,16 @@ impl<'i> Evaluation<'i> {
                         "SEARCH_SYNTAX Use `INDEXEMPTY` in field creation in order to index and query for empty strings",
                     ));
                 }
-                let mut names = Names::new();
+                let mut result = Selection::Rows(Names::Keys(Keys::new()));
                 for term in terms {
-                    names.extend(self.term(term.term(), None, true, Some(*field))?);
+                    result = result.or(Selection::Rows(self.term(
+                        term.term(),
+                        None,
+                        true,
+                        Some(*field),
+                    )?));
                 }
-                Selection::Rows(names)
+                result
             }
             Node::And(children) => {
                 if let Some(slop) = self
@@ -866,17 +939,7 @@ impl<'i> Evaluation<'i> {
             }
             Node::Attributes(attributes, child) => {
                 let saved = self.options;
-                if let Some(slop) = attributes.slop {
-                    self.options.slop = slop.map(|n| usize::try_from(n).unwrap_or(usize::MAX));
-                }
-                if let Some(in_order) = attributes.in_order {
-                    self.options.in_order = in_order;
-                }
-                if let Some(phonetic) = attributes.phonetic
-                    && child.is_term()
-                {
-                    self.options.phonetic = Some(phonetic);
-                }
+                attributes.apply(&mut self.options, child);
                 let first = self.scoring.len();
                 let result = self.node(child, scope, gated);
                 self.options = saved;
@@ -920,7 +983,7 @@ impl<'i> Evaluation<'i> {
                 self.scoring.truncate(before);
                 match result {
                     Selection::Ignore => Selection::Ignore,
-                    Selection::All => Selection::Rows(Names::new()),
+                    Selection::All => Selection::Rows(Names::Keys(Keys::new())),
                     Selection::Rows(excluded) => Selection::Rows(
                         self.index
                             .data
@@ -943,9 +1006,9 @@ impl<'i> Evaluation<'i> {
     ) -> io::Result<Names<'i>> {
         let exact = exact || term.verbatim();
         let index = self.index;
-        let mut names = Names::new();
+        let mut names = Keys::new();
         if term.kind == TermKind::Never {
-            return Ok(names);
+            return Ok(Names::Keys(names));
         }
         let field_allowed = |i: usize| {
             tag.map_or_else(
@@ -964,7 +1027,7 @@ impl<'i> Evaluation<'i> {
             if matches!(term.kind, TermKind::Affix { .. })
                 && pattern::length(&lower) < self.options.min_prefix
             {
-                return Ok(names);
+                return Ok(Names::Keys(names));
             }
             let mut expansions = BTreeSet::<&[u8]>::new();
             let mut sensitive = None;
@@ -1010,7 +1073,11 @@ impl<'i> Evaluation<'i> {
                     if let Some(rows) = index.data.terms.get(&(i, word.to_vec())) {
                         self.postings_read = self.postings_read.saturating_add(rows.len());
                         fields.push(i);
-                        extend_names(&mut names, rows.iter().map(Vec::as_slice), self.options)?;
+                        extend_names(
+                            &mut names,
+                            rows.iter().map(|(_, key)| key.as_ref()),
+                            self.options,
+                        )?;
                     }
                 }
                 if !fields.is_empty() {
@@ -1026,9 +1093,21 @@ impl<'i> Evaluation<'i> {
                     eligible: None,
                 });
             }
-            return Ok(names);
+            return Ok(Names::Keys(names));
         }
-        let expand = tag.is_none() && !exact && !self.options.verbatim && expandable(index, scope);
+        if let Some(i) = tag {
+            if field_allowed(i) {
+                let word = term.normalized(index.schema.fields[i].options.case_sensitive);
+                let rows = index.data.terms.get_key_value(&(i, word.clone()));
+                self.score(word, vec![i], true);
+                if let Some((term, rows)) = rows {
+                    self.postings_read = self.postings_read.saturating_add(rows.len());
+                    return Ok(Names::Posting(rows, index, term));
+                }
+            }
+            return Ok(Names::Keys(names));
+        }
+        let expand = !exact && !self.options.verbatim && expandable(index, scope);
         let mut scoring = BTreeMap::<Vec<u8>, (Expansion, Vec<usize>)>::new();
         for (i, field) in index.schema.fields.iter().enumerate() {
             if !field_allowed(i) {
@@ -1063,14 +1142,16 @@ impl<'i> Evaluation<'i> {
             for &i in &fields {
                 if let Some(rows) = index.data.terms.get(&(i, word.clone())) {
                     self.postings_read = self.postings_read.saturating_add(rows.len());
-                    extend_names(&mut names, rows.iter().map(Vec::as_slice), self.options)?;
+                    extend_names(
+                        &mut names,
+                        rows.iter().map(|(_, key)| key.as_ref()),
+                        self.options,
+                    )?;
                 }
             }
-            self.score(word, fields, tag.is_some());
+            self.score(word, fields, false);
         }
-        if tag.is_none()
-            && let Some(words) = chinese_words(index, term, self.options, scope, exact)
-        {
+        if let Some(words) = chinese_words(index, term, self.options, scope, exact) {
             let child = Node::And(
                 words
                     .iter()
@@ -1090,10 +1171,10 @@ impl<'i> Evaluation<'i> {
             let selected = self.node(&child, scoped_expansion.then_some(scope).flatten(), true);
             self.options = saved;
             if let Selection::Rows(rows) = selected? {
-                names.extend(rows);
+                names.extend(rows.iter());
             }
         }
-        Ok(names)
+        Ok(Names::Keys(names))
     }
     fn score(&mut self, word: Vec<u8>, fields: Vec<usize>, tag: bool) {
         // The term's posting frequency and document frequency span every TEXT
@@ -1135,18 +1216,19 @@ impl<'i> Evaluation<'i> {
         slop: usize,
     ) -> io::Result<Selection<'i>> {
         if terms.is_empty() {
-            return Ok(Selection::Rows(Names::new()));
+            return Ok(Selection::Rows(Names::Keys(Keys::new())));
         }
         let mut selected = Selection::Ignore;
         for term in terms {
             selected = selected.and(Selection::Rows(self.term(*term, scope, exact, None)?));
         }
-        let Selection::Rows(mut names) = selected else {
+        let Selection::Rows(names) = selected else {
             return Ok(selected);
         };
-        if names.is_empty() {
+        if names.len() == 0 {
             return Ok(Selection::Rows(names));
         }
+        let mut names = names.into_keys();
         let targets = positional::targets(self, terms, scope, exact);
         let mut failure = None;
         names.retain(|name| {
@@ -1168,7 +1250,7 @@ impl<'i> Evaluation<'i> {
         if let Some(error) = failure {
             return Err(error);
         }
-        Ok(Selection::Rows(names))
+        Ok(Selection::Rows(Names::Keys(names)))
     }
 }
 fn field_error(reason: &str, offset: usize, name: &[u8]) -> io::Error {

@@ -2,11 +2,6 @@ use super::{
     Bucket, ByteStore, ContainerDelta, Effect, Effects, NativeSet, Overlay, ScopeEntry, ScoreView,
     Table, io, member_effects,
 };
-#[cfg(feature = "persistence")]
-use super::{Instant, MemberEdit, MemberGroup, hash};
-
-#[cfg(feature = "persistence")]
-type JournalEdits<'a, T> = (&'a [T], usize, usize, Option<Instant>, bool);
 impl ContainerDelta {
     #[cfg(feature = "persistence")]
     pub(crate) fn renewal(&self) -> Option<(usize, bool)> {
@@ -27,76 +22,20 @@ impl ContainerDelta {
             }
         )
     }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn fields(&self) -> Option<hash::HashGroup<'_>> {
-        let Effects::Fields { ops, after, .. } = &self.effects else {
-            return None;
-        };
-        Some(hash::HashGroup {
-            ops,
-            before: self.len,
-            after: *after,
-            deadline: self.deadline,
-            protected: self.protected,
-        })
-    }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn sequences(&self) -> Option<JournalEdits<'_, u8>> {
-        let Effects::Sequence(p) = &self.effects else {
-            return None;
-        };
-        Some((p.log(), self.len, p.len(), self.deadline, self.protected))
-    }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn scores(&self) -> Option<JournalEdits<'_, (Vec<u8>, Option<f64>)>> {
-        let Effects::Scores { ops, after, .. } = &self.effects else {
-            return None;
-        };
-        Some((ops, self.len, *after, self.deadline, self.protected))
-    }
-    #[cfg(all(feature = "vector", feature = "persistence"))]
-    #[allow(clippy::type_complexity)]
-    pub(crate) fn vector_ops(
-        &self,
-    ) -> Option<(
-        &[crate::native::vector::diskann_store::VectorTxOp],
-        usize,
-        usize,
-        usize,
-        u8,
-        bool,
-        Option<Instant>,
-        bool,
-    )> {
-        let Effects::Vector {
-            reset,
-            ops,
-            dim,
-            m,
-            ef,
-            enc,
-            ..
-        } = &self.effects
-        else {
-            return None;
-        };
-        Some((
-            ops,
-            *dim,
-            *m,
-            *ef,
-            *enc,
-            *reset,
-            self.deadline,
-            self.protected,
-        ))
-    }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
         #[cfg(feature = "vector")]
-        if let Effects::Vector { reset, .. } = &self.effects {
-            if matches!(entry, ScopeEntry::Vector { base: Some(_), .. })
-                || (*reset && matches!(entry, ScopeEntry::Bytes(None)))
+        if let Effects::Vector { reset, ops, .. } = &self.effects {
+            if let ScopeEntry::Vector {
+                base: Some(base), ..
+            } = entry
             {
+                return if *reset {
+                    Ok(())
+                } else {
+                    base.inner.validate_tx_ids(ops)
+                };
+            }
+            if *reset && matches!(entry, ScopeEntry::Bytes(None)) {
                 return Ok(());
             }
             return Err(io::Error::new(
@@ -138,6 +77,7 @@ impl ContainerDelta {
                 && base.count() == self.count
                 && self.previous == expires_at
                 && self.protected == no_evict
+                && ops.len() == previous.len()
                 && ops
                     .iter()
                     .zip(previous)
@@ -168,6 +108,7 @@ impl ContainerDelta {
                 && base.count == self.count
                 && self.previous == expires_at
                 && self.protected == no_evict
+                && ops.len() == previous.len()
                 && ops
                     .iter()
                     .zip(previous)
@@ -203,25 +144,6 @@ impl ContainerDelta {
             io::ErrorKind::InvalidInput,
             "container predecessor changed",
         ))
-    }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn group<'a>(&'a self, key: &'a [u8]) -> MemberGroup<'a> {
-        MemberGroup {
-            key,
-            deadline: self.deadline,
-            renew: self.renewal(),
-            timed: self.timed.then_some(self.protected),
-            edits: self
-                .members()
-                .iter()
-                .map(|e| MemberEdit {
-                    member: &e.member,
-                    before: e.before,
-                    after: e.after,
-                    state: e.state,
-                })
-                .collect(),
-        }
     }
 }
 impl ByteStore {
@@ -293,6 +215,7 @@ impl ByteStore {
                     *ef,
                     crate::native::Quantization::from_byte(*enc)?,
                     start_vec,
+                    None,
                 )?;
                 nv.apply_tx_ops(ops)?;
                 let old = self.install_vector_locked(t, hash, key, nv, d.deadline, d.protected);
@@ -327,7 +250,7 @@ impl ByteStore {
         let mut old = None;
         if let Effects::Sequence(p) = &d.effects {
             if !p.log().is_empty() {
-                old = t.publish_sequence(b, p);
+                old = t.publish_sequence(b, p, || self.note_subexpiry(key));
             }
         } else if let Effects::Scores { ops, after, .. } = &d.effects {
             if !ops.is_empty() {
@@ -398,7 +321,9 @@ impl Overlay<'_> {
                                 member: op.member.to_vec(),
                                 prior: base.state(op.member),
                                 state: op.state,
+                                #[cfg(feature = "persistence")]
                                 before: op.before,
+                                #[cfg(feature = "persistence")]
                                 after: op.after,
                             })
                             .collect(),

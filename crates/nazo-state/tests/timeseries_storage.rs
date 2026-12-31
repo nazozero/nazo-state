@@ -4,10 +4,193 @@ use nazo_state::{
     ByteStore,
     native::{
         Native,
-        timeseries::{Duplicate, SeriesOptions, SeriesWrite, TimeSeries},
+        timeseries::{
+            Duplicate, SeriesOptions, SeriesWrite, TimeSeries,
+            aggregate::{aggregate_samples, aggregate_values, weighted_average},
+        },
     },
 };
 use std::io;
+
+#[test]
+fn count_distinguishes_empty_buckets_from_missing_groups() {
+    let rows = [(1, 1.), (2, f64::NAN), (3, 2.)];
+    for (samples, count, nans) in [
+        (&rows[..], 2., 1.),
+        (&rows[1..2], 0., 1.),
+        (&rows[..0], 0., 0.),
+    ] {
+        assert_eq!(aggregate_samples(b"count", samples), count);
+        assert_eq!(aggregate_samples(b"countnan", samples), nans);
+        assert_eq!(aggregate_samples(b"countall", samples), count + nans);
+        let grouped = aggregate_values(b"count", samples.iter().map(|s| s.1));
+        if count == 0. {
+            assert!(grouped.is_nan());
+        } else {
+            assert_eq!(grouped, count);
+        }
+    }
+}
+
+#[test]
+fn creation_preserves_policy_bytes_and_requested_chunk_geometry() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for (byte, name) in ["block", "first", "last", "min", "max", "sum"]
+        .into_iter()
+        .enumerate()
+    {
+        let key = name.as_bytes();
+        let duplicate = Duplicate::parse(&key.to_ascii_uppercase())?;
+        let compressed = byte % 2 == 0;
+        let options = SeriesOptions {
+            chunk_size: Some(96),
+            compressed: Some(compressed),
+            duplicate: Some(duplicate),
+            ..Default::default()
+        };
+        if byte < 3 {
+            db.ts_configure(key, &options, true)?;
+        }
+        db.ts_add(key, (1, 2.), &options, None, SeriesWrite::Add)?;
+        let mut raw = store.get_owned(key).unwrap();
+        assert_eq!(&raw[14..16], &[0x20 | u8::from(compressed), byte as u8]);
+        let series = TimeSeries::open(&raw)?;
+        assert_eq!(series.meta.duplicate.name(), name);
+        assert_eq!(series.chunks[0].compressed, compressed);
+        assert_eq!(series.chunks[0].size(), 96);
+        assert_eq!(TimeSeries::related(&raw)?.count(), 0);
+        raw[15] = 6;
+        assert!(TimeSeries::open(&raw).is_err());
+    }
+    assert!(Duplicate::parse(b"unknown").is_err());
+    Ok(())
+}
+
+#[test]
+fn append_reencodes_borrowed_chunks_without_growing_the_output() -> io::Result<()> {
+    for compressed in [true, false] {
+        let store = ByteStore::new(2);
+        let db = Native::new(&store);
+        let options = SeriesOptions {
+            compressed: Some(compressed),
+            chunk_size: Some(48),
+            ..Default::default()
+        };
+        let mut expected = Vec::new();
+        for i in 1..=48 {
+            let sample = (i * i, i as f64 / 3.);
+            db.ts_add(b"s", sample, &options, None, SeriesWrite::Add)?;
+            expected.push(sample);
+        }
+        let raw = store.get_owned(b"s").unwrap();
+        let series = TimeSeries::open(&raw)?;
+        assert!(series.chunks.len() > 1);
+        assert_eq!(series.samples().collect::<io::Result<Vec<_>>>()?, expected);
+        let encoded = series.encode()?;
+        assert_eq!(encoded, raw);
+        // With no labels or rules only the fixed header allowance can be unused.
+        assert!(encoded.capacity() - encoded.len() < 16);
+    }
+    Ok(())
+}
+
+#[test]
+fn rule_edits_keep_dependency_flags_and_both_expirations() -> io::Result<()> {
+    use std::time::{Duration, Instant};
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for key in [b"s", b"d"] {
+        db.ts_configure(key, &Default::default(), true)?;
+        assert!(store.expire(key, Some(Instant::now() + Duration::from_secs(60)))?);
+    }
+    assert!(db.ts_rule(b"s", b"d", Some((b"unknown", 10, 0))).is_err());
+    db.ts_rule(b"s", b"d", Some((b"count", 10, 0)))?;
+    let src = store.get_owned(b"s").unwrap();
+    let dst = store.get_owned(b"d").unwrap();
+    assert_eq!(src[14] & 0xc0, 0x80);
+    assert_eq!(dst[14] & 0xc0, 0x40);
+    assert!(TimeSeries::destinations(&src)?.eq([b"d".as_slice()]));
+    assert_eq!(TimeSeries::destinations(&dst)?.count(), 0);
+    assert!(TimeSeries::related(&dst)?.eq([b"s".as_slice()]));
+    assert_eq!(TimeSeries::related(&src[..14])?.count(), 0);
+    assert!(TimeSeries::related(&src[..15]).is_err());
+    for (ts, value) in [(1, 1.), (2, f64::NAN), (3, 2.), (10, 3.)] {
+        db.ts_add(
+            b"s",
+            (ts, value),
+            &Default::default(),
+            None,
+            SeriesWrite::Add,
+        )?;
+    }
+    assert_eq!(db.ts_read_samples(b"d", |s| Ok(s.last))?, Some((0, 2.)));
+    db.ts_rule(b"s", b"d", None)?;
+    for key in [b"s", b"d"] {
+        assert!(matches!(store.ttl(key), Some(Some(_))));
+        let raw = store.get_owned(key).unwrap();
+        assert_eq!(TimeSeries::related(&raw)?.count(), 0);
+        assert!(TimeSeries::open(&raw)?.meta.latest.is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn time_weighted_buckets_interpolate_between_the_same_neighbors_as_streaming_rules()
+-> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for key in [b"s", b"d"] {
+        db.ts_configure(key, &Default::default(), true)?;
+    }
+    db.ts_rule(b"s", b"d", Some((b"twa", 10, 0)))?;
+    let rows = [(5, 5.), (12, 12.), (16, f64::NAN), (17, 17.), (25, 25.)];
+    for row in rows {
+        db.ts_add(b"s", row, &Default::default(), None, SeriesWrite::Add)?;
+    }
+    let expected = [(0, 7.5), (10, 15.)];
+    db.ts_read_samples(b"d", |s| {
+        assert_eq!(s.samples().collect::<io::Result<Vec<_>>>()?, expected);
+        Ok(())
+    })?;
+    assert_eq!(weighted_average(&rows, 0, 1, 0, 10), expected[0].1);
+    assert_eq!(weighted_average(&rows, 1, 4, 10, 20), expected[1].1);
+    assert_eq!(weighted_average(&rows, 2, 3, 14, 14), 14.);
+    assert_eq!(weighted_average(&rows[..1], 0, 1, 5, 9), 5.);
+    Ok(())
+}
+
+#[test]
+fn deletion_checks_retention_only_for_live_compaction_rules() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    let options = SeriesOptions {
+        retention: Some(10),
+        ..Default::default()
+    };
+    db.ts_configure(b"source", &options, true)?;
+    for (dest, width) in [(b"wide".as_slice(), 64), (b"narrow", 10)] {
+        db.ts_configure(dest, &Default::default(), true)?;
+        db.ts_rule(b"source", dest, Some((b"sum", width, 0)))?;
+    }
+    for ts in [101, 105] {
+        db.ts_add(b"source", (ts, 1.), &options, None, SeriesWrite::Add)?;
+    }
+
+    // Only the wide bucket starts before the retention floor of 95.
+    assert!(db.ts_del(b"source", 100, 101).is_err());
+    assert!(store.delete(b"wide")?);
+    db.ts_configure(b"wide", &Default::default(), true)?;
+    let replacement = store.get_owned(b"wide").unwrap();
+    assert_eq!(db.ts_del(b"source", 100, 101)?, 1);
+    assert!(db.ts_del(b"source", 0, 105).is_err());
+
+    assert!(store.expire(b"narrow", Some(std::time::Instant::now()))?);
+    assert!(db.ts_read(b"source", |s| Ok(s.meta.rules.is_empty()))?);
+    assert_eq!(db.ts_del(b"source", 0, 105)?, 1);
+    assert_eq!(store.get_owned(b"wide").unwrap(), replacement);
+    Ok(())
+}
 
 #[test]
 fn open_compaction_retains_observations_after_source_retention() -> io::Result<()> {
@@ -177,6 +360,72 @@ fn chunks_survive_backfills_deletion_and_future_configuration() -> io::Result<()
         assert!(rows.windows(2).all(|w| w[0].0 < w[1].0));
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn corrected_open_bucket_survives_rollover_and_reopening_after_delete() -> io::Result<()> {
+    for compressed in [true, false] {
+        let store = ByteStore::new(1);
+        let db = Native::new(&store);
+        let options = SeriesOptions {
+            compressed: Some(compressed),
+            duplicate: Some(Duplicate::Last),
+            ..Default::default()
+        };
+        db.ts_configure(b"s", &options, true)?;
+        db.ts_configure(b"d", &Default::default(), true)?;
+        db.ts_rule(b"s", b"d", Some((b"avg", 10, 0)))?;
+        let add = |t, v| db.ts_add(b"s", (t, v), &options, None, SeriesWrite::Add);
+        add(5, f64::NAN)?;
+        add(5, 7.)?;
+        db.ts_read(b"d", |series| {
+            assert_eq!(series.meta.latest, Some((0, 7.)));
+            Ok(())
+        })?;
+        for _ in 0..2 {
+            add(10, f64::NAN)?;
+            db.ts_read(b"d", |series| {
+                assert_eq!(series.samples().collect::<io::Result<Vec<_>>>()?, [(0, 7.)]);
+                Ok(())
+            })?;
+            db.ts_del(b"s", 10, 10)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn correcting_one_of_several_nans_reuses_each_open_rules_sample_filter() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let opts = SeriesOptions {
+        duplicate: Some(Duplicate::Last),
+        ..Default::default()
+    };
+    db.ts_configure(b"s", &opts, true)?;
+    let rules = [
+        (b"avg".as_slice(), 7.),
+        (b"count", 1.),
+        (b"countnan", 1.),
+        (b"countall", 2.),
+    ];
+    for (op, _) in rules {
+        db.ts_configure(op, &Default::default(), true)?;
+        db.ts_rule(b"s", op, Some((op, 10, 0)))?;
+    }
+    for sample in [(4, f64::NAN), (5, f64::NAN), (5, 7.), (10, 1.)] {
+        db.ts_add(b"s", sample, &opts, None, SeriesWrite::Add)?;
+    }
+    for (op, expected) in rules {
+        db.ts_read(op, |series| {
+            assert_eq!(
+                series.samples().collect::<io::Result<Vec<_>>>()?,
+                [(0, expected)]
+            );
+            Ok(())
+        })?;
+    }
     Ok(())
 }
 

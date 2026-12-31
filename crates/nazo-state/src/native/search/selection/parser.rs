@@ -1,6 +1,7 @@
 use super::{
     Attributes, Node, TagTerm, Term, TermKind, TermSource, field_error, lexer, parameters,
 };
+use crate::native::c_string;
 use crate::native::search::{FieldKind, QueryOptions, SearchIndex, text};
 use parameters::Number;
 use std::io;
@@ -14,7 +15,7 @@ pub(super) fn parse<'q>(
     if q.len() > 64 * 1024 {
         return Err(super::invalid("ERR search expression exceeds limit"));
     }
-    let q = &q[..q.iter().position(|byte| *byte == 0).unwrap_or(q.len())];
+    let q = c_string(q);
     let mut parser = Parser {
         idx,
         q,
@@ -103,6 +104,18 @@ pub(super) fn parse<'q>(
 // Validate the fully bound tree, including legacy FILTER predicates. Syntax
 // and binding failures take precedence over range validation.
 pub(super) fn validate(idx: &SearchIndex, root: &Node<'_>) -> io::Result<()> {
+    fn require_phonetic(idx: &SearchIndex, fields: &[usize]) -> io::Result<()> {
+        if fields
+            .iter()
+            .any(|field| !idx.schema.fields[*field].options.phonetic)
+        {
+            return Err(super::invalid(
+                "SEARCH_QUERY_BAD field does not support phonetics",
+            ));
+        }
+        Ok(())
+    }
+
     fn visit(
         node: &Node<'_>,
         idx: &SearchIndex,
@@ -129,29 +142,15 @@ pub(super) fn validate(idx: &SearchIndex, root: &Node<'_>) -> io::Result<()> {
                 )))
             }
             Node::Scope(fields, child) => {
-                if phonetic
-                    && fields
-                        .iter()
-                        .any(|field| !idx.schema.fields[*field].options.phonetic)
-                {
-                    return Err(super::invalid(
-                        "SEARCH_QUERY_BAD field does not support phonetics",
-                    ));
+                if phonetic {
+                    require_phonetic(idx, fields)?;
                 }
                 visit(child, idx, Some(fields), phonetic)
             }
             Node::Attributes(attributes, child) => {
                 let explicit = attributes.phonetic.is_some() && child.is_term();
-                if explicit
-                    && scope.is_some_and(|fields| {
-                        fields
-                            .iter()
-                            .any(|field| !idx.schema.fields[*field].options.phonetic)
-                    })
-                {
-                    return Err(super::invalid(
-                        "SEARCH_QUERY_BAD field does not support phonetics",
-                    ));
+                if explicit && let Some(fields) = scope {
+                    require_phonetic(idx, fields)?;
                 }
                 visit(child, idx, scope, phonetic || explicit)
             }
@@ -274,12 +273,7 @@ impl<'q> Parser<'_, 'q, '_> {
             }
             let union = self.q.get(self.at) == Some(&b'|');
             if union {
-                let separator = self.at;
-                self.at += 1;
-                self.gap();
-                if self.at == self.q.len() {
-                    return Err(self.syntax(separator, &self.q[self.last.clone()]));
-                }
+                self.consume_or()?;
             }
             let right = self.legacy(depth + 1, if union { 28 } else { 27 })?;
             node = match (node, right) {
@@ -297,6 +291,16 @@ impl<'q> Parser<'_, 'q, '_> {
             };
         }
     }
+    fn consume_or(&mut self) -> io::Result<()> {
+        let separator = self.at;
+        self.at += 1;
+        self.gap();
+        if self.at == self.q.len() {
+            return Err(self.syntax(separator, &self.q[self.last.clone()]));
+        }
+        Ok(())
+    }
+
     fn or(&mut self, depth: usize) -> io::Result<Node<'q>> {
         if self.options.dialect == 1 {
             return self.legacy(depth, 0);
@@ -307,12 +311,7 @@ impl<'q> Parser<'_, 'q, '_> {
         }
         let mut nodes = vec![first];
         while self.q.get(self.at) == Some(&b'|') {
-            let separator = self.at;
-            self.at += 1;
-            self.gap();
-            if self.at == self.q.len() {
-                return Err(self.syntax(separator, &self.q[self.last.clone()]));
-            }
+            self.consume_or()?;
             nodes.push(self.and(depth)?);
         }
         Ok(Node::Or(nodes))
@@ -421,10 +420,7 @@ impl<'q> Parser<'_, 'q, '_> {
             let value = if self.options.dialect >= 2
                 && let Some(parameter) = raw_value.strip_prefix(b"$")
             {
-                std::borrow::Cow::Borrowed(parameters::string(parameters::get(
-                    self.parameters,
-                    parameter,
-                )?))
+                std::borrow::Cow::Borrowed(parameters::text(self.parameters, parameter)?)
             } else {
                 text::unescape(unquote(raw_value).unwrap_or(raw_value))
             };
@@ -672,14 +668,12 @@ impl<'q> Parser<'_, 'q, '_> {
         }
         self.at += 1;
         let name = text::unescape(raw);
-        let field = self
+        let (field, definition) = self
             .idx
             .schema
-            .fields
-            .iter()
-            .position(|field| field.name == *name)
+            .field(&name)
             .ok_or_else(|| field_error("Unknown field", start - 1, &name))?;
-        if !self.idx.schema.fields[field].options.index_missing {
+        if !definition.options.index_missing {
             return Err(field_error(
                 "'ismissing' requires defining the field with 'INDEXMISSING'",
                 start - 1,
@@ -732,16 +726,10 @@ impl<'q> Parser<'_, 'q, '_> {
             } else {
                 raw.as_ptr().addr() - self.q.as_ptr().addr()
             };
-            if let Some(i) = self
-                .idx
-                .schema
-                .fields
-                .iter()
-                .position(|field| field.name == *name)
-            {
+            if let Some((i, definition)) = self.idx.schema.field(&name) {
                 if self.options.dialect >= 2
                     && names.len() > 1
-                    && !matches!(self.idx.schema.fields[i].kind, FieldKind::Text)
+                    && !matches!(definition.kind, FieldKind::Text)
                 {
                     return Err(field_error("Expected a TEXT field", offset, &name));
                 }
@@ -873,8 +861,7 @@ impl<'q> Parser<'_, 'q, '_> {
                         return Err(field_error("Expected a GEOSHAPE field", start, raw_names));
                     };
                     let bound = (|| {
-                        let wkt =
-                            parameters::string(parameters::get(self.parameters, &parameter[1..])?);
+                        let wkt = parameters::text(self.parameters, &parameter[1..])?;
                         let shape = crate::native::search::geometry::Shape::parse(wkt, coordinates)
                             .map_err(|message| {
                                 super::invalid(format!(
@@ -940,7 +927,7 @@ impl<'q> Parser<'_, 'q, '_> {
                         return Err(super::invalid("SEARCH_SYNTAX Invalid GeoFilter radius"));
                     }
                     let unit = if let Some(name) = words[3].strip_prefix(b"$") {
-                        parameters::string(parameters::get(self.parameters, name)?)
+                        parameters::text(self.parameters, name)?
                     } else {
                         words[3]
                     };
@@ -1274,12 +1261,10 @@ impl<'q> Parser<'_, 'q, '_> {
         if self.options.dialect == 1 {
             return Err(syntax());
         }
-        let field = self
+        let (field, definition) = self
             .idx
             .schema
-            .fields
-            .iter()
-            .position(|field| field.name == name)
+            .field(name)
             .ok_or_else(|| field_error("Unknown field", start, name))?;
         if !matches!(operator, b"<" | b"<=" | b">" | b">=" | b"==" | b"!=") {
             return Err(syntax());
@@ -1292,7 +1277,7 @@ impl<'q> Parser<'_, 'q, '_> {
         };
         let value = &self.q[value_start..at];
         let number = Number::parse(value, self.options.dialect).ok_or_else(syntax)?;
-        if !matches!(self.idx.schema.fields[field].kind, FieldKind::Numeric) {
+        if !matches!(definition.kind, FieldKind::Numeric) {
             return Err(field_error("Expected a NUMERIC field", start, name));
         }
         self.at = at;

@@ -73,8 +73,7 @@ pub(crate) fn run_worker(
 const MAX_PENDING_BYTES: usize = 2 * MAX_FRAME;
 
 pub(crate) struct QueuedArgs {
-    data: Vec<u8>,
-    spans: Vec<(usize, usize)>,
+    args: crate::resp::OwnedArgs,
     _reservation: Reservation,
 }
 
@@ -91,7 +90,7 @@ impl Drop for Reservation {
 
 impl QueuedArgs {
     pub(crate) fn capture(args: Args<'_>, pending: &Arc<AtomicUsize>) -> Option<Self> {
-        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
+        let size = args.payload_bytes();
         let reserved = args
             .len()
             .checked_mul(std::mem::size_of::<(usize, usize)>())?
@@ -107,24 +106,14 @@ impl QueuedArgs {
             bytes: pending.clone(),
             size: reserved,
         };
-        let mut data = Vec::with_capacity(size);
-        let spans = args
-            .tail(0)
-            .map(|part| {
-                let start = data.len();
-                data.extend_from_slice(part);
-                (start, data.len())
-            })
-            .collect();
         Some(Self {
-            data,
-            spans,
+            args: crate::resp::OwnedArgs::capture(args, size),
             _reservation: reservation,
         })
     }
 
     pub(crate) fn as_args(&self) -> Args<'_> {
-        Args::from_spans(&self.data, &self.spans)
+        self.args.as_args()
     }
 }
 

@@ -43,7 +43,9 @@ def unsupported_request(request):
 def running(command, directory, port=None, *, crash=False, env=None):
     log_path = directory / "server.log"
     with log_path.open("w+b") as log:
-        proc = subprocess.Popen(command, cwd=directory, stdout=subprocess.PIPE, stderr=log, env=env)
+        # Only a server announcing its bound port has a reader for stdout.
+        stdout = subprocess.PIPE if port is None else log
+        proc = subprocess.Popen(command, cwd=directory, stdout=stdout, stderr=log, env=env)
         try:
             if port is None:
                 line = proc.stdout.readline()
@@ -72,7 +74,8 @@ def running(command, directory, port=None, *, crash=False, env=None):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
-            proc.stdout.close()
+            if proc.stdout is not None:
+                proc.stdout.close()
 
 
 @contextmanager

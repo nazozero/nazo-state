@@ -20,7 +20,7 @@ use nazo_state::{
         value_type,
     },
 };
-use std::{borrow::Cow, cell::Cell, collections::BTreeSet, io};
+use std::{borrow::Cow, collections::BTreeSet, io};
 
 struct Options<'a> {
     score: f64,
@@ -111,11 +111,9 @@ impl<'a> Options<'a> {
 
 struct Mutation<'a> {
     options: &'a Options<'a>,
-    schema: &'a Schema,
-    previous: &'a Schema,
+    schema: Option<Schema>,
     canonical: &'a [u8],
-    fields: &'a [(&'a [u8], &'a [u8])],
-    catalog_written: Cell<bool>,
+    catalog_written: bool,
 }
 struct Decision {
     exists: bool,
@@ -124,7 +122,7 @@ struct Decision {
 
 impl Mutation<'_> {
     fn apply(
-        &self,
+        &mut self,
         db: &impl Engine,
         state: &mut catalog::State,
         physical: &[u8],
@@ -152,17 +150,14 @@ impl Mutation<'_> {
                 });
             };
             let expression = Expr::parse(condition)?;
-            let available: BTreeSet<_> = self
-                .previous
+            let previous = state.indices[self.canonical].schema();
+            let available: BTreeSet<_> = previous
                 .fields
                 .iter()
                 .map(|field| field.name.clone())
                 .collect();
             expression.validate(&available)?;
-            let now = crate::engine::clock()
-                .sample_at(db.command_time())
-                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |elapsed| elapsed.as_millis() as u64);
+            let now = crate::engine::epoch_millis(db.command_time()).map_or(0, |ms| ms as u64);
             let content = document_fields(DocumentKind::Hash, raw, now)?;
             let entries = content
                 .as_ref()
@@ -170,8 +165,7 @@ impl Mutation<'_> {
                 .transpose()?
                 .unwrap_or_default();
             let value = expression.evaluate(&|name| {
-                let path = self
-                    .previous
+                let path = previous
                     .fields
                     .iter()
                     .find(|field| field.name == name)
@@ -201,25 +195,24 @@ impl Mutation<'_> {
         if !decision.accepted {
             return Ok(decision);
         }
-        if self.schema != self.previous {
-            let aliases = state.aliases.clone();
+        if let Some(schema) = &self.schema {
             state.save(
                 db,
-                Some((self.canonical, self.schema)),
+                Some((self.canonical, schema)),
                 Some(self.canonical),
-                &aliases,
+                None,
                 catalog::SaveOptions {
                     scan: catalog::Scan::Skip,
                     ..Default::default()
                 },
             )?;
-            self.catalog_written.set(true);
+            self.catalog_written = true;
         }
         if decision.exists && !self.options.partial {
             db.indexed_update(physical, WriteIntent::All, |_| (Change::Delete, ()))?;
         }
-        if !self.fields.is_empty() {
-            Native::new(Adapter(db)).hset_multiple(physical, self.fields)?;
+        if !self.options.fields.is_empty() {
+            Native::new(Adapter(db)).hset_multiple(physical, &self.options.fields)?;
         }
         Ok(decision)
     }
@@ -233,39 +226,37 @@ pub(super) fn execute<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    let options = Options::parse(a)?;
-    let mut schema = state.indices.get(canonical).unwrap().schema().clone();
-    let previous = schema.clone();
-    let mut fields = options.fields.clone();
+    let mut options = Options::parse(a)?;
+    #[cfg(feature = "replication")]
+    let original_fields = options.fields.len();
+    let previous = state.indices[canonical].schema();
+    let mut schema = None;
     if options.score != 1. || options.partial {
-        fields.push((b"__score", a.at(3)));
-        schema
-            .options
-            .score_field
-            .get_or_insert_with(|| b"__score".to_vec());
+        options.fields.push((b"__score", a.at(3)));
+        if previous.options.score_field.is_none() {
+            let next = schema.get_or_insert_with(|| previous.clone());
+            next.options.score_field = Some(b"__score".to_vec());
+        }
     }
     if let Some(language) = options.language {
-        fields.push((b"__language", language));
-        schema
-            .options
-            .language_field
-            .get_or_insert_with(|| b"__language".to_vec());
+        options.fields.push((b"__language", language));
+        if previous.options.language_field.is_none() {
+            let next = schema.get_or_insert_with(|| previous.clone());
+            next.options.language_field = Some(b"__language".to_vec());
+        }
     }
     if let Some(payload) = options.payload {
-        fields.push((b"__payload", payload));
-        schema
-            .options
-            .payload_field
-            .get_or_insert_with(|| b"__payload".to_vec());
+        options.fields.push((b"__payload", payload));
+        if previous.options.payload_field.is_none() {
+            let next = schema.get_or_insert_with(|| previous.clone());
+            next.options.payload_field = Some(b"__payload".to_vec());
+        }
     }
-    let changed_schema = schema != previous;
-    let mutation = Mutation {
+    let mut mutation = Mutation {
         options: &options,
-        schema: &schema,
-        previous: &previous,
+        schema,
         canonical,
-        fields: &fields,
-        catalog_written: Cell::new(false),
+        catalog_written: false,
     };
     let result = id.with_key(a.at(2), |physical| {
         if db.is_staged() {
@@ -287,7 +278,7 @@ pub(super) fn execute<E: Engine>(
         Ok(result) => result,
         Err(error) => {
             // A failed outer commit must not retain a tentative catalog image.
-            if mutation.catalog_written.get() {
+            if mutation.catalog_written {
                 *state = Default::default();
             }
             return Err(error);
@@ -297,7 +288,7 @@ pub(super) fn execute<E: Engine>(
         out.extend_from_slice(b"+NOADD\r\n");
         return Ok(());
     }
-    if changed_schema {
+    if let Some(schema) = mutation.schema {
         let mut replacement = SearchIndex::with_content_loader(schema)?;
         replacement.retain_documents(state.indices.remove(canonical).unwrap());
         state.indices.insert(canonical.to_vec(), replacement);
@@ -323,7 +314,7 @@ pub(super) fn execute<E: Engine>(
             words.extend([b"PAYLOAD".as_slice(), payload]);
         }
         words.push(b"FIELDS");
-        for (field, value) in &options.fields {
+        for (field, value) in &options.fields[..original_fields] {
             words.extend([*field, *value]);
         }
         if decision.exists {

@@ -133,6 +133,20 @@ pub(crate) const CHECKPOINT_BUSY: u8 = 253;
 pub(crate) const WAL_ARMED: u8 = 254;
 pub(crate) const WAL_FAILED: u8 = 255;
 impl Record {
+    fn finish_wal_status(&self, completion: Result<(), std::io::ErrorKind>, sent: usize) -> bool {
+        let result = match completion {
+            Ok(()) => 1 + sent as u8,
+            Err(std::io::ErrorKind::WouldBlock) => CHECKPOINT_BUSY,
+            Err(_) => WAL_FAILED,
+        };
+        let old = self.wal.swap(result, Ordering::AcqRel);
+        old != WAL_ARMED || completion.is_err()
+    }
+
+    pub(crate) fn finish_wal_batch(&self, completion: Result<(), std::io::ErrorKind>) -> bool {
+        self.finish_wal_status(completion, 0)
+    }
+
     pub(crate) fn finish_wal(&self, completion: Result<(), std::io::ErrorKind>, reply: &[u8]) {
         let ok = completion.is_ok();
         use std::io::Write;
@@ -150,13 +164,7 @@ impl Record {
         } else {
             0
         };
-        let result = match completion {
-            Ok(()) => 1 + sent as u8,
-            Err(std::io::ErrorKind::WouldBlock) => CHECKPOINT_BUSY,
-            Err(_) => WAL_FAILED,
-        };
-        let old = self.wal.swap(result, Ordering::AcqRel);
-        if old != WAL_ARMED || !ok || sent != reply.len() {
+        if self.finish_wal_status(completion, sent) || sent != reply.len() {
             self.wake();
         }
     }
@@ -252,7 +260,7 @@ impl Record {
         user: &[u8],
         db: u64,
         protocol: RespVersion,
-        counts: (usize, usize, usize),
+        counts: Option<(usize, usize, usize)>,
     ) {
         let mut fields = self.fields.lock().unwrap();
         #[cfg(feature = "replication")]
@@ -269,37 +277,16 @@ impl Record {
         }
         fields.db = db;
         fields.protocol = protocol;
-        (
-            fields.subscriptions,
-            fields.pattern_subscriptions,
-            fields.shard_subscriptions,
-        ) = counts;
+        if let Some(counts) = counts {
+            (
+                fields.subscriptions,
+                fields.pattern_subscriptions,
+                fields.shard_subscriptions,
+            ) = counts;
+        }
     }
     pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
-    }
-    pub(crate) fn connection_state(
-        &self,
-        name: &[u8],
-        user: &[u8],
-        db: u64,
-        protocol: RespVersion,
-    ) {
-        let mut fields = self.fields.lock().unwrap();
-        #[cfg(feature = "replication")]
-        let user = if self.replication_role.load(Ordering::Relaxed) == 1 {
-            b"(superuser)".as_slice()
-        } else {
-            user
-        };
-        if fields.name != name {
-            fields.name = name.to_vec();
-        }
-        if fields.user != user {
-            fields.user = user.to_vec();
-        }
-        fields.db = db;
-        fields.protocol = protocol;
     }
     pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
         self.bind_notification(wake, slot);
@@ -354,7 +341,8 @@ impl Record {
         if self.cached_command(args.at(0)).is_none()
             && let Some((index, _)) = crate::commands::metadata::resolve(args)
         {
-            self.last_command.store(index, Ordering::Release);
+            self.last_command
+                .store(usize::from(index), Ordering::Release);
         }
     }
     pub(crate) fn reset_options(&self) {
@@ -572,24 +560,9 @@ impl Registry {
                     return true;
                 }
             }
-            if kind.is_some_and(|kind| {
-                ![
-                    b"normal".as_slice(),
-                    b"master",
-                    b"slave",
-                    b"replica",
-                    b"pubsub",
-                ]
-                .iter()
-                .any(|name| kind.eq_ignore_ascii_case(name))
-            }) {
-                resp::error(
-                    out,
-                    &format!(
-                        "-ERR Unknown client type '{}'",
-                        String::from_utf8_lossy(kind.unwrap())
-                    ),
-                );
+            if let Some(kind) = kind
+                && !valid_client_type(kind, out)
+            {
                 return true;
             }
             let mut text = String::new();
@@ -653,24 +626,9 @@ impl Registry {
                     }
                 }
             }
-            if kind.is_some_and(|kind| {
-                ![
-                    b"normal".as_slice(),
-                    b"master",
-                    b"slave",
-                    b"replica",
-                    b"pubsub",
-                ]
-                .iter()
-                .any(|name| kind.eq_ignore_ascii_case(name))
-            }) {
-                resp::error(
-                    out,
-                    &format!(
-                        "-ERR Unknown client type '{}'",
-                        String::from_utf8_lossy(kind.unwrap())
-                    ),
-                );
+            if let Some(kind) = kind
+                && !valid_client_type(kind, out)
+            {
                 return true;
             }
             let mut count = 0;
@@ -808,6 +766,29 @@ fn integer(raw: &[u8]) -> Option<i64> {
     use nazo_state::Codec;
     nazo_state::DecimalI64::decode(raw).ok()
 }
+fn valid_client_type(kind: &[u8], out: &mut Vec<u8>) -> bool {
+    if [
+        b"normal".as_slice(),
+        b"master",
+        b"slave",
+        b"replica",
+        b"pubsub",
+    ]
+    .iter()
+    .any(|name| kind.eq_ignore_ascii_case(name))
+    {
+        return true;
+    }
+    resp::error(
+        out,
+        &format!(
+            "-ERR Unknown client type '{}'",
+            String::from_utf8_lossy(kind)
+        ),
+    );
+    false
+}
+
 fn has_type(client: &Record, kind: &[u8]) -> bool {
     #[cfg(feature = "replication")]
     match client.replication_role.load(Ordering::Acquire) {

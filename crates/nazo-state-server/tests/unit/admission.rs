@@ -1,4 +1,5 @@
 use super::*;
+use crate::{database::Database, engine::PersistedView};
 
 fn worker() -> Worker {
     Worker {
@@ -37,14 +38,16 @@ fn readers_balance_after_a_short_lived_writer_disconnects() {
 
 #[test]
 fn assignment_age_does_not_override_load_or_locality() {
+    let buffered = Database::<PersistedView<false>>::NEEDS_SYNC;
+    let sync = Database::<PersistedView<true>>::NEEDS_SYNC;
     let mut workers = [worker(), worker()];
     workers[1].last_assigned = 1;
     let remote = |w: &Worker| std::ptr::eq(w, &workers[0]);
     workers[1].active.store(1, Relaxed);
-    assert_eq!(select_worker(&workers, false, remote), Some(1));
-    assert_eq!(select_worker(&workers, true, remote), Some(0));
+    assert_eq!(select_worker(&workers, buffered, remote), Some(1));
+    assert_eq!(select_worker(&workers, sync, remote), Some(0));
     workers[0].active.store(1, Relaxed);
-    assert_eq!(select_worker(&workers, true, remote), Some(1));
+    assert_eq!(select_worker(&workers, sync, remote), Some(1));
     workers[1].active.store(RESERVED + 1, Relaxed);
-    assert_eq!(select_worker(&workers, false, remote), Some(0));
+    assert_eq!(select_worker(&workers, buffered, remote), Some(0));
 }

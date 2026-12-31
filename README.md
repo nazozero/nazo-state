@@ -30,24 +30,24 @@ NazoState runs inside a Rust application or as a standalone database for Redis c
 
 ## Quick start
 
-From the checkout root, build the server with the [pinned Rust toolchain](rust-toolchain.toml). Start it on loopback with a limit of 128 connections. Without a data directory, the server runs in memory.
+From the checkout root, build the server with the [pinned Rust toolchain](rust-toolchain.toml). Run it without arguments for an in-memory server on `127.0.0.1:6379` with a limit of 10,000 connections. Pass a directory such as `./data` to enable the WAL. The server chooses the I/O worker count at startup.
 
 ```sh
 cargo build --release --locked -p nazo-state-server
-target/release/nazo-state-server 127.0.0.1:6380 128
+target/release/nazo-state-server
 ```
 
 [Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets and Search (FT.*), which both require 64-bit DiskANN. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
 
-On Linux, run the [multi-platform container](docs/operations/reliability.md#container) on host loopback with `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest`. It listens on port 6379. Bridge networking requires mutual TLS.
+On Linux, run the [multi-platform container](docs/operations/reliability.md#container) on host loopback with `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest`. It listens on port 6379. For bridge networking, [choose a listener address and transport](docs/operations/reliability.md#container).
 
 Linux GNU server binaries use jemalloc by default. At startup these binaries request that Linux disable transparent huge pages for this process to reduce memory use by sparsely populated worker arenas. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
 
 In another terminal, write over RESP2 and read over RESP3.
 
 ```sh
-redis-cli -p 6380 SET language Rust
-redis-cli -3 -p 6380 GET language
+redis-cli SET language Rust
+redis-cli -3 GET language
 # Rust
 ```
 
@@ -59,19 +59,21 @@ Stop the in-memory server. On a 64-bit host, start with a fresh directory. The [
 cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
 # jobs:done = 41
 
-target/release/nazo-state-server 127.0.0.1:6380 128 ./counter-db
+target/release/nazo-state-server ./counter-db
 ```
 
 Increment the Rust counter from another terminal.
 
 ```sh
-redis-cli -p 6380 INCR jobs:done
+redis-cli INCR jobs:done
 # 42
-redis-cli -3 -p 6380 GET jobs:done
+redis-cli -3 GET jobs:done
 # 42
+redis-cli NZSYNC
+# OK
 ```
 
-Stop the server with Ctrl+C. Run the example again to read the updated value in Rust.
+After `NZSYNC` confirms the write on disk, stop the server with Ctrl+C. Run the example again to read the updated value in Rust.
 
 ```sh
 cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
@@ -82,7 +84,7 @@ Only one instance can own the directory at a time. The example uses `DecimalI64`
 
 ## Embed in Rust
 
-The [core crate](crates/nazo-state/) works without a socket or server runtime. Read a borrowed string inside the callback and return only what the application needs.
+Run `cargo add nazo-state` to install the [core crate](https://crates.io/crates/nazo-state). It works without a socket or server runtime. Use `cargo add nazo-state --features persistence` for WAL support.
 
 ```rust
 use nazo_state::NazoState;
@@ -108,11 +110,11 @@ A data directory enables the binary write-ahead log (WAL). Choose when a TCP wri
 | Server policy | What a successful write confirms |
 | --- | --- |
 | No directory | The change is visible in memory. |
-| `--appendfsync always` (directory default) | The WAL prefix through this write has been synchronized. |
-| `--appendfsync everysec` | By default the OS has accepted the write. The server synchronizes periodically. |
+| `--appendfsync everysec` (directory default) | The change is visible in memory and queued for writing. The server syncs dirty data about once a second. |
+| `--appendfsync always` | The WAL prefix through this write has been synchronized. |
 | `--appendfsync no` | By default the OS has accepted the write. Use `NZSYNC` for an explicit durability barrier. |
 
-With `everysec` or `no`, setting `--ack-after-write no` lets the server reply once the change is visible in memory and queued for writing. The queue is bounded. A crash can lose these acknowledged writes. TCP readers may see pending writes before synchronization. The embedded `DurableStore` synchronizes before publication.
+**The default has changed.** With `everysec`, `--ack-after-write no` is now the default. A process crash can lose acknowledged writes still in the queue. Use `--ack-after-write yes` to wait for the OS write or `--appendfsync always` to keep the previous directory default. TCP readers may see pending writes before synchronization. The embedded `DurableStore` synchronizes before publication.
 
 Development builds support the current storage format only. See [recovery guarantees](docs/operations/reliability.md) and [deployment settings](docs/operations/server.md).
 
@@ -123,6 +125,10 @@ Development builds support the current storage format only. See [recovery guaran
 The virtual Cargo workspace builds the core by default. Run `cargo test --workspace --all-features --locked` to test every crate. The [official Linux build](tools/pgo/README.md) uses profile-guided optimization and LLD. Standard Cargo builds skip training.
 
 [Architecture](docs/architecture/README.md) · [Performance and evidence](docs/performance/results.md) · [Contributing](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
+
+## Community
+
+Thanks to the [LINUX DO Community](https://linux.do) for providing a space for discussion and feedback.
 
 ## Project history and credits
 

@@ -70,6 +70,25 @@ fn offset_error() -> io::Error {
     invalid("ERR bit offset is not an integer or out of range")
 }
 
+#[inline]
+fn masked_bytes(bytes: &[u8], range: Range<u64>, zeros: bool) -> impl Iterator<Item = (u64, u8)> {
+    bytes
+        .iter()
+        .enumerate()
+        .take(range.end.div_ceil(8) as usize)
+        .skip((range.start / 8) as usize)
+        .map(move |(i, &byte)| {
+            let base = i as u64 * 8;
+            let mut bits = if zeros { !byte } else { byte };
+            if range.start > base {
+                bits &= u8::MAX >> (range.start - base);
+            }
+            if range.end < base + 8 {
+                bits &= u8::MAX << (base + 8 - range.end);
+            }
+            (base, bits)
+        })
+}
 fn string_bit(bytes: &[u8], bit: u64) -> bool {
     usize::try_from(bit / 8)
         .ok()
@@ -115,23 +134,9 @@ impl<'a> Bits<'a> {
                 if range.is_empty() {
                     return Ok(0);
                 }
-                let mut count = 0;
-                for (i, &byte) in bytes
-                    .iter()
-                    .enumerate()
-                    .take(range.end.div_ceil(8) as usize)
-                    .skip((range.start / 8) as usize)
-                {
-                    let base = i as u64 * 8;
-                    let mut bits = byte;
-                    if range.start > base {
-                        bits &= u8::MAX >> (range.start - base);
-                    }
-                    if range.end < base + 8 {
-                        bits &= u8::MAX << (base + 8 - range.end);
-                    }
-                    count += u64::from(bits.count_ones());
-                }
+                let count = masked_bytes(bytes, range, false)
+                    .map(|(_, bits)| u64::from(bits.count_ones()))
+                    .sum();
                 Ok(count)
             }
         }
@@ -177,20 +182,7 @@ impl<B: NativeBackend> Native<B> {
             }
             match bits {
                 Bits::String(bytes) => {
-                    for (i, &byte) in bytes
-                        .iter()
-                        .enumerate()
-                        .take(range.end.div_ceil(8) as usize)
-                        .skip((range.start / 8) as usize)
-                    {
-                        let base = i as u64 * 8;
-                        let mut matching = if options.zeros { !byte } else { byte };
-                        if range.start > base {
-                            matching &= u8::MAX >> (range.start - base);
-                        }
-                        if range.end < base + 8 {
-                            matching &= u8::MAX << (base + 8 - range.end);
-                        }
+                    for (base, mut matching) in masked_bytes(bytes, range.clone(), options.zeros) {
                         while matching != 0 {
                             let bit = matching.leading_zeros();
                             if !emit(base + u64::from(bit)..base + u64::from(bit) + 1)? {
@@ -355,20 +347,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                 }
                 Bits::String(bytes) => {
-                    for (i, &byte) in bytes
-                        .iter()
-                        .enumerate()
-                        .take(range.end.div_ceil(8) as usize)
-                        .skip((range.start / 8) as usize)
-                    {
-                        let base = i as u64 * 8;
-                        let mut matching = if target { byte } else { !byte };
-                        if range.start > base {
-                            matching &= u8::MAX >> (range.start - base);
-                        }
-                        if range.end < base + 8 {
-                            matching &= u8::MAX << (base + 8 - range.end);
-                        }
+                    for (base, matching) in masked_bytes(bytes, range.clone(), !target) {
                         if matching != 0 {
                             found = Some(base + u64::from(matching.leading_zeros()));
                             break;
@@ -510,36 +489,32 @@ impl<B: NativeBackend> Native<B> {
             let mut result = Vec::with_capacity(operations.len());
             for field in operations {
                 let old = read_field(field, |bit| Ok(bits.get(bit)))?;
-                let value = match field.action {
+                let mut value = match field.action {
                     BitAction::Get => {
                         result.push(Some(old));
                         continue;
                     }
+                    // Redis converts unsigned SET operands to u64 before checking
+                    // their width. INCRBY always uses a signed delta.
+                    BitAction::Set(value) if !field.signed => i128::from(value as u64),
                     BitAction::Set(value) => i128::from(value),
-                    BitAction::Increment(delta) => {
-                        let value = i128::from(old) + i128::from(delta);
-                        let (min, max) = if field.signed {
-                            (
-                                -(1i128 << (field.width - 1)),
-                                (1i128 << (field.width - 1)) - 1,
-                            )
-                        } else {
-                            (0, (1i128 << field.width) - 1)
-                        };
-                        if value < min || value > max {
-                            match field.overflow {
-                                BitOverflow::Fail => {
-                                    result.push(None);
-                                    continue;
-                                }
-                                BitOverflow::Saturate => value.clamp(min, max),
-                                BitOverflow::Wrap => value,
-                            }
-                        } else {
-                            value
-                        }
-                    }
+                    BitAction::Increment(delta) => i128::from(old) + i128::from(delta),
                 };
+                if !matches!(field.overflow, BitOverflow::Wrap) {
+                    let (min, max) = if field.signed {
+                        let limit = 1i128 << (field.width - 1);
+                        (-limit, limit - 1)
+                    } else {
+                        (0, (1i128 << field.width) - 1)
+                    };
+                    if value < min || value > max {
+                        if matches!(field.overflow, BitOverflow::Fail) {
+                            result.push(None);
+                            continue;
+                        }
+                        value = value.clamp(min, max);
+                    }
+                }
                 for i in 0..field.width {
                     let offset = field.offset + u64::from(i);
                     let set = ((value as u64) >> (field.width - 1 - i)) & 1 != 0;
@@ -567,15 +542,9 @@ impl<B: NativeBackend> Native<B> {
     }
 }
 
-/// Compute a BITOP afterimage over borrowed string/bitmap operands. A bitmap
-/// operand preserves the native type even when automatic conversion is disabled.
-pub fn bitmap_operation(
-    inputs: &[Option<&[u8]>],
-    op: &[u8],
-    default_roaring: bool,
-    max_dense_bytes: usize,
-) -> io::Result<Option<Vec<u8>>> {
-    if inputs.is_empty()
+/// Check a canonical BITOP name and operand count before acquiring key locks.
+pub fn validate_bitmap_operation(op: &[u8], sources: usize) -> io::Result<()> {
+    if sources == 0
         || ![
             b"AND".as_slice(),
             b"OR",
@@ -590,16 +559,28 @@ pub fn bitmap_operation(
     {
         return Err(invalid("ERR syntax error"));
     }
-    if op == b"NOT" && inputs.len() != 1 {
+    if op == b"NOT" && sources != 1 {
         return Err(invalid(
             "ERR BITOP NOT must be called with a single source key.",
         ));
     }
-    if matches!(op, b"DIFF" | b"DIFF1" | b"ANDOR") && inputs.len() < 2 {
+    if matches!(op, b"DIFF" | b"DIFF1" | b"ANDOR") && sources < 2 {
         return Err(invalid(
             "ERR BITOP operation requires at least two source keys.",
         ));
     }
+    Ok(())
+}
+
+/// Compute a BITOP afterimage over borrowed string/bitmap operands. A bitmap
+/// operand preserves the native type even when automatic conversion is disabled.
+pub fn bitmap_operation(
+    inputs: &[Option<&[u8]>],
+    op: &[u8],
+    default_roaring: bool,
+    max_dense_bytes: usize,
+) -> io::Result<Option<Vec<u8>>> {
+    validate_bitmap_operation(op, inputs.len())?;
     let inputs = inputs
         .iter()
         .map(|&raw| Bits::new(raw))

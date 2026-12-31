@@ -597,6 +597,53 @@ fn aggregate_reply(shards: &[&ByteStore], command: &[&[u8]], version: RespVersio
 }
 
 #[test]
+fn distributed_plans_resolve_aliases_and_reject_recreated_indexes() {
+    use crate::search::distributed::Plan as Aggregate;
+
+    let store = seed(&[]);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let _clock = crate::command_clock::CommandClock::enter();
+    let catalog = &Waiters::default().search;
+    let search = || {
+        with_args(&[b"fT.SeArCh", b"alias", b"*"], |args| {
+            catalog.query_plan(&store, args, RespVersion::Resp2)
+        })
+    };
+    let query: &[&[u8]] = &[b"fT.AgGrEgAtE", b"alias", b"*"];
+    let aggregate = || with_args(query, |args| Aggregate::new(catalog, &store, args));
+    let missing = "SEARCH_INDEX_NOT_FOUND Index not found: alias";
+    assert_eq!(search().err().unwrap().to_string(), missing);
+    assert_eq!(aggregate().err().unwrap().to_string(), missing);
+
+    let alias: &[&[u8]] = &[b"FT.ALIASADD", b"alias", b"idx"];
+    assert_eq!(client.command(alias).unwrap(), resp::OK);
+    search().unwrap();
+    let plan = aggregate().unwrap();
+    assert_eq!(
+        client.command(&[b"FT.DROPINDEX", b"idx"]).unwrap(),
+        resp::OK
+    );
+    assert_eq!(
+        client
+            .command(&[b"FT.CREATE", b"idx", b"SCHEMA", b"body", b"TEXT"])
+            .unwrap(),
+        resp::OK
+    );
+    assert_eq!(client.command(alias).unwrap(), resp::OK);
+    let render = |plan: Aggregate| {
+        with_args(query, |args| {
+            plan.render(catalog, &store, args, RespVersion::Resp2)
+        })
+    };
+    assert_eq!(
+        render(plan).unwrap_err().to_string(),
+        "SEARCH_INDEX_DROPPED_BG The index was dropped during aggregation"
+    );
+    assert_eq!(render(aggregate().unwrap()).unwrap(), b"*1\r\n:0\r\n");
+}
+
+#[test]
 fn aggregate_uses_global_weighted_statistics_and_keeps_numeric_fields_typed() {
     let a = seed(&[(b"doc:a", b"apple", b"10"), (b"doc:b", b"apple", b"2")]);
     let b = seed(&[(b"doc:c", b"pear", b"3")]);

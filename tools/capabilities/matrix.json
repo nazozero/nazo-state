@@ -173,7 +173,7 @@
           "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set",
-            "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
+            "durable_delegates_preserve_native_policy_and_reopen"
           ]
         },
         {
@@ -237,11 +237,11 @@
           "target": "replication_capability",
           "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
-            "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
+            "durable_delegates_preserve_native_policy_and_reopen"
           ]
         }
       ],
-      "scope": "Replica policy delegates on Write/Sync/PublishFirst without disabling ordinary reopen."
+      "scope": "Replica policy delegates on Write/Sync without disabling ordinary reopen."
     },
     {
       "id": "server-no-default",

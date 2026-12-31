@@ -1,6 +1,6 @@
 use super::{
-    Adapter, Args, Engine, Native, RespVersion, Sketch, count, decimal, field, header, int,
-    integer, invalid, io, is, resp,
+    Adapter, Args, Engine, Native, RespVersion, Sketch, count, decimal, int, integer, invalid, io,
+    is, resp,
 };
 use nazo_state::native::probabilistic::Digest;
 
@@ -162,7 +162,7 @@ fn query<E: Engine>(
             let Some(Sketch::Digest(d)) = s else {
                 return Err(absent());
             };
-            header(out, 9, v);
+            resp::map_header(out, 9, v);
             for (name, value) in [
                 ("Compression", d.compression),
                 ("Capacity", d.capacity()),
@@ -174,7 +174,7 @@ fn query<E: Engine>(
                 ("Total compressions", d.compressions),
                 ("Memory usage", 80 + 16 * d.capacity()),
             ] {
-                field(out, name);
+                resp::simple(out, name);
                 int(out, value as i64);
             }
             Ok(())

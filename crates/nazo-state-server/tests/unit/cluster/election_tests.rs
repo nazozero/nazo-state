@@ -1,5 +1,6 @@
 //! The same test module and progress hook are used on parent and candidate.
-use super::{Cluster, Node, State, owns};
+use super::{Cluster, owns};
+use crate::cluster::support::{self, node, words};
 use crate::{
     engine::{Engine, Memory},
     resp::Args,
@@ -9,15 +10,14 @@ use crate::{
 };
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
     io,
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicU64, Ordering},
         mpsc,
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 // The binary hash tag hashes to slot zero, which the fixture's master owns.
@@ -60,27 +60,6 @@ impl Drop for Resume {
     }
 }
 
-fn node(number: u8, range: std::ops::RangeInclusive<u16>) -> Node {
-    let mut slots = vec![0; 2048];
-    for slot in range {
-        slots[usize::from(slot) / 8] |= 1 << (slot % 8);
-    }
-    Node {
-        id: format!("{number:040x}"),
-        shard_id: format!("{number:040x}"),
-        address: ([127, 0, 0, 1], 6379 + u16::from(number)).into(),
-        // No bus worker is started. Real broadcast attempts go to loopback
-        // port zero, which cannot be another test's listening endpoint.
-        bus: 0,
-        epoch: 1,
-        offset: 0,
-        slots,
-        last: Instant::now(),
-        master: None,
-        failed: false,
-    }
-}
-
 struct Fixture {
     waiters: Arc<Waiters>,
     store: Arc<Memory>,
@@ -110,49 +89,10 @@ impl Fixture {
         let voters = [first.id.clone(), second.id.clone()];
         // Automatic progress runs through the production service admission
         // registry. Parent and candidate use the same real runtime binding.
-        let (store, waiters) = runtime::bind(
-            Memory::new(4),
-            ([127, 0, 0, 1], 0).into(),
-            Default::default(),
-        )
-        .unwrap();
+        let (store, waiters) = runtime::bind(Memory::new(4), ([127, 0, 0, 1], 0).into()).unwrap();
         assert!(waiters.cluster.is_none());
-        let cluster = Arc::new(Cluster {
-            links: Default::default(),
-            migration: Default::default(),
-            state: Mutex::new(State {
-                own,
-                internal_secret: [0; 40],
-                nodes: [master, first, second]
-                    .into_iter()
-                    .map(|node| (node.id.clone(), node))
-                    .collect(),
-                seeds: BTreeSet::new(),
-                released_task: None,
-                forgotten: BTreeMap::new(),
-                importing: BTreeMap::new(),
-                migrating: BTreeMap::new(),
-                owners: vec![None; 16384],
-                unclaimed: BTreeSet::new(),
-                epoch: 10,
-                voted_epoch: 0,
-                election: None,
-                manual: None,
-                paused_until: None,
-                paused_offset: None,
-                reports: BTreeMap::new(),
-                sent: 0,
-                received: 0,
-                fenced: false,
-            }),
-            file: directory.join("nodes.conf"),
-            timeout: Duration::from_secs(3600),
-            broker: waiters.channels.clone(),
-            shards: waiters.shards.clone(),
-            _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
-            primary: waiters.primary.clone(),
-            follower: waiters.follower.clone(),
-        });
+        let state = support::state(own, [master, first, second], 10);
+        let cluster = Arc::new(support::view(&directory, "nodes", state, &waiters));
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
         Engine::put(
             &*store,
@@ -181,26 +121,20 @@ impl Fixture {
         std::fs::read(&self.cluster().file).unwrap()
     }
 
-    fn command(&self, arguments: &[&[u8]]) {
-        let mut bytes = Vec::new();
-        let mut spans = Vec::new();
-        for argument in arguments {
-            let start = bytes.len();
-            bytes.extend_from_slice(argument);
-            spans.push((start, bytes.len()));
-        }
+    fn reply(&self, arguments: &[&[u8]]) -> io::Result<Vec<u8>> {
+        let (bytes, spans) = words(arguments);
         let mut out = Vec::new();
-        assert!(
-            self.cluster()
-                .command(
-                    &*self.store,
-                    Args::from_spans(&bytes, &spans),
-                    RespVersion::Resp2,
-                    &mut out,
-                )
-                .unwrap()
-        );
-        assert_eq!(out, b"+OK\r\n");
+        assert!(self.cluster().command(
+            &*self.store,
+            Args::from_spans(&bytes, &spans),
+            RespVersion::Resp2,
+            &mut out,
+        )?);
+        Ok(out)
+    }
+
+    fn command(&self, arguments: &[&[u8]]) {
+        assert_eq!(self.reply(arguments).unwrap(), b"+OK\r\n");
     }
 
     fn failover(&self, mode: &[u8]) -> u64 {
@@ -344,6 +278,84 @@ impl Drop for Fixture {
         self.waiters.follower.configure(None).unwrap();
         std::fs::remove_dir_all(&self.directory).unwrap();
     }
+}
+
+#[test]
+fn replicate_discards_the_previous_primary_pause_only_on_success() {
+    let fixture = Fixture::new();
+    fixture.command(&[b"CLUSTER", b"FAILOVER"]);
+    let target = &fixture.voters[0];
+    let deadline = {
+        let mut state = fixture.cluster().state.lock().unwrap();
+        // Keep the receiver from connecting to another local test server.
+        state.nodes.get_mut(target).unwrap().address.set_port(0);
+        let manual = state.manual.as_mut().unwrap();
+        manual.master_offset = Some(37);
+        manual.deadline
+    };
+    let image = fixture.image();
+    assert!(
+        fixture
+            .reply(&[b"CLUSTER", b"REPLICATE", b"unknown"])
+            .unwrap()
+            .starts_with(b"-ERR ")
+    );
+    assert!(
+        fixture
+            .reply(&[b"CLUSTER", b"FAILOVER", b"unknown"])
+            .unwrap()
+            .starts_with(b"-ERR ")
+    );
+    {
+        let state = fixture.cluster().state.lock().unwrap();
+        assert_eq!(state.own.master.as_ref(), Some(&fixture.master));
+        let manual = state.manual.as_ref().unwrap();
+        assert_eq!(
+            (manual.deadline, manual.master_offset),
+            (deadline, Some(37))
+        );
+    }
+    assert_eq!(fixture.image(), image);
+
+    fixture.command(&[b"CLUSTER", b"REPLICATE", target.as_bytes()]);
+    let state = fixture.cluster().state.lock().unwrap();
+    assert_eq!(state.own.master.as_ref(), Some(target));
+    assert!(state.manual.is_none());
+    assert!(state.election.is_none());
+}
+
+#[test]
+fn replicate_fences_published_routing_if_the_receiver_cannot_start() {
+    let fixture = Fixture::new();
+    let target = &fixture.voters[0];
+    let error = crate::replication::follower::with_rejected_transport(|| {
+        fixture.reply(&[b"CLUSTER", b"REPLICATE", target.as_bytes()])
+    })
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("injected replica transport start rejection")
+    );
+    assert!(!fixture.waiters.follower.active());
+    let state = fixture.cluster().state.lock().unwrap();
+    assert_eq!(state.own.master.as_ref(), Some(target));
+    assert!(state.fenced);
+    assert!(!state.healthy(fixture.cluster().timeout));
+}
+
+#[test]
+fn force_does_not_inherit_the_previous_manual_deadline() {
+    let fixture = Fixture::new();
+    fixture.command(&[b"CLUSTER", b"FAILOVER"]);
+    // Expire the old attempt before the next background progress tick.
+    {
+        let mut state = fixture.cluster().state.lock().unwrap();
+        state.manual.as_mut().unwrap().deadline = std::time::Instant::now();
+    }
+    let epoch = fixture.certified();
+    fixture.cluster().progress().unwrap();
+    fixture.assert_promoted(epoch);
 }
 
 #[test]

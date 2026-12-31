@@ -2,16 +2,15 @@
 //! native catalog commit; a failed fan-out does not roll back committed shards.
 //! Native response shapes remain shared; coordination owners require Cluster.
 pub(crate) mod query;
-pub(crate) mod transport;
 #[cfg(feature = "cluster")]
-pub(crate) use crate::topology::{Shard, Topology};
+pub(crate) use crate::topology::{Shard, Topology, transport};
 #[cfg(feature = "cluster")]
 use crate::{
     acl::Auth,
     client::Record,
     engine::{Engine, EngineSource},
     resp::{self, Args},
-    resp_codec::{self, Frame, RespVersion},
+    resp_codec::{Frame, RespVersion},
     session::Waiters,
 };
 #[cfg(feature = "cluster")]
@@ -28,6 +27,8 @@ use std::{
 const LOCAL: &[u8] = b"_FT._LOCAL";
 #[cfg(feature = "cluster")]
 const DEADLINE: Duration = Duration::from_secs(5);
+#[cfg(feature = "cluster")]
+const SHARDS_PER_BATCH: usize = 4;
 #[cfg(feature = "cluster")]
 const TIMEOUT: &str = "-SEARCH_TIMEOUT Timeout limit was reached";
 #[cfg(feature = "cluster")]
@@ -133,17 +134,7 @@ impl Outcome {
             out.extend_from_slice(resp::NIL);
         }
     }
-    fn decode(raw: &[u8]) -> io::Result<Self> {
-        let mut decoder = resp_codec::Decoder::default();
-        let Some((frame, length)) = decoder
-            .decode(raw, RespVersion::Resp2, transport::limits())
-            .map_err(io::Error::other)?
-        else {
-            return Err(io::Error::other("invalid Search shard reply"));
-        };
-        if length != raw.len() {
-            return Err(io::Error::other("invalid Search shard reply"));
-        }
+    fn from_frame(frame: Frame<'_>, raw: &[u8]) -> io::Result<Self> {
         if matches!(frame, Frame::Error(_)) {
             return Ok(Self {
                 reply: raw.to_vec(),
@@ -266,18 +257,61 @@ impl Coordinator {
     /// Shared authenticated, bounded transport for directory and query RPCs.
     /// Caller names carry context; Redis authorizes at the coordinating node,
     /// not against independently configured users on each remote shard.
-    pub(crate) fn call(
+    fn batch(
         &self,
-        shard: &Shard,
+        peers: &[Shard],
+        own: &str,
         command: &[&[u8]],
         deadline: Instant,
-    ) -> io::Result<Vec<u8>> {
-        let cluster = self
-            .cluster
-            .get()
-            .and_then(Weak::upgrade)
-            .ok_or_else(|| io::Error::other("Search cluster is unavailable"))?;
-        transport::request(shard.address, &cluster.internal_secret(), command, deadline)
+        progress: &Mutex<Progress>,
+    ) -> Vec<io::Result<(usize, Outcome)>> {
+        std::thread::scope(|scope| {
+            let workers = peers
+                .iter()
+                .map(|peer| {
+                    scope.spawn(move || {
+                        let cluster = self
+                            .cluster
+                            .get()
+                            .and_then(Weak::upgrade)
+                            .ok_or_else(|| io::Error::other("Search cluster is unavailable"))?;
+                        let secret = cluster.internal_secret();
+                        let mut socket = crate::Transport::connect_timeout(
+                            &peer.address,
+                            transport::remaining(deadline)?,
+                        )?;
+                        let result = transport::exchange(
+                            &mut socket,
+                            &[&[b"AUTH", b"internal connection", &secret], command],
+                            deadline,
+                            Some("Search shard request exceeds service limit"),
+                            || io::Error::other("Search shard reply exceeds service limit"),
+                            |frame| match frame {
+                                Frame::Simple(b"OK") => Ok(()),
+                                _ => Err(io::Error::new(
+                                    io::ErrorKind::PermissionDenied,
+                                    "Search shard authentication failed",
+                                )),
+                            },
+                            |frame, raw| Ok((raw.len(), Outcome::from_frame(frame, raw)?)),
+                        )?;
+                        // Record the local commit even if a later peer times out.
+                        if peer.id == own {
+                            crate::query_queue::lock_reply(progress).record_offset(result.1.offset);
+                        }
+                        Ok(result)
+                    })
+                })
+                .collect::<Vec<_>>();
+            workers
+                .into_iter()
+                .map(|worker| {
+                    worker
+                        .join()
+                        .unwrap_or_else(|_| Err(io::Error::other("Search shard worker failed")))
+                })
+                .collect()
+        })
     }
 
     pub(crate) fn dispatch(
@@ -350,33 +384,8 @@ impl Coordinator {
         let mut budget = Budget::default();
         // The own shard also enters through its normal Session admission. No
         // reactor activity cell or history guard is shared with this worker.
-        for batch in topology.shards.chunks(4) {
-            let received = std::thread::scope(|scope| {
-                let workers = batch
-                    .iter()
-                    .map(|shard| {
-                        let command = &command;
-                        let own = shard.id == topology.own;
-                        scope.spawn(move || {
-                            let raw = self.call(shard, command, deadline)?;
-                            let reply = Outcome::decode(&raw)?;
-                            if own {
-                                crate::query_queue::lock_reply(progress)
-                                    .record_offset(reply.offset);
-                            }
-                            Ok((raw.len(), reply))
-                        })
-                    })
-                    .collect::<Vec<_>>();
-                workers
-                    .into_iter()
-                    .map(|worker| {
-                        worker
-                            .join()
-                            .unwrap_or_else(|_| Err(io::Error::other("Search shard worker failed")))
-                    })
-                    .collect::<Vec<_>>()
-            });
+        for batch in topology.shards.chunks(SHARDS_PER_BATCH) {
+            let received = self.batch(batch, &topology.own, &command, deadline, progress);
             for (shard, response) in batch.iter().zip(received) {
                 let response = response.and_then(|(size, reply)| {
                     budget.charge(size)?;

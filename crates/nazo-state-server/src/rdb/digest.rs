@@ -51,14 +51,6 @@ fn read_weight(input: &mut &[u8]) -> Result<u64, String> {
     Ok(weight as u64)
 }
 
-#[cfg(test)]
-fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    let version = MODULE
-        .version(id)
-        .ok_or("Unsupported t-digest RDB encoding version")?;
-    load_version(version, input, budget)
-}
-
 pub(super) fn load_version(
     version: u64,
     input: &mut &[u8],
@@ -76,10 +68,7 @@ pub(super) fn load_version(
     let compressions = MODULE.unsigned(input)?;
     let merged_weight = read_weight(input)?;
     let unmerged_weight = read_weight(input)?;
-    if !compression.is_finite()
-        || compression <= 0.
-        || compression as u64 > (i32::MAX as u64 - 10) / 6
-        || capacity != 6 * compression as u64 + 10
+    if Digest::capacity_for(compression) != Some(capacity)
         || merged > capacity
         || unmerged != 0
         || unmerged_weight != 0

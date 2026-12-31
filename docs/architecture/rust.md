@@ -26,11 +26,11 @@ Keep feature activation with the consuming crate. For example, the core's Vector
 and JSON features select `serde_json`. A minimal core should not link it solely
 because the server accepts JSON.
 
-The `vector` feature uses the [DiskANN fork](https://github.com/nazozero/DiskANN).
-Keep the fork's `main` in sync with Microsoft and merge upstream changes into
-`nazo-state`. Pin both DiskANN dependencies in the [core manifest](../../crates/nazo-state/Cargo.toml)
-to the same tested commit. Review the lockfile and run the vector, recovery and
-release notice tests when updating that revision.
+The `vector` and `search` features use the [DiskANN fork](https://github.com/nazozero/DiskANN).
+Pin the published `nazo-diskann-inmem` and `diskann-wide` versions in the
+[core manifest](../../crates/nazo-state/Cargo.toml) so the workspace and consumers
+resolve the same code. Review the lockfile and run the vector, recovery and
+release notice tests when updating these pins.
 
 ## Keep errors and costs at their boundary
 

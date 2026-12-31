@@ -57,7 +57,13 @@ fn scan_budget_tracks_query_cost_and_promotes_once() {
     let keys = [0usize.to_le_bytes(), (budget - 1).to_le_bytes()];
     let selected = keys.iter().map(|k| k.as_slice()).collect();
     let filtered = g
-        .nearest_with_deadline(&q, 2, 2, Some(&selected), Default::default())
+        .nearest_with_deadline(
+            &Point::from_slice(g.field, &q),
+            2,
+            2,
+            Some(&selected),
+            Default::default(),
+        )
         .unwrap();
     assert_eq!(
         filtered,
@@ -165,7 +171,9 @@ fn hnsw_preserves_float64_distances_and_logical_tie_order() {
     };
     let mut precise = Graph::new(field, None);
     let close = 1. + 2f64.powi(-40);
-    precise.add(b"earlier", Arc::from([1., 0.]), 1).unwrap();
+    let original: Arc<[f64]> = Arc::from([1., 0.]);
+    precise.add(b"earlier", original.clone(), 1).unwrap();
+    assert!(matches!(&precise.points[0], Some(Point::Raw(row)) if Arc::ptr_eq(row, &original)));
     precise.add(b"nearest", Arc::from([close, 0.]), 2).unwrap();
     assert_eq!(
         precise.nearest(&[close, 0.], 1, 10),
@@ -241,19 +249,22 @@ fn calibrated_graphs_score_original_codes_and_reuse_deleted_slots() {
         let keys = [23u32.to_be_bytes(), 54u32.to_be_bytes()];
         let selected = keys.iter().map(|key| key.as_slice()).collect();
         let filtered = g
-            .nearest_with_deadline(&[23., 2., 5.], 10, 10, Some(&selected), Default::default())
+            .nearest_with_deadline(
+                &Point::from_slice(g.field, &[23., 2., 5.]),
+                10,
+                10,
+                Some(&selected),
+                Default::default(),
+            )
             .unwrap();
         assert_eq!(filtered.len(), 2);
         assert_eq!(filtered[0], (keys[0].as_slice(), nearest[0].1));
         assert_eq!(filtered[1].0, keys[1]);
         let model = g.calibration().unwrap();
-        let query = Point::new(f, Arc::from([23., 2., 5.]));
+        let query = Point::from_slice(f, &[23., 2., 5.]);
         for (name, score) in &nearest {
             let i = u32::from_be_bytes(name.as_slice().try_into().unwrap());
-            let point = Point::new(
-                f,
-                Arc::from([f64::from(i), f64::from(i % 7), f64::from(i % 9)]),
-            );
+            let point = Point::from_slice(f, &[f64::from(i), f64::from(i % 7), f64::from(i % 9)]);
             assert_eq!(
                 *score,
                 query.distance(&point.compressed(model), f.metric, f.precision, Some(model))
@@ -473,14 +484,20 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     // HashTable returns candidates by fingerprint. Deliberately use the same
     // hash for an unrelated row to exercise all three identity checks.
     let other = graph
-        .add_point(Arc::from(&b"other"[..]), Arc::from([0., 0.]), 7, None)
+        .add_point(Arc::from(&b"other"[..]), [0., 0.].as_slice(), 7, None)
         .unwrap();
     let hash = graph.hash.hash_one(name.as_ref());
     graph.slots.insert_unique(hash, other as u32, |_| hash);
     graph.documents += 1;
     let selected = [name.as_ref()].into_iter().collect();
     let hits = graph
-        .nearest_with_deadline(&[0., 0.], 1, 3, Some(&selected), Default::default())
+        .nearest_with_deadline(
+            &Point::from_slice(graph.field, &[0., 0.]),
+            1,
+            3,
+            Some(&selected),
+            Default::default(),
+        )
         .unwrap();
     assert_eq!(hits, [(name.as_ref(), 1.)]);
     graph.set_sequence(&name, 9);
@@ -493,8 +510,93 @@ fn slot_directory_verifies_keys_and_recycles_all_points_of_a_document() {
     assert_eq!(graph.nodes.len(), 3);
     assert!(
         graph
-            .nearest_with_deadline(&[0., 0.], 1, 3, Some(&selected), Default::default())
+            .nearest_with_deadline(
+                &Point::from_slice(graph.field, &[0., 0.]),
+                1,
+                3,
+                Some(&selected),
+                Default::default()
+            )
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn flat_tiles_keep_score_bits_across_holes_reuse_and_filtered_reads() {
+    for precision in [
+        Precision::Float32,
+        Precision::Float16,
+        Precision::BFloat16,
+        Precision::Int8,
+        Precision::Uint8,
+        Precision::Float64,
+    ] {
+        for metric in [Metric::Cosine, Metric::Ip, Metric::L2] {
+            let field = VectorField {
+                algorithm: Algorithm::Flat,
+                metric,
+                precision,
+                dim: 101,
+                m: 8,
+                ef_build: 32,
+                ef_search: 4,
+                training: None,
+            };
+            let mut g = Graph::new(field, None);
+            let empty = g.storage_bytes();
+            let row = |id: usize| -> Vec<f64> {
+                (0..field.dim)
+                    .map(|j| ((id * 71 + j * 13) % 127) as f64)
+                    .collect()
+            };
+            for id in 0..35u8 {
+                g.add(&[id], row(id as usize).into(), u64::from(id))
+                    .unwrap();
+            }
+            assert!(g.index.is_none());
+            let tiled = precision != Precision::Float64;
+            assert_eq!(g.points.is_empty(), tiled);
+            assert_eq!(g.tiles.len(), if tiled { 3 } else { 0 });
+            let allocated = g.storage_bytes();
+            assert!(allocated >= empty + 48 * field.dim * size_of::<f32>());
+            for id in [0, 15, 16, 34] {
+                g.remove(&[id]).unwrap();
+            }
+            g.add(&[40], row(40).into(), 40).unwrap();
+            assert_eq!(g.tiles.len(), if tiled { 3 } else { 0 });
+            let query = row(121);
+            let ids = (0..35u8)
+                .filter(|i| ![0, 15, 16, 34].contains(i))
+                .chain([40])
+                .map(|i| [i])
+                .collect::<Vec<_>>();
+            let selected = ids.iter().map(|id| id.as_slice()).collect();
+            for filter in [None, Some(&selected)] {
+                let found = g
+                    .flat_nearest(
+                        &Point::from_slice(g.field, &query),
+                        usize::MAX,
+                        filter,
+                        None,
+                        Default::default(),
+                    )
+                    .unwrap();
+                assert_eq!(found.len(), ids.len());
+                for (name, score) in found {
+                    assert!(ids.iter().any(|id| id == name));
+                    assert_eq!(
+                        score.to_bits(),
+                        metric
+                            .distance(precision, &query, &row(name[0] as usize))
+                            .to_bits()
+                    );
+                }
+            }
+            for id in ids {
+                g.remove(&id).unwrap();
+            }
+            assert_eq!(g.storage_bytes(), empty);
+        }
+    }
 }

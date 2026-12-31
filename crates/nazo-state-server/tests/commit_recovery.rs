@@ -6,45 +6,23 @@ use std::{
     net::{SocketAddr, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        mpsc,
-    },
+    sync::mpsc,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const WRITERS: usize = 4;
 const WAVES: usize = 3;
 const WIDTHS: [usize; 4] = [4096, 16_384, 65_536, 65_537];
 
-struct Directory(PathBuf);
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
-impl Directory {
-    fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let root = std::env::var_os("NAZO_TEST_DATA_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        loop {
-            let path = root.join(format!(
-                "nazo-sync-recovery-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed),
-            ));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(error) => panic!("create test directory: {error}"),
-            }
-        }
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn data_directory() -> Directory {
+    std::env::var_os("NAZO_TEST_DATA_ROOT")
+        .map(PathBuf::from)
+        .map_or_else(Directory::new, Directory::in_root)
 }
 
 struct Server {
@@ -118,7 +96,7 @@ impl Drop for Server {
     }
 }
 
-fn request(stream: &mut TcpStream, words: &[&[u8]]) {
+fn request(stream: &mut impl Write, words: &[&[u8]]) {
     let mut packet = format!("*{}\r\n", words.len()).into_bytes();
     for word in words {
         write!(packet, "${}\r\n", word.len()).unwrap();
@@ -161,7 +139,7 @@ fn get(stream: &mut TcpStream, key: &[u8]) -> Vec<u8> {
 fn online_writeback_preserves_snapshot_and_suffix() {
     let payload = vec![b'x'; 64 << 10];
     for range in ["0", "4"] {
-        let dir = Directory::new();
+        let dir = data_directory();
         {
             let server = Server::with_env(
                 &dir.0,
@@ -274,7 +252,7 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
     for explicit_barrier in [false, true] {
         for width in WIDTHS {
             for shared in [true, false] {
-                let directory = Directory::new();
+                let directory = data_directory();
                 let mut server = Server::start(&directory.0, mode);
                 let expected = concurrent_writes(&server, width, shared);
                 if explicit_barrier {
@@ -305,7 +283,7 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
 #[test]
 fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
     for mode in ["always", "no"] {
-        let directory = Directory::new();
+        let directory = data_directory();
         let server = Server::start(&directory.0, mode);
         let mut writer = server.connect();
         okay(&mut writer, &[b"SET", b"seq", b"0"]);
@@ -361,7 +339,7 @@ fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
 
 #[test]
 fn retired_policies_are_rejected_before_opening_storage() {
-    let directory = Directory::new();
+    let directory = data_directory();
     for mode in [
         "write",
         "sync-group",
@@ -382,10 +360,82 @@ fn retired_policies_are_rejected_before_opening_storage() {
 }
 
 #[test]
+fn a_half_close_drains_complete_commands_across_turns() {
+    let mut packet = Vec::new();
+    let value = [b'x'; 225];
+    for i in 0..128 {
+        request(
+            &mut packet,
+            &[b"SET", format!("k{i:03}").as_bytes(), &value],
+        );
+    }
+    // Two full receive quanta let the durable reader see EOF before it runs
+    // the first 64 commands. Neither the budget nor EOF may drop the rest.
+    assert_eq!(packet.len(), 32 * 1024);
+    for policy in ["everysec", "always"] {
+        let dir = data_directory();
+        {
+            let server = Server::start(&dir.0, policy);
+            let roundtrip = |bytes: &[u8]| {
+                let mut client = server.connect();
+                client.write_all(bytes).unwrap();
+                client.shutdown(std::net::Shutdown::Write).unwrap();
+                let mut replies = Vec::new();
+                client.read_to_end(&mut replies).unwrap();
+                replies
+            };
+            assert!(roundtrip(b"").is_empty());
+            assert_eq!(roundtrip(&packet), b"+OK\r\n".repeat(128));
+            let mut tail = packet.clone();
+            tail.extend_from_slice(b"*3\r\n$3\r\nSET\r\n$4\r\nk127\r\n$3\r\nab");
+            let mut expected = b"+OK\r\n".repeat(128);
+            expected.extend_from_slice(b"-ERR Protocol error: truncated request\r\n");
+            assert_eq!(roundtrip(&tail), expected);
+            let mut quit = Vec::new();
+            request(&mut quit, &[b"QUIT"]);
+            request(&mut quit, &[b"DEL", b"k127"]);
+            assert_eq!(roundtrip(&quit), b"+OK\r\n");
+        }
+        let server = Server::start(&dir.0, policy);
+        assert_eq!(get(&mut server.connect(), b"k127"), value);
+    }
+}
+
+#[test]
+fn a_silent_final_write_reaches_the_wal_after_quit() {
+    let mut packet = Vec::new();
+    request(&mut packet, &[b"CLIENT", b"REPLY", b"OFF"]);
+    request(&mut packet, &[b"SET", b"last", b"value"]);
+    request(&mut packet, &[b"QUIT"]);
+    for policy in ["everysec", "no"] {
+        let dir = data_directory();
+        let wal = dir.0.join("state.wal");
+        {
+            let server = Server::start(&dir.0, policy);
+            let mut witness = server.connect();
+            okay(&mut witness, &[b"SET", b"warm", b"1"]);
+            let before = fs::metadata(&wal).unwrap().len();
+            let mut silent = server.connect();
+            silent.write_all(&packet).unwrap();
+            assert_eq!(silent.read(&mut [0]).unwrap(), 0);
+            assert_eq!(get(&mut witness, b"last"), b"value");
+            // No other write, barrier or checkpoint may flush the missing turn.
+            let until = Instant::now() + Duration::from_secs(5);
+            while fs::metadata(&wal).unwrap().len() == before {
+                assert!(Instant::now() < until, "{policy}: silent write stalled");
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
+        let server = Server::start(&dir.0, policy);
+        assert_eq!(get(&mut server.connect(), b"last"), b"value");
+    }
+}
+
+#[test]
 fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
     for policy in ["no", "everysec", "always"] {
         for ack in ["yes", "no"] {
-            let dir = Directory::new();
+            let dir = data_directory();
             let server = Server::configured(&dir.0, policy, ack);
             let mut socket = server.connect();
             for (key, val) in [
@@ -422,7 +472,7 @@ fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
 
 #[test]
 fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
-    let dir = Directory::new();
+    let dir = data_directory();
     {
         let server = Server::configured(&dir.0, "everysec", "yes");
         let mut writer = server.connect();
@@ -540,5 +590,119 @@ fn pipelined_set_batch_preserves_watch_ttl_stats_and_recovers_after_kill() {
             get(&mut client, format!("post:{i}").as_bytes()),
             format!("pv:{i}").into_bytes()
         );
+    }
+}
+
+#[test]
+fn sync_turns_survive_peer_reuse_and_control_barriers() {
+    let dir = data_directory();
+    let server = Server::start(&dir.0, "always");
+    let mut control = server.connect();
+    for round in 0..3 {
+        let mut clients = Vec::new();
+        for i in 0..4 {
+            let mut socket = server.connect();
+            let key = format!("sync-{round}-{i}");
+            let sibling = format!("{key}-sibling");
+            request(
+                &mut socket,
+                &[b"MSET", key.as_bytes(), b"v", sibling.as_bytes(), b"kept"],
+            );
+            if i % 3 != 0 {
+                request(&mut socket, &[b"GET", key.as_bytes()]);
+                clients.push((socket, key));
+            }
+        }
+        okay(&mut control, &[b"NZSYNC"]);
+        for (mut socket, key) in clients {
+            let mut response = [0; 12];
+            socket.read_exact(&mut response).unwrap();
+            assert_eq!(&response, b"+OK\r\n$1\r\nv\r\n");
+            okay(&mut socket, &[b"SET", key.as_bytes(), b"done"]);
+        }
+    }
+    drop(server);
+    let reopened = Server::start(&dir.0, "always");
+    let mut reader = reopened.connect();
+    for round in 0..3 {
+        for i in 0..4 {
+            if i % 3 != 0 {
+                let key = format!("sync-{round}-{i}");
+                assert_eq!(get(&mut reader, key.as_bytes()), b"done");
+                assert_eq!(
+                    get(&mut reader, format!("{key}-sibling").as_bytes()),
+                    b"kept"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn sync_batch_wake_slot_reuse_and_no_early_ack() {
+    let dir = data_directory();
+    let server = Server::start(&dir.0, "always");
+    // Server::start configures CONNECTION_LIMIT = 8.
+    let mut conns: Vec<_> = (0..8).map(|_| server.connect()).collect();
+    // Wave 1: all 8 connections issue writes together to exercise batched wakeups.
+    for (i, sock) in conns.iter_mut().enumerate() {
+        let key = format!("bw-w1-{i}");
+        request(sock, &[b"SET", key.as_bytes(), b"v1"]);
+    }
+    for sock in &mut conns {
+        let mut resp = [0u8; 5];
+        sock.read_exact(&mut resp).unwrap();
+        assert_eq!(&resp, b"+OK\r\n");
+    }
+    // Wave 2: send writes on half the connections, drop them mid-flight, then
+    // connect replacements that reuse the freed reactor slots.
+    for i in (0..8).step_by(2) {
+        let key = format!("bw-drop-{i}");
+        request(&mut conns[i], &[b"SET", key.as_bytes(), b"dropped"]);
+    }
+    let mut kept: Vec<_> = conns
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, sock)| (i % 2 == 1).then_some(sock))
+        .collect();
+    // Wait deterministically for the server to observe EOF and release permits
+    // before reusing the freed reactor slots (Windows FlushFileBuffers can exceed 20ms).
+    let deadline = Instant::now() + Duration::from_secs(10);
+    for _ in 0..4 {
+        let sock = loop {
+            let mut candidate = server.connect();
+            let mut pong = [0u8; 7];
+            if candidate.write_all(b"*1\r\n$4\r\nPING\r\n").is_ok()
+                && candidate.read_exact(&mut pong).is_ok()
+                && &pong == b"+PONG\r\n"
+            {
+                break candidate;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for server to release dropped connection permits"
+            );
+            thread::sleep(Duration::from_millis(5));
+        };
+        kept.push(sock);
+    }
+    for (i, sock) in kept.iter_mut().enumerate() {
+        let key = format!("bw-w2-{i}");
+        request(sock, &[b"SET", key.as_bytes(), b"v2"]);
+    }
+    for sock in &mut kept {
+        let mut resp = [0u8; 5];
+        sock.read_exact(&mut resp).unwrap();
+        assert_eq!(&resp, b"+OK\r\n");
+    }
+    drop(kept);
+    drop(server);
+
+    // Every acknowledged write across both waves must survive reopen.
+    let reopened = Server::start(&dir.0, "always");
+    let mut reader = reopened.connect();
+    for i in 0..8 {
+        assert_eq!(get(&mut reader, format!("bw-w1-{i}").as_bytes()), b"v1");
+        assert_eq!(get(&mut reader, format!("bw-w2-{i}").as_bytes()), b"v2");
     }
 }

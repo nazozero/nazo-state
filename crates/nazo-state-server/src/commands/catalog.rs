@@ -15,11 +15,7 @@ fn documents(a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) {
     } else {
         a.tail(2).filter_map(named).count()
     };
-    count(
-        out,
-        if resp3 { b'%' } else { b'*' },
-        size * if resp3 { 1 } else { 2 },
-    );
+    resp::map_header(out, size, ver);
     let mut emit = |row: &Metadata| {
         keyspec_string(out, row.display);
         row.document(out, resp3);
@@ -117,12 +113,7 @@ fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
             }
         }
         Value::Object(map) => {
-            let resp3 = ver == RespVersion::Resp3;
-            count(
-                out,
-                if resp3 { b'%' } else { b'*' },
-                if resp3 { map.len() } else { map.len() * 2 },
-            );
+            resp::map_header(out, map.len(), ver);
             for (k, v) in map {
                 keyspec_string(out, k);
                 if k == "flags" {
@@ -178,6 +169,18 @@ pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static str, &'static Metada
     Some((row.lookup, row))
 }
 
+fn list_matching(out: &mut Vec<u8>, matches: impl Fn(&Metadata) -> bool) {
+    let names: Vec<_> = metadata::names()
+        .iter()
+        .filter(|row| matches(row))
+        .map(|row| row.display)
+        .collect();
+    count(out, b'*', names.len());
+    for name in names {
+        keyspec_string(out, name);
+    }
+}
+
 pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
     let sub = a.get(1).unwrap_or(b"INFO");
     if sub.eq_ignore_ascii_case(b"DOCS") {
@@ -207,43 +210,35 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
             }
         }
     } else if sub.eq_ignore_ascii_case(b"LIST") {
-        let filtered = match a.len() {
-            2 => None,
-            5 if a.at(2).eq_ignore_ascii_case(b"FILTERBY") => Some((a.at(3), a.at(4))),
-            _ => {
+        if a.len() == 2 {
+            let rows = metadata::names();
+            count(out, b'*', rows.len());
+            for row in rows {
+                keyspec_string(out, row.display);
+            }
+        } else if a.len() == 5 && a.at(2).eq_ignore_ascii_case(b"FILTERBY") {
+            let (kind, value) = (a.at(3), a.at(4));
+            if kind.eq_ignore_ascii_case(b"PATTERN") {
+                let matches = super::scan::config_pattern(value);
+                list_matching(out, |row| matches(row.lookup.as_bytes()));
+            } else if kind.eq_ignore_ascii_case(b"ACLCAT") {
+                list_matching(out, |row| {
+                    row.details()
+                        .categories()
+                        .iter()
+                        .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(value))
+                });
+            } else if kind.eq_ignore_ascii_case(b"MODULE") {
+                list_matching(out, |row| {
+                    row.details()
+                        .module()
+                        .is_some_and(|module| module.as_bytes().eq_ignore_ascii_case(value))
+                });
+            } else {
                 resp::error(out, "-ERR syntax error");
-                return;
             }
-        };
-        let mut names = Vec::new();
-        for row in metadata::names() {
-            let key = row.lookup;
-            let hit = match filtered {
-                None => true,
-                Some((k, p)) if k.eq_ignore_ascii_case(b"PATTERN") => {
-                    super::scan::config_pattern_matches(p, key.as_bytes())
-                }
-                Some((k, p)) if k.eq_ignore_ascii_case(b"ACLCAT") => row
-                    .details()
-                    .categories()
-                    .iter()
-                    .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(p)),
-                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => row
-                    .details()
-                    .module()
-                    .is_some_and(|module| module.as_bytes().eq_ignore_ascii_case(p)),
-                _ => {
-                    resp::error(out, "-ERR syntax error");
-                    return;
-                }
-            };
-            if hit {
-                names.push(row.display);
-            }
-        }
-        count(out, b'*', names.len());
-        for name in names {
-            keyspec_string(out, name);
+        } else {
+            resp::error(out, "-ERR syntax error");
         }
     } else if sub.eq_ignore_ascii_case(b"GETKEYS") || sub.eq_ignore_ascii_case(b"GETKEYSANDFLAGS") {
         if a.len() < 3 {
@@ -331,6 +326,17 @@ pub(crate) fn visit_keys<'a>(
     visit_key_spec::<true>(a, base, metadata, visit)
 }
 
+// The caller owns validation and error timing. EXEC can safely clip malformed
+// counted ranges to the available arguments while the catalog rejects them.
+pub(crate) fn key_range(
+    args: Args<'_>,
+    first: usize,
+    count: usize,
+    step: usize,
+) -> impl Iterator<Item = &[u8]> {
+    args.tail(first).step_by(step).take(count)
+}
+
 fn visit_key_spec<'a, const EXECUTION: bool>(
     a: Args<'a>,
     base: usize,
@@ -340,8 +346,7 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
     let name = metadata.lookup;
     let specs = metadata.details().specs().as_array().unwrap();
     let n = a.len() - base;
-    let arity = metadata.arity;
-    if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
+    if !metadata.accepts_arity(n) {
         return Err("-ERR Invalid number of arguments specified for command");
     }
     if !EXECUTION && matches!(name, "ft.get" | "ft.del") && n < 3 {
@@ -380,7 +385,19 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
         }
         return Ok(());
     }
-    let mut found_key = false;
+    if matches!(name, "xread" | "xreadgroup") {
+        let args = a.skip(base);
+        let req = if name == "xreadgroup" {
+            super::stream_request::<true>(args)
+        } else {
+            super::stream_request::<false>(args)
+        }
+        .map_err(|_| "-ERR Invalid arguments specified for command")?;
+        for key in req.streams.keys() {
+            visit(key, &specs[0]["flags"])?;
+        }
+        return Ok(());
+    }
     for rule in specs {
         let begin = &rule["begin_search"];
         let find = &rule["find_keys"];
@@ -443,13 +460,11 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
         {
             return Err("-ERR Invalid arguments specified for command");
         }
-        for i in 0..count_keys {
-            visit(a.at(base + first + i * step), &rule["flags"])?;
-            found_key = true;
+        if count_keys > 0 {
+            for key in key_range(a, base + first, count_keys, step) {
+                visit(key, &rule["flags"])?;
+            }
         }
-    }
-    if !found_key && matches!(name, "xread" | "xreadgroup") {
-        return Err("-ERR Invalid arguments specified for command");
     }
     Ok(())
 }
@@ -470,18 +485,23 @@ pub(crate) fn replica_write(a: Args<'_>) -> bool {
 
 /// Redis validates container and subcommand arity before mode admission.
 pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
+    validate_known_family(a, out, metadata::resolve(a).map(|(_, row)| row))
+}
+
+pub(crate) fn validate_known_family(
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    row: Option<&Metadata>,
+) -> bool {
     if a.len() < 2 {
         resp::wrong_arity(out, a.at(0));
         return false;
     }
-    let Some((_, metadata)) = super::metadata::named(a.at(0))
-        .and_then(|(_, family)| super::metadata::child(family, a.at(1)))
-    else {
+    let Some(metadata) = row.filter(|row| row.lookup.contains('|')) else {
         resp::unknown_command(out, a);
         return false;
     };
-    let arity = metadata.arity;
-    if (arity > 0 && a.len() != arity as usize) || (arity < 0 && a.len() < (-arity) as usize) {
+    if !metadata.accepts_arity(a.len()) {
         resp::wrong_arity(out, metadata.lookup.as_bytes());
         false
     } else {

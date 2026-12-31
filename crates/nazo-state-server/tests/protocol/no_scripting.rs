@@ -1,12 +1,9 @@
-use super::{Directory, Frame, Limits, RespVersion, Server, decode, expect, frame, hello, message};
+use super::{Directory, Frame, Limits, RespVersion, Server, decode, expect, hello};
 use nazo_state::{ByteStore, DurableStore, WriteStore};
 use nazo_state_server::EmbeddedCommands;
-use std::{collections::BTreeMap, io::Write, net::TcpStream};
+use std::collections::BTreeMap;
 
-fn request(socket: &mut TcpStream, version: RespVersion, args: &[&[u8]]) -> Vec<u8> {
-    socket.write_all(&frame(args)).unwrap();
-    message(socket, version)
-}
+use super::request;
 
 #[test]
 fn no_scripting_discovery_and_configuration_match_compiled_commands() {

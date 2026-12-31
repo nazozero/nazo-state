@@ -4,37 +4,15 @@ mod protocol;
 mod limits;
 
 use nazo_state::{Change, DurableStore, FixedClock};
-use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-struct Directory(PathBuf);
-
-impl Directory {
-    fn new() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let root = std::env::temp_dir();
-        loop {
-            let id = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = root.join(format!("nazo-server-test-{}-{id}", std::process::id()));
-            match fs::create_dir(&path) {
-                Ok(()) => return Self(path),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => panic!("temporary directory: {e}"),
-            }
-        }
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 struct Server {
     child: Child,
@@ -52,7 +30,7 @@ impl Server {
 
     fn with_databases(directory: Option<&Path>, mode: Option<&str>, count: Option<&str>) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
-        cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
+        cmd.args(["127.0.0.1:0", "8"]);
         if let Some(path) = directory {
             cmd.arg(path);
             if let Some(mode) = mode {
@@ -65,7 +43,11 @@ impl Server {
         if let Some(count) = count {
             cmd.args(["--databases", count]);
         }
-        let mut child = cmd.spawn().unwrap();
+        Self::spawn(cmd)
+    }
+
+    fn spawn(mut cmd: Command) -> Self {
+        let mut child = cmd.stdout(Stdio::piped()).spawn().unwrap();
         let mut line = String::new();
         BufReader::new(child.stdout.take().unwrap())
             .read_line(&mut line)
@@ -131,7 +113,7 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
             &mut client,
             &[
                 &[b"SET", b"k", b"ttl", b"PX", b"60000"],
-                &[b"MSET", b"k", b"first", b"", b"\0", b"k", b"last"],
+                &[b"MSET", b"k", b"first", b"", b"\0", b"k", b"last", b"kept", b"v"],
                 &[b"MSET", b"k", b"uncommitted", b"dangling"],
                 &[b"MGET", b"", b"k", b"dangling"],
                 &[b"PTTL", b"k"],
@@ -140,14 +122,15 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
             ],
             b"+OK\r\n+OK\r\n-ERR wrong number of arguments for 'mset' command\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
         );
-        drop(client);
-        drop(server);
         if storage.is_some() {
+            expect(&mut client, &[&[b"NZSYNC"]], b"+OK\r\n");
+            drop(client);
+            drop(server);
             let reopened = Server::start(storage);
             expect(
                 &mut reopened.connect(),
-                &[&[b"MGET", b"k", b"", b"dangling"]],
-                b"*3\r\n$-1\r\n$-1\r\n$-1\r\n",
+                &[&[b"MGET", b"k", b"", b"dangling", b"kept"]],
+                b"*4\r\n$-1\r\n$-1\r\n$-1\r\n$1\r\nv\r\n",
             );
         }
     }
@@ -256,6 +239,7 @@ fn exact_absolute_deadline_survives_reopen() {
             b"+OK\r\n",
         );
         let server = if storage.is_some() {
+            expect(&mut server.connect(), &[&[b"NZSYNC"]], b"+OK\r\n");
             drop(server);
             Server::start(storage)
         } else {
@@ -526,6 +510,7 @@ fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
         ],
         b"+OK\r\n$4\r\nhigh\r\n:0\r\n:1\r\n",
     );
+    expect(&mut selected, &[&[b"NZSYNC"]], b"+OK\r\n");
     drop((selected, default, server));
     let server = Server::with_databases(Some(&dir.0), None, Some("unlimited"));
     expect(

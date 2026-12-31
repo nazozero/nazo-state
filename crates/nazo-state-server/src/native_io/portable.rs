@@ -73,7 +73,13 @@ mod notifications {
             Ok(())
         }
 
-        pub(crate) fn modify(&mut self, fd: RawSocket, index: usize, mask: i16) -> io::Result<()> {
+        pub(crate) fn modify(
+            &mut self,
+            fd: RawSocket,
+            index: usize,
+            _before: i16,
+            mask: i16,
+        ) -> io::Result<()> {
             debug_assert_eq!(self.registered[index], Some(fd));
             // SAFETY: modify is called with the live source from this slot.
             let source = unsafe { Borrowed::borrow_raw(fd) };
@@ -176,7 +182,3 @@ pub(crate) fn resource_pressure(error: &io::Error) -> bool {
     let pressure = matches!(error.raw_os_error(), Some(wsa::WSAEMFILE | wsa::WSAENOBUFS));
     pressure || error.kind() == io::ErrorKind::OutOfMemory
 }
-
-#[cfg(test)]
-#[path = "../../tests/unit/native_io/portable.rs"]
-mod tests;

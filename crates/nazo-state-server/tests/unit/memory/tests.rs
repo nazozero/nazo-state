@@ -3,6 +3,52 @@ use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Duration;
 
+#[cfg(not(feature = "search"))]
+#[test]
+fn borrowed_put_schedules_only_admitted_field_expiry_and_respects_replacements() -> io::Result<()> {
+    use nazo_state::native::{catalog, encode_hash_expirations};
+
+    let m = Memory::new(1);
+    let fields = [
+        (b"f".as_slice(), b"v".as_slice(), Some(1)),
+        (b"g", b"w", None),
+    ];
+    let Change::Put { value, .. } = encode_hash_expirations(fields)? else {
+        panic!()
+    };
+    let Change::Put { value: plain, .. } = encode_hash_expirations([fields[1]])? else {
+        panic!()
+    };
+    let deadline = Some(Instant::now() + Duration::from_secs(3600));
+    Engine::put(&m, b"h", &value, deadline)?;
+    assert_eq!(m.native_sweep_subexpiry(8)?, 1);
+    m.read_entry(b"h", |row| {
+        let row = row.unwrap();
+        assert_eq!(row.value, plain);
+        assert_eq!(row.expires_at, deadline);
+    });
+    assert_eq!(m.native_sweep_subexpiry(8)?, 0);
+
+    Engine::put(&m, b"h", &value, None)?;
+    Engine::put(&m, b"h", b"replacement", None)?;
+    m.native_sweep_subexpiry(8)?;
+    assert_eq!(
+        m.get_owned(b"h").as_deref(),
+        Some(b"replacement".as_slice())
+    );
+    assert_eq!(m.native_sweep_subexpiry(8)?, 0);
+
+    m.set(catalog::SEARCH, b"[[],[],[],1]");
+    let error = Engine::put(&m, b"h", &value, None).unwrap_err();
+    assert!(catalog::missing_search(&error));
+    assert_eq!(
+        m.get_owned(b"h").as_deref(),
+        Some(b"replacement".as_slice())
+    );
+    assert_eq!(m.native_sweep_subexpiry(8)?, 0);
+    Ok(())
+}
+
 #[test]
 fn recycling_classes_and_deadlines_preserves_every_byte() {
     let m = Memory::new(1);

@@ -88,8 +88,10 @@ impl Documents {
                                 .unwrap()
                                 .iter()
                                 .filter_map(|child| {
-                                    let name = child.as_str()?.to_ascii_lowercase();
-                                    Some((catalog.get(&name)?[0].as_str()?, docs.get(&name)?))
+                                    // Only feature filtering may remove a validated child.
+                                    let name = child.as_str().unwrap().to_ascii_lowercase();
+                                    let row = catalog.get(&name)?;
+                                    Some((row[0].as_str().unwrap(), &docs[&name]))
                                 })
                                 .collect();
                             self.header(tokens, '%', children.len());

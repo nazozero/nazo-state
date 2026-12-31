@@ -18,6 +18,52 @@ fn listener() -> (Arc<KeyObserver>, Events) {
 }
 
 #[test]
+fn each_insert_publishes_once_across_owners_and_expired_rows() -> io::Result<()> {
+    use nazo_state::{AccessConfig, AccessMode};
+
+    for key in [b"k".as_slice(), &[b'x'; 256]] {
+        for value in [b"foo".as_slice(), &[b'v'; 4096]] {
+            for owned in [false, true] {
+                let db = ByteStore::new(1);
+                db.configure_access(AccessConfig {
+                    mode: AccessMode::Lfu,
+                    lfu_log_factor: 0,
+                    ..Default::default()
+                })?;
+                let (observer, events) = listener();
+                db.observe_keys(&observer);
+                let insert = || {
+                    if owned {
+                        db.insert_bytes(key, value.to_vec())
+                    } else {
+                        db.insert(key, value)
+                    }
+                };
+                for step in 0..4 {
+                    if step == 3 {
+                        db.put(key, value, Some(Instant::now()))?;
+                        events.lock().unwrap().clear();
+                    }
+                    let watch = db.watch_keys(&[key])?;
+                    match step {
+                        1 => assert_eq!(insert().as_deref(), Some(value)),
+                        2 => db.set(key, value),
+                        _ => assert!(insert().is_none()),
+                    }
+                    assert!(!watch[0].unchanged_at(Instant::now()));
+                    assert_eq!(
+                        std::mem::take(&mut *events.lock().unwrap()),
+                        [(key.to_vec(), KeyPublication::Write)]
+                    );
+                    assert_eq!(db.key_memory(key).unwrap().frequency, [5, 6, 7, 5][step]);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn publications_preserve_semantic_writes_and_exclude_representation_changes() -> io::Result<()> {
     let db = ByteStore::new(4);
     let (first, events) = listener();
@@ -388,25 +434,20 @@ fn native_mutator_misses_publish_expiry_under_the_existing_guard() -> io::Result
 #[test]
 #[cfg(feature = "persistence")]
 fn native_expiry_misses_preserve_each_durable_publication_contract() -> io::Result<()> {
-    for early in [false, true] {
+    fn check<const SYNC: bool>() -> io::Result<()> {
         let path =
-            std::env::temp_dir().join(format!("nazo-native-expiry-{early}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("nazo-native-expiry-{SYNC}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
-        if early {
-            native_expiry_lookups(&nazo_state::PublishFirstStore::<true>::open_with_shards(
-                &path, 4,
-            )?)?;
-        } else {
-            native_expiry_lookups(&nazo_state::PersistentStore::<true>::open_with_shards(
-                &path, 4,
-            )?)?;
-        }
-        let reopened = nazo_state::PersistentStore::<true>::open_with_shards(&path, 4)?;
+        native_expiry_lookups(&nazo_state::PersistentStore::<SYNC>::open_with_shards(
+            &path, 4,
+        )?)?;
+        let reopened = nazo_state::PersistentStore::<SYNC>::open_with_shards(&path, 4)?;
         reopened.read(b"expired", |row| assert!(row.is_none()))?;
         drop(reopened);
-        std::fs::remove_dir_all(path)?;
+        std::fs::remove_dir_all(path)
     }
-    Ok(())
+    check::<false>()?;
+    check::<true>()
 }
 
 #[test]
@@ -423,11 +464,7 @@ fn conditional_replacement_reclaims_expired_physical_rows_without_replacing_them
             b"old".as_slice(),
         ),
     ] {
-        for replica in [
-            #[cfg(feature = "replication")]
-            true,
-            false,
-        ] {
+        let check = |replica: bool| -> io::Result<()> {
             db.put(key, value, Some(Instant::now() - Duration::from_secs(1)))?;
             events.lock().unwrap().clear();
             #[cfg(feature = "replication")]
@@ -441,7 +478,11 @@ fn conditional_replacement_reclaims_expired_physical_rows_without_replacing_them
                 *events.lock().unwrap(),
                 [(key.to_vec(), KeyPublication::Write)]
             );
-        }
+            Ok(())
+        };
+        #[cfg(feature = "replication")]
+        check(true)?;
+        check(false)?;
     }
     Ok(())
 }

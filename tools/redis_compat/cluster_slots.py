@@ -1,18 +1,17 @@
 """Classic slot transfer preconditions and retained-key views on owned clusters."""
-import argparse
 import binascii
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 from threading import Barrier
 import time
 
-from persistence import plain, redis_server
-from streams import server
-from topology import free_port, wait_for
+from cluster_support import create_cluster, primary_ports, wait_for_cluster
+from compat_support import module_parser, write_report
+from persistence import plain
+from topology import wait_for
 from wire import Connection
 
 
@@ -23,28 +22,14 @@ def run(args, output):
         modes += [('nazo-memory', None), ('nazo-sync', 'sync')]
     for mode, durability in modes:
       with TemporaryDirectory() as temporary, ExitStack() as stack:
-        root = Path(temporary)
-        ports = []
-        for node in range(3):
-            directory = root / str(node)
-            directory.mkdir()
-            extra = ['--cluster-enabled', 'yes', '--cluster-bus-port-protected-mode', 'no',
-                     '--cluster-port', str(free_port()), '--cluster-node-timeout', '1000',
-                     '--cluster-config-file', str(directory / 'nodes.conf'),
-                     '--enable-debug-command', 'yes']
-            instance = (redis_server(args, directory, extra_args=extra) if mode == 'redis'
-                        else server(args.nazo_server, directory, durability, extra_args=extra))
-            ports.append(stack.enter_context(instance))
-        created = subprocess.run([str(args.redis_server.parent / 'redis-cli'), '--cluster', 'create',
-                                  *[f'127.0.0.1:{port}' for port in ports],
-                                  '--cluster-replicas', '0', '--cluster-yes'],
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
-        assert created.returncode == 0, created.stdout.decode()
+        ports = list(primary_ports(stack, args, Path(temporary), mode, durability,
+                                   extra_args=('--enable-debug-command', 'yes')))
+        create_cluster(args, ports)
         used = set()
         for protocol in (2, 3):
           with ExitStack() as clients_stack:
             clients = [clients_stack.enter_context(closing(Connection(port, protocol))) for port in ports]
-            wait_for(lambda: all('cluster_state:ok' in plain(c.request('CLUSTER', 'INFO')) for c in clients))
+            wait_for_cluster(clients)
             ids = [plain(c.request('CLUSTER', 'MYID')) for c in clients]
             source, destination = clients[:2]
 
@@ -224,14 +209,7 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = module_parser(__doc__)
     parser.add_argument('--scope', choices=('all', 'epochs'), default='all')
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        summary = run(args, output)
-    print(json.dumps(summary, sort_keys=True))
+    summary = write_report(parser, run)
     raise SystemExit(bool(summary['failures']))

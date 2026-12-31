@@ -319,14 +319,17 @@ def failed_vote_write(args, root):
         with closing(Connection(node.port)) as c:
             assert c.request('SENTINEL', 'MONITOR', 'io', '127.0.0.1', 9, 1) == ['+', 'OK']
             identity = c.request('SENTINEL', 'MYID')
-            temporary = root / 'sentinel-state.tmp'
-            temporary.mkdir()
+            target = root / 'sentinel-state.json'
+            committed = root / 'committed.json'
+            target.rename(committed)
+            target.mkdir()
             try:
                 first = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'a' * 40)
                 repeated = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'b' * 40)
                 assert first[0] == repeated[0] == '-', (first, repeated)
             finally:
-                temporary.rmdir()
+                target.rmdir()
+                committed.rename(target)
             vote = c.request('SENTINEL', 'IS-MASTER-DOWN-BY-ADDR', '127.0.0.1', 9, 37, 'b' * 40)
             assert value(vote)[1:] == ['a' * 40, 37], vote
         node.stop(); node.start()

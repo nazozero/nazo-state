@@ -13,7 +13,6 @@ mod ordered;
 #[cfg(target_os = "linux")]
 mod overlap;
 mod pipeline;
-mod publish_first;
 mod recovery;
 mod set_redo;
 mod store;
@@ -23,7 +22,6 @@ mod zset_redo;
 
 pub use ordered::OrderedBatch;
 pub use pipeline::CommitPort;
-pub use publish_first::PublishFirstStore;
 pub(crate) use recovery::Recovery;
 pub use store::{
     DurablePreparedRead, DurableStore, PersistentStore, WritePreparedRead, WriteStore,

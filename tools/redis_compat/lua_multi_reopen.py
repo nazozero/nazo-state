@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import WAL_OPTIONS
 from matrix import running
 from wire import Connection
 
@@ -13,8 +14,7 @@ def check(binary, mode, version):
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
         command = [str(binary), "127.0.0.1:0", "32", str(directory / "store")]
-        if mode == "write":
-            command += ["--appendfsync", "no", "--ack-after-write", "yes"]
+        command.extend(WAL_OPTIONS[mode])
         with (running(command, directory, crash=True) as port,
               closing(Connection(port, version)) as client,
               closing(Connection(port, version)) as peer):

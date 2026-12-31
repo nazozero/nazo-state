@@ -1,6 +1,7 @@
+use super::transaction::PendingRow;
 use super::{
-    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Effects, Heap, Instant, OnceLock,
-    Packed, Payload, ResidentEdit, RetiredPayload, SHORT_KEY, SetView, Table, Totals, io,
+    Arc, Bucket, ByteStore, Container, ContainerDelta, Effects, Heap, Instant, OnceLock, Packed,
+    Payload, ResidentEdit, RetiredPayload, SHORT_KEY, SetView, Table, Totals, io,
 };
 use crate::native::{
     SequenceEdit,
@@ -57,29 +58,28 @@ impl NativeSequence {
 }
 impl Table {
     pub(in crate::byte_memory) fn resident_sequence(&self, b: Bucket) -> Option<&NativeSequence> {
-        match b {
-            Bucket::Short(_) => None,
-            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Sequence(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
-            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Native(c) => match c.as_ref() {
-                    Container::Sequence(h) => Some(h),
-                    _ => None,
-                },
-                _ => None,
-            },
+        match self.container(b)? {
+            Container::Sequence(base) => Some(base),
+            _ => None,
         }
     }
 }
 
 impl Table {
-    pub(super) fn publish_sequence(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
-        self.mutate_sequence(b, |h| h.pages.publish(patch))
+    pub(super) fn publish_sequence(
+        &mut self,
+        b: Bucket,
+        patch: &Patch,
+        first_producer: impl FnOnce(),
+    ) -> Option<RetiredPayload> {
+        self.mutate_sequence(b, |h| {
+            let tracked = h.has_subexpiry();
+            let old = h.pages.publish(patch);
+            if !tracked && h.has_subexpiry() {
+                first_producer();
+            }
+            old
+        })
     }
     fn mutate_sequence(
         &mut self,
@@ -297,6 +297,12 @@ impl ByteStore {
             Ok(c) => c,
             Err(e) => return Some(Err(e)),
         };
+        if changed && patch.log().is_empty() {
+            let mut t = guard.track();
+            t.observe_set(b);
+            t.invalidate(key);
+            return Some(Ok(()));
+        }
         if changed
             && let Err(e) = submit(
                 patch.log(),
@@ -316,7 +322,7 @@ impl ByteStore {
             retired = t.remove(b);
             t.touch(key);
         } else if changed {
-            retired = t.publish_sequence(b, &patch);
+            retired = t.publish_sequence(b, &patch, || self.note_subexpiry(key));
             t.modified(b);
             t.touch(key);
         } else {
@@ -342,16 +348,13 @@ impl ByteStore {
         let mut t = self.shards[id].table.get_mut();
         let invalid =
             || io::Error::new(io::ErrorKind::InvalidData, "sequence predecessor mismatch");
-        let mut b = t.find(hash, key).ok_or_else(invalid)?;
-        if t.set_deadline_at(b) != at {
-            return Err(invalid());
-        }
+        let mut b = t.delta_predecessor(hash, key, at).ok_or_else(invalid)?;
         // A checkpoint encodes the logical sequence, not its storage class.
         // A list that shrank in place may now fit a compact row. Only a
         // subsequent delta needs the directory back.
         if matches!(b, Bucket::Short(_)) {
             let raw = t.physical_entry(b).value.to_vec();
-            t.install_heap(&self.hash, hash, key, raw, at);
+            t.install_heap(&self.hash, hash, Heap::owned(key, raw), at, protect);
             t.remove(b);
             b = t.find(hash, key).ok_or_else(invalid)?;
         }
@@ -374,77 +377,45 @@ impl ByteStore {
         if len == 0 {
             return Err(invalid());
         }
-        t.publish_sequence(b, &patch);
+        // Recovery rebuilds the scheduler once from the final live rows.
+        t.publish_sequence(b, &patch, || {});
         t.set_no_evict(b, protect);
         Ok(())
     }
 }
 pub(super) struct Pending<'a> {
-    pub(super) row: usize,
-    key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     base: &'a NativeSequence,
-    deadline: Option<Instant>,
-    protected: bool,
-    access: Option<crate::AccessState>,
-    notify: fn(&[u8]),
     edits: std::cell::RefCell<Patch>,
 }
-impl<'a> Batch<'a> {
-    pub(super) fn sequence_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (a, b) = self.sequence_range.get();
-        let rows = &self.sequences[a..b];
-        rows.binary_search_by_key(&k, |p| p.key)
-            .ok()
-            .map(|i| &rows[i])
-    }
-}
 impl<'a> Pending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: &'a NativeSequence,
-        deadline: Option<Instant>,
-        protected: bool,
-        access: Option<crate::AccessState>,
-        notify: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: &'a NativeSequence) -> Self {
         Self {
             row,
-            key,
             base,
-            deadline,
-            protected,
-            access,
-            notify,
             edits: base.pages.patch().into(),
         }
     }
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        if let Some(a) = &self.access {
-            a.reference().observe();
-        }
-
-        (
-            self.base.pages.visible_count(&self.edits.borrow()),
-            self.deadline,
-        )
+        self.row
+            .metadata(self.base.pages.visible_count(&self.edits.borrow()))
     }
     pub(super) fn with<R>(&self, f: impl FnOnce(SetView<'_>) -> R) -> R {
         f(self.base.pages.view(Some(&self.edits.borrow())))
     }
     pub(super) fn edit(&self, edit: SequenceEdit<'_, '_>) -> io::Result<()> {
         if self.edits.borrow_mut().edit(&self.base.pages, edit)? {
-            if let Some(a) = &self.access {
-                a.reference().modified()
-            }
-            (self.notify)(self.key);
+            self.row.modified();
         }
         Ok(())
     }
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let access = self.access.as_ref().map(|a| a.word());
+        let access = self.row.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
         let changed = !patch.log().is_empty();
+        if !changed && matches!(&patch, Patch::List(p) if p.invalidate) {
+            return Ok(Some(crate::TransactionEdit::Touch));
+        }
         if !changed && access.is_none() {
             return Ok(None);
         }
@@ -454,9 +425,9 @@ impl<'a> Pending<'a> {
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Sequence(Box::new(patch)),
-                previous: self.deadline,
-                deadline: self.deadline,
-                protected: self.protected,
+                previous: self.row.deadline,
+                deadline: self.row.deadline,
+                protected: self.row.protected,
                 timed: false,
                 len: self.base.canonical_len(),
                 count: self.base.count(),

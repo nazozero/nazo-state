@@ -1366,7 +1366,7 @@ fn vector_read_holds_the_transaction_guard_and_expiry_is_scheduled() -> std::io:
         })?
         .unwrap();
     assert!(table.try_write().is_some());
-    let replacement = NativeVector::new(2, 2, 16, 64, Quantization::Q8, &[1., 0.])?;
+    let replacement = NativeVector::new(2, 2, 16, 64, Quantization::Q8, &[1., 0.], None)?;
     replacement.vadd(b"b", &[1., 0.], None)?;
     let at = Instant::now();
     let mut guard = table.write();

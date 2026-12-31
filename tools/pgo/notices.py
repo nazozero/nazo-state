@@ -65,16 +65,11 @@ def dependency(p):
     choice = next((x for x, expressions in CHOICES.items() if p["license"] in expressions), None)
     source = p["source"] or ""
     root = Path(p["manifest_path"]).parent
-    if p["license"] == "MIT" and re.fullmatch(
-            r"git\+https://github\.com/nazozero/DiskANN\?rev=([0-9a-f]{40})#\1", source):
-        # DiskANN crates share the license and NSG attribution at the checkout root.
-        files = [root.parent / "LICENSE.txt", root.parent / "NOTICE.txt"]
-    elif choice and source.startswith("registry+https://github.com/rust-lang/crates.io-index"):
-        files = sorted(f for f in root.rglob("*") if f.is_file() and
-                       re.match(r"^(license|licence|copying|notice|copyright|third[-_]party)([._-]|$)", f.name, re.I))
-    else:
+    if not choice or source != "registry+https://github.com/rust-lang/crates.io-index":
         raise ValueError(f"Review {label}: {p['source']} {p['license']}")
-    if not files and label in {"i_key_sort-0.10.3", "pagefind_stem-0.2.0"}:
+    files = sorted(f for f in root.rglob("*") if f.is_file() and
+                   re.match(r"^(license|licence|copying|notice|copyright|third[-_]party)([._-]|$)", f.name, re.I))
+    if not files and label in {"diskann-wide-0.64.0", "i_key_sort-0.10.3", "pagefind_stem-0.2.0"}:
         files = [Path(__file__).parent / "licenses" / (label + ".txt")]
     # These packages publish an Apache option but omit a separate license file.
     if not files and label not in {"geo-0.33.1", "i_overlay-4.5.2", "rstar-0.12.2",

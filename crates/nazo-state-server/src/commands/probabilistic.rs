@@ -17,34 +17,9 @@ fn number(a: &[u8]) -> io::Result<f64> {
         .filter(|v: &f64| v.is_finite())
         .ok_or_else(|| invalid("ERR bad error rate"))
 }
-fn flag(out: &mut Vec<u8>, value: bool, v: RespVersion) {
-    if v == RespVersion::Resp3 {
-        out.extend_from_slice(if value { b"#t\r\n" } else { b"#f\r\n" });
-    } else {
-        int(out, i64::from(value));
-    }
-}
 fn decimal(out: &mut Vec<u8>, n: f64, v: RespVersion) {
     let text = super::module_number::number_text(if n == 0. { 0. } else { n }, RespVersion::Resp3);
-    if v == RespVersion::Resp3 {
-        out.push(b',');
-        out.extend_from_slice(text.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        bulk(out, Some(text.as_bytes()));
-    }
-}
-fn field(out: &mut Vec<u8>, name: &str) {
-    out.push(b'+');
-    out.extend_from_slice(name.as_bytes());
-    out.extend_from_slice(b"\r\n");
-}
-fn header(out: &mut Vec<u8>, n: usize, v: RespVersion) {
-    count(
-        out,
-        if v == RespVersion::Resp3 { b'%' } else { b'*' },
-        n * if v == RespVersion::Resp3 { 1 } else { 2 },
-    );
+    crate::resp::double(out, text.as_bytes(), v == RespVersion::Resp3);
 }
 fn bools(out: &mut Vec<u8>, results: Vec<io::Result<bool>>, multi: bool, ver: RespVersion) {
     if multi {
@@ -52,7 +27,7 @@ fn bools(out: &mut Vec<u8>, results: Vec<io::Result<bool>>, multi: bool, ver: Re
     }
     for result in results {
         match result {
-            Ok(v) => flag(out, v, ver),
+            Ok(v) => resp::boolean(out, v, ver),
             Err(e) => module_error(out, &e),
         }
     }
@@ -113,6 +88,42 @@ fn execute_inner<E: Engine>(
     }
     if verb.starts_with(b"CMS.") {
         return count_min(engine, verb, a, out, v);
+    }
+    if matches!(
+        verb,
+        b"BF.EXISTS" | b"BF.MEXISTS" | b"CF.EXISTS" | b"CF.MEXISTS" | b"CF.COUNT"
+    ) {
+        if !super::metadata::accepts_arity(verb, n) {
+            resp::wrong_arity(out, a.at(0));
+            return Ok(true);
+        }
+        let multi = matches!(verb, b"BF.MEXISTS" | b"CF.MEXISTS");
+        let numeric = verb == b"CF.COUNT";
+        let mut reply = |sketch: Option<Sketch<'_>>| {
+            if multi {
+                count(out, b'*', n - 2);
+            }
+            for item in a.tail(2) {
+                let hits = match &sketch {
+                    Some(Sketch::Bloom(filter)) => u64::from(filter.contains(item)),
+                    Some(Sketch::Cuckoo(filter)) => filter.count(item),
+                    None => 0,
+                    _ => unreachable!(),
+                };
+                if numeric {
+                    int(out, hits as i64);
+                } else {
+                    resp::boolean(out, hits != 0, v);
+                }
+            }
+            Ok(())
+        };
+        // Only membership queries treat a different key type as an absent filter.
+        match Native::new(Adapter(engine)).sketch_read(a.at(1), verb[0], &mut reply) {
+            Err(e) if SketchError::WrongType.matches(&e) => reply(None)?,
+            result => result?,
+        }
+        return Ok(true);
     }
     if matches!(
         verb,
@@ -367,7 +378,7 @@ fn topk<E: Engine>(
             count(out, b'*', n - 2);
             for item in a.tail(2) {
                 if verb == b"TOPK.QUERY" {
-                    flag(out, t.contains(item), v);
+                    resp::boolean(out, t.contains(item), v);
                 } else {
                     int(out, i64::from(t.count(item)));
                 }
@@ -398,12 +409,12 @@ fn topk<E: Engine>(
             let Some(Sketch::TopK(t)) = s else {
                 return Err(invalid("TopK: key does not exist"));
             };
-            header(out, 4, v);
+            resp::map_header(out, 4, v);
             for (name, amount) in [("k", t.k), ("width", t.width), ("depth", t.depth)] {
-                field(out, name);
+                resp::simple(out, name);
                 int(out, i64::from(amount));
             }
-            field(out, "decay");
+            resp::simple(out, "decay");
             decimal(out, t.decay, v);
             Ok(())
         })?,
@@ -439,7 +450,7 @@ fn bloom_reserve(a: Args<'_>) -> io::Result<Bloom<'static>> {
     Bloom::new(capacity, error, expansion, scalable)
 }
 
-struct BloomInsert {
+struct FilterInsert {
     capacity: u64,
     error: f64,
     expansion: u32,
@@ -447,51 +458,50 @@ struct BloomInsert {
     nocreate: bool,
     from: usize,
 }
-impl BloomInsert {
-    fn parse(a: Args<'_>, insert: bool) -> io::Result<Self> {
-        let n = a.len();
-        let (mut capacity, mut error, mut expansion, mut scalable, mut nocreate) =
-            (100, 0.01, 2, true, false);
-        let mut from = 2;
-        if insert {
-            while from < n && !is(a.at(from), b"ITEMS") {
-                let word = a.at(from);
-                from += 1;
-                if is(word, b"NONSCALING") {
-                    scalable = false;
-                    continue;
-                }
-                if is(word, b"NOCREATE") {
-                    nocreate = true;
-                    continue;
-                }
-                let arg = a
-                    .get(from)
-                    .ok_or_else(|| invalid("ERR unknown argument received"))?;
-                from += 1;
-                if is(word, b"CAPACITY") {
-                    capacity = integer(arg)?;
-                } else if is(word, b"ERROR") {
-                    error = number(arg)?;
-                } else if is(word, b"EXPANSION") {
-                    expansion = integer(arg)?;
-                } else {
-                    return Err(invalid("ERR unknown argument received"));
-                }
-            }
-            if from == n {
-                return Err(invalid("ERR no items to insert"));
-            }
-            from += 1;
+impl FilterInsert {
+    fn parse(a: Args<'_>, verb: &[u8]) -> io::Result<Self> {
+        let bloom = verb.starts_with(b"BF.");
+        let mut options = Self {
+            capacity: if bloom { 100 } else { 1024 },
+            error: 0.01,
+            expansion: 2,
+            scalable: true,
+            nocreate: false,
+            from: 2,
+        };
+        if !matches!(verb, b"BF.INSERT" | b"CF.INSERT" | b"CF.INSERTNX") {
+            return Ok(options);
         }
-        Ok(Self {
-            capacity,
-            error,
-            expansion,
-            scalable,
-            nocreate,
-            from,
-        })
+        let unknown = || {
+            invalid(if bloom {
+                "ERR unknown argument received"
+            } else {
+                "ERR unknown argument"
+            })
+        };
+        while let Some(word) = a.get(options.from) {
+            options.from += 1;
+            if is(word, b"ITEMS") {
+                return Ok(options);
+            } else if is(word, b"NOCREATE") {
+                options.nocreate = true;
+            } else if bloom && is(word, b"NONSCALING") {
+                options.scalable = false;
+            } else {
+                let arg = a.get(options.from).ok_or_else(unknown)?;
+                options.from += 1;
+                if is(word, b"CAPACITY") {
+                    options.capacity = integer(arg)?;
+                } else if bloom && is(word, b"ERROR") {
+                    options.error = number(arg)?;
+                } else if bloom && is(word, b"EXPANSION") {
+                    options.expansion = integer(arg)?;
+                } else {
+                    return Err(unknown());
+                }
+            }
+        }
+        Err(invalid("ERR no items to insert"))
     }
 }
 fn bloom<E: Engine>(
@@ -519,14 +529,14 @@ fn bloom<E: Engine>(
                 resp::wrong_arity(out, a.at(0));
                 return Ok(true);
             }
-            let BloomInsert {
+            let FilterInsert {
                 capacity,
                 error,
                 expansion,
                 scalable,
                 nocreate,
                 from,
-            } = BloomInsert::parse(a, verb == b"BF.INSERT")?;
+            } = FilterInsert::parse(a, verb)?;
             let values = db.sketch_update(
                 key,
                 b'B',
@@ -556,33 +566,6 @@ fn bloom<E: Engine>(
                 },
             )?;
             bools(out, values, verb != b"BF.ADD", v);
-        }
-        b"BF.EXISTS" | b"BF.MEXISTS" if n >= 3 => {
-            if verb == b"BF.EXISTS" && n != 3 {
-                resp::wrong_arity(out, a.at(0));
-                return Ok(true);
-            }
-            let multi = verb == b"BF.MEXISTS";
-            let result = db.sketch_read(key, b'B', |sketch| {
-                let filter = sketch.map(|s| {
-                    let Sketch::Bloom(b) = s else { unreachable!() };
-                    b
-                });
-                let values = a
-                    .tail(2)
-                    .map(|item| Ok(filter.as_ref().is_some_and(|f| f.contains(item))))
-                    .collect();
-                bools(out, values, multi, v);
-                Ok(())
-            });
-            if result
-                .as_ref()
-                .is_err_and(|e| SketchError::WrongType.matches(e))
-            {
-                bools(out, a.tail(2).map(|_| Ok(false)).collect(), multi, v);
-            } else {
-                result?;
-            }
         }
         b"BF.CARD" if n == 2 => db.sketch_read(key, b'B', |s| {
             let val = match s {
@@ -623,13 +606,13 @@ fn bloom<E: Engine>(
                 return Err(invalid("ERR Invalid information value"));
             }
             if n == 2 || v == RespVersion::Resp3 {
-                header(out, selected.len(), v);
+                resp::map_header(out, selected.len(), v);
             } else {
                 count(out, b'*', 1);
             }
             for (_, name, val) in selected {
                 if n == 2 || v == RespVersion::Resp3 {
-                    field(out, name);
+                    resp::simple(out, name);
                 }
                 if let Some(value) = val {
                     int(out, *value as i64);
@@ -669,43 +652,6 @@ fn cuckoo_reserve(a: Args<'_>) -> io::Result<Cuckoo<'static>> {
     Cuckoo::new(capacity, bucket, iterations, expansion)
 }
 
-struct CuckooInsert {
-    capacity: u64,
-    nocreate: bool,
-    from: usize,
-}
-impl CuckooInsert {
-    fn parse(a: Args<'_>, insert: bool) -> io::Result<Self> {
-        let n = a.len();
-        let mut capacity = 1024;
-        let mut nocreate = false;
-        let mut from = 2;
-        if insert {
-            while from < n && !is(a.at(from), b"ITEMS") {
-                let opt = a.at(from);
-                from += 1;
-                if is(opt, b"NOCREATE") {
-                    nocreate = true;
-                } else if is(opt, b"CAPACITY") {
-                    capacity =
-                        integer(a.get(from).ok_or_else(|| invalid("ERR unknown argument"))?)?;
-                    from += 1;
-                } else {
-                    return Err(invalid("ERR unknown argument"));
-                }
-            }
-            if from == n {
-                return Err(invalid("ERR no items to insert"));
-            }
-            from += 1;
-        }
-        Ok(Self {
-            capacity,
-            nocreate,
-            from,
-        })
-    }
-}
 fn cuckoo<E: Engine>(
     engine: &E,
     verb: &[u8],
@@ -736,11 +682,12 @@ fn cuckoo<E: Engine>(
             }
             let unique = verb.ends_with(b"NX");
 
-            let CuckooInsert {
+            let FilterInsert {
                 capacity,
                 nocreate,
                 from,
-            } = CuckooInsert::parse(a, insert)?;
+                ..
+            } = FilterInsert::parse(a, verb)?;
             let result = db.sketch_update(
                 key,
                 b'C',
@@ -768,14 +715,14 @@ fn cuckoo<E: Engine>(
                             if unique || v == RespVersion::Resp2 {
                                 int(out, i64::from(value));
                             } else {
-                                flag(out, value, v);
+                                resp::boolean(out, value, v);
                             }
                         }
                         Err(e) if SketchError::Full.matches(&e) => {
                             if unique || v == RespVersion::Resp2 {
                                 int(out, -1);
                             } else {
-                                flag(out, false, v);
+                                resp::boolean(out, false, v);
                             }
                         }
                         Err(e) => module_error(out, &e),
@@ -783,46 +730,6 @@ fn cuckoo<E: Engine>(
                 }
             } else {
                 bools(out, result, false, v);
-            }
-        }
-        b"CF.EXISTS" | b"CF.MEXISTS" | b"CF.COUNT" if n >= 3 => {
-            let result = db.sketch_read(key, b'C', |s| {
-                let filter = s.map(|s| {
-                    let Sketch::Cuckoo(b) = s else { unreachable!() };
-                    b
-                });
-                if verb == b"CF.MEXISTS" {
-                    count(out, b'*', n - 2);
-                } else if n != 3 {
-                    resp::wrong_arity(out, a.at(0));
-                    return Ok(());
-                }
-                for item in a.tail(2) {
-                    let val = filter.as_ref().map_or(0, |b| b.count(item));
-                    if verb == b"CF.COUNT" {
-                        int(out, val as i64);
-                    } else {
-                        flag(out, val != 0, v);
-                    }
-                }
-                Ok(())
-            });
-            if result
-                .as_ref()
-                .is_err_and(|e| SketchError::WrongType.matches(e))
-            {
-                if verb == b"CF.MEXISTS" {
-                    count(out, b'*', n - 2);
-                }
-                for _ in a.tail(2) {
-                    if verb == b"CF.COUNT" {
-                        int(out, 0);
-                    } else {
-                        flag(out, false, v);
-                    }
-                }
-            } else {
-                result?;
             }
         }
         b"CF.DEL" if n == 3 => {
@@ -835,7 +742,7 @@ fn cuckoo<E: Engine>(
                     Ok(b.delete(a.at(2)))
                 },
             )?;
-            flag(out, result, v);
+            resp::boolean(out, result, v);
         }
         b"CF.COMPACT" if n == 2 => {
             db.sketch_update(
@@ -862,7 +769,7 @@ fn cuckoo<E: Engine>(
                 return Err(missing());
             };
             let info = b.info();
-            header(out, 8, v);
+            resp::map_header(out, 8, v);
             for (name, val) in [
                 ("Size", info.bytes as u64),
                 ("Number of buckets", info.buckets),
@@ -873,7 +780,7 @@ fn cuckoo<E: Engine>(
                 ("Expansion rate", u64::from(b.expansion)),
                 ("Max iterations", u64::from(b.iterations)),
             ] {
-                field(out, name);
+                resp::simple(out, name);
                 int(out, val as i64);
             }
             Ok(())
@@ -983,14 +890,14 @@ fn count_min<E: Engine>(
             let Some(Sketch::CountMin(c)) = s else {
                 return Err(invalid("CMS: key does not exist"));
             };
-            header(out, 4, v);
+            resp::map_header(out, 4, v);
             for (key, n) in [
                 ("width", u64::from(c.width)),
                 ("depth", u64::from(c.depth)),
                 ("count", c.count),
                 ("cell_size", u64::from(c.cell_size)),
             ] {
-                field(out, key);
+                resp::simple(out, key);
                 int(out, n as i64);
             }
             Ok(())
@@ -1010,7 +917,16 @@ fn count_min<E: Engine>(
                 return Err(invalid("CMS: wrong number of arguments"));
             };
             let sources: Vec<_> = a.tail(3).take(num).zip(weights).collect();
-            db.cms_merge(key, &sources)?;
+            db.cms_merge(key, &sources).map_err(|error| {
+                // Redis reports both signs of arithmetic failure as MERGE overflow.
+                if SketchError::MergeUnderflow.matches(&error)
+                    || SketchError::MergeOverflow.matches(&error)
+                {
+                    invalid("CMS: MERGE overflow")
+                } else {
+                    error
+                }
+            })?;
             out.extend_from_slice(resp::OK);
         }
         _ => {

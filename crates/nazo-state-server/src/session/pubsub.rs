@@ -128,8 +128,7 @@ pub(crate) fn validate_introspection(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::unknown_command(out, a);
         return false;
     };
-    let arity = row.arity;
-    if a.len() < arity.unsigned_abs() as usize || arity > 0 && a.len() != arity as usize {
+    if !row.accepts_arity(a.len()) {
         resp::wrong_arity(out, name.as_bytes());
         false
     } else {
@@ -148,8 +147,7 @@ impl Session {
             resp::unknown_command(out, args);
             return false;
         };
-        let arity = row.arity;
-        if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+        if !row.accepts_arity(args.len()) {
             resp::wrong_arity(out, name.as_bytes());
             return false;
         }
@@ -312,7 +310,7 @@ fn change(
         };
         int(out, count as i64);
     } else if is(b"PUBSUB") {
-        crate::pubsub::introspect(a, delivery.broker, &delivery.waiters.shards, out);
+        crate::pubsub::introspect(a, &delivery.waiters.channels, &delivery.waiters.shards, out);
     } else {
         return Ok(false);
     }

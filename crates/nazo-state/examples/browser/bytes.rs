@@ -1,12 +1,7 @@
 //! Shared JS byte transfers for the in-memory and OPFS bindings.
-use super::{Store, wal::WalStore};
+use super::{Store, ops, wal::WalStore};
 use js_sys::Uint8Array;
-use nazo_state::{
-    Change,
-    native::{NativeBackend, WriteIntent, encode_string},
-};
 use wasm_bindgen::prelude::*;
-use web_time::{Duration, Instant};
 
 #[wasm_bindgen(module = "/examples/browser/bytes.js")]
 extern "C" {
@@ -60,12 +55,7 @@ macro_rules! buffered {
             ) -> Result<(), JsError> {
                 let db = self.native();
                 if let Some(ms) = ttl_ms {
-                    let deadline = Instant::now() + Duration::from_millis(ms.into());
-                    let value = encode_string(value).into_owned();
-                    db.backend()
-                        .native_indexed_update(key, WriteIntent::All, |_| {
-                            (Change::until(value, deadline), ())
-                        })?;
+                    ops::set_with_ttl(db.backend(), key, value, ms.into())?;
                 } else {
                     db.set(key, value)?;
                 }

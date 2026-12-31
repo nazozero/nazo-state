@@ -133,15 +133,7 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
         if fail_wal {
             journal.fail_writes();
         }
-        let store = PersistentStore::<SYNC> {
-            inner: ByteStore::new(2),
-            #[cfg(target_os = "linux")]
-            put_lanes: Box::default(),
-            journal: Committer::new(journal),
-            checkpoint: parking_lot::Mutex::new(None),
-            #[cfg(feature = "fixed-clock")]
-            clock: None,
-        };
+        let store = tests::store_with_journal::<SYNC>(journal, 2);
         for key in [b"a", b"b"] {
             store.inner.set(key, b"original");
         }
@@ -180,6 +172,65 @@ fn invalid_or_rejected_patch_sets_never_publish_any_row() {
 }
 
 #[test]
+fn multi_span_edits_bound_repeated_keys_and_preserve_metadata() -> io::Result<()> {
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-patch-spans-{SYNC}-{}", std::process::id()));
+        for (key_len, value_len) in [(4, 1024), (4096, 4096)] {
+            let key = vec![b'k'; key_len];
+            let mut expected = vec![b'v'; value_len];
+            let store = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+            store.put(&key, &expected, None)?;
+            store.transaction_edits(&[&key], |_| {
+                Ok((
+                    vec![TransactionEdit::Metadata {
+                        expires_at: None,
+                        no_evict: true,
+                    }],
+                    (),
+                ))
+            })?;
+            let wal = dir.join("state.wal");
+            for ordered in [false, true] {
+                let mut redo = BytePatch::new(value_len);
+                for i in 0..64 {
+                    let at = i * 11 + usize::from(ordered);
+                    expected[at] = b'x';
+                    redo.replace(at, b"x")?;
+                }
+                let before = std::fs::metadata(&wal)?.len();
+                let change = crate::ByteEdit::Patch(redo);
+                if ordered {
+                    store.ordered_batch(&[&key], |batch| {
+                        batch.edit_bytes(0, change)?;
+                        batch.finish_command()
+                    })?;
+                } else {
+                    store.edit_bytes(&key, |_| Ok((change, ())))?;
+                }
+                let bytes = std::fs::metadata(&wal)?.len() - before;
+                // Short keys still use spans. Long ones must fit a single image.
+                let limit = if key_len == 4 { 1024 } else { 8300 };
+                assert!(
+                    bytes < limit,
+                    "ordered={ordered}, key_len={key_len}, WAL bytes={bytes}"
+                );
+            }
+            drop(store);
+            let reopened = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+            reopened.read_entry(&key, |row| {
+                let row = row.unwrap();
+                assert_eq!(row.value, expected);
+                assert!(row.no_evict);
+            })?;
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
 fn patch_redo_bounds_repeated_large_keys_and_relative_deadlines() -> io::Result<()> {
     let dir = std::env::temp_dir().join(format!("nazo-patch-fallback-{}", std::process::id()));
     let store = WriteStore::open_at(
@@ -187,7 +238,6 @@ fn patch_redo_bounds_repeated_large_keys_and_relative_deadlines() -> io::Result<
         2,
         SystemTime::now(),
         Instant::now(),
-        false,
         #[cfg(feature = "fixed-clock")]
         None,
     )?;
@@ -241,14 +291,7 @@ fn timed_transaction_patch_replays_at_the_exclusive_deadline() -> io::Result<()>
     drop(store);
     let tick = Duration::from_nanos(if cfg!(windows) { 100 } else { 1 });
     for (wall, live) in [(wall - tick, true), (wall, false), (wall + tick, false)] {
-        let store = WriteStore::open_at(
-            &dir,
-            2,
-            wall,
-            deadline + Duration::from_secs(3600),
-            false,
-            None,
-        )?;
+        let store = WriteStore::open_at(&dir, 2, wall, deadline + Duration::from_secs(3600), None)?;
         store.read(b"k", |row| {
             assert_eq!(row.is_some(), live);
             if let Some(row) = row {
@@ -257,4 +300,66 @@ fn timed_transaction_patch_replays_at_the_exclusive_deadline() -> io::Result<()>
         })?;
     }
     std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn empty_patch_does_not_displace_a_timed_patch_image() -> io::Result<()> {
+    fn check<const SYNC: bool>(empty_first: bool) -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "nazo-empty-patch-{SYNC}-{empty_first}-{}",
+            std::process::id()
+        ));
+        let store = PersistentStore::<SYNC>::open_at(
+            &dir,
+            2,
+            SystemTime::now(),
+            Instant::now(),
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        let deadline = Instant::now() + Duration::from_secs(3600);
+        let body = vec![b'A'; 4096];
+        let keys = [b"one".as_slice(), b"two"];
+        for key in keys {
+            store.put(key, &body, Some(deadline))?;
+        }
+        let mut edits = vec![
+            edit(BytePatch::new(body.len())),
+            edit(patch(body.len(), 0, b"Z")),
+        ];
+        if !empty_first {
+            edits.reverse();
+        }
+        let before = std::fs::metadata(dir.join("state.wal"))?.len();
+        store.transaction_edits(&keys, |_| Ok((edits, ())))?;
+        let written = std::fs::metadata(dir.join("state.wal"))?.len() - before;
+        assert!(
+            (4096..8192).contains(&written),
+            "expected one complete image, got {written} bytes"
+        );
+        drop(store);
+        let store = PersistentStore::<SYNC>::open_with_shards(&dir, 2)?;
+        for (i, key) in keys.into_iter().enumerate() {
+            store.read_entry(key, |row| {
+                let row = row.unwrap();
+                assert_eq!(
+                    row.value[0],
+                    if i == usize::from(empty_first) {
+                        b'Z'
+                    } else {
+                        b'A'
+                    }
+                );
+                assert_eq!(row.value[1..], body[1..]);
+                assert!(row.expires_at.is_some_and(|at| at > Instant::now()));
+            })?;
+        }
+        drop(store);
+        std::fs::remove_dir_all(dir)
+    }
+    for first in [false, true] {
+        check::<false>(first)?;
+        check::<true>(first)?;
+    }
+    Ok(())
 }

@@ -1,7 +1,7 @@
 //! Actual FULLRESYNC traffic with deterministic storage and role boundaries.
 use super::*;
 use crate::engine::{LiveRowVisitor, Memory};
-use nazo_state::{Change, EntryRef, TransactionEdit, TransactionRead};
+use nazo_state::{EntryRef, TransactionEdit, TransactionRead};
 #[cfg(feature = "cluster")]
 use std::cell::Cell;
 use std::{
@@ -77,46 +77,7 @@ impl Engine for SnapshotSignal {
     ) -> io::Result<R> {
         Engine::entry(&self.store, key, read)
     }
-    fn update<R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-    ) -> io::Result<R> {
-        Engine::update(&self.store, key, edit)
-    }
-    fn put(&self, key: &[u8], value: &[u8], deadline: Option<Instant>) -> io::Result<()> {
-        Engine::put(&self.store, key, value, deadline)
-    }
-    fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Engine::delete(&self.store, key)
-    }
-    fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
-        Engine::replace_many(&self.store, entries)
-    }
-    fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        Engine::remove_many(&self.store, keys)
-    }
-    fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
-        Engine::expire(&self.store, key, deadline)
-    }
-    fn expire_if(
-        &self,
-        key: &[u8],
-        deadline: Option<Instant>,
-        condition: impl FnOnce(Option<Instant>) -> bool,
-    ) -> io::Result<bool> {
-        Engine::expire_if(&self.store, key, deadline, condition)
-    }
-    fn sweep(&self) -> io::Result<()> {
-        Engine::sweep(&self.store)
-    }
-    fn read_many_dyn<R>(
-        &self,
-        keys: &[&[u8]],
-        read: impl FnOnce(&[Option<&[u8]>]) -> R,
-    ) -> io::Result<R> {
-        Engine::read_many_dyn(&self.store, keys, read)
-    }
+    crate::test_engine::forward_mutations_and_reads!(store);
 }
 
 fn request(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
@@ -144,6 +105,77 @@ fn request(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
         .collect()
 }
 
+fn handshake(reader: &mut BufReader<std::net::TcpStream>) -> Vec<Vec<u8>> {
+    for expected in [b"PING".as_slice(), b"REPLCONF", b"REPLCONF"] {
+        assert_eq!(request(reader)[0], expected);
+        reader.get_mut().write_all(b"+OK\r\n").unwrap();
+    }
+    let psync = request(reader);
+    assert_eq!(psync[0], b"PSYNC");
+    psync
+}
+
+#[test]
+fn replication_ack_and_resume_follow_exec_and_discard() -> io::Result<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    let address = listener.local_addr()?;
+    let db = Memory::new(4);
+    let shared = Waiters::default();
+    let id = "1".repeat(40);
+    {
+        let mut state = shared.follower.state.lock().unwrap();
+        state.upstream = Some(address);
+        state.replid.clone_from(&id);
+    }
+    shared.follower.active.store(true, Ordering::Release);
+    let mut offset = 0usize;
+    for end in [b"DISCARD".as_slice(), b"EXEC"] {
+        thread::scope(|scope| -> io::Result<()> {
+            let receiver = scope.spawn(|| receive(&db, &shared, address, 0, 0));
+            let (socket, _) = listener.accept()?;
+            socket.set_read_timeout(Some(Duration::from_secs(5)))?;
+            let mut peer = BufReader::new(socket);
+            let psync = handshake(&mut peer);
+            assert_eq!(psync[1], id.as_bytes());
+            assert_eq!(psync[2], (offset + 1).to_string().as_bytes());
+            peer.get_mut().write_all(b"+CONTINUE\r\n")?;
+            let ack = |peer: &mut BufReader<_>, expected: usize| {
+                let words = request(peer);
+                assert_eq!(words[0], b"REPLCONF");
+                assert_eq!(words[1], b"ACK");
+                assert_eq!(words[2], expected.to_string().as_bytes());
+            };
+            ack(&mut peer, offset);
+
+            let mut data = Vec::new();
+            resp::command(&mut data, &[b"MULTI"]);
+            resp::command(&mut data, &[b"SET", b"queued", b"value"]);
+            resp::command(&mut data, &[b"REPLCONF", b"GETACK", b"*"]);
+            peer.get_mut().write_all(&data)?;
+            ack(&mut peer, offset);
+            offset += data.len();
+            for words in [&[end][..], &[b"INCR".as_slice(), b"counter"]] {
+                data.clear();
+                resp::command(&mut data, words);
+                resp::command(&mut data, &[b"REPLCONF", b"GETACK", b"*"]);
+                peer.get_mut().write_all(&data)?;
+                offset += data.len();
+                ack(&mut peer, offset);
+            }
+            drop(peer);
+            assert!(receiver.join().unwrap().is_err());
+            Ok(())
+        })?;
+        assert_eq!(
+            Engine::get(&db, b"queued", |row| row.is_some())?,
+            end == b"EXEC"
+        );
+        assert_eq!(shared.follower.role_view().offset(), offset as i64);
+    }
+    Engine::get(&db, b"counter", |row| assert_eq!(row, Some(&b"2"[..])))?;
+    Ok(())
+}
+
 fn upstream(snapshot: Vec<u8>) -> (SocketAddr, Receiver<()>, Sender<()>, thread::JoinHandle<()>) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let address = listener.local_addr().unwrap();
@@ -155,11 +187,7 @@ fn upstream(snapshot: Vec<u8>) -> (SocketAddr, Receiver<()>, Sender<()>, thread:
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
         let mut reader = BufReader::new(socket);
-        for expected in [b"PING".as_slice(), b"REPLCONF", b"REPLCONF"] {
-            assert_eq!(request(&mut reader)[0], expected);
-            reader.get_mut().write_all(b"+OK\r\n").unwrap();
-        }
-        assert_eq!(request(&mut reader)[0], b"PSYNC");
+        handshake(&mut reader);
         write!(
             reader.get_mut(),
             "+FULLRESYNC {} 0\r\n${}\r\n",
@@ -508,6 +536,16 @@ fn catalog_replay_requires_internal_names_and_replay_context() {
     assert_eq!(rewrite(b"_FT.CREATE"), None);
     {
         let _guard = crate::replay::Replay::enter();
+        assert_eq!(
+            replay_search(Args::Borrowed(&[
+                b"_FT.DICTADD",
+                b"\0idx",
+                b"\xff\r\n",
+                b""
+            ]))
+            .unwrap(),
+            b"*4\r\n$10\r\nFT.DICTADD\r\n$4\r\n\0idx\r\n$3\r\n\xff\r\n\r\n$0\r\n\r\n"
+        );
         for verb in [
             "CREATE",
             "_CREATEIFNX",

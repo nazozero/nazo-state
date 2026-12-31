@@ -57,26 +57,27 @@ impl Trace {
         self.warning |= warning;
     }
     fn emit(&self, options: ReportOptions, out: &mut Vec<u8>) {
-        let modern = options.version == RespVersion::Resp3;
+        let v = options.version;
         let limited = options.limited;
-        map(out, modern, 2);
+        resp::map_header(out, 2, v);
         label(out, "Shards");
         header(out, b'*', 1);
         if options.hybrid {
-            map(out, modern, 2);
+            resp::map_header(out, 2, v);
             label(out, "SEARCH");
-            self.section(modern, limited, "Text query", out);
+            self.section(v, limited, "Text query", out);
             label(out, "VSIM");
-            self.section(modern, limited, "Vector query", out);
+            self.section(v, limited, "Vector query", out);
             label(out, "Coordinator");
-            self.section(modern, limited, "Coordinator", out);
+            self.section(v, limited, "Coordinator", out);
         } else {
-            self.section(modern, limited, "", out);
+            self.section(v, limited, "", out);
             label(out, "Coordinator");
-            map(out, modern, 0);
+            resp::map_header(out, 0, v);
         }
     }
-    fn section(&self, modern: bool, limited: bool, section: &str, out: &mut Vec<u8>) {
+    fn section(&self, v: RespVersion, limited: bool, section: &str, out: &mut Vec<u8>) {
+        let modern = v == RespVersion::Resp3;
         let phases: Vec<_> = self
             .phases
             .iter()
@@ -91,7 +92,7 @@ impl Trace {
         } else {
             phases.iter().map(|phase| phase.elapsed).sum()
         };
-        map(out, modern, 5);
+        resp::map_header(out, 5, v);
         label(out, "Total profile time");
         number(out, modern, total);
         label(out, "Parsing time");
@@ -115,7 +116,7 @@ impl Trace {
             },
         );
         label(out, "Iterators profile");
-        map(out, modern, 3);
+        resp::map_header(out, 3, v);
         label(out, "Type");
         label(out, "POSTING SET");
         label(out, "Time");
@@ -141,7 +142,7 @@ impl Trace {
         label(out, "Result processors profile");
         header(out, b'*', if limited { 1 } else { phases.len() });
         let write_phase = |out: &mut Vec<u8>, kind: &str, duration, processed| {
-            map(out, modern, 3);
+            resp::map_header(out, 3, v);
             label(out, "Type");
             label(out, kind);
             label(out, "Time");
@@ -164,23 +165,10 @@ impl Trace {
     }
 }
 
-fn map(out: &mut Vec<u8>, modern: bool, count: usize) {
-    header(
-        out,
-        if modern { b'%' } else { b'*' },
-        if modern { count } else { count * 2 },
-    );
-}
 use crate::resp::simple as label;
 fn number(out: &mut Vec<u8>, modern: bool, duration: Duration) {
     let value = (duration.as_secs_f64() * 1000.).to_string();
-    if modern {
-        out.push(b',');
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    } else {
-        resp::bulk(out, Some(value.as_bytes()));
-    }
+    crate::resp::double(out, value.as_bytes(), modern);
 }
 
 pub(super) fn execute(

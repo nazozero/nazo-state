@@ -961,6 +961,16 @@ fn emit_fields(
             // another field's highlighting offsets.
             let field_name = *name;
             let limit = crate::limits::MAX_FRAME.saturating_sub(out.len());
+            let render = |raw: &[u8]| {
+                let spans = index.text_spans(
+                    text_matches,
+                    indexed,
+                    field_name,
+                    raw,
+                    crate::limits::MAX_FRAME,
+                )?;
+                settings.render(raw, &spans, limit, opt.deadline)
+            };
             let rendered = if schema.source == DocumentKind::Json {
                 let projected = doc.project_expression(schema, source, 3, false)?;
                 let Some(super::expression::Value::Bytes(raw)) =
@@ -968,23 +978,9 @@ fn emit_fields(
                 else {
                     continue;
                 };
-                let spans = index.text_spans(
-                    text_matches,
-                    indexed,
-                    field_name,
-                    raw,
-                    crate::limits::MAX_FRAME,
-                )?;
-                settings.render(raw, &spans, limit, opt.deadline)?
+                render(raw)?
             } else if let Some(raw) = data.as_bytes() {
-                let spans = index.text_spans(
-                    text_matches,
-                    indexed,
-                    field_name,
-                    raw,
-                    crate::limits::MAX_FRAME,
-                )?;
-                settings.render(raw, &spans, limit, opt.deadline)?
+                render(raw)?
             } else {
                 None
             };
@@ -1228,12 +1224,31 @@ pub(super) fn execute_mode(
     if clustered && matches!(sort_key, SortKey::None) {
         query_options.scores_requested = true;
     }
-    let report = match index.query_with_parameters(
+    // Loading, rescoring and coordinator merges can change page membership.
+    let page = if opt.no_content
+        && !clustered
+        && profile.is_none()
+        && opt.keys.is_none()
+        && opt.sort.is_none()
+        && opt.scorer.mode == ScoreMode::Native
+    {
+        Some(
+            opt.skip
+                ..opt
+                    .skip
+                    .saturating_add(opt.limit.unwrap_or(10))
+                    .min(settings.max_search),
+        )
+    } else {
+        None
+    };
+    let (report, page_total) = match index.query_page(
         &filter,
         knn,
         query_options,
         &opt.filters,
         Some(&opt.params),
+        page,
     ) {
         Ok(report) => report,
         Err(error)
@@ -1241,18 +1256,24 @@ pub(super) fn execute_mode(
                 && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
         {
             timed_out = true;
-            nazo_state::native::search::QueryResults {
-                matches: Vec::new(),
-                prefix_expansions_limited: false,
-                postings_read: 0,
-                rank_by_score: false,
-                text_matches: None,
-            }
+            (
+                nazo_state::native::search::QueryResults {
+                    matches: Vec::new(),
+                    prefix_expansions_limited: false,
+                    postings_read: 0,
+                    rank_by_score: false,
+                    text_matches: None,
+                },
+                None,
+            )
         }
         Err(error) => return Err(error),
     };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
+    }
+    if page_total.is_some() {
+        opt.skip = 0;
     }
     let prefix_expansions_limited = report.prefix_expansions_limited;
     let rank_by_score = report.rank_by_score;
@@ -1299,6 +1320,9 @@ pub(super) fn execute_mode(
         trace.mark("Load", total);
     }
     let count = hits.len();
+    if !timed_out && let Some(n) = page_total {
+        total = n;
+    }
     if opt.count == Some(false) || opt.count.is_none() && opt.dialect == 4 {
         total = count;
     }
@@ -1729,13 +1753,7 @@ fn emit_hit(
         if opt.explain_scores {
             header(out, b'*', 2);
         }
-        if modern {
-            out.push(b',');
-            out.extend_from_slice(score.as_bytes());
-            out.extend_from_slice(b"\r\n");
-        } else {
-            bulk(out, Some(score.as_bytes()));
-        }
+        crate::resp::double(out, score.as_bytes(), modern);
         if opt.explain_scores {
             if let Some(explanation) = &hit.explanation {
                 emit_score_explanation(out, explanation)?;

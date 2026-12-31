@@ -43,31 +43,26 @@ impl OrderedBatch<'_> {
                 unreachable!("unmaterialized ordered row")
             }
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
-            RowChange::Expiration(at) => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || crate::AccessConfig::modified_word(0),
-                    |row| crate::AccessConfig::modified_word(row.access_word),
-                ),
-                no_evict: self.original[index]?.no_evict,
-                value: self.original[index]?.value,
-                expires_at: *at,
-            },
+            RowChange::Expiration(at) => {
+                let old = self.original[index]?;
+                EntryRef {
+                    expires_at: *at,
+                    access_word: crate::AccessConfig::modified_word(old.access_word),
+                    ..old
+                }
+            }
             RowChange::Metadata {
                 expires_at,
                 no_evict,
-            } => EntryRef {
-                allocated_bytes: self.original[index]?.allocated_bytes,
-                access: self.original[index].and_then(|entry| entry.access),
-                access_word: self.original[index].map_or_else(
-                    || crate::AccessConfig::modified_word(0),
-                    |row| crate::AccessConfig::modified_word(row.access_word),
-                ),
-                value: self.original[index]?.value,
-                expires_at: *expires_at,
-                no_evict: *no_evict,
-            },
+            } => {
+                let old = self.original[index]?;
+                EntryRef {
+                    expires_at: *expires_at,
+                    no_evict: *no_evict,
+                    access_word: crate::AccessConfig::modified_word(old.access_word),
+                    ..old
+                }
+            }
             RowChange::Put {
                 value,
                 expires_at,
@@ -122,32 +117,8 @@ impl OrderedBatch<'_> {
         Some(entry)
     }
 
-    /// Observe expiry without staging a change. Used by native index plans,
-    /// whose source and dependent postings must be edited together.
-    #[doc(hidden)]
-    pub fn observed_entry(&self, index: usize) -> (Option<EntryRef<'_, [u8]>>, bool) {
-        let entry = self.entry(index);
-        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
-        let due = entry.is_none()
-            && self
-                .original
-                .get(index)
-                .copied()
-                .flatten()
-                .is_some_and(|entry| entry.expires_at.is_some())
-            && matches!(
-                self.changes.get(index),
-                Some(RowChange::Value(Change::Keep) | RowChange::Touch)
-            );
-        (entry, self.expired & mask != 0 || due)
-    }
-
-    /// Reclaim only when a business lookup observes an expired row. Admission
-    /// and control-plane reads keep using entry() without publishing expiry.
-    pub fn reclaim_expired(&mut self, index: usize) -> io::Result<bool> {
-        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
-        let due = self
-            .original
+    fn has_original_deadline(&self, index: usize) -> bool {
+        self.original
             .get(index)
             .copied()
             .flatten()
@@ -156,7 +127,13 @@ impl OrderedBatch<'_> {
                 self.changes.get(index),
                 Some(RowChange::Value(Change::Keep) | RowChange::Touch)
             )
-            && self.entry(index).is_none();
+    }
+
+    /// Reclaim only when a business lookup observes an expired row. Admission
+    /// and control-plane reads keep using entry() without publishing expiry.
+    pub fn reclaim_expired(&mut self, index: usize) -> io::Result<bool> {
+        let mask = 1u64.checked_shl(index as u32).unwrap_or(0);
+        let due = self.has_original_deadline(index) && self.entry(index).is_none();
         if self.lazy_expiry && (self.expired & mask != 0 || due) {
             self.set(index, Change::Delete)?;
             // An expired physical row is distinct from a never-present miss.
@@ -300,7 +277,7 @@ impl OrderedBatch<'_> {
     }
 
     /// Reuse the first private value for subsequent small edits. Each completed
-    /// command retains its own field-redo frame; abort still drops the complete
+    /// command retains its own WAL frame; abort still drops the complete
     /// private view without touching the original rows.
     pub fn edit_bytes(&mut self, index: usize, edit: crate::ByteEdit) -> io::Result<()> {
         let crate::ByteEdit::Patch(patch) = edit else {
@@ -312,19 +289,23 @@ impl OrderedBatch<'_> {
         let entry = self
             .entry(index)
             .ok_or_else(|| invalid("byte patch requires a live value"))?;
+        // Validate even an empty patch against this command's live view. The
+        // branches below reuse those exact bytes or copy them from the original.
         patch.validate(entry.value)?;
         if patch.is_empty() {
             return Ok(());
         }
         let bit = 1u64 << index;
         let no_evict = entry.no_evict;
-        let relative = self.dirty & bit == 0 && (entry.expires_at.is_none() || self.fixed_clock);
+        let expires_at = entry.expires_at;
+        let relative = self.dirty & bit == 0
+            && super::wire::use_patch_redo(entry, &patch, self.fixed_clock, self.keys[index].len());
         match &mut self.changes[index] {
             RowChange::Value(Change::Put { value, .. }) | RowChange::Put { value, .. } => {
-                patch.apply(value)?
+                patch.apply_validated(value)
             }
             RowChange::Representation { value, expires_at } => {
-                patch.apply(value)?;
+                patch.apply_validated(value);
                 self.changes[index] = RowChange::Put {
                     value: std::mem::take(value),
                     expires_at: *expires_at,
@@ -333,10 +314,8 @@ impl OrderedBatch<'_> {
                 };
             }
             _ => {
-                let entry = self.entry(index).unwrap();
-                let expires_at = entry.expires_at;
-                let mut value = entry.value.to_vec();
-                patch.apply(&mut value)?;
+                let mut value = self.original[index].unwrap().value.to_vec();
+                patch.apply_validated(&mut value);
                 self.owned_bytes = self.owned_bytes.saturating_add(value.capacity());
                 self.changes[index] = RowChange::Put {
                     value,
@@ -478,14 +457,11 @@ impl OrderedBatch<'_> {
         if self.dirty != 0 {
             let mut dirty = self.dirty;
             let mut operations = SmallVec::<[WalOp<'_>; 2]>::new();
-            let mut sample = None;
+            let mut sample = super::wire::frame_times(self.times);
             while dirty != 0 {
                 let i = dirty.trailing_zeros() as usize;
                 dirty &= dirty - 1;
-                let times = || match sample {
-                    Some(pair) => Ok(pair),
-                    None => Ok(*sample.insert((self.times)()?)),
-                };
+                let times = &mut sample;
                 let op = match &self.changes[i] {
                     RowChange::ContainerDelta(_) | RowChange::Patch { .. } => {
                         unreachable!("unmaterialized ordered row")
@@ -542,19 +518,7 @@ impl OrderedBatch<'_> {
                     ) = (&self.patches[i], &op)
                     {
                         for (offset, bytes) in patch.segments() {
-                            operations.push(match expires_at {
-                                Some(expires_at) => Operation::TimedField {
-                                    key: super::Bytes(key.0),
-                                    offset,
-                                    expires_at: *expires_at,
-                                    bytes: super::Bytes(bytes),
-                                },
-                                None => Operation::Field {
-                                    key: super::Bytes(key.0),
-                                    offset,
-                                    bytes: super::Bytes(bytes),
-                                },
-                            });
+                            operations.push(super::wire::field(key.0, *expires_at, offset, bytes));
                         }
                         continue;
                     }
@@ -617,32 +581,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     /// Execute at most MAX_WRITE_KEYS ordered commands on at most MAX_WRITE_KEYS
     /// distinct positions. The callback runs once under all affected guards
     /// and must not re-enter the store. Finish each command before returning.
-    /// Callback errors/unwinds discard staged changes. On success all affected
-    /// rows are published after the instance's write/sync barrier. Ordinary
-    /// WALs synchronize the complete group once in Sync. Sync extents use
-    /// their existing group proof and Write extents write ordinary frames. A crash or I/O failure can leave a prefix of complete
-    /// commands on disk even if the group never returned success.
+    /// A callback error or unwind discards the staged changes. Embedded callers
+    /// publish the group after the OS write (WriteStore) or sync (DurableStore).
+    /// After a crash or I/O failure, recovery may retain a prefix of complete
+    /// commands even if the group never returned success.
     pub fn ordered_batch<R>(
         &self,
         keys: &[&[u8]],
         run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.execute_ordered::<false, R>(keys, run)
-    }
-
-    pub(super) fn execute_ordered<const EARLY: bool, R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
         self.healthy()?;
-        if keys.len() > MAX_WRITE_KEYS {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                TooManyWriteKeys,
-            ));
-        }
-        let mut admitted = None;
+        TooManyWriteKeys::check(keys.len())?;
         let mut callback = Some(run);
         let mut rejected = None;
         let result = self.inner.try_transaction_observed_with_publish(
@@ -675,13 +624,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         io::ErrorKind::InvalidInput,
                         "unfinished ordered command",
                     ))
-                } else if EARLY {
-                    let journal = &self.journal;
-                    journal
-                        .queue_visible_framed(batch.frames)
-                        .map(|at| admitted = Some(super::publish_first::Ticket::new(journal, at)))
-                } else if batch.frames.is_empty() {
-                    self.healthy()
                 } else {
                     self.journal.append_ordered_framed(batch.frames)
                 };
@@ -694,9 +636,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
             || {},
         )?;
-        if let Some(ticket) = admitted {
-            ticket.complete()?;
-        }
         self.healthy()?;
         Ok(result)
     }

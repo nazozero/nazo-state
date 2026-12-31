@@ -9,7 +9,7 @@ readme.workspace = true
 keywords = ["database", "embedded", "key-value", "transactions", "persistence"]
 categories = ["database-implementations"]
 license.workspace = true
-publish.workspace = true
+publish = ["crates-io"]
 
 [features]
 default = ["replication", "vector", "timeseries", "probabilistic"]
@@ -19,7 +19,7 @@ vector = ["dep:serde_json", "dep:diskann-inmem", "dep:diskann-wide", "dep:dashma
 timeseries = []
 probabilistic = []
 key-watch = []
-search = ["dep:diskann-inmem", "key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:pagefind_stem", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
+search = ["dep:diskann-inmem", "dep:diskann-wide", "key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:pagefind_stem", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
 json = ["dep:serde_json", "dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:uuid", "dep:ryu", "dep:regex"]
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["web-time/serde", "dep:rtrb", "dep:crc32fast", "dep:rustix", "dep:serde", "dep:postcard"]
@@ -62,8 +62,8 @@ rustc_apfloat = "0.2.3"
 dashmap = { version = "6.2.1", optional = true }
 
 [target.'cfg(all(target_pointer_width = "64", not(target_family = "wasm")))'.dependencies]
-diskann-wide = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true }
-diskann-inmem = { git = "https://github.com/nazozero/DiskANN", rev = "9de63228d0ed8d179845908246c246773e953c19", optional = true, default-features = false }
+diskann-wide = { version = "=0.64.0", optional = true }
+diskann-inmem = { package = "nazo-diskann-inmem", version = "=0.64.0", optional = true, default-features = false }
 
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }

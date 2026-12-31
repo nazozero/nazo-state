@@ -13,10 +13,7 @@ use std::{
 };
 
 fn now() -> u64 {
-    crate::engine::clock()
-        .sample_at(crate::command_clock::now())
-        .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0, |elapsed| elapsed.as_millis() as u64)
+    crate::engine::epoch_millis(crate::command_clock::now()).map_or(0, |ms| ms as u64)
 }
 
 fn raw_id(s: &mut &[u8]) -> Result<StreamId, String> {

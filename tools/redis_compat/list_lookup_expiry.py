@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import record_group
 from hash_expiry import reference
 from list_move_expiry import cases as move_cases
 from streams import server
@@ -87,7 +88,7 @@ def main():
             for group in groups:
                 labels = [[scope, list(command)] for scope, command in plan(group)[1]]
                 assert [row[0] for row in expected[version, group] if row[1] == 'reply'] == labels
-    checks = differences = 0
+    summary = dict(checks=0, differences=0)
     with args.output.open('w') as output:
         if not expected:
             with reference(args) as port:
@@ -114,16 +115,10 @@ def main():
                     for version in versions:
                         for group in groups:
                             rows = exercise(port, version, group)
-                            diff = [dict(reference=want, candidate=got)
-                                    for want, got in zip(expected[version, group], rows, strict=True)
-                                    if want != got]
-                            checks += len(rows)
-                            differences += len(diff)
-                            print(json.dumps(dict(implementation=mode, protocol=version, group=group,
-                                                  observations=rows, differences=diff)),
-                                  file=output, flush=True)
-        print(json.dumps(dict(checks=checks, differences=differences)), flush=True)
-    raise SystemExit(bool(differences))
+                            record_group(summary, output, mode, version, group,
+                                         expected[version, group], rows)
+        print(json.dumps(summary), flush=True)
+    raise SystemExit(bool(summary['differences']))
 
 
 if __name__ == '__main__':

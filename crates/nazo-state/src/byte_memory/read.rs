@@ -8,7 +8,50 @@ use std::{io, sync::atomic::Ordering};
 type SnapshotVisit<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
 type SnapshotExpiredVisit<'a> = dyn FnMut(&[Option<&[u8]>], bool) + 'a;
 
+struct SnapshotRoutes {
+    shards: Vec<usize>,
+    // Sorted by shard. First field indexes the guards, second the original keys.
+    rows: Vec<(usize, usize, u64)>,
+}
+
 impl ByteStore {
+    #[inline]
+    pub(super) fn reclaim_miss(
+        &self,
+        table: &Table,
+        hash: u64,
+        key: &[u8],
+        permanent: bool,
+    ) -> bool {
+        !permanent
+            && self.lazy_expiry_enabled()
+            && table
+                .deadline(hash, key)
+                .flatten()
+                .is_some_and(|at| at <= Instant::now())
+    }
+
+    #[cold]
+    fn snapshot_routes(&self, keys: &[&[u8]]) -> SnapshotRoutes {
+        let mut rows: Vec<_> = keys
+            .iter()
+            .enumerate()
+            .map(|(index, key)| {
+                let (hash, shard) = self.write_route(key);
+                (shard, index, hash)
+            })
+            .collect();
+        rows.sort_unstable_by_key(|r| r.0);
+        let mut shards = Vec::with_capacity(keys.len().min(self.shards.len()));
+        for row in &mut rows {
+            if shards.last() != Some(&row.0) {
+                shards.push(row.0);
+            }
+            row.0 = shards.len() - 1;
+        }
+        SnapshotRoutes { shards, rows }
+    }
+
     pub(super) fn read_routed<R>(
         &self,
         hash: u64,
@@ -19,16 +62,17 @@ impl ByteStore {
         let table = shard.table.read();
         let value = table.read(hash, key);
         if value.is_some()
-            || shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER
-            || !self.lazy_expiry_enabled()
-            || !table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
+            || !self.reclaim_miss(
+                &table,
+                hash,
+                key,
+                shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER,
+            )
         {
             return read(value);
         }
         drop(table);
-        self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)))
+        self.reclaimed_entry(hash, key, None, |entry, _| read(entry.map(|e| e.value)))
     }
 
     pub(super) fn reclaim_expired_locked(
@@ -51,7 +95,7 @@ impl ByteStore {
         hash: u64,
         key: &[u8],
         at: Option<Instant>,
-        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>, Instant) -> R,
     ) -> R {
         let mut table = self.shards[self.shard_id(hash)].table.write();
         let at = at.unwrap_or_else(Instant::now);
@@ -63,9 +107,9 @@ impl ByteStore {
                 .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
         {
             retired = self.reclaim_expired_locked(&mut table, key, bucket);
-            read(None)
+            read(None, at)
         } else {
-            read(located.and_then(|(_, entry)| entry))
+            read(located.and_then(|(_, entry)| entry), at)
         };
         drop(table);
         drop(retired);
@@ -130,7 +174,8 @@ impl ByteStore {
             .access
             .enabled()
             .then(super::access::ClockGuard::enter_if_uncached);
-        match self.read_many_borrowed::<VALUE, _>(keys, |values, expired| {
+        let routes = (keys.len() > MAX_READ_KEYS).then(|| self.snapshot_routes(keys));
+        match self.read_many_borrowed::<VALUE, _>(keys, routes.as_ref(), |values, expired| {
             if expired && self.lazy_expiry_enabled() {
                 Err(read)
             } else {
@@ -141,7 +186,8 @@ impl ByteStore {
             Err(read) => {
                 let mut read = Some(read);
                 let mut out = None;
-                self.reclaimed_snapshot_dyn::<VALUE>(keys, &mut |values| {
+                let routes = routes.unwrap_or_else(|| self.snapshot_routes(keys));
+                self.reclaimed_snapshot_dyn::<VALUE>(keys, &routes, &mut |values| {
                     out = Some(read.take().unwrap()(values));
                 });
                 Ok(out.unwrap())
@@ -152,6 +198,7 @@ impl ByteStore {
     fn read_many_borrowed<const VALUE: bool, R>(
         &self,
         keys: &[&[u8]],
+        routes: Option<&SnapshotRoutes>,
         read: impl FnOnce(&[Option<&[u8]>], bool) -> R,
     ) -> R {
         if let &[left, right] = keys {
@@ -187,7 +234,7 @@ impl ByteStore {
         }
         let mut read = Some(read);
         let mut out = None;
-        self.read_many_large_dyn::<VALUE>(keys, &mut |values, expired| {
+        self.read_many_large_dyn::<VALUE>(keys, routes.unwrap(), &mut |values, expired| {
             out = Some(read.take().unwrap()(values, expired));
         });
         out.unwrap()
@@ -198,33 +245,21 @@ impl ByteStore {
     fn read_many_large_dyn<const VALUE: bool>(
         &self,
         keys: &[&[u8]],
+        routes: &SnapshotRoutes,
         read: &mut SnapshotExpiredVisit<'_>,
     ) {
-        let mut routes: Vec<_> = keys
+        let guards: Vec<_> = routes
+            .shards
             .iter()
-            .enumerate()
-            .map(|(index, key)| {
-                let (hash, shard) = self.write_route(key);
-                (shard, index, hash)
-            })
+            .map(|&id| self.shards[id].table.read())
             .collect();
-        routes.sort_unstable_by_key(|r| r.0);
-        let mut guards = Vec::with_capacity(keys.len().min(self.shards.len()));
-        let mut positions = vec![0; keys.len()];
-        for group in routes.chunk_by(|a, b| a.0 == b.0) {
-            let position = guards.len();
-            guards.push(self.shards[group[0].0].table.read());
-            for row in group {
-                positions[row.1] = position;
-            }
-        }
         let mut at = None;
         let mut now = clock::cached(&mut at);
         let mut expired = false;
         let mut views = vec![None; keys.len()];
-        for (_, index, hash) in routes {
+        for &(pos, index, hash) in &routes.rows {
             views[index] = self.snapshot_value::<VALUE>(
-                &guards[positions[index]],
+                &guards[pos],
                 hash,
                 keys[index],
                 &mut now,
@@ -271,31 +306,19 @@ impl ByteStore {
     fn reclaimed_snapshot_dyn<const VALUE: bool>(
         &self,
         keys: &[&[u8]],
+        routes: &SnapshotRoutes,
         read: &mut SnapshotVisit<'_>,
     ) {
-        let mut routes: Vec<_> = keys
-            .iter()
-            .enumerate()
-            .map(|(index, key)| {
-                let (hash, shard) = self.write_route(key);
-                (shard, index, hash)
-            })
-            .collect();
-        routes.sort_unstable_by_key(|r| r.0);
         let mut retired = Vec::new();
-        let mut guards = Vec::with_capacity(keys.len().min(self.shards.len()));
-        let mut positions = vec![0; keys.len()];
-        for group in routes.chunk_by(|a, b| a.0 == b.0) {
-            let position = guards.len();
-            guards.push(self.shards[group[0].0].table.write());
-            for row in group {
-                positions[row.1] = position;
-            }
-        }
+        let mut guards: Vec<_> = routes
+            .shards
+            .iter()
+            .map(|&id| self.shards[id].table.write())
+            .collect();
         let at = Instant::now();
         if self.lazy_expiry_enabled() {
-            for &(_, index, hash) in &routes {
-                let table = &mut guards[positions[index]];
+            for &(pos, index, hash) in &routes.rows {
+                let table = &mut guards[pos];
                 let key = keys[index];
                 if table
                     .deadline(hash, key)
@@ -312,9 +335,8 @@ impl ByteStore {
             }
         }
         let mut views = vec![None; keys.len()];
-        for (_, index, hash) in routes {
-            views[index] =
-                guards[positions[index]].lookup_at::<VALUE>(hash, keys[index], clock::fixed(&at));
+        for &(pos, index, hash) in &routes.rows {
+            views[index] = guards[pos].lookup_at::<VALUE>(hash, keys[index], clock::fixed(&at));
         }
         read(&views);
         drop(guards);

@@ -17,15 +17,7 @@ impl Server {
         } else {
             cmd.arg("tiered").arg(cache_bytes.to_string());
         }
-        let mut child = cmd.stdout(Stdio::piped()).spawn().unwrap();
-        let mut line = String::new();
-        BufReader::new(child.stdout.take().unwrap())
-            .read_line(&mut line)
-            .unwrap();
-        Self {
-            child,
-            address: line.trim().parse().expect("disk server address"),
-        }
+        Self::spawn(cmd)
     }
 }
 
@@ -41,6 +33,14 @@ fn sync_writes_survive_kill_and_switch_between_disk_tiered_and_embedded() {
     for (cache, reply) in [(0, b":41\r\n"), (4096, b":42\r\n")] {
         let server = Server::start_disk(&dir.0, cache);
         let mut conn = server.connect();
+        expect(
+            &mut conn,
+            &[
+                &[b"CONFIG", b"GET", b"appendfsync"],
+                &[b"CONFIG", b"GET", b"ack-after-write"],
+            ],
+            b"*2\r\n$11\r\nappendfsync\r\n$6\r\nalways\r\n*2\r\n$15\r\nack-after-write\r\n$3\r\nyes\r\n",
+        );
         expect(&mut conn, &[&[b"INCR", b"count"]], reply);
         expect(
             &mut conn,
@@ -196,7 +196,11 @@ fn invalid_storage_options_never_admit_clients_or_create_data() {
         &["tiered"][..],
         &["tiered", "0"],
         &["tiered", "bad"],
+        &["disk", "sync"],
+        &["sync", "tiered", "1mb"],
+        &["disk", "--appendonly", "no"],
         &["disk", "--appendfsync", "no"],
+        &["tiered", "1mb", "--appendfsync", "everysec"],
         &["disk", "--ack-after-write", "no"],
         &["disk", "--maxmemory", "1024"],
         &["disk", "--dbfilename", "state.WAL"],

@@ -37,8 +37,7 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
         return true;
     };
-    let arity = row.arity;
-    if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
+    if !row.accepts_arity(args.len()) {
         return true;
     }
     row.details().flags().contains(&"stale")
@@ -454,10 +453,7 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
 }
 fn write_command(s: &mut TcpStream, words: &[&[u8]]) -> io::Result<()> {
     let mut msg = Vec::new();
-    msg.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', words.len() as i64));
-    for word in words {
-        resp::bulk(&mut msg, Some(word));
-    }
+    resp::command(&mut msg, words);
     s.write_all(&msg)
 }
 fn line(r: &mut BufReader<impl Read>) -> io::Result<String> {
@@ -622,7 +618,7 @@ fn receive(
     let record = session.record.clone();
     record.attach_socket(transport, remote, local)?;
     record.set_master();
-    record.connection_state(b"", b"default", selected, RespVersion::Resp2);
+    record.state(b"", b"default", selected, RespVersion::Resp2, None);
     shared.clients.register(&record);
     {
         let mut state = shared.follower.state.lock().unwrap();
@@ -632,11 +628,9 @@ fn receive(
         state.client = Some(record.clone());
     }
     let mut diagnostic_scope = None;
-    let broker = nazo_state::pubsub::PubSub::default();
-    let mut delivery = Delivery::new(&broker, shared);
+    let mut delivery = Delivery::new(shared);
     let mut buf = Vec::new();
     let mut decoder = resp::Decoder::default();
-    let mut in_multi = false;
     let mut last_ack = Instant::now();
     write_command(
         &mut tx,
@@ -674,7 +668,7 @@ fn receive(
                 }) {
                     crate::client::pause::Admission::Blocked(pause) => {
                         session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
-                        session.register_wait(a, &mut delivery, 0)?;
+                        session.register_wait(&mut delivery, 0)?;
                         let mut ignored = Vec::new();
                         while !session.poll_wait(db, shared, &mut ignored)? {
                             delivery.wait_in_process(session.wait_deadline())?;
@@ -752,20 +746,15 @@ fn receive(
                         String::from_utf8_lossy(&out)
                     )));
                 }
-                if verb.eq_ignore_ascii_case(b"MULTI") {
-                    in_multi = true;
-                }
-                if verb.eq_ignore_ascii_case(b"EXEC") {
-                    in_multi = false;
-                }
-                if !in_multi && let Some(state) = history.as_mut() {
-                    shared.primary.capture(state, db);
-                }
             }
             offset = offset
                 .checked_add(i64::try_from(end).map_err(io::Error::other)?)
                 .ok_or_else(|| io::Error::other("offset overflow"))?;
-            if !in_multi {
+            // Queued commands become resumable together at EXEC or DISCARD.
+            if !session.has_transaction() {
+                if let Some(state) = history.as_mut() {
+                    shared.primary.capture(state, db);
+                }
                 let mut s = shared.follower.state.lock().unwrap();
                 // A GETACK does not own apply and can race a role change.
                 if s.epoch != epoch {
@@ -834,10 +823,11 @@ fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
         return None;
     }
     let mut out = Vec::new();
-    out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', a.len() as i64));
-    resp::bulk(&mut out, Some(public));
-    for arg in a.tail(1) {
-        resp::bulk(&mut out, Some(arg));
-    }
+    resp::command_parts(
+        &mut out,
+        a.tail(0)
+            .enumerate()
+            .map(|(i, arg)| if i == 0 { public } else { arg }),
+    );
     Some(out)
 }

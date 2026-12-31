@@ -23,7 +23,7 @@ EMPTY = ['*', []]
 
 def digest_files(root):
     paths = [root / 'nodes.conf', *(root / 'data').rglob('*'),
-             *root.glob('nodes.pending-*'), *root.glob('*.stream')]
+             *root.glob('.nazo-*.tmp'), *root.glob('*.stream')]
     return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(paths) if path.is_file()}
 

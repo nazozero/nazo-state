@@ -21,7 +21,7 @@ pub(crate) enum Route {
     Debug,
     Diagnostics,
     Himport,
-    Transfer,
+    Transfer(crate::transfer::Kind),
 
     #[cfg(feature = "search")]
     Search,
@@ -74,29 +74,18 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" | b"FUNCTION" | b"FCALL"
         | b"FCALL_RO" => Route::Scripting,
         b"CONFIG" => Route::Config,
-        b"SAVE" | b"BGSAVE" | b"BGREWRITEAOF" | b"LASTSAVE" | b"BACKUP" | b"MODULE" => {
-            Route::Persistence
-        }
+        word if crate::persistence::is_command_word(word) => Route::Persistence,
         b"DEBUG" => Route::Debug,
         b"SLOWLOG" | b"LATENCY" | b"HOTKEYS" => Route::Diagnostics,
         b"HIMPORT" => Route::Himport,
-        b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" => Route::Transfer,
+        _ if let Some(kind) = crate::transfer::Kind::from_word(name) => Route::Transfer(kind),
 
         #[cfg(all(feature = "search", feature = "cluster"))]
         b"_FT._LOCAL" => Route::LocalCatalog,
         #[cfg(all(feature = "search", feature = "cluster"))]
         b"_FT._QUERY" => Route::LocalQuery,
         #[cfg(feature = "search")]
-        b"FT.CREATE" | b"FT.CONFIG" | b"_FT.CONFIG" | b"_FT.DEBUG" | b"FT._CREATEIFNX"
-        | b"FT._ALTERIFNX" | b"FT._DROPINDEXIFX" | b"FT._DROPIFX" | b"FT._ALIASADDIFNX"
-        | b"FT._ALIASDELIFX" | b"FT.DROP" | b"FT.DROPINDEX" | b"FT._LIST" | b"FT.SEARCH"
-        | b"FT.EXPLAIN" | b"FT.EXPLAINCLI" | b"FT.PROFILE" | b"FT.AGGREGATE" | b"FT.HYBRID"
-        | b"FT.CURSOR" | b"FT.DICTADD" | b"FT.DICTDEL" | b"FT.DICTDUMP" | b"FT.SYNUPDATE"
-        | b"FT.SYNADD" | b"FT.GET" | b"FT.ADD" | b"FT.SAFEADD" | b"FT.MGET" | b"FT.DEL"
-        | b"FT.SYNDUMP" | b"FT.SPELLCHECK" | b"FT.ALIASADD" | b"FT.ALIASDEL"
-        | b"FT.ALIASUPDATE" | b"FT.ALIASLIST" | b"FT.TAGVALS" | b"FT.INFO" | b"FT.ALTER" => {
-            Route::Search
-        }
+        word if crate::search::classify_word(word).is_some() => Route::Search,
         #[cfg(all(feature = "search", feature = "cluster"))]
         b"SEARCH.CLUSTERINFO" => Route::SearchInfo,
         #[cfg(all(feature = "search", feature = "cluster"))]
@@ -110,14 +99,33 @@ pub(super) fn classify_word(name: &[u8]) -> Route {
         #[cfg(feature = "timeseries")]
         b"TS.READ" => Route::Blocking,
         b"WAIT" | b"WAITAOF" | b"XREAD" | b"XREADGROUP" => Route::Blocking,
-        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
-        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
-        | b"BZMOVE" => Route::BlockingList,
+        command if blocking_list_word(command) => Route::BlockingList,
         b"SHUTDOWN" => Route::Shutdown,
         #[cfg(feature = "replication")]
         b"FAILOVER" => Route::Failover,
         _ => Route::Native,
     }
+}
+
+#[inline]
+pub(crate) fn blocking_list_word(word: &[u8]) -> bool {
+    matches!(
+        word,
+        b"BLPOP"
+            | b"BRPOP"
+            | b"LMPOP"
+            | b"BLMPOP"
+            | b"LMOVE"
+            | b"BLMOVE"
+            | b"LMOVEM"
+            | b"BLMOVEM"
+            | b"RPOPLPUSH"
+            | b"BRPOPLPUSH"
+            | b"BZPOPMIN"
+            | b"BZPOPMAX"
+            | b"BZMPOP"
+            | b"BZMOVE"
+    )
 }
 
 #[cfg(test)]

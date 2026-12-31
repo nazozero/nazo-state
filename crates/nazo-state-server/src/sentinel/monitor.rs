@@ -11,6 +11,12 @@ use std::{
 };
 
 #[cfg(test)]
+use crate::test_directory as directory;
+#[cfg(test)]
+#[path = "../../tests/support/sentinel.rs"]
+mod support;
+
+#[cfg(test)]
 #[path = "../../tests/unit/sentinel/incarnation_tests.rs"]
 mod incarnation_tests;
 #[cfg(test)]
@@ -449,11 +455,7 @@ impl Sentinel {
             .ok()
             .filter(|p| *p != 0)
             .unwrap_or(self.address.port());
-        let target = m
-            .failover
-            .as_ref()
-            .filter(|f| f.promoted)
-            .map_or(&m.node.address, |f| &f.target);
+        let target = m.primary_address();
         Some(format!(
             "{ip},{port},{},{},{name},{},{},{}",
             s.id,
@@ -546,14 +548,20 @@ impl Sentinel {
         if config_epoch > m.config_epoch {
             m.config_epoch = config_epoch;
             changed = true;
-            if m.node.address != target {
+            // Reconfiguration can still hold the old node while the durable
+            // promotion names a different primary. A newer configuration
+            // supersedes that decision even if it names the old node again.
+            let switched = m.node.address != target;
+            if switched || m.failover.as_ref().is_some_and(|f| f.epoch <= config_epoch) {
+                m.objective_down = None;
+                m.failover = None;
+                m.promoted_address = None;
+            }
+            if switched {
                 let old = std::mem::replace(&mut m.node, Instance::new(target.clone()));
                 let old_address = old.address.clone();
                 m.replicas.retain(|_, n| n.address != target);
                 m.replicas.insert(old.address.label(), old);
-                m.objective_down = None;
-                m.failover = None;
-                m.promoted_address = None;
                 this_event_switch(self, p[4], m, &old_address, false);
             }
         }
@@ -988,18 +996,18 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
             }
             next.promoted = true;
             next.phase = "reconf_slaves";
+            let previous_epoch = current.config_epoch;
             current.config_epoch = f.epoch;
             current.promoted_address = Some(f.target.clone());
             if this.save(&state).is_err() {
-                if let Some(next) = state
-                    .masters
-                    .get_mut(name)
-                    .and_then(|m| m.failover.as_mut())
-                {
+                // A retry must never publish the old address at the new epoch.
+                let current = state.masters.get_mut(name).unwrap();
+                current.config_epoch = previous_epoch;
+                current.promoted_address = None;
+                if let Some(next) = current.failover.as_mut() {
                     next.promoted = false;
                     next.phase = "wait_promotion";
                 }
-                state.masters.get_mut(name).unwrap().promoted_address = None;
                 return;
             }
             if state.simulation & 2 != 0 {

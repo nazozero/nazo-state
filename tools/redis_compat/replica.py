@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Use an actual Redis upstream to exercise full sync, PSYNC resume, ACK and promotion."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import subprocess
@@ -25,6 +25,22 @@ def process(stack, cmd, directory, *, log_name=None):
         proc.wait()
     stack.callback(stop)
     return proc
+
+
+def standalone(stack, binary, redis, *, clients=64, protocol=2, log_name=None):
+    directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+    port = free_port()
+    args = (["--bind", "127.0.0.1", "--port", str(port), "--save", ""]
+            if redis else [f"127.0.0.1:{port}", str(clients)])
+    child = process(stack, [binary, *args], directory, log_name=log_name)
+
+    def ready():
+        if child.poll() is not None:
+            raise RuntimeError(f"{binary} exited during startup with status {child.returncode}")
+        return request(port, "PING") == ["+", "PONG"]
+
+    wait_for(ready)
+    return stack.enter_context(closing(Connection(port, protocol))), directory
 
 
 def run(redis, candidate):

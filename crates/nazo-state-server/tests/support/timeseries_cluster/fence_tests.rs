@@ -73,7 +73,7 @@ pub(crate) fn assert_routes(store: &impl Engine, waiters: &mut Waiters, fenced: 
                             crate::cluster::CLUSTER_DOWN.trim_start_matches('-'),
                         );
                     } else {
-                        assert!(admitted.unwrap().is_none());
+                        assert!(matches!(admitted.unwrap(), Dispatch::Local));
                     }
                     let mut out = Vec::new();
                     crate::commands::timeseries::multi_query(

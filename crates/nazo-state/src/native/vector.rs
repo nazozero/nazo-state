@@ -1,28 +1,75 @@
-//! A vector set stores its search graph, quantized vectors and member directory
-//! in one value. Reads borrow that image; a mutation publishes it atomically.
+//! Resident vector sets use FLAT and DiskANN. Byte-only operations borrow
+//! ordered logical rows without storing a second graph.
 pub(crate) mod diskann_store;
 mod linking;
 #[doc(hidden)]
 pub use linking::{Link, Linkers};
 mod encoding;
 mod filter;
-mod graph;
+mod image;
 mod snapshot;
 
 use super::{Change, MAX_VECTOR_DIMENSIONS, Native, NativeBackend, corrupt, invalid};
 pub use encoding::Quantization;
-use encoding::{Embedding, Quantization as Encoding, project};
+use encoding::{Embedding, Quantization as Encoding};
 pub use filter::VectorFilter;
-use graph::{Config, Node, Update, View};
+use image::{Config, LogicalImage, View};
 pub use snapshot::{
     VectorSnapshot, VectorSnapshotConfig, VectorSnapshotNode, encode_vector_snapshot,
 };
 use std::{
+    cmp::Ordering,
     collections::BinaryHeap,
     hash::{BuildHasher, RandomState},
     io,
 };
 
+// FLAT scans may rank by cosine while returning the stored distance.
+struct Candidate {
+    rank: f32,
+    dist: f32,
+    id: u64,
+}
+impl Eq for Candidate {}
+impl PartialEq for Candidate {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+impl PartialOrd for Candidate {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Candidate {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.rank.total_cmp(&other.rank)
+    }
+}
+impl Candidate {
+    fn offer(
+        heap: &mut BinaryHeap<Self>,
+        k: usize,
+        opt: &VectorSearch<'_>,
+        id: u64,
+        rank: f32,
+        dist: f32,
+        hidden: &[u64],
+    ) {
+        if heap.len() == k && heap.peek().is_some_and(|worst| rank >= worst.rank)
+            || opt.excludes(dist)
+            || !hidden.is_empty() && hidden.binary_search(&id).is_ok()
+        {
+            return;
+        }
+        let hit = Self { rank, dist, id };
+        if heap.len() == k {
+            *heap.peek_mut().unwrap() = hit;
+        } else {
+            heap.push(hit);
+        }
+    }
+}
 const VECTOR: u8 = b'v';
 const MAX_SET_BYTES: usize = 64 * 1024 * 1024;
 const DEFAULT_M: usize = 16;
@@ -34,6 +81,21 @@ pub struct VectorAdd<'a> {
     pub m: usize,
     pub ef: usize,
     pub attr: Option<&'a [u8]>,
+}
+impl VectorAdd<'_> {
+    pub const M_RANGE: std::ops::RangeInclusive<usize> = 4..=4096;
+    pub const EF_RANGE: std::ops::RangeInclusive<usize> = 1..=1_000_000;
+
+    // An omitted SETATTR inherits the old value. An explicit empty value clears it.
+    pub(crate) fn resolve_attr<T: AsRef<[u8]>>(
+        attr: Option<T>,
+        previous: impl FnOnce() -> Option<T>,
+    ) -> Option<T> {
+        match attr {
+            Some(value) => (!value.as_ref().is_empty()).then_some(value),
+            None => previous(),
+        }
+    }
 }
 impl Default for VectorAdd<'_> {
     fn default() -> Self {
@@ -61,6 +123,13 @@ pub struct VectorSearch<'a> {
     pub filter: Option<&'a VectorFilter>,
     pub filter_ef: Option<usize>,
     pub attributes: bool,
+}
+impl VectorSearch<'_> {
+    // VSIM compares the half-distance and EPSILON as floats. Only the
+    // returned similarity is computed in double precision.
+    fn excludes(&self, distance: f32) -> bool {
+        distance / 2.0 > self.epsilon as f32
+    }
 }
 impl Default for VectorSearch<'_> {
     fn default() -> Self {
@@ -97,6 +166,100 @@ pub struct VectorRaw {
     pub norm: f32,
     pub range: f32,
 }
+impl VectorRaw {
+    pub(crate) fn encode(
+        encoding: Quantization,
+        dim: usize,
+        values: &[f32],
+        matrix: Option<&[u8]>,
+    ) -> io::Result<Self> {
+        let row = encoding.encode(&diskann_store::projection(values, dim, matrix))?;
+        Ok(Self::from_row(encoding, row))
+    }
+    fn from_row(encoding: Quantization, row: Embedding<'_>) -> Self {
+        Self {
+            encoding,
+            data: row.data.into_owned(),
+            norm: row.l2,
+            range: row.range,
+        }
+    }
+    pub(crate) fn into_embedding(self) -> Embedding<'static> {
+        Embedding {
+            data: self.data.into(),
+            l2: self.norm,
+            range: self.range,
+        }
+    }
+    pub(crate) fn decode(self, dim: usize) -> Vec<f32> {
+        self.encoding.decode(dim, &self.into_embedding())
+    }
+}
+
+pub(crate) struct PreparedQuery<'a> {
+    embedding: Embedding<'a>,
+    // Only VALUES has original magnitudes to break a BIN cutoff tie.
+    pub(crate) tie: Option<&'a [f32]>,
+}
+
+impl<'a> PreparedQuery<'a> {
+    pub(crate) fn new(
+        query: VectorQuery<'a>,
+        dim: usize,
+        input: usize,
+        enc: Quantization,
+        matrix: Option<&[u8]>,
+        element: impl FnOnce(&[u8]) -> io::Result<Option<Embedding<'a>>>,
+    ) -> io::Result<Self> {
+        let mut tie = None;
+        let embedding = match query {
+            VectorQuery::Element(name) => {
+                element(name)?.ok_or_else(|| invalid("ERR element not found in set"))?
+            }
+            VectorQuery::Values(values) => {
+                check_dims(values)?;
+                if values.len() == dim {
+                    if enc == Quantization::Binary {
+                        tie = Some(values);
+                    }
+                    enc.encode(values)?
+                } else if values.len() == input {
+                    enc.encode(&diskann_store::projection(values, dim, matrix))?
+                } else if input != dim {
+                    return Err(projection_mismatch(values.len(), input));
+                } else {
+                    return Err(dimension_mismatch(values.len(), dim));
+                }
+            }
+        };
+        Ok(Self { embedding, tie })
+    }
+
+    pub(crate) fn score(&self, dim: usize, row: VectorRaw, opt: &VectorSearch<'_>) -> Option<f64> {
+        let distance = row
+            .encoding
+            .distance(dim, &self.embedding, &row.into_embedding());
+        (!opt.excludes(distance)).then(|| encoding::similarity(distance))
+    }
+    pub(crate) fn limits(&self, opt: &VectorSearch<'_>) -> (usize, usize) {
+        let l_search = if opt.filter.is_some() {
+            opt.filter_ef
+                .unwrap_or(opt.ef.max(opt.count.saturating_mul(4)))
+        } else {
+            opt.ef.max(opt.count)
+        };
+        let k = if self.tie.is_some() {
+            opt.count.saturating_add(8).min(l_search.max(opt.count))
+        } else {
+            opt.count
+        };
+        (k, l_search)
+    }
+    pub(crate) fn mismatch(&self, values: &[f32], bits: &[u8]) -> u32 {
+        diskann_store::binary_mismatch(values, &self.embedding.data, bits).to_bits()
+    }
+}
+
 pub type VectorNeighbors = Vec<Vec<(Vec<u8>, f64)>>;
 
 #[doc(hidden)]
@@ -134,6 +297,14 @@ pub trait DiskAnnBackend {
     ) -> io::Result<Option<Option<Vec<VectorHit>>>>;
 }
 
+// Public VRANGE validates the two bounds before selecting the storage layout.
+fn after_start(name: &[u8], start: &[u8]) -> bool {
+    start == b"-" || name > &start[1..] || name == &start[1..] && start[0] == b'['
+}
+fn past_end(name: &[u8], end: &[u8]) -> bool {
+    end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(')
+}
+
 fn random() -> u64 {
     RandomState::new().hash_one(0u64)
 }
@@ -161,7 +332,7 @@ fn check_dims(values: &[f32]) -> io::Result<()> {
 fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
     Config {
         dim: opt.reduce.unwrap_or(vector.len()),
-        input_dim: if opt.reduce.is_some() {
+        input_dim: if opt.reduce.is_some_and(|dim| dim < vector.len()) {
             vector.len()
         } else {
             0
@@ -170,47 +341,8 @@ fn new_config(vector: &[f32], opt: VectorAdd<'_>) -> Config {
         m: opt.m,
         uid: random() >> 1,
         serial: 0,
-        entry: 0,
-        max_level: 0,
         attrs: 0,
     }
-}
-
-/// The adjacent insertion-order nodes form a protected bidirectional chain at
-/// level zero so pruning or deletion cannot disconnect the search graph.
-fn chain(nodes: &mut [Node<'_>], id: usize) {
-    for n in [
-        id.checked_sub(1),
-        id.checked_add(1).filter(|&v| v < nodes.len()),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        if !nodes[id].links[0].contains(&n) {
-            nodes[id].links[0].push(n);
-        }
-        if !nodes[n].links[0].contains(&id) {
-            nodes[n].links[0].push(id);
-        }
-    }
-}
-
-fn prune(c: Config, nodes: &mut [Node<'_>], id: usize, level: usize) {
-    let cap = c.m * if level == 0 { 2 } else { 1 };
-    if nodes[id].links[level].len() <= cap {
-        return;
-    }
-    let mut links = std::mem::take(&mut nodes[id].links[level]);
-    links.sort_unstable_by_key(|&n| {
-        std::cmp::Reverse((
-            level == 0 && n.abs_diff(id) == 1,
-            c.rank(&nodes[id].embedding, &nodes[n].embedding),
-        ))
-    });
-    for dropped in links.drain(cap..) {
-        nodes[dropped].links[level].retain(|&n| n != id);
-    }
-    nodes[id].links[level] = links;
 }
 
 impl<B: NativeBackend> Native<B> {
@@ -221,6 +353,18 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<R> {
         self.0
             .native_read(key, |bytes| f(bytes.map(View::open).transpose()?))?
+    }
+
+    fn with_vector_row<R>(
+        &self,
+        key: &[u8],
+        name: &[u8],
+        read: impl FnOnce(Config, image::Row<'_>) -> R,
+    ) -> io::Result<Option<R>> {
+        self.with_vectors(key, |view| {
+            let Some(view) = view else { return Ok(None) };
+            Ok(view.find(name)?.map(|(_, row)| read(view.config, row)))
+        })
     }
 
     pub fn vadd(&self, key: &[u8], member: &[u8], vector: &[f32]) -> io::Result<bool> {
@@ -235,10 +379,10 @@ impl<B: NativeBackend> Native<B> {
         opt: VectorAdd<'_>,
     ) -> io::Result<bool> {
         check_dims(vector)?;
-        if !(4..=4096).contains(&opt.m) {
+        if !VectorAdd::M_RANGE.contains(&opt.m) {
             return Err(invalid("ERR invalid M"));
         }
-        if !(1..=1000000).contains(&opt.ef) {
+        if !VectorAdd::EF_RANGE.contains(&opt.ef) {
             return Err(invalid("ERR invalid EF"));
         }
         if opt.reduce.is_some_and(|n| n == 0 || n > vector.len()) {
@@ -258,90 +402,28 @@ impl<B: NativeBackend> Native<B> {
                 .as_ref()
                 .map(|v| v.config)
                 .unwrap_or_else(|| new_config(vector, opt));
-            if c.enc != opt.quantization {
-                return Err(invalid(
-                    "ERR asked quantization mismatch with existing vector set",
-                ));
-            }
-            if c.m != opt.m {
-                return Err(invalid(
-                    "ERR asked M value mismatch with existing vector set",
-                ));
-            }
-            if c.input_dim == 0 && c.dim != vector.len()
-                || c.input_dim != 0 && opt.reduce != Some(c.dim)
-            {
-                return Err(dimension_mismatch(vector.len(), c.dim));
-            }
-            if c.input_dim == 0 && opt.reduce.is_some() {
-                return Err(invalid(
-                    "ERR cannot add projection to existing set without projection",
-                ));
-            }
-            if c.input_dim != 0 && vector.len() != c.input_dim {
-                return Err(projection_mismatch(vector.len(), c.input_dim));
-            }
-            let projected;
-            let values = if c.input_dim != 0 {
-                projected = view
-                    .as_ref()
-                    .map_or_else(|| project(vector, c.dim), |v| v.project(vector));
-                &projected[..]
-            } else {
-                vector
-            };
-            let embedding = c.enc.encode(values)?;
+            diskann_store::check_add(c.dim, c.input_dim.max(c.dim), c.enc, c.m, vector, opt)?;
+            let embedding = c.enc.encode(&diskann_store::projection(
+                vector,
+                c.dim,
+                view.as_ref().and_then(|v| v.projection),
+            ))?;
             // A mixed transaction can create a set through the byte backend.
             // Publish the same logical image used by COPY so the next resident
             // operation can promote it without inheriting a packed graph.
             let Some(view) = view else {
                 c.serial = 1;
-                let attr = opt.attr.filter(|a| !a.is_empty());
+                let attr = VectorAdd::resolve_attr(opt.attr, || None);
                 c.attrs = usize::from(attr.is_some());
-                let mut image = graph::LogicalImage::new(c, 1, opt.ef)?;
+                let mut image = LogicalImage::new(c, 1, opt.ef, None)?;
                 image.push(1, member, attr, &embedding)?;
                 return Ok((Change::set(image.finish()), true));
             };
             let existing = view.find(member)?;
-            let old = existing.map(|id| view.row(id)).transpose()?;
-            let attr = match &old {
-                None => opt.attr,
-                Some(n) => match opt.attr {
-                    None => n.attr,
-                    Some(v) => (!v.is_empty()).then_some(v),
-                },
-            };
-            if view.logical_ef.is_some() {
-                let image = view.edit_logical(member, existing, Some(&embedding), attr)?;
-                return Ok((Change::set(image), existing.is_none()));
-            }
-            let id = existing.unwrap_or(view.count);
-            let level = old.as_ref().map_or_else(
-                || ((random().trailing_zeros() / 2) as usize).min(15),
-                |n| n.level,
-            );
-            let mut links = vec![Vec::new(); level + 1];
-            if view.count != 0 {
-                let mut entry = view.descend(&embedding, level)?;
-                for layer in (0..=level.min(c.max_level)).rev() {
-                    let found =
-                        view.search(&embedding, entry, layer, opt.ef.max(opt.m).min(view.count))?;
-                    entry = found[0].1;
-                    links[layer] = found
-                        .into_iter()
-                        .map(|(_, n)| n)
-                        .filter(|&n| n != id)
-                        .take(c.m)
-                        .collect();
-                }
-            }
-            let node = Node {
-                member,
-                attr,
-                embedding,
-                links,
-            };
-            let image = Update::new(view).put(id, node)?;
+            let attr = VectorAdd::resolve_attr(opt.attr, || {
+                existing.as_ref().and_then(|(_, row)| row.attr)
+            });
+            let image = view.edit_logical(member, existing.as_ref(), Some(&embedding), attr)?;
             Ok((Change::set(image), existing.is_none()))
         })
     }
@@ -357,47 +439,14 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, false));
             };
             let v = View::open(bytes)?;
-            let Some(id) = v.find(member)? else {
+            let Some(previous) = v.find(member)? else {
                 return Ok((Change::Keep, false));
             };
             if v.count == 1 {
                 return Ok((Change::Delete, true));
             }
-            if v.logical_ef.is_some() {
-                let image = v.edit_logical(member, Some(id), None, None)?;
-                return Ok((Change::set(image), true));
-            }
-            let mut nodes = v.nodes()?;
-            let mut ids = (0..v.count)
-                .map(|id| v.node_id(id))
-                .collect::<io::Result<Vec<_>>>()?;
-            nodes.remove(id);
-            ids.remove(id);
-            for n in &mut nodes {
-                for layer in &mut n.links {
-                    layer.retain(|&i| i != id);
-                    for i in layer {
-                        if *i > id {
-                            *i -= 1;
-                        }
-                    }
-                }
-            }
-            let near = id.min(nodes.len() - 1);
-            chain(&mut nodes, near);
-            for n in near.saturating_sub(1)..=(near + 1).min(nodes.len() - 1) {
-                prune(v.config, &mut nodes, n, 0);
-            }
-            Ok((
-                Change::set(graph::pack_snapshot(
-                    v.config,
-                    &nodes,
-                    v.projection,
-                    &ids,
-                    false,
-                )?),
-                true,
-            ))
+            let image = v.edit_logical(member, Some(&previous), None, None)?;
+            Ok((Change::set(image), true))
         })
     }
     pub fn vinfo(&self, key: &[u8]) -> io::Result<Option<VectorInfo>> {
@@ -406,22 +455,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(Some(info));
         }
-        self.with_vectors(key, |v| {
-            Ok(v.map(|v| {
-                let c = v.config;
-                VectorInfo {
-                    encoding: c.enc,
-                    m: c.m,
-                    dim: c.dim,
-                    input: c.input_dim,
-                    count: v.count,
-                    level: c.max_level,
-                    attrs: c.attrs,
-                    uid: c.uid,
-                    serial: c.serial,
-                }
-            }))
-        })
+        self.with_vectors(key, |v| Ok(v.map(|v| v.info())))
     }
     pub fn vcard(&self, key: &[u8]) -> io::Result<usize> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -445,9 +479,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(ok);
         }
-        self.with_vectors(key, |v| {
-            Ok(v.map(|v| v.find(name)).transpose()?.flatten().is_some())
-        })
+        Ok(self.with_vector_row(key, name, |_, _| ())?.is_some())
     }
     pub fn vsetattr(&self, key: &[u8], name: &[u8], attr: &[u8]) -> io::Result<bool> {
         if attr.len() > MAX_SET_BYTES {
@@ -463,15 +495,11 @@ impl<B: NativeBackend> Native<B> {
                 return Ok((Change::Keep, false));
             };
             let v = View::open(bytes)?;
-            let Some(id) = v.find(name)? else {
+            let Some(previous) = v.find(name)? else {
                 return Ok((Change::Keep, false));
             };
             let attr = (!attr.is_empty()).then_some(attr);
-            let image = if v.logical_ef.is_some() {
-                v.edit_logical(name, Some(id), Some(&v.row(id)?.embedding), attr)?
-            } else {
-                Update::new(v).set_attr(id, attr)?
-            };
+            let image = v.edit_logical(name, Some(&previous), Some(&previous.1.embedding), attr)?;
             Ok((Change::set(image), true))
         })
     }
@@ -481,13 +509,9 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            Ok(v.row(id)?.attr.map(<[u8]>::to_vec))
-        })
+        Ok(self
+            .with_vector_row(key, name, |_, row| row.attr.map(<[u8]>::to_vec))?
+            .flatten())
     }
     pub fn vemb(&self, key: &[u8], name: &[u8]) -> io::Result<Option<Vec<f32>>> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -495,15 +519,7 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            Ok(Some(
-                v.config.enc.decode(v.config.dim, &v.row(id)?.embedding),
-            ))
-        })
+        self.with_vector_row(key, name, |c, row| c.enc.decode(c.dim, &row.embedding))
     }
     pub fn vemb_raw(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorRaw>> {
         if let Some(vb) = self.0.native_set_store().and_then(|s| s.vector_backend())
@@ -511,18 +527,8 @@ impl<B: NativeBackend> Native<B> {
         {
             return Ok(res);
         }
-        self.with_vectors(key, |v| {
-            let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
-                return Ok(None);
-            };
-            let e = v.row(id)?.embedding;
-            Ok(Some(VectorRaw {
-                encoding: v.config.enc,
-                data: e.data.into_owned(),
-                norm: e.l2,
-                range: e.range,
-            }))
+        self.with_vector_row(key, name, |c, row| {
+            VectorRaw::from_row(c.enc, row.embedding)
         })
     }
     pub fn vlinks(&self, key: &[u8], name: &[u8]) -> io::Result<Option<VectorNeighbors>> {
@@ -533,34 +539,10 @@ impl<B: NativeBackend> Native<B> {
         }
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
-            let Some(id) = v.find(name)? else {
+            if v.find(name)?.is_none() {
                 return Ok(None);
-            };
-            if v.logical_ef.is_some() {
-                return diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name);
             }
-            let row = v.row(id)?;
-            let c = v.config;
-            (0..=row.level)
-                .rev()
-                .map(|layer| {
-                    row.neighbors(layer)?
-                        .iter()
-                        .map(|&i| {
-                            let other = v.row(u32::from_le_bytes(i) as usize)?;
-                            Ok((
-                                other.member.to_vec(),
-                                f64::from(c.enc.similarity(
-                                    c.dim,
-                                    &row.embedding,
-                                    &other.embedding,
-                                )),
-                            ))
-                        })
-                        .collect()
-                })
-                .collect::<io::Result<_>>()
-                .map(Some)
+            diskann_store::NativeVector::from_logical_view(&v)?.vlinks(name)
         })
     }
 
@@ -602,11 +584,11 @@ impl<B: NativeBackend> Native<B> {
                 if count >= 0 && out.len() == count as usize {
                     break;
                 }
-                let name = v.row(v.sorted_id(i)?)?.member;
-                if end != b"+" && (name > &end[1..] || name == &end[1..] && end[0] == b'(') {
+                let name = v.row(i)?.member;
+                if past_end(name, end) {
                     break;
                 }
-                if start == b"-" || name > &start[1..] || name == &start[1..] && start[0] == b'[' {
+                if after_start(name, start) {
                     out.push(name.to_vec());
                 }
             }
@@ -621,34 +603,19 @@ impl<B: NativeBackend> Native<B> {
             return Ok(res);
         }
         self.with_vectors(key, |v| {
-            let mut out = Vec::new();
-            let Some(v) = v else { return Ok(out) };
-            if v.count == 0 {
-                return Ok(out);
-            }
-            let amount = if count < 0 {
-                usize::try_from(count.unsigned_abs()).unwrap_or(usize::MAX)
-            } else {
-                (count as usize).min(v.count)
-            };
-            let mut charged = 0usize;
-            let mut state = RandomState::new().hash_one(0usize);
-            let start = state as usize % v.count;
-            for i in 0..amount {
-                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
-                let id = if count < 0 {
-                    ((u128::from(state) * v.count as u128) >> 64) as usize
+            let Some(v) = v else { return Ok(Vec::new()) };
+            // Sparse swaps preserve the immutable member directory. A single
+            // draw and draws with replacement need no map allocation.
+            let mut swaps = std::collections::HashMap::new();
+            diskann_store::sample_by(v.count, count, |i, j| {
+                let id = if count > 1 && i != j {
+                    let left = swaps.remove(&i).unwrap_or(i);
+                    swaps.insert(j, left).unwrap_or(j)
                 } else {
-                    (start + i) % v.count
+                    swaps.remove(&j).unwrap_or(j)
                 };
-                let member = v.row(id)?.member;
-                charged = charged.saturating_add(member.len() + std::mem::size_of::<Vec<u8>>());
-                if charged > MAX_SET_BYTES {
-                    return Err(invalid("ERR reply exceeds service limit"));
-                }
-                out.push(member.to_vec());
-            }
-            Ok(out)
+                Ok(v.row(id)?.member)
+            })
         })
     }
 
@@ -692,86 +659,48 @@ impl<B: NativeBackend> Native<B> {
         self.with_vectors(key, |v| {
             let Some(v) = v else { return Ok(None) };
             let c = v.config;
-            let q = match query {
-                VectorQuery::Values(vec) => {
-                    check_dims(vec)?;
-                    if vec.len() == c.dim {
-                        c.enc.encode(vec)?
-                    } else if vec.len() == c.input_dim {
-                        c.enc.encode(&v.project(vec))?
-                    } else if c.input_dim != 0 {
-                        return Err(projection_mismatch(vec.len(), c.input_dim));
-                    } else {
-                        return Err(dimension_mismatch(vec.len(), c.dim));
-                    }
-                }
-                VectorQuery::Element(name) => {
-                    let id = v
-                        .find(name)?
-                        .ok_or_else(|| invalid("ERR element not found in set"))?;
-                    c.enc.encode(&c.enc.decode(c.dim, &v.row(id)?.embedding))?
-                }
-            };
-            if v.count == 0 {
-                return Ok(Some(Vec::new()));
-            }
-            let scan = opt.truth || v.logical_ef.is_some();
-            let mut best = BinaryHeap::new();
-            let mut collect = |id: usize, rank: u32| -> io::Result<()> {
+            let q = PreparedQuery::new(
+                query,
+                c.dim,
+                c.input_dim.max(c.dim),
+                c.enc,
+                v.projection,
+                |name| Ok(v.find(name)?.map(|(_, row)| row.embedding)),
+            )?;
+            let (k, _) = q.limits(opt);
+            let mut best = BinaryHeap::with_capacity(k.min(v.count));
+            for id in 0..v.count {
                 let row = v.row(id)?;
-                let bits = if rank & (1 << 31) == 0 {
-                    !rank
-                } else {
-                    rank ^ (1 << 31)
-                };
-                let distance = -f32::from_bits(bits);
-                if f64::from(distance) / 2.0 > opt.epsilon {
-                    return Ok(());
-                }
-                if scan
-                    && let Some(filter) = opt.filter
-                    && !row.attr.is_some_and(|attr| filter.matches(attr))
+                if let Some(filter) = opt.filter
+                    && !row.attr.is_some_and(|a| filter.matches(a))
                 {
-                    return Ok(());
+                    continue;
                 }
-                let hit = (std::cmp::Reverse(rank), row.member, id, distance.to_bits());
-                if best.len() < opt.count {
-                    best.push(hit);
-                } else if hit < *best.peek().unwrap() {
-                    *best.peek_mut().unwrap() = hit;
-                }
-                Ok(())
-            };
-            if scan {
-                for id in 0..v.count {
-                    collect(id, c.rank(&q, &v.row(id)?.embedding))?;
-                }
-            } else {
-                let entry = v.descend(&q, 0)?;
-                let ef = opt.ef.max(opt.count).min(v.count);
-                let candidates = if let Some(filter) = opt.filter {
-                    let effort = opt
-                        .filter_ef
-                        .unwrap_or_else(|| opt.count.saturating_mul(100));
-                    v.search_layer(&q, entry, 0, ef, Some(effort), |id| {
-                        Ok(v.row(id)?.attr.is_some_and(|attr| filter.matches(attr)))
-                    })?
-                } else {
-                    v.search(&q, entry, 0, ef)?
-                };
-                for (rank, id) in candidates {
-                    collect(id, rank)?;
-                }
+                let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
+                Candidate::offer(&mut best, k, opt, id as u64, dist, dist, &[]);
             }
-            let hits = best
-                .into_sorted_vec()
+            let mut rows = best.into_sorted_vec();
+            if let Some(values) = q.tie {
+                diskann_store::rank_boundary(
+                    &mut rows,
+                    opt.count,
+                    |c| c.dist,
+                    |c| {
+                        let row = v.row(c.id as usize).expect("already scanned row");
+                        q.mismatch(values, &row.embedding.data)
+                    },
+                );
+                rows.truncate(opt.count);
+            }
+            let hits = rows
                 .into_iter()
-                .map(|(_, name, id, distance)| {
+                .map(|Candidate { id, dist, .. }| {
+                    let row = v.row(id as usize)?;
                     Ok(VectorHit {
-                        member: name.to_vec(),
-                        score: 1.0 - f64::from(f32::from_bits(distance)) / 2.0,
+                        member: row.member.to_vec(),
+                        score: encoding::similarity(dist),
                         attr: if opt.attributes {
-                            v.row(id)?.attr.map(<[u8]>::to_vec)
+                            row.attr.map(<[u8]>::to_vec)
                         } else {
                             None
                         },

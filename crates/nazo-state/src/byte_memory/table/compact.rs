@@ -10,6 +10,10 @@ struct Short<const N: usize> {
 const END_SHIFT: u32 = 5;
 const DEADLINE_SHIFT: u32 = 11;
 const NO_EVICT: u32 = 1 << 31;
+#[inline]
+fn with_no_evict(header: u32, enabled: bool) -> u32 {
+    (header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 }
+}
 const DEADLINE_ESCAPE: u32 = (u32::MAX >> 1) >> DEADLINE_SHIFT;
 impl<const N: usize> Short<N> {
     fn key_end(&self) -> usize {
@@ -30,7 +34,7 @@ impl<const N: usize> Storage for Short<N> {
         self.header & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+        self.header = with_no_evict(self.header, enabled);
     }
     fn new(key: &[u8], value: &[u8]) -> Self {
         let end = key.len() + value.len();
@@ -281,11 +285,7 @@ impl<B: Body> Item<B> {
         std::mem::size_of_val(self)
             + self.body.allocated_bytes()
             + 1
-            + match self.body.stored_deadline() {
-                PERMANENT => 0,
-                BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + self.body.key().len() + 1,
-                _ => std::mem::size_of::<DeadlineSlot>(),
-            }
+            + Deadlines::slot_bytes(self.body.stored_deadline(), self.body.key().len())
     }
     fn expiry(&self, time: &Deadlines) -> Option<Instant> {
         let id = self.body.stored_deadline();
@@ -505,7 +505,7 @@ impl<P: Backing> Storage for Wide<P> {
         self.header & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+        self.header = with_no_evict(self.header, enabled);
     }
     fn new(k: &[u8], v: &[u8]) -> Self {
         Self {
@@ -624,7 +624,7 @@ impl<const N: usize> Storage for Dense<N> {
         self.header() & NO_EVICT != 0
     }
     fn set_no_evict(&mut self, enabled: bool) {
-        self.set_header((self.header() & !NO_EVICT) | if enabled { NO_EVICT } else { 0 })
+        self.set_header(with_no_evict(self.header(), enabled))
     }
     fn new(k: &[u8], v: &[u8]) -> Self {
         let mut row = Self(Box::new([0; N]));
@@ -1732,18 +1732,7 @@ impl Compact {
         visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
     }
     pub(super) fn reclaim_idle(&mut self) -> bool {
-        if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
-            self.time.slots = Vec::new();
-        }
-        if self
-            .time
-            .excess
-            .as_ref()
-            .is_some_and(|x| x.rows.is_empty() && x.rows.capacity() > WARM_DEADLINES)
-        {
-            self.time.excess = None;
-        }
-        self.time.sparse() || self.time.sparse_excess()
+        self.time.reclaim_idle()
     }
     fn sweep_sparse(
         &mut self,
@@ -1801,14 +1790,7 @@ impl Compact {
                 examined += rows;
             }
         }
-        if self.time.sparse_excess() {
-            let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
-            let rows = &mut self.time.excess.as_deref_mut().unwrap().rows;
-            if replacement.try_reserve(rows.len()).is_ok() {
-                replacement.extend(rows.drain());
-                *rows = replacement;
-            }
-        }
+        self.time.shrink_excess_if_sparse();
         self.reclaim_idle();
         examined
     }

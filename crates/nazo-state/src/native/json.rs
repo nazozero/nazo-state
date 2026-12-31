@@ -86,12 +86,7 @@ impl JsonSelection<'_> {
                 Value::Array(values) => {
                     *found = true;
                     if let Some(kind) = types.get(&(value as *const Value as usize)) {
-                        let width = match kind {
-                            typed::Kind::F16 | typed::Kind::BF16 => 2,
-                            typed::Kind::F32 => 4,
-                            _ => 0,
-                        };
-                        *size += 9 + path.len() + width * values.len();
+                        *size += 9 + path.len() + kind.metadata_width() * values.len();
                     }
                     for (index, value) in values.iter().enumerate() {
                         arrays(value, &format!("{path}/{index}"), types, found, size);
@@ -175,10 +170,24 @@ pub(super) enum ProjectedField {
 }
 
 #[cfg(feature = "search")]
+fn render_types(
+    doc: &typed::Document,
+    filter_types: std::collections::HashMap<usize, typed::Kind>,
+) -> std::collections::HashMap<usize, typed::Kind> {
+    // Filters already resolve every stored array. An ordinary path only
+    // needs this map when its result is actually going to be rendered.
+    if filter_types.is_empty() && !doc.arrays.is_empty() {
+        doc.types()
+    } else {
+        filter_types
+    }
+}
+
+#[cfg(feature = "search")]
 pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Option<ProjectedField>> {
     let doc = typed::Document::stored(contents(raw)?)?;
-    let selected =
-        path.select_locations::<usize>(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    let types = path.types_for(&doc);
+    let selected = path.select_locations::<usize>(&doc.value, path.steps.len(), &types)?;
     let Some((_, value)) = selected.first() else {
         return Ok(None);
     };
@@ -191,7 +200,7 @@ pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Optio
     if let Value::Number(value) = value {
         return Ok(Some(ProjectedField::Number(value.clone())));
     }
-    let types = doc.types();
+    let types = render_types(&doc, types);
     to_bytes(&typed::Rendered {
         value,
         types: &types,
@@ -202,12 +211,12 @@ pub(super) fn project_field(raw: &[u8], path: &DocumentPath) -> io::Result<Optio
 #[cfg(feature = "search")]
 pub(super) fn project_fields(raw: &[u8], path: &DocumentPath) -> io::Result<Option<Vec<u8>>> {
     let doc = typed::Document::stored(contents(raw)?)?;
-    let selected =
-        path.select_locations::<usize>(&doc.value, path.steps.len(), &path.types_for(&doc))?;
+    let types = path.types_for(&doc);
+    let selected = path.select_locations::<usize>(&doc.value, path.steps.len(), &types)?;
     if selected.is_empty() {
         return Ok(None);
     }
-    let types = doc.types();
+    let types = render_types(&doc, types);
     let values: Vec<_> = selected
         .iter()
         .map(|(_, value)| typed::Rendered {
@@ -309,6 +318,10 @@ impl SelectionLocation for usize {
 }
 
 impl DocumentPath {
+    fn parse_all(paths: &[&[u8]]) -> io::Result<Vec<Self>> {
+        paths.iter().map(|path| Self::parse(path)).collect()
+    }
+
     pub fn is_legacy_syntax(raw: &[u8]) -> io::Result<bool> {
         let text =
             std::str::from_utf8(raw).map_err(|_| invalid("Couldn't parse as UTF-8 string"))?;
@@ -746,13 +759,13 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<bool> {
         self.modify_json(key, |raw| {
             let bytes = raw.map(contents).transpose()?;
-            std::str::from_utf8(raw_json)
-                .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
             let converted;
             let input = if options.0 == JsonFormat::Bson {
                 converted = bson::json(raw_json)?;
                 &converted
             } else {
+                std::str::from_utf8(raw_json)
+                    .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
                 raw_json
             };
             let value = typed::Document::parse(input, options.1)?;
@@ -864,10 +877,7 @@ impl<B: NativeBackend> Native<B> {
                 return Ok(None);
             };
             contents(raw)?;
-            let paths = paths
-                .iter()
-                .map(|raw| DocumentPath::parse(raw))
-                .collect::<io::Result<Vec<_>>>()?;
+            let paths = DocumentPath::parse_all(paths)?;
             render_paths(Some(raw), &paths, MissingPath::Error)
         })?
     }
@@ -886,10 +896,7 @@ impl<B: NativeBackend> Native<B> {
                 return visit(None);
             };
             let doc = typed::Document::stored(contents(raw)?)?;
-            let paths = raw_paths
-                .iter()
-                .map(|raw| DocumentPath::parse(raw))
-                .collect::<io::Result<Vec<_>>>()?;
+            let paths = DocumentPath::parse_all(raw_paths)?;
             let types = doc.types();
             let computed = paths
                 .iter()

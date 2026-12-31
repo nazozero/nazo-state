@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import record_group
 from hash_expiry import reference
 from streams import server
 from tracking_expiry import KEY, suite
@@ -147,7 +148,7 @@ def main():
                                        for row in expected[version, group][case]]
             assert all(bool(row[2]) == (group not in ('missing', 'wrongtype'))
                        for row in expected[version, group] if row[1] == 'expiry publication')
-    checks = differences = 0
+    summary = dict(checks=0, differences=0)
     with args.output.open('w') as output:
         for (version, group), rows in expected.items():
             print(json.dumps(dict(implementation='redis', protocol=version, group=group,
@@ -164,15 +165,10 @@ def main():
                             else:
                                 setup, cases = plan(group)
                                 rows = suite(port, version, setup=setup, test_cases=cases)
-                            diff = [dict(reference=want, candidate=got)
-                                    for want, got in zip(expected[version, group], rows, strict=True)
-                                    if want != got]
-                            checks += len(rows)
-                            differences += len(diff)
-                            print(json.dumps(dict(implementation=mode, protocol=version, group=group,
-                                                  observations=rows, differences=diff)), file=output, flush=True)
-        print(json.dumps(dict(checks=checks, differences=differences)), flush=True)
-    raise SystemExit(bool(differences))
+                            record_group(summary, output, mode, version, group,
+                                         expected[version, group], rows)
+        print(json.dumps(summary), flush=True)
+    raise SystemExit(bool(summary['differences']))
 
 
 if __name__ == '__main__':

@@ -401,8 +401,10 @@ final name = await db.execute('hget', [key, utf8.encode('name')]);
 | Optional vectors | vadd, vsim, vrem, vcard, vdim |
 
 Native and Web share the [binary command implementation](../../crates/nazo-state/bindings/commands.rs).
-Web requires the Search build for JSON documents and indexes. Search uses exact vector scoring on Web and 32-bit targets, which can take longer on large indexes. Standalone vector commands and
-`sweep` require native builds. `cachedBytes`, `residentBytes` and `purge` require
+Web requires the Search build for JSON documents and indexes. The bindings
+support text, numeric, tag and geo fields. Standalone vector commands require
+a 64-bit native build with the vector feature enabled. `sweep` requires a native
+build. `cachedBytes`, `residentBytes` and `purge` require
 native disk or tiered storage. Flush and checkpoint require persistence.
 Web TTLs passed to set and stream range counts must fit in unsigned 32 bits.
 Web counters use exact JS integers. The binding excludes arbitrary RESP,

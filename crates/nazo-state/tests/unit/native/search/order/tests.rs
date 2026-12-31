@@ -1,5 +1,5 @@
 use super::*;
-use crate::native::search::{Field, FieldKind};
+use crate::native::search::{Field, FieldKind, test_support::single_index_catalog};
 use crate::{DurableStore, WriteStore, native::Native};
 use std::{path::PathBuf, time::SystemTime};
 
@@ -140,13 +140,7 @@ fn schema_with(backend: &impl NativeBackend, kind: FieldKind) {
             options: Default::default(),
         }],
     };
-    let image = serde_json::to_vec(&(
-        vec![(b"index".to_vec(), schema)],
-        Vec::<(Vec<u8>, Vec<u8>)>::new(),
-        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-        1u64,
-    ))
-    .unwrap();
+    let image = single_index_catalog(b"index", &schema, 1);
     backend
         .native_search_scope(|read| {
             Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -210,7 +204,7 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
         .unwrap()
         .plan(&source)
         .unwrap();
-    assert_eq!(plan.source_position() >= 64, high_position);
+    assert_eq!(plan.source_position >= 64, high_position);
     assert_eq!(plan.keys.len() > crate::MAX_WRITE_KEYS, high_position);
     let events = Arc::new(Mutex::new(Vec::new()));
     let output = events.clone();
@@ -287,25 +281,20 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
 
 fn indexed_expiry_backends(high_position: bool) {
     indexed_expiry(&crate::ByteStore::new(4), high_position);
-    for early in [false, true] {
+    fn check<const SYNC: bool>(high_position: bool) {
         let path = Directory::new();
-        if early {
-            indexed_expiry(
-                &crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap(),
-                high_position,
-            );
-        } else {
-            indexed_expiry(
-                &DurableStore::open_with_shards(&path.0, 4).unwrap(),
-                high_position,
-            );
-        }
+        indexed_expiry(
+            &crate::PersistentStore::<SYNC>::open_with_shards(&path.0, 4).unwrap(),
+            high_position,
+        );
         let reopened = DurableStore::open_with_shards(&path.0, 8).unwrap();
         let source = DatabaseId(if high_position { u64::MAX } else { 0 })
             .with_key(b"d:expired", <[u8]>::to_vec);
         assert_eq!(sequence(&reopened, &source), None);
         assert!(reopened.read(&source, |row| row.is_none()).unwrap());
     }
+    check::<false>(high_position);
+    check::<true>(high_position);
 }
 
 #[test]
@@ -407,7 +396,7 @@ fn indexed_expiry_observation_never_reclaims_declared_metadata_or_rejected_edits
     let path = Directory::new();
     check(&DurableStore::open_with_shards(&path.0, 4).unwrap());
     let path = Directory::new();
-    check(&crate::PublishFirstStore::<true>::open_with_shards(&path.0, 4).unwrap());
+    check(&WriteStore::open_with_shards(&path.0, 4).unwrap());
 }
 
 #[test]
@@ -627,6 +616,59 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
 }
 
 #[test]
+fn metadata_refresh_preserves_projection_and_uses_current_hash_after_recovery() {
+    let store = crate::ByteStore::new(4);
+    schema(&store);
+    let mut schema = loaded_index(&store).schema().clone();
+    schema.options.score_field = Some(b"score".to_vec());
+    schema.options.payload_field = Some(b"body".to_vec());
+    let Change::Put { value: timed, .. } = crate::native::encode_hash_expirations([
+        (b"a".as_slice(), b"value".as_slice(), None),
+        (b"score", b"0.5", Some(10)),
+        (b"body", b"payload", Some(20)),
+        (b"extra", b"unindexed", None),
+    ])
+    .unwrap() else {
+        unreachable!()
+    };
+    // An old posting has no deadlines for score or payload. An ALTER with
+    // SKIPINITIALSCAN must not start indexing an unrelated column on expiry.
+    let raw = projection::posting(
+        &schema,
+        b"d:doc",
+        projection::Source::Encoded(&timed),
+        1,
+        IndexingOptions::default(),
+    )
+    .unwrap();
+    schema.fields.push(Field {
+        name: b"extra".to_vec(),
+        source: b"extra".to_vec(),
+        kind: FieldKind::Text,
+        options: Default::default(),
+    });
+    let observe =
+        |hash: &[u8], now| projection::observe_hash(&raw, &schema, b"d:doc", hash, now).unwrap();
+    assert_eq!(observe(&timed, 10), (None, Some(10)));
+    let (partial, next) = observe(&timed, 11);
+    assert_eq!(next, Some(20));
+    let partial = partial.unwrap();
+    let (_, columns) = projection::decode(&partial).unwrap();
+    assert_eq!(columns.len(), 2);
+    let metadata = projection::document_metadata(&columns).unwrap().unwrap();
+    assert_eq!(metadata.score, 1.);
+    assert_eq!(metadata.payload, Some(b"payload".as_slice()));
+    // The old process may already have swept both expired fields.
+    let (cleaned, next) = observe(&hash(), 21);
+    assert_eq!(next, None);
+    assert_eq!(cleaned, observe(&timed, 21).0);
+    let cleaned = cleaned.unwrap();
+    let (_, columns) = projection::decode(&cleaned).unwrap();
+    assert_eq!(columns.len(), 1);
+    assert_eq!(columns[0].value, b"value");
+}
+
+#[test]
 fn raw_document_is_not_a_search_projection() {
     let store = crate::ByteStore::new(4);
     schema(&store);
@@ -743,6 +785,39 @@ fn non_document_deques_keep_delta_publication_under_matching_document_prefixes()
     }
     persistent::<false>();
     persistent::<true>();
+}
+
+#[test]
+fn copy_probe_preserves_source_order_and_rechecks_catalog_before_edit() {
+    let store = crate::ByteStore::new(4);
+    let source = DatabaseId(2).with_key(b"d:z", <[u8]>::to_vec);
+    let destination = DatabaseId(1).with_key(b"d:a", <[u8]>::to_vec);
+    store.set(&source, b"source");
+    store.set(&destination, b"destination");
+    store.set(b"d:a", b"probe");
+    schema(&store);
+    let plan = BatchPlan::from_catalog(
+        store.get_owned(CATALOG).as_deref(),
+        &[&source, &destination],
+        Default::default(),
+    )
+    .unwrap()
+    .unwrap()
+    .copying();
+    let mut run = Some(|rows: &[Option<EntryRef<'_, [u8]>>]| {
+        assert_eq!(rows[0].unwrap().value, b"source");
+        assert_eq!(rows[1].unwrap().value, b"destination");
+        Ok((vec![Change::Keep.into(), Change::Keep.into()], ()))
+    });
+    let stale = vec![None; plan.keys.len()];
+    assert!(
+        matches!(plan.apply(&stale, 0, &mut run), Err(error) if error.kind() == io::ErrorKind::WouldBlock)
+    );
+    assert!(run.is_some());
+    store
+        .native_transaction(&plan.keys(), |rows| plan.apply(rows, 0, &mut run))
+        .unwrap();
+    assert!(run.is_none());
 }
 
 #[test]
@@ -903,13 +978,7 @@ fn typed_json_keeps_wide_index_values_and_short_container_rendering_after_reopen
             schema.source = DocumentKind::Json;
             schema.fields[0].source = b"$.a[0]".to_vec();
             schema.fields[0].kind = FieldKind::Numeric;
-            let image = serde_json::to_vec(&(
-                vec![(b"index".to_vec(), schema)],
-                Vec::<(Vec<u8>, Vec<u8>)>::new(),
-                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-                17u64,
-            ))
-            .unwrap();
+            let image = single_index_catalog(b"index", &schema, 17);
             store
                 .native_search_scope(|read| {
                     Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1006,6 +1075,12 @@ fn duplicate_names_and_moved_outside_bindings_survive_reopen() {
         .unwrap();
         assert!(store.native_search_cache().unwrap().matches(&outside));
         assert!(!store.native_search_cache().unwrap().matches(b"unrelated"));
+        assert_eq!(
+            store
+                .put_many_borrowed_prefix(&[(b"unrelated", &hash()), (&outside, &hash())])
+                .unwrap(),
+            1
+        );
         one.hset(b"outside", b"a", b"after").unwrap();
         index
             .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
@@ -1116,13 +1191,7 @@ fn escaped_names_survive_mutations_and_reopen() {
         schema(&store);
         let mut schema = loaded_index(&store).schema().clone();
         schema.prefixes = vec![vec![0xff]];
-        let image = serde_json::to_vec(&(
-            vec![(b"index".to_vec(), schema)],
-            Vec::<(Vec<u8>, Vec<u8>)>::new(),
-            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-            1u64,
-        ))
-        .unwrap();
+        let image = single_index_catalog(b"index", &schema, 1);
         store
             .native_search_scope(|read| {
                 Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1267,18 +1336,9 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
         let template = crate::ByteStore::new(4);
         schema(&template);
         let mut definition = loaded_index(&template).schema().clone();
-        let catalog = |definition: &Schema| {
-            serde_json::to_vec(&(
-                vec![(b"index".to_vec(), definition)],
-                Vec::<(Vec<u8>, Vec<u8>)>::new(),
-                Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-                1u64,
-            ))
-            .unwrap()
-        };
         if let Some(previous) = previous_prefix {
             definition.prefixes = vec![previous.to_vec()];
-            let image = catalog(&definition);
+            let image = single_index_catalog(b"index", &definition, 1);
             store
                 .native_search_scope(|read| {
                     Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1286,7 +1346,7 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
                 .unwrap();
         }
         definition.prefixes = vec![prefix.to_vec()];
-        let image = catalog(&definition);
+        let image = single_index_catalog(b"index", &definition, 1);
         let source = DatabaseId(1).with_key(logical, <[u8]>::to_vec);
         let raw = hash();
         let record = Record {
@@ -1342,13 +1402,7 @@ fn phonetic_threshold_is_committed_with_each_projection_across_reopen() {
         schema(&store);
         let mut definition = loaded_index(&store).schema().clone();
         definition.fields[0].options.phonetic = true;
-        let image = serde_json::to_vec(&(
-            vec![(b"index".to_vec(), definition)],
-            Vec::<(Vec<u8>, Vec<u8>)>::new(),
-            Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
-            1u64,
-        ))
-        .unwrap();
+        let image = single_index_catalog(b"index", &definition, 1);
         store
             .native_search_scope(|read| {
                 Ok((catalog_changes(read, Some(&image), Default::default())?, ()))
@@ -1484,6 +1538,7 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
     }
 }
 
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 #[test]
 fn bulk_vectors_follow_sparse_commit_order_and_release_snapshot_memory() {
     use crate::native::search::{Algorithm, Knn, Metric, Precision, SearchIndex, VectorField};
@@ -1555,6 +1610,59 @@ fn bulk_vectors_follow_sparse_commit_order_and_release_snapshot_memory() {
     assert_eq!(store.memory_usage().allocated_bytes, base);
 }
 
+#[cfg(all(feature = "disk", any(unix, windows), target_pointer_width = "64"))]
+#[test]
+fn disk_search_resolves_compact_vector_postings_after_reopen() -> io::Result<()> {
+    use crate::native::search::{Algorithm, Knn, Metric, Precision, VectorField};
+
+    let dir = Directory::new();
+    let blob = [1f32.to_le_bytes(); 16].concat();
+    let key = b"d:owner";
+    {
+        let store = crate::DiskStore::open(&dir.0)?;
+        schema_with(
+            &store,
+            FieldKind::Vector(VectorField {
+                algorithm: Algorithm::Flat,
+                precision: Precision::Float32,
+                metric: Metric::L2,
+                dim: 16,
+                m: 16,
+                ef_search: 32,
+                ef_build: 64,
+                training: None,
+            }),
+        );
+        Native::new(&store).hset(key, b"a", &blob)?;
+        store.native_read(&bucket(DOCUMENT, b"index", key), |raw| {
+            assert!(projection::is_reference(
+                &records(raw).unwrap()[0].projection
+            ));
+        })?;
+        store.compact()?;
+    }
+    let store = crate::DiskStore::open_tiered(&dir.0, 4096)?;
+    let mut index = loaded_index(&store);
+    let cached = store.cached_bytes();
+    index.refresh(|stamps, visit| store.index_snapshot(stamps, visit))?;
+    assert_eq!(store.cached_bytes(), cached);
+    let hits = index.query(
+        b"*",
+        Some(Knn {
+            field: b"a",
+            blob: &blob,
+            count: 1,
+            ef: None,
+            range: None,
+        }),
+    )?;
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].name, key);
+    assert_eq!(hits[0].distance, Some(0.0));
+    Ok(())
+}
+
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 #[test]
 fn single_vector_posting_borrows_only_the_committed_hash_field() {
     use crate::native::search::{Algorithm, Metric, Precision, SearchIndex, VectorField};
@@ -1594,6 +1702,14 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
         panic!()
     };
     assert!(records(Some(&value)).unwrap()[0].display.is_empty());
+    store
+        .configure_access(crate::AccessConfig {
+            mode: crate::AccessMode::Lfu,
+            lfu_log_factor: 0,
+            ..Default::default()
+        })
+        .unwrap();
+    let frequency = store.key_memory(key).unwrap().frequency;
     let mut embedded = loaded_index(&store);
     let mut hosted = SearchIndex::with_content_loader(embedded.schema().clone()).unwrap();
     let refresh = |index: &mut SearchIndex| {
@@ -1603,6 +1719,9 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
     };
     refresh(&mut embedded);
     refresh(&mut hosted);
+    assert_eq!(store.key_memory(key).unwrap().frequency, frequency);
+    assert!(store.get_owned(key).is_some());
+    assert!(store.key_memory(key).unwrap().frequency > frequency);
     assert_eq!(embedded.query(b"*", None).unwrap()[0].fields[0].1, vector);
     assert!(hosted.query(b"*", None).unwrap()[0].fields.is_empty());
     assert!(hosted.statistics().document_bytes < embedded.statistics().document_bytes);
@@ -1648,4 +1767,43 @@ fn single_vector_posting_borrows_only_the_committed_hash_field() {
     let moved_hit = hosted.query(b"*", None).unwrap();
     assert_eq!(moved_hit[0].name, key);
     assert_eq!(moved_hit[0].identity, moved);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn first_catalog_published_while_a_prefix_waits_stops_the_raw_put() {
+    let source = crate::ByteStore::new(1);
+    schema(&source);
+    let catalog = source.get_owned(CATALOG).unwrap();
+    let store = crate::ByteStore::new(1);
+    let table = store.write_table(0);
+    let guard = table.read();
+    let key = b"d:doc".as_slice();
+    let value = hash();
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(|| {
+            store.put_many_borrowed_prefix(&[(key, &value)], |_, _| panic!("indexed put admitted"))
+        });
+        // A queued writer excludes new shared guards. Publish the same first
+        // catalog image while this source is still inaccessible to that writer.
+        let start = std::time::Instant::now();
+        while table.try_read().is_some() {
+            assert!(start.elapsed() < std::time::Duration::from_secs(10));
+            std::thread::yield_now();
+        }
+        store.search_cache().publish(Some(&catalog));
+        drop(guard);
+        assert_eq!(writer.join().unwrap().unwrap(), 0);
+        assert!(!store.contains_key(key));
+    });
+
+    let dir = Directory::new();
+    let db = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    schema(&db);
+    assert_eq!(db.put_many_borrowed_prefix(&[(key, &value)]).unwrap(), 0);
+    db.put(key, &value, None).unwrap();
+    let id = sequence(&db, key).unwrap();
+    drop(db);
+    let db = WriteStore::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(sequence(&db, key), Some(id));
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::rdb::unsigned;
+use crate::rdb::module::sketch::round_trip;
 
 #[test]
 fn full_binary_member_and_counter_state_survive_export() {
@@ -7,13 +7,18 @@ fn full_binary_member_and_counter_state_survive_export() {
     before.add(b"a\0b", 7);
     before.add(b"", 0);
     before.add(b"zero", 0);
+    let budget = before.counters().len()
+        + before
+            .members()
+            .iter()
+            .map(|m| {
+                24 + std::mem::size_of::<TopKMember<'_>>()
+                    + m.item.as_ref().map_or(0, |item| item.len())
+                    + 1
+            })
+            .sum::<usize>();
     let native = Sketch::TopK(before).encode().unwrap();
-    let mut encoded = Vec::new();
-    save(&native, &mut encoded).unwrap();
-    let mut input = &encoded[1..];
-    let id = unsigned(&mut input).unwrap();
-    let raw = load(id, &mut input, &mut (1 << 20)).unwrap();
-    assert!(input.is_empty());
+    let raw = round_trip(&native, budget, save);
     let Sketch::TopK(before) = Sketch::open(&native).unwrap() else {
         panic!()
     };

@@ -127,6 +127,7 @@ pub(super) enum Operation<K, V, S = WireStamp> {
         ef: u32,
         enc: u8,
         start_vec: V,
+        projection: V,
         expires_at: Option<S>,
         no_evict: bool,
     },
@@ -295,6 +296,7 @@ impl Operation<&[u8], &[u8]> {
                 ef,
                 enc,
                 start_vec,
+                projection,
                 expires_at,
                 no_evict,
             } => {
@@ -302,24 +304,22 @@ impl Operation<&[u8], &[u8]> {
                 if reader.pending.is_some() {
                     return Err(invalid("nested vector snapshot"));
                 }
-                let deadline = expires_at
-                    .map(|stamp| recovered_deadline(stamp, wall, mono))
-                    .transpose()?;
-                let pending = if deadline == Some(None) {
-                    table.restore(key, None, None);
-                    None
-                } else {
-                    use crate::native::vector::diskann_store::PendingVectorRestore;
-                    Some(PendingVectorRestore::new(
+                use crate::native::vector::diskann_store::PendingVectorRestore;
+                let pending = match replay_deadline(table, key, expires_at)? {
+                    // Preserve the owner until the terminating chunk even when
+                    // there is no live vector to materialize.
+                    Deadline::Expired => None,
+                    Deadline::Live(at) => Some(PendingVectorRestore::new(
                         dim as usize,
                         input_dim as usize,
                         m as usize,
                         ef as usize,
                         crate::native::Quantization::from_byte(enc)?,
                         start_vec,
-                        deadline.flatten(),
+                        projection,
+                        at,
                         no_evict,
-                    )?)
+                    )?),
                 };
                 reader.pending = Some((key.to_vec(), pending));
             }
@@ -368,10 +368,8 @@ impl Operation<&[u8], &[u8]> {
             }
             Self::Delete { key } => table.restore(key, None, None),
             Self::Deadline { key, expires_at } => {
-                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
+                if let Deadline::Live(Some(at)) = replay_deadline(table, key, Some(expires_at))? {
                     table.restore_deadline(key, at, mono)?;
-                } else {
-                    table.restore(key, None, None);
                 }
             }
             Self::Field { key, offset, bytes } => {
@@ -396,10 +394,8 @@ impl Operation<&[u8], &[u8]> {
                 expires_at,
                 bytes,
             } => {
-                if let Some(at) = recovered_deadline(expires_at, wall, mono)? {
-                    table.restore_field(key, offset, bytes, Some(at), mono)?;
-                } else {
-                    table.restore(key, None, None);
+                if let Deadline::Live(at) = replay_deadline(table, key, Some(expires_at))? {
+                    table.restore_field(key, offset, bytes, at, mono)?;
                 }
             }
         }
@@ -435,6 +431,33 @@ pub(super) fn recovered_deadline(
 
 // A live compact record must imply a live replay predecessor at every restart
 // wall time. Independent clock samples cannot prove this for two finite times.
+pub(super) fn can_reuse_preimage(
+    old: Option<Instant>,
+    new: Option<Instant>,
+    fixed_clock: bool,
+) -> bool {
+    old == new && (new.is_none() || fixed_clock)
+}
+
+// Both encodings carry the key once. Charge only the extra records, and
+// never rely on a predecessor that might have expired at replay time.
+pub(super) fn use_patch_redo(
+    row: crate::EntryRef<'_, [u8]>,
+    patch: &crate::BytePatch,
+    fixed_clock: bool,
+    repeated_bytes: usize,
+) -> bool {
+    if !can_reuse_preimage(row.expires_at, row.expires_at, fixed_clock) {
+        return false;
+    }
+    let extra = patch.segments().len().saturating_sub(1);
+    extra == 0
+        || patch
+            .changed_bytes()
+            .saturating_add(extra.saturating_mul(repeated_bytes))
+            <= row.value.len()
+}
+
 pub(super) fn can_shorten_deadline(
     old: Option<Instant>,
     new: Option<Instant>,
@@ -510,48 +533,64 @@ pub(super) fn vector_payload(
     Ok(payload)
 }
 
+#[inline]
+fn varint_len(n: usize) -> usize {
+    (usize::BITS - (n | 1).leading_zeros()).div_ceil(7) as usize
+}
+
+#[inline]
+fn put_capacity(base: usize, key: &[u8], value: &[u8]) -> Option<usize> {
+    base.checked_add(3 + varint_len(key.len()) + varint_len(value.len()))?
+        .checked_add(key.len())?
+        .checked_add(value.len())
+}
+
+#[inline]
+fn start_puts(
+    buf: &mut Vec<u8>,
+    prefix: usize,
+    count: usize,
+    capacity: Option<usize>,
+) -> io::Result<()> {
+    let total = capacity
+        .and_then(|n| n.checked_add(varint_len(count)))
+        .ok_or_else(|| invalid("byte transaction length overflow"))?;
+    buf.clear();
+    buf.try_reserve_exact(total).map_err(io::Error::other)?;
+    buf.resize(prefix, 0);
+    push_varint(buf, count);
+    Ok(())
+}
+
 pub(super) fn encode_put(
     key: &[u8],
     value: &[u8],
     mut buf: Vec<u8>,
     prefix: usize,
 ) -> io::Result<Vec<u8>> {
-    let need = key
-        .len()
-        .checked_add(value.len())
-        .and_then(|n| n.checked_add(prefix))
-        .and_then(|n| n.checked_add(3 + 2 * (usize::BITS as usize).div_ceil(7)))
-        .ok_or_else(|| invalid("byte transaction length overflow"))?;
-    if key.len() < 128 && value.len() < 128 {
-        let total = prefix + 1 + 1 + 1 + key.len() + 1 + value.len() + 2;
-        buf.clear();
-        if buf.capacity() < total {
-            buf.try_reserve_exact(total - buf.capacity())
-                .map_err(io::Error::other)?;
-        }
-        buf.resize(prefix, 0);
-        buf.push(1);
-        buf.push(0);
-        buf.push(key.len() as u8);
-        buf.extend_from_slice(key);
-        buf.push(value.len() as u8);
-        buf.extend_from_slice(value);
-        buf.push(0);
-        buf.push(0);
-        return Ok(buf);
-    }
-    buf.try_reserve_exact(need).map_err(io::Error::other)?;
-    buf.resize(prefix, 0);
-    postcard::to_extend(
-        &[WalOp::Put {
-            key: Bytes(key),
-            value: Bytes(value),
-            expires_at: None,
-            no_evict: false,
-        }][..],
-        buf,
-    )
-    .map_err(codec_error)
+    start_puts(&mut buf, prefix, 1, put_capacity(prefix, key, value))?;
+    push_put(&mut buf, key, value, false);
+    Ok(buf)
+}
+
+// Only for a single permanent Put produced above. The queue owns the sealed
+// frame and carries the original lengths across the journal transfer.
+#[cfg(target_os = "linux")]
+pub(super) fn put_fields(frame: &[u8], key_len: usize, value_len: usize) -> (&[u8], &[u8]) {
+    let start = crate::journal::FRAME_HEADER_LEN + 2 + varint_len(key_len);
+    let end = frame.len() - 2;
+    (&frame[start..start + key_len], &frame[end - value_len..end])
+}
+
+#[inline]
+fn push_put(buf: &mut Vec<u8>, key: &[u8], value: &[u8], no_evict: bool) {
+    buf.push(0); // Operation::Put
+    push_varint(buf, key.len());
+    buf.extend_from_slice(key);
+    push_varint(buf, value.len());
+    buf.extend_from_slice(value);
+    buf.push(0); // expires_at = None
+    buf.push(u8::from(no_evict));
 }
 
 #[inline]
@@ -571,27 +610,13 @@ pub(super) fn encode_put_many(
     mut buf: Vec<u8>,
     prefix: usize,
 ) -> io::Result<Vec<u8>> {
-    let est: usize = prefix
-        + 4
-        + entries
-            .iter()
-            .map(|(k, v)| 1 + 2 + k.len() + 2 + v.len() + 2)
-            .sum::<usize>();
-    buf.clear();
-    if buf.capacity() < est {
-        buf.try_reserve_exact(est - buf.capacity())
-            .map_err(io::Error::other)?;
-    }
-    buf.resize(prefix, 0);
-    push_varint(&mut buf, entries.len());
+    debug_assert_eq!(entries.len(), protected.len());
+    let capacity = entries
+        .iter()
+        .try_fold(prefix, |n, (k, v)| put_capacity(n, k, v));
+    start_puts(&mut buf, prefix, entries.len(), capacity)?;
     for (&(key, value), &no_evict) in entries.iter().zip(protected) {
-        buf.push(0); // Operation::Put variant 0
-        push_varint(&mut buf, key.len());
-        buf.extend_from_slice(key);
-        push_varint(&mut buf, value.len());
-        buf.extend_from_slice(value);
-        buf.push(0); // expires_at = None
-        buf.push(u8::from(no_evict));
+        push_put(&mut buf, key, value, no_evict);
     }
     Ok(buf)
 }
@@ -600,6 +625,19 @@ pub(super) fn encode_put_many(
 pub(super) fn set_put_frame_metadata(frame: &mut [u8], no_evict: bool) {
     *frame.last_mut().expect("complete Put frame") = u8::from(no_evict);
 }
+
+// A permanent Put is presealed without protection before acquiring the row.
+// Only a protected predecessor requires a second checksum under the guard.
+pub(super) fn protect_put_frame(frame: &mut [u8]) {
+    set_put_frame_metadata(frame, true);
+    crate::journal::seal_frame(frame);
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn put_frame_protected(frame: &[u8]) -> bool {
+    *frame.last().expect("complete Put frame") != 0
+}
+
 pub(super) fn operation<'a, V: AsRef<[u8]>>(
     key: &'a [u8],
     change: &'a Change<V>,
@@ -620,6 +658,18 @@ pub(super) enum Deadline<T> {
     Expired,
 }
 
+// A frame has one wall-to-monotonic mapping. Permanent values and deletes
+// need no sample, and an unsuccessful read must never populate the cache.
+pub(super) fn frame_times(
+    mut read: impl FnMut() -> io::Result<(SystemTime, Instant)>,
+) -> impl FnMut() -> io::Result<(SystemTime, Instant)> {
+    let mut sample = None;
+    move || match sample {
+        Some(pair) => Ok(pair),
+        None => Ok(*sample.insert(read()?)),
+    }
+}
+
 pub(super) fn write_deadline(
     expires_at: Option<Instant>,
     times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
@@ -632,6 +682,89 @@ pub(super) fn write_deadline(
         return Ok(Deadline::Expired);
     }
     Ok(Deadline::Live(absolute_deadline(Some(at), wall, mono)?))
+}
+
+pub(super) fn delta_deadline(
+    after: usize,
+    at: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Deadline<WireStamp>> {
+    if after == 0 {
+        Ok(Deadline::Expired)
+    } else {
+        write_deadline(at, times)
+    }
+}
+
+#[inline]
+pub(super) fn field<'a>(
+    key: &'a [u8],
+    expires_at: Option<WireStamp>,
+    offset: usize,
+    bytes: &'a [u8],
+) -> WalOp<'a> {
+    let (key, bytes) = (Bytes(key), Bytes(bytes));
+    match expires_at {
+        Some(expires_at) => Operation::TimedField {
+            key,
+            offset,
+            expires_at,
+            bytes,
+        },
+        None => Operation::Field { key, offset, bytes },
+    }
+}
+
+pub(super) fn member<'a>(
+    key: &'a [u8],
+    op: &crate::byte_memory::MemberEdit<'a>,
+    expires_at: Option<WireStamp>,
+) -> WalOp<'a> {
+    Operation::SetMember {
+        key: Bytes(key),
+        member: Bytes(op.member),
+        add: op.state.live(),
+        before: op.before,
+        after: op.after,
+        expires_at,
+    }
+}
+
+#[cfg(feature = "vector")]
+pub(super) fn vector_deadline(
+    deadline: Option<Instant>,
+    times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
+) -> io::Result<Option<WireStamp>> {
+    if deadline.is_none() {
+        return Ok(None);
+    }
+    let (wall, mono) = times()?;
+    absolute_deadline(deadline, wall, mono)
+}
+
+#[cfg(feature = "vector")]
+pub(super) fn vector_delta<'a>(
+    key: &'a [u8],
+    member: &'a [u8],
+    vector: Option<&'a [u8]>,
+    attr: Option<&'a [u8]>,
+    expires_at: Option<WireStamp>,
+    no_evict: bool,
+) -> WalOp<'a> {
+    let op = match (vector, attr) {
+        (Some(_), _) => 1,    // Add
+        (None, None) => 2,    // Remove
+        (None, Some(_)) => 3, // SetAttr
+    };
+    Operation::VectorDelta {
+        key: Bytes(key),
+        op,
+        member: Bytes(member),
+        vector: Bytes(vector.unwrap_or_default()),
+        attr: attr.map(Bytes),
+        expires_at,
+        no_evict,
+    }
 }
 
 pub(super) fn put_operation<'a>(
