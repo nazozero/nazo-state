@@ -165,6 +165,18 @@ fn visit_local(
         Ok(())
     })
 }
+// The coordinator supplies LOCAL only at the first option position.
+// A shard request must never wait behind fan-out work on another coordinator.
+pub(crate) fn shard_local(a: Args<'_>) -> bool {
+    let name = a.at(0);
+    let start = if eq(name, b"TS.MRANGE") || eq(name, b"TS.MREVRANGE") {
+        3
+    } else {
+        1
+    };
+    a.get(start).is_some_and(|word| eq(word, b"LOCAL"))
+}
+
 pub(super) fn execute<E: Engine>(
     engine: &E,
     verb: &[u8],
@@ -187,7 +199,7 @@ pub(super) fn execute<E: Engine>(
     };
     // A coordinator already applies grouping and global label selection. Its
     // shard request must never be forwarded to another coordinator.
-    let local = a.get(start).is_some_and(|x| eq(x, b"LOCAL"));
+    let local = shard_local(a);
     let label_rows = local && only && a.get(start + 1).is_some_and(|x| eq(x, b"WITHLABELS"));
     let start = start + usize::from(local) + usize::from(label_rows);
     if a.len() <= start && !label_rows {
@@ -383,6 +395,7 @@ pub(super) fn execute<E: Engine>(
         };
         command.extend_from_slice(&opts);
         let request = Request {
+            database: engine.replication_database(),
             mode: if only {
                 0
             } else if get {
@@ -589,6 +602,7 @@ pub(super) fn label_values<E: Engine>(
     })?;
     if let Some((coordinator, topology)) = &remote {
         let request = Request {
+            database: engine.replication_database(),
             mode: 0,
             multi: false,
             labels: true,

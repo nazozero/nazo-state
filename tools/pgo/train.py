@@ -252,14 +252,22 @@ def run(binary, out, workload, phase, *, observe=None):
         args.extend([out / phase, "--appendfsync", "everysec", "--ack-after-write", "no"])
     with subprocess.Popen(args, env=env, cwd=out, stdout=subprocess.PIPE) as proc:
         try:
-            timer = Timer(15, proc.kill)
+            timed_out = False
+
+            def expire():
+                nonlocal timed_out
+                timed_out = True
+                proc.kill()
+
+            timer = Timer(15, expire)
             timer.start()
             try:
                 address = proc.stdout.readline()
-                if not timer.is_alive():
-                    raise StartupTimeout("Training server did not start")
             finally:
                 timer.cancel()
+                timer.join()
+            if timed_out:
+                raise StartupTimeout("Training server did not start")
             if not address:
                 raise RuntimeError("Training server stopped before announcing its address")
             with closing(Connection(int(address.rsplit(b":", 1)[1]))) as c:

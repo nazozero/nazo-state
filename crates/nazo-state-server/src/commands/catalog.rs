@@ -274,6 +274,7 @@ fn getkeys(
     Ok(())
 }
 
+#[cfg(feature = "replication")]
 pub(crate) fn key_arguments(
     a: Args<'_>,
     base: usize,
@@ -473,6 +474,7 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
     Ok(())
 }
 
+#[cfg(feature = "replication")]
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     metadata::resolve(a).is_some_and(|(_, row)| row.writes)
 }

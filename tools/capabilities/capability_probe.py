@@ -295,6 +295,15 @@ def timeseries_explicit(args, Connection, evidence):
                 result = samples(client.request(*command), multiple)
                 evidence.check(f"node {index} {command[0]} merges both real native nodes", result == expected, expected=expected, samples=result)
             evidence.check(f"node {index} stays usable after Explicit RPC", client.request("PING") == ["+", "PONG"])
+        for index, client in enumerate(clients):
+            evidence.check(f"node {index} selects a second logical database",
+                           client.request("SELECT", 1) == ["+", "OK"])
+            for command in (["TS.MGET", "FILTER", "suite=cap-ci"],
+                            ["TS.QUERYINDEX", "suite=cap-ci"],
+                            ["TS.MRANGE", "-", "+", "FILTER", "suite=cap-ci"]):
+                reply = client.request(*command)
+                evidence.check(f"node {index} {command[0]} excludes remote DB 0",
+                               reply == ["*", []], reply=reply)
         save(args.output / "topology.json", {"source": "Explicit", "cluster_feature": False,
                                            "nodes": [server.record for server in servers],
                                            "keys": [{"key": key, "slot": slot} for key, slot in keys], "expected": expected})

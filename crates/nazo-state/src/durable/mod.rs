@@ -14,6 +14,7 @@ mod ordered;
 mod overlap;
 mod pipeline;
 mod recovery;
+mod resident;
 mod set_redo;
 mod store;
 mod transaction;

@@ -10,6 +10,26 @@ A fixed-width field update takes a typed key, a byte offset, and a fallible call
 
 A transaction observes all declared keys at one point, validates staged changes and publishes atomically. Deadline and durability rules apply identically to the raw and typed interfaces. The service observes the same byte content and reliable publication boundaries. The journal records logical byte operations, so rearranging an in-memory row within a deployment does not require a new application encoding. Recovery must reject complete corrupt frames and handle incomplete tails under the documented durability protocol. [Reliability contracts](../operations/reliability.md)
 
+## Vector images and recovery
+
+The first native vector read can promote a copied vector image to a resident
+index. Each newly built index gets its own `VINFO` UID, including after
+recovery. Promotion preserves the serial stored in the image. Replaying
+member operations updates that counter. A chunked vector checkpoint stores
+the logical members, embeddings and attributes and starts the restored
+counter at zero before replaying later operations. Applications should use
+their own persistent identifiers and revision numbers if they need stability
+across rebuilds. Two images with the same logical members can differ in these
+metadata fields.
+
+A raw byte value may begin with `FF 76` without being a vector. Deadline
+renewals record its byte length with either setting of the `vector` feature.
+Recovery also accepts the legacy zero length for a matching predecessor and
+checks field edits against the reconstructed bytes. Older vector-enabled
+readers that expect zero can reject a nonzero length for this prefix with
+`renewal length mismatch`. Avoid downgrading such a WAL in place. Replaying
+native vector operations still requires the `vector` feature.
+
 ## Freedom of physical representation
 
 An implementation may store a record together, split fields, use one or several physical banks, or group keys with common bytes. Selection is internal. Applications need no engine selector, physical width parameter or row-layout declaration. A field hint could assist an implementation, provided that unavailable, incorrect or inapplicable hints cannot change the logical results of raw reads, TTLs, ownership returns or durable replay.

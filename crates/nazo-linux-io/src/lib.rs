@@ -106,16 +106,6 @@ pub fn discard_vec_pages<T: Copy>(mut buffer: Vec<T>) {
     }
 }
 
-fn interior(ptr: *mut u8, bytes: usize) -> Option<(usize, usize, usize)> {
-    let page = page_size();
-    if page == 0 || bytes < page {
-        return None;
-    }
-    let skip = ptr.align_offset(page);
-    let len = bytes.saturating_sub(skip) / page * page;
-    (len != 0).then_some((skip, len, page))
-}
-
 /// Release physical pages backing an exclusively-owned, uninitialized byte range.
 /// Covers only complete pages wholly inside `[ptr, ptr + cap_bytes)`; the
 /// allocator still owns the virtual extent and handles normal deallocation.
@@ -125,7 +115,16 @@ fn interior(ptr: *mut u8, bytes: usize) -> Option<(usize, usize, usize)> {
 /// bytes (for example, the spare capacity of a cleared `Vec<T>`).
 #[cold]
 pub unsafe fn discard_anon_range(ptr: *mut u8, cap_bytes: usize) {
-    if let Some((skip, len, _)) = interior(ptr, cap_bytes) {
+    let page = page_size();
+    if page == 0 || cap_bytes < page {
+        return;
+    }
+    let skip = ptr.align_offset(page);
+    if skip >= cap_bytes {
+        return;
+    }
+    let len = (cap_bytes - skip) / page * page;
+    if len != 0 {
         // SAFETY: `ptr.add(skip)..ptr.add(skip + len)` is page-aligned and lies
         // wholly inside the caller-guaranteed exclusively-owned uninitialized range.
         unsafe {
@@ -154,10 +153,16 @@ fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     if UNSUPPORTED.load(Ordering::Relaxed) {
         return;
     }
-    let ptr = bytes.as_mut_ptr();
-    let Some((offset, len, page)) = interior(ptr.cast(), bytes.len()) else {
+    let page = page_size();
+    if page == 0 {
         return;
-    };
+    }
+    let ptr = bytes.as_mut_ptr();
+    let offset = ptr.align_offset(page);
+    let len = bytes.len().saturating_sub(offset) / page * page;
+    if len < page {
+        return;
+    }
     let mut resident = 0;
     // SAFETY: start and middle are aligned and inside the exclusively borrowed
     // slice. The single-page query writes one status byte. The write hint

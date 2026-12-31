@@ -1333,6 +1333,17 @@ fn retries_observe_each_live_key_once() -> io::Result<()> {
         db.ts_read(b"s", |_| Ok(()))?;
         assert_eq!(frequency(b"s")?, s + 2);
         assert_eq!(frequency(b"d")?, d + 2);
+
+        db.ts_configure(b"e", &options, true)?;
+        let e = frequency(b"e")?;
+        db.ts_rule(b"s", b"e", Some((b"avg", 10, 0)))?;
+        assert_eq!(frequency(b"s")?, s + 3);
+        assert_eq!(frequency(b"d")?, d + 3);
+        assert_eq!(frequency(b"e")?, e + 1);
+        db.ts_rule(b"s", b"d", None)?;
+        assert_eq!(frequency(b"s")?, s + 4);
+        assert_eq!(frequency(b"d")?, d + 4);
+        assert_eq!(frequency(b"e")?, e + 2);
     }
     Ok(())
 }

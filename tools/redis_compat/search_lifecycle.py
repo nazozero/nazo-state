@@ -52,27 +52,24 @@ def contract(command, reply):
 
 
 def exercise(oracle, candidate, protocol, mode, reopen, record):
-    for command in cases():
+    def check(command, settle=False):
         expected = oracle.request(*command)
-        settle_reference_index(oracle, command, expected)
+        if settle:
+            settle_reference_index(oracle, command, expected)
         actual = candidate.request(*command) if candidate else expected
         record(expected, actual, contract(command, expected) == contract(command, actual), request=command)
+    for command in cases():
+        check(command, settle=True)
     for action in [['PING'], ['HSET', 'd:new', 't', 'hello'], ['HSET', 'd:old', 't', 'world'],
                    ['FT.INFO', 'idx'], ['FT.SEARCH', 'idx', '*', 'NOCONTENT'], ['FT._LIST']]:
         for command in [['FLUSHALL'], ['HSET', 'd:old', 't', 'hello'],
                         ['FT.CREATE', 'idx', 'TEMPORARY', 1, 'PREFIX', 1, 'd:', 'SCHEMA', 't', 'TEXT']]:
-            expected = oracle.request(*command)
-            actual = candidate.request(*command) if candidate else expected
-            record(expected, actual, contract(command, expected) == contract(command, actual), request=command)
+            check(command)
         time.sleep(.7)
-        expected = oracle.request(*action)
-        actual = candidate.request(*action) if candidate else expected
-        record(expected, actual, contract(action, expected) == contract(action, actual), request=action)
+        check(action)
         time.sleep(.6)
         for command in [['FT._LIST'], ['EXISTS', 'd:old'], ['EXISTS', 'd:new']]:
-            expected = oracle.request(*command)
-            actual = candidate.request(*command) if candidate else expected
-            record(expected, actual, contract(command, expected) == contract(command, actual), request=command)
+            check(command)
 
 
 def main():

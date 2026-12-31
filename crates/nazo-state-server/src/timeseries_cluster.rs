@@ -169,6 +169,7 @@ impl Row {
     }
 }
 pub(crate) struct Request<'a> {
+    pub(crate) database: u64,
     pub(crate) mode: u8,
     pub(crate) multi: bool,
     pub(crate) labels: bool,
@@ -336,7 +337,10 @@ impl Coordinator {
         auth: Auth,
         client: &Arc<Record>,
     ) -> io::Result<Dispatch> {
-        if !query(args.at(0)) || !self.topology()?.distributed() {
+        if !query(args.at(0))
+            || crate::commands::timeseries::shard_local(args)
+            || !self.topology()?.distributed()
+        {
             return Ok(Dispatch::Local);
         }
         let deadline = query_deadline();
@@ -626,20 +630,24 @@ fn collect(
     let run = || -> io::Result<Vec<Row>> {
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
-        if !peer.password.is_empty() {
-            exchange(
-                &mut socket,
-                &[&[b"AUTH", &peer.password]],
-                deadline,
-                None,
-                || error(LIMIT_ERROR),
-                accepted,
-                |frame, _| accepted(frame),
-            )?;
-        }
+        // Each shard connection is fresh. Restore the selected DB before
+        // querying it, and negotiate the native path in the same exchange.
+        let auth: &[&[u8]] = &[b"AUTH", &peer.password];
+        let db = match query.database {
+            0 => String::new(),
+            id => id.to_string(),
+        };
+        let select: &[&[u8]] = &[b"SELECT", db.as_bytes()];
+        let hello: &[&[u8]] = &[b"HELLO", b"2"];
+        let handshake: &[&[&[u8]]] = match (peer.password.is_empty(), query.database) {
+            (true, 0) => &[hello],
+            (false, 0) => &[auth, hello],
+            (true, _) => &[select, hello],
+            (false, _) => &[auth, select, hello],
+        };
         let native = exchange(
             &mut socket,
-            &[&[b"HELLO", b"2"]],
+            handshake,
             deadline,
             None,
             || error(LIMIT_ERROR),

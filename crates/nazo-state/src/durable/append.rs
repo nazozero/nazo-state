@@ -10,6 +10,37 @@ use crate::byte_memory::Effects;
 use crate::native::vector::diskann_store::VectorTxOp;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    // Only canonical container images can be replaced by logical effects.
+    // Unknown encodings remain ordinary byte writes.
+    pub(super) fn container_delta<'a>(
+        &self,
+        old: Option<EntryRef<'a, [u8]>>,
+        op: &WalOp<'a>,
+        at: Option<Instant>,
+    ) -> Option<WalOp<'a>> {
+        let Operation::Put {
+            key,
+            value,
+            expires_at,
+            no_evict,
+        } = *op
+        else {
+            return None;
+        };
+        match value.0 {
+            [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..] => {
+                self.hash_delta(old, key, value, expires_at, no_evict, at)
+            }
+            [crate::native::ESC, b'z', ..] => {
+                self.score_delta(old, key, value, expires_at, no_evict, at)
+            }
+            [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..] => {
+                self.set_delta(old, key, value, expires_at, no_evict, at)
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn sequence_operation<'a>(
         key: &'a [u8],
         effects: &'a [u8],
@@ -32,6 +63,21 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             no_evict: protect,
         })
     }
+
+    pub(super) fn append_scope_edits(
+        &self,
+        read: &dyn crate::TransactionRead,
+        edits: &[(Vec<u8>, crate::TransactionEdit)],
+    ) -> io::Result<()> {
+        // Scope validation already observed these guarded predecessors.
+        let _capture = crate::AccessSnapshot::enter();
+        self.append_transaction_edits(
+            edits
+                .iter()
+                .map(|(key, edit)| ((key.as_slice(), edit.scope_predecessor(read, key)), edit)),
+        )
+    }
+
     pub(super) fn append_transaction_edits<'a>(
         &self,
         input: impl ExactSizeIterator<

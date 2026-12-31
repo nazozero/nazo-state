@@ -19,8 +19,10 @@ pub(crate) mod bless;
 mod catalog;
 mod collections;
 
-pub(crate) use catalog::{acl_metadata, key_range};
-pub(super) use catalog::{key_arguments, replica_write, validate_family, validate_known_family};
+pub(crate) use catalog::{acl_metadata, key_range, visit_keys};
+#[cfg(feature = "replication")]
+pub(super) use catalog::{key_arguments, replica_write};
+pub(super) use catalog::{validate_family, validate_known_family};
 
 pub(crate) mod geo;
 pub(crate) mod groups;
@@ -1244,5 +1246,3 @@ fn dispatch<E: Engine>(
 #[cfg(test)]
 #[path = "../tests/unit/commands.rs"]
 mod tests;
-#[cfg(feature = "lua")]
-pub(crate) use catalog::visit_keys;

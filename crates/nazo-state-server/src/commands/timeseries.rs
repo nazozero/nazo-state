@@ -1,7 +1,7 @@
 //! Time-series argument and wire conventions differ from core numeric commands.
 use super::module_number::number_text;
 mod query;
-pub(crate) use query::Matcher;
+pub(crate) use query::{Matcher, shard_local};
 mod read;
 use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};

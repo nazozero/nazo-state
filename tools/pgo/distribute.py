@@ -126,3 +126,7 @@ def main(platform, target, binary):
         runner = os.getenv("CARGO_TARGET_" + target.upper().replace("-", "_") + "_RUNNER", "")
         verify(raw, check / name / exe.name, root, shlex.split(runner))
         print(f"{platform} passed archive, TCP, WAL restart and mTLS checks")
+
+
+if __name__ == "__main__":
+    raise SystemExit("Use release.py --distribute PLATFORM --target TARGET to build and verify a distribution.")

@@ -206,16 +206,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 self.healthy()?;
                 run(read)
             },
-            &mut |read, edits| {
-                // Validation already observed each live predecessor. Encoding
-                // that same guarded version is an internal capture.
-                let _capture = crate::AccessSnapshot::enter();
-                self.append_transaction_edits(
-                    edits.iter().map(|(key, edit)| {
-                        ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
-                    }),
-                )
-            },
+            &mut |read, edits| self.append_scope_edits(read, edits),
             &mut |_| self.journal.fence(),
             published,
         )?;

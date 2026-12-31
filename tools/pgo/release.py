@@ -167,6 +167,11 @@ def main():
         args.tls = True
     host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
     target = args.target or host
+    if args.distribute:
+        platforms = json.loads((ROOT / "tools/pgo/platforms.json").read_text())
+        if not any(p["platform"] == args.distribute and p["target"] == target for p in platforms):
+            parser.error("distribution platform and Rust target do not match")
+        from distribute import main as distribute
     tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
     custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
     official = ROOT / "target/official"
@@ -182,7 +187,6 @@ def main():
         binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"
                    and m["target"]["name"] == BIN and m.get("executable")]
         if args.distribute:
-            from distribute import main as distribute
             distribute(args.distribute, target, binary)
         else:
             print(package(binary, target, official, args.tls))
@@ -208,7 +212,6 @@ def main():
         if args.single_tls:
             binary = staging / "tls" / BIN
             if args.distribute:
-                from distribute import main as distribute
                 return distribute(args.distribute, target, binary)
             archive = package(binary, target, official, tls=True)
             binary.replace(dest)

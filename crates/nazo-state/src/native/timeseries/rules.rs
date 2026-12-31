@@ -135,6 +135,14 @@ fn keep_ttl(entry: Option<EntryRef<'_, [u8]>>, data: Vec<u8>) -> TransactionEdit
     .into()
 }
 
+// Dependency discovery extends a snapshot. Only newly locked keys count as
+// logical reads when a previous attempt already observed the source.
+fn observe_linked(entries: &[Option<EntryRef<'_, [u8]>>]) {
+    for access in entries.iter().flatten().filter_map(|entry| entry.access) {
+        access.observe();
+    }
+}
+
 // A destination may have expired or been replaced independently of its source.
 pub(super) fn destination<'a>(
     source: &[u8],
@@ -382,10 +390,16 @@ impl<B: NativeBackend> Native<B> {
             None
         };
         let mut extra = Vec::<Vec<u8>>::new();
+        let mut observed = 0;
         loop {
             let mut keys = vec![source, dest];
             keys.extend(extra.iter().map(Vec::as_slice));
+            let retry = (observed != 0).then(crate::AccessNoTouch::enter);
             let missing = self.0.native_transaction(&keys, |entries| {
+                if let Some(retry) = retry {
+                    drop(retry);
+                    observe_linked(&entries[observed..]);
+                }
                 let values: Vec<_> = entries.iter().map(|v| v.map(|e| e.value)).collect();
                 let mut missing = Vec::new();
                 for value in values[..2].iter().flatten() {
@@ -449,6 +463,7 @@ impl<B: NativeBackend> Native<B> {
             if missing.is_empty() {
                 return Ok(());
             }
+            observed = keys.len();
             extra.extend(missing);
         }
     }
@@ -492,9 +507,7 @@ impl<B: NativeBackend> Native<B> {
                 if !source.meta.rules.iter().map(|r| r.dest).eq(keys[1..].iter().copied()) {
                     return Ok((changes, Edit::Discover(destinations(&source))));
                 }
-                for access in old[1..].iter().flatten().filter_map(|entry| entry.access) {
-                    access.observe();
-                }
+                observe_linked(&old[1..]);
                 // The locked destinations now follow the source's rule order.
                 let prev = source.last;
                 let (changed, result) = apply(&mut source, &old[1..])?;
