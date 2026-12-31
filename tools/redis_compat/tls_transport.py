@@ -12,6 +12,9 @@ import time
 from topology import free_port, wait_for
 from wire import Connection
 
+if not __debug__:
+    raise SystemExit("TLS acceptance requires Python assertions")
+
 HOST = "127.0.0.1"
 OK = ["+", "OK"]
 

@@ -1653,14 +1653,14 @@ pub fn transaction<B: NativeBackend + ?Sized, R>(
 
 /// Extend an already-computed, distinct-key scope edit with its index writes.
 /// The caller supplies the same borrowed snapshot used to produce `changes`.
-/// Use None when all changes are explicit writes.
-/// Keys outside `written_keys` contain passive field-expiration cleanup. Their
+/// Deletes remove the document before field selection and can omit the key.
+/// Other keys outside `written_keys` contain passive field-expiration cleanup. Their
 /// ordinary value edits still notify watchers, while live documents keep IDs.
 pub fn scope_changes(
     read: &dyn TransactionRead,
     changes: Vec<(Vec<u8>, TransactionEdit)>,
     now_ms: u64,
-    written_keys: Option<&[&[u8]]>,
+    written_keys: &[&[u8]],
     indexing: IndexingOptions,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let keys: Vec<_> = changes.iter().map(|(key, _)| key.as_slice()).collect();
@@ -1677,7 +1677,7 @@ pub fn scope_changes(
     let originals = plan.originals(&entries);
     let edits: Vec<_> = changes.into_iter().map(|(_, edit)| edit).collect();
     TransactionEdit::validate(&edits, &originals)?;
-    let changes = plan.changes(&entries, edits, now_ms, written_keys)?;
+    let changes = plan.changes(&entries, edits, now_ms, Some(written_keys))?;
     Ok(plan
         .keys
         .into_iter()

@@ -375,7 +375,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     #[doc(hidden)]
     #[cfg(feature = "fixed-clock")]
-    pub fn sync_independent_puts(&self, key: Vec<u8>, mut values: Vec<Vec<u8>>) -> io::Result<()> {
+    pub fn sync_independent_puts(&self, key: Vec<u8>, values: Vec<Vec<u8>>) -> io::Result<()> {
         self.healthy()?;
         if values.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
@@ -383,35 +383,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 "too many independent puts",
             ));
         }
-        let Some(last) = values.pop() else {
+        if values.is_empty() {
             return Ok(());
-        };
+        }
         if !self.supports_independent_puts() {
             return Err(io::Error::new(io::ErrorKind::Unsupported, "not a sync WAL"));
         }
         let prefix = crate::journal::FRAME_HEADER_LEN;
-        let mut frames = Vec::with_capacity(values.len() + 1);
+        let mut frames = Vec::with_capacity(values.len());
         #[cfg(feature = "search")]
         let mut lengths = [0; crate::MAX_WRITE_KEYS];
-        let mut buffer = Vec::new();
+        let mut last = Vec::new();
         for value in values {
             #[cfg(feature = "search")]
             {
                 lengths[frames.len()] = value.len();
             }
-            let mut frame = encode_put(&key, &value, buffer, prefix)?;
+            let mut frame = encode_put(&key, &value, last, prefix)?;
             crate::journal::seal_frame(&mut frame);
             frames.push(frame);
-            buffer = value;
-            buffer.clear();
+            last = value;
         }
-        #[cfg(feature = "search")]
-        {
-            lengths[frames.len()] = last.len();
-        }
-        let mut last_frame = encode_put(&key, &last, buffer, prefix)?;
-        crate::journal::seal_frame(&mut last_frame);
-        frames.push(last_frame);
         let mut frames = Some(frames);
         let direct = self.inner.update(&key, |entry| {
             #[cfg(feature = "search")]

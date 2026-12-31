@@ -395,8 +395,11 @@ jobs:
       - run: cargo test --locked -p nazo-state --lib --test portability --features persistence,search
 
   browser:
+    needs: rust-version
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/browser.yml
+    with:
+      rust: ${{ needs.rust-version.outputs.channel }}
 
   native-service:
     needs: rust-version

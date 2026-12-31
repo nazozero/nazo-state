@@ -96,7 +96,7 @@ where
         }
         #[cfg(feature = "lua")]
         let retrying = matches!(
-            self.session.wait.as_deref(),
+            self.session.blocked(),
             Some(session::Blocked::DeferredBarrier(_))
         );
         if self.session.wait.is_some() {
@@ -122,7 +122,7 @@ where
             #[cfg(not(feature = "lua"))]
             let completed_deferred = false;
             #[cfg(feature = "lua")]
-            if let Some(session::Blocked::Deferred(pending)) = self.session.wait.as_deref() {
+            if let Some(session::Blocked::Deferred(pending)) = self.session.blocked() {
                 let Some(completion) = pending.take() else {
                     return Ok(true);
                 };
@@ -147,8 +147,7 @@ where
             let reply_start = self.tx.len();
             let paused = self
                 .session
-                .wait
-                .as_deref()
+                .blocked()
                 .is_some_and(session::Blocked::postponed);
             if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
                 self.register_wait_deadline(delivery, slot);
@@ -414,7 +413,7 @@ where
                         && self.session.postpone_during_active(args)
                     {
                         self.session.wait =
-                            Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+                            Some(session::Blocked::DeferredBarrier(barrier).into_wait());
                     }
                     #[cfg(feature = "lua")]
                     let deferred = if self.session.wait.is_some() {
@@ -432,7 +431,7 @@ where
                         ) {
                             Ok(Some(pending)) => {
                                 self.session.wait =
-                                    Some(Box::new(session::Blocked::Deferred(pending)));
+                                    Some(session::Blocked::Deferred(pending).into_wait());
                                 Some(SlowOutcome::Executed {
                                     direct: None,
                                     borrowed_reply: false,
@@ -665,7 +664,7 @@ where
             {
                 session.restore_asking(asking);
             }
-            session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
+            session.wait = Some(session::Blocked::ClientPause(pause).into_wait());
             session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
@@ -858,7 +857,7 @@ where
         }
         // Avoid taking native/history locks while a deferred turn is preparing.
         if let Some(barrier) = waiters.deferred.active_barrier(waiters) {
-            session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+            session.wait = Some(session::Blocked::DeferredBarrier(barrier).into_wait());
             session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
@@ -896,7 +895,7 @@ where
         && session.may_write(args)
     {
         let pause = cluster.wait();
-        session.wait = Some(Box::new(session::Blocked::Pause(pause)));
+        session.wait = Some(session::Blocked::Pause(pause).into_wait());
         session.restore_asking(asking);
         session.register_wait(delivery, slot)?;
         *buffered = false;

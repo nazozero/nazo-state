@@ -103,8 +103,11 @@ jobs:
           retention-days: 7
 
   browser:
+    needs: targets
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/browser.yml
+    with:
+      rust: ${{ needs.targets.outputs.rust }}
 
   crate:
     needs: targets

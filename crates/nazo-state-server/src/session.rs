@@ -281,6 +281,14 @@ pub(super) enum Blocked {
 }
 
 impl Blocked {
+    pub(super) fn into_wait(self) -> Box<Waiting> {
+        Box::new(Waiting {
+            command: self,
+            pause: None,
+            stats: None,
+        })
+    }
+
     fn key_wait(&self) -> Option<bool> {
         match self {
             Self::List(_) => Some(true),
@@ -523,6 +531,14 @@ impl Session {
     }
 }
 
+// The pause token and observation live exactly as long as the blocked
+// command. Keep all three in the same allocation, off idle connections.
+pub(super) struct Waiting {
+    command: Blocked,
+    pause: Option<crate::client::pause::Wait>,
+    stats: Option<crate::diagnostics::Pending>,
+}
+
 pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
     pub(super) db: u64,
@@ -537,10 +553,8 @@ pub(super) struct Session {
     reply_handled: bool,
     last_client: bool,
     local: bool,
-    pub(super) wait: Option<Box<Blocked>>,
+    pub(super) wait: Option<Box<Waiting>>,
     auth: crate::acl::Auth,
-    wait_pause: Option<crate::client::pause::Wait>,
-    pending_stats: Option<Box<crate::diagnostics::Pending>>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
     settings: Option<Box<ClientSettings>>,
@@ -563,8 +577,6 @@ impl Session {
             replies: Default::default(),
             reply_handled: false,
             last_client: false,
-            wait_pause: None,
-            pending_stats: None,
             local: true,
             db: 0,
             version: RespVersion::Resp2,
@@ -777,16 +789,16 @@ impl Session {
             });
     }
 
+    pub(super) fn blocked(&self) -> Option<&Blocked> {
+        self.wait.as_ref().map(|state| &state.command)
+    }
+
     pub(super) fn register_wait(
         &mut self,
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<()> {
-        self.wait_pause = None;
-        let wait = self
-            .wait
-            .as_deref()
-            .expect("wait installed before registration");
+        let wait = self.blocked().expect("wait installed before registration");
         let postponed = wait.postponed();
         self.record.postponed.store(postponed, Ordering::Release);
         self.record.wait(&delivery.notifier()?, slot);
@@ -802,7 +814,7 @@ impl Session {
         waiters: &Waiters,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
-        let Some(mut pending) = self.pending_stats.take() else {
+        let Some(mut pending) = self.wait.as_mut().unwrap().stats.take() else {
             return self.poll_inner(db, waiters, out);
         };
         let start = out.len();
@@ -810,7 +822,7 @@ impl Session {
         let ready = self.poll_inner(db, waiters, out)?;
         pending.poll(at, ready.then(|| &out[start..]));
         if !ready {
-            self.pending_stats = Some(pending);
+            self.wait.as_mut().unwrap().stats = Some(pending);
         }
         Ok(ready)
     }
@@ -828,14 +840,17 @@ impl Session {
             return Err(io::ErrorKind::NotConnected.into());
         }
 
-        let wait = self.wait.as_mut().unwrap();
+        let state = self.wait.as_mut().unwrap();
+        let wait = &mut state.command;
         let _admission = if wait.postponed() {
             None
         } else {
-            let writes = if self.record.unblock.load(Ordering::Acquire) == 0 {
-                wait.key_wait()
-            } else {
-                None
+            let writes = match self.record.unblock.load(Ordering::Acquire) {
+                0 => wait.key_wait(),
+                // TS.READ returns the available samples on timeout. It still
+                // needs read admission, including during CLIENT PAUSE ALL.
+                1 if matches!(wait, Blocked::Stream(w) if w.is_series()) => Some(false),
+                _ => None,
             };
             match clients.admit_wait(&self.record, writes) {
                 crate::client::pause::Admission::Blocked(pause) => {
@@ -844,30 +859,37 @@ impl Session {
                         .is_some_and(|at| at <= std::time::Instant::now())
                     {
                         out.extend_from_slice(resp::nil_array(self.version));
-                        self.wait_pause = None;
+                        state.pause = None;
                         self.record.waiting.store(false, Ordering::Release);
                         self.record.postponed.store(false, Ordering::Release);
                         return Ok(true);
                     }
-                    self.wait_pause = Some(pause);
+                    state.pause = Some(pause);
                     return Ok(false);
                 }
                 activity => Some(activity),
             }
         };
-        self.wait_pause = None;
+        state.pause = None;
         let _tracking = self.record.tracking_scope();
         let action = self.record.unblock.swap(0, Ordering::AcqRel);
         let ready = if action == 2 {
             resp::error(out, "-UNBLOCKED client unblocked via CLIENT UNBLOCK");
             true
         } else if action == 1 {
-            if let Blocked::Replicas(wait) = &**wait {
-                wait.reply(out);
-            } else {
-                out.extend_from_slice(resp::nil_array(self.version));
+            match wait {
+                Blocked::Stream(stream) if stream.is_series() => {
+                    stream.timeout(db, self.version, out)?
+                }
+                Blocked::Replicas(wait) => {
+                    wait.reply(out);
+                    true
+                }
+                _ => {
+                    out.extend_from_slice(resp::nil_array(self.version));
+                    true
+                }
             }
-            true
         } else if wait.key_wait().is_some() {
             #[cfg(feature = "replication")]
             let mut history = primary.lock_if_active();
@@ -887,20 +909,20 @@ impl Session {
         };
         if ready {
             #[cfg(all(feature = "search", feature = "cluster"))]
-            if let Blocked::Search(wait) = &**wait
+            if let Blocked::Search(wait) = &*wait
                 && let Some(offset) = wait.offset()
             {
                 self.settings.get_or_insert_default().write_offset = offset;
             }
-            self.wait_pause = None;
             self.record.waiting.store(false, Ordering::Release);
             self.record.postponed.store(false, Ordering::Release);
         }
         Ok(ready)
     }
     pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
-        let wait = self.wait.as_ref()?;
-        if let Some(pause) = &self.wait_pause {
+        let state = self.wait.as_ref()?;
+        let wait = &state.command;
+        if let Some(pause) = &state.pause {
             match (pause.deadline(), wait.paused_timeout()) {
                 (Some(left), Some(right)) => Some(left.min(right)),
                 (left, right) => left.or(right),
@@ -1510,7 +1532,7 @@ impl Session {
                         &self.record,
                     ) {
                         Ok(Some(wait)) => {
-                            self.wait = Some(Box::new(Blocked::Search(wait)));
+                            self.wait = Some(Blocked::Search(wait).into_wait());
                             return Ok(true);
                         }
                         Ok(None) => {}
@@ -1537,7 +1559,7 @@ impl Session {
                     .shutdown
                     .command(delivery.waiters, a, out)?
                 {
-                    self.wait = Some(Box::new(Blocked::Shutdown(wait)));
+                    self.wait = Some(Blocked::Shutdown(wait).into_wait());
                 }
                 Ok(true)
             }
@@ -1581,7 +1603,7 @@ impl Session {
                     &self.record,
                 ) {
                     Ok(Dispatch::Pending(wait)) => {
-                        self.wait = Some(Box::new(Blocked::Timeseries(wait)));
+                        self.wait = Some(Blocked::Timeseries(wait).into_wait());
                         return Ok(true);
                     }
                     Ok(Dispatch::Embedded(deadline)) => {
@@ -1746,7 +1768,7 @@ impl Session {
                 self.settings.as_ref().map_or(0, |s| s.write_offset),
                 out,
             ) {
-                self.wait = Some(Box::new(Blocked::Replicas(wait)));
+                self.wait = Some(Blocked::Replicas(wait).into_wait());
             }
             return Ok(true);
         }
@@ -1834,7 +1856,7 @@ impl Session {
             }
         };
         if !wait.poll(db, self.version, out)? {
-            self.wait = Some(Box::new(Blocked::List(wait)));
+            self.wait = Some(Blocked::List(wait).into_wait());
         }
         Ok(true)
     }
@@ -1847,7 +1869,7 @@ impl Session {
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
         if !block.initial(db, self.version, out)? {
-            self.wait = Some(Box::new(Blocked::Stream(block)));
+            self.wait = Some(Blocked::Stream(block).into_wait());
         }
         Ok(true)
     }

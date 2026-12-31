@@ -668,7 +668,8 @@ fn receive(
                         .is_some_and(|class| class.writes)
                 }) {
                     crate::client::pause::Admission::Blocked(pause) => {
-                        session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                        session.wait =
+                            Some(crate::session::Blocked::ClientPause(pause).into_wait());
                         session.register_wait(&mut delivery, 0)?;
                         let mut ignored = Vec::new();
                         while !session.poll_wait(db, shared, &mut ignored)? {

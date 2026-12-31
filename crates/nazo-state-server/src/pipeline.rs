@@ -1087,7 +1087,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                 read,
                 changes,
                 now_ms,
-                Some(written_keys),
+                written_keys,
                 self.search_indexing_options(),
             )?;
             #[cfg(not(feature = "search"))]

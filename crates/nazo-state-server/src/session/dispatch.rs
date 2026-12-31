@@ -218,7 +218,7 @@ impl Session {
         drop(tracking);
         let quit = result?;
         if out.get(start..) == Some(b"+QUEUED\r\n")
-            || match self.wait.as_deref() {
+            || match self.blocked() {
                 #[cfg(feature = "timeseries")]
                 Some(super::Blocked::Timeseries(_)) => true,
                 #[cfg(all(feature = "search", feature = "cluster"))]
@@ -227,8 +227,8 @@ impl Session {
             }
         {
             observation.cancel();
-        } else if self.wait.is_some() {
-            self.pending_stats = observation.park(args);
+        } else if let Some(state) = self.wait.as_mut() {
+            state.stats = observation.park(args);
         } else if direct != 0 {
             observation.finish(args, &[], direct);
         } else {

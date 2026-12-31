@@ -64,6 +64,28 @@ fn each_insert_publishes_once_across_owners_and_expired_rows() -> io::Result<()>
 }
 
 #[test]
+fn a_transaction_tombstone_preserves_a_private_create_then_delete() -> io::Result<()> {
+    let db = ByteStore::new(1);
+    let (observer, events) = listener();
+    db.observe_keys(&observer);
+    let watched = db.watch_keys(&[b"absent"])?;
+    assert!(!db.delete(b"absent")?);
+    assert!(events.lock().unwrap().is_empty());
+    assert!(watched[0].unchanged_at(Instant::now()));
+    db.transaction_edits(&[b"absent"], |rows| {
+        assert!(rows[0].is_none());
+        Ok((vec![Change::Delete.into()], ()))
+    })?;
+    assert!(!watched[0].unchanged_at(Instant::now()));
+    assert_eq!(
+        *events.lock().unwrap(),
+        [(b"absent".to_vec(), KeyPublication::Write)]
+    );
+    assert_eq!(db.resident_len(), 0);
+    Ok(())
+}
+
+#[test]
 fn publications_preserve_semantic_writes_and_exclude_representation_changes() -> io::Result<()> {
     let db = ByteStore::new(4);
     let (first, events) = listener();

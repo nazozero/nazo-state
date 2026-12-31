@@ -88,6 +88,17 @@ fn slot(ids: &[usize], id: usize) -> usize {
     }
 }
 impl Locked<'_> {
+    fn bucket_entry<'a>(
+        &self,
+        table: &'a Table,
+        bucket: super::table::Bucket,
+    ) -> Option<EntryRef<'a, [u8]>> {
+        if self.physical {
+            Some(table.physical_entry(bucket))
+        } else {
+            table.entry(bucket, clock::fixed(&self.at))
+        }
+    }
     fn table(&self, id: usize) -> &Table {
         self.tables[slot(self.subset, id)]
     }
@@ -132,39 +143,39 @@ impl TransactionRead for Locked<'_> {
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         let (hash, id) = self.store.write_route(key);
         let t = self.table(id);
-        if let Some(b) = t.find(hash, key)
-            && let Some(row) = t.scope_set(
-                b,
-                self.store,
-                self.peers.get().and_then(|m| m.get(key)).map(Box::as_ref),
-            )
-        {
+        let Some(b) = t.find(hash, key) else {
+            return super::ScopeEntry::Bytes(None);
+        };
+        if let Some(row) = t.scope_set(
+            b,
+            self.store,
+            self.peers.get().and_then(|m| m.get(key)).map(Box::as_ref),
+        ) {
             if !self.physical && row.deadline().is_some_and(|at| at <= self.at) {
                 return super::ScopeEntry::Bytes(None);
             }
             return row;
         }
-        super::ScopeEntry::Bytes(self.entry(key))
+        super::ScopeEntry::Bytes(self.bucket_entry(t, b))
     }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         let (hash, shard) = self.store.write_route(key);
         let t = self.table(shard);
-        if let Some(b) = t.find(hash, key)
-            && let Some(s) = t.resident(b)
+        let Some(b) = t.find(hash, key) else {
+            return crate::native::SetView::Bytes(None);
+        };
+        if let Some(s) = t.resident(b)
             && !s.has_terms()
         {
             if !self.physical {
-                if t.deadline(hash, key)
-                    .flatten()
-                    .is_some_and(|at| at <= self.at)
-                {
+                if t.bucket_deadline(b).is_some_and(|at| at <= self.at) {
                     return crate::native::SetView::Bytes(None);
                 }
                 t.observe_bucket(b);
             }
             return crate::native::SetView::Resident(s);
         }
-        crate::native::SetView::Bytes(self.entry(key).map(|e| e.value))
+        crate::native::SetView::Bytes(self.bucket_entry(t, b).map(|e| e.value))
     }
 
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {

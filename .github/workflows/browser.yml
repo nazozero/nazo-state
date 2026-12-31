@@ -1,6 +1,11 @@
 name: Browser package
 
-on: workflow_call
+on:
+  workflow_call:
+    inputs:
+      rust:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ jobs:
           node-version: '24'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.100.0"
+          toolchain: ${{ inputs.rust }}
           targets: wasm32-unknown-unknown
       - name: Build browser example and matching JS bindings
         run: |

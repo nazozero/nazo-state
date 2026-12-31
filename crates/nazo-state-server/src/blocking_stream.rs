@@ -311,6 +311,16 @@ impl Block {
         self.poll_inner(db, version, out, true)
     }
 
+    pub(super) fn timeout(
+        &mut self,
+        db: &impl Engine,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
+        self.request_deadline = Some(Instant::now());
+        self.poll(db, version, out)
+    }
+
     pub(super) fn initial(
         &mut self,
         db: &impl Engine,

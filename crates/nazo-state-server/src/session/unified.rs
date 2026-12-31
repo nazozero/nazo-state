@@ -144,9 +144,10 @@ impl Session {
                 }
                 if cmd.touches_storage() {
                     let Some(guard) = waiters.deferred.independent(db, *db_id, cmd, args) else {
-                        self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
-                            waiters.deferred.since(revision),
-                        )));
+                        self.wait = Some(
+                            super::Blocked::DeferredBarrier(waiters.deferred.since(revision))
+                                .into_wait(),
+                        );
                         return Ok(false);
                     };
                     _guard = guard;

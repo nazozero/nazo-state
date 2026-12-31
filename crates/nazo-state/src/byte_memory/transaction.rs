@@ -597,10 +597,13 @@ impl ByteStore {
                 self.note_search_catalog(key, None);
                 Ok(old)
             }
-            RowChange::Value(Change::Delete) => Ok(bucket.and_then(|b| {
+            RowChange::Value(Change::Delete) => {
+                // A transaction may create and delete a key in its private
+                // view. Its final tombstone must invalidate WATCH even when
+                // the key was absent at admission.
                 table.touch(key);
-                table.remove(b)
-            })),
+                Ok(bucket.and_then(|b| table.remove(b)))
+            }
             RowChange::Value(Change::Put { value, expires_at }) => {
                 let old = put(table, value, expires_at);
                 self.note(&self.shards[shard], key, expires_at);

@@ -496,7 +496,7 @@ pub trait Engine {
                     read,
                     changes,
                     now_ms,
-                    Some(written_keys),
+                    written_keys,
                     self.search_indexing_options(),
                 )?;
                 Ok((changes, result))

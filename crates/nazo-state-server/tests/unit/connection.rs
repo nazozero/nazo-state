@@ -104,7 +104,7 @@ fn connection_layout() {
             size_of::<super::Connection>(),
             std::mem::align_of::<super::Connection>()
         ),
-        (480, 8)
+        (448, 8)
     );
     assert_eq!(
         (

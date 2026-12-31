@@ -174,8 +174,86 @@ fn native_tasks_progress_while_all_script_workers_are_occupied() {
     assert_eq!(store.get_owned(&free).as_deref(), Some(b"value".as_slice()));
     assert_eq!(store.get_owned(b"held"), None);
     assert!(matches!(
-        client.wait.as_deref(),
+        client.blocked(),
         Some(Blocked::DeferredBarrier(_))
     ));
     drop(releases);
+}
+
+#[test]
+fn unblock_targets_only_the_wait_after_a_deferred_command() -> io::Result<()> {
+    use crate::connection::{Connection, TurnState};
+    use std::{net::TcpListener, sync::mpsc, time::Duration};
+
+    // Hold the task before the worker begins. No scheduler or script timing
+    // determines when the other client attempts to unblock this connection.
+    let waiters = Waiters::default();
+    let (send, submitted) = mpsc::channel();
+    assert!(
+        waiters
+            .deferred
+            .execute
+            .set(Arc::new(move |task| {
+                send.send(task).unwrap();
+            }))
+            .is_ok()
+    );
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let _client = TcpStream::connect(listener.local_addr()?)?;
+    let mut peer = Connection::<TcpStream>::new(listener.accept()?.0)?;
+    let record = peer.session.record.clone();
+    waiters.clients.register(&record);
+    let controller = Session::default();
+    let id = record.id.to_string();
+    let unblock = |reason: &[u8]| {
+        let mut out = Vec::new();
+        let args = [b"CLIENT".as_slice(), b"UNBLOCK", id.as_bytes(), reason];
+        assert!(
+            waiters
+                .clients
+                .command(&controller.record, Args::Borrowed(&args), &mut out)
+        );
+        out
+    };
+    let mut delivery = Delivery::new(&waiters);
+    let db = crate::memory::Memory::new(4);
+    let mut step = |peer: &mut Connection| -> io::Result<()> {
+        assert!(peer.step_with_session(
+            &db,
+            0,
+            &mut delivery,
+            1,
+            &mut TurnState::default(),
+            #[cfg(all(target_os = "linux", feature = "io-uring", feature = "replication"))]
+            None,
+        )?);
+        Ok(())
+    };
+    peer.rx
+        .extend_from_slice(b"*3\r\n$4\r\nEVAL\r\n$8\r\nreturn 1\r\n$1\r\n0\r\n");
+    peer.buffered = true;
+    step(&mut peer)?;
+    let task = submitted.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(record.waiting.load(Ordering::Acquire));
+    assert_eq!(unblock(b"TIMEOUT"), b":0\r\n");
+    assert_eq!(unblock(b"ERROR"), b":0\r\n");
+    assert_eq!(record.unblock.load(Ordering::Acquire), 0);
+    let session = task.take_session();
+    task.finish(session, Ok((b":1\r\n".to_vec(), false)));
+    step(&mut peer)?;
+    assert!(!record.waiting.load(Ordering::Acquire));
+    assert!(!record.postponed.load(Ordering::Acquire));
+
+    peer.rx
+        .extend_from_slice(b"*3\r\n$5\r\nBLPOP\r\n$1\r\nk\r\n$1\r\n0\r\n");
+    peer.buffered = true;
+    step(&mut peer)?;
+    step(&mut peer)?;
+    assert!(record.waiting.load(Ordering::Acquire));
+    assert_eq!(unblock(b"ERROR"), b":1\r\n");
+    step(&mut peer)?;
+    assert!(!record.waiting.load(Ordering::Acquire));
+    assert_eq!(record.unblock.load(Ordering::Acquire), 0);
+    peer.unregister(&mut delivery, 1);
+    Ok(())
 }

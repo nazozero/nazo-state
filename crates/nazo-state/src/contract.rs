@@ -70,6 +70,9 @@ pub enum TransactionEdit {
     /// A scope-owned member effect. Only valid against a locked native predecessor.
     #[doc(hidden)]
     ContainerDelta(Box<crate::native::ContainerDelta>),
+    /// A final delete can represent a create followed by a delete in the
+    /// private view. It publishes a write even for a previously absent key.
+    /// Use Change::Keep for a conditional delete that missed.
     Value(Change<Vec<u8>>),
     /// Apply prepared fixed-length replacements to a live predecessor. Its
     /// expiration and eviction protection remain unchanged. The owning

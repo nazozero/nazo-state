@@ -495,7 +495,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                     (b"d:second".to_vec(), Change::set(raw.clone()).into()),
                 ],
                 store.native_time_millis(),
-                None,
+                &[b"d:first", b"d:second"],
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -518,7 +518,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                     ),
                 ],
                 store.native_time_millis(),
-                Some(&[b"d:first"]),
+                &[b"d:first"],
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -532,7 +532,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 read,
                 vec![(b"d:second".to_vec(), Change::set(raw.clone()).into())],
                 store.native_time_millis(),
-                Some(&[]),
+                &[],
                 Default::default(),
             )?;
             assert!(matches!(
@@ -549,7 +549,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 read,
                 vec![(b"d:second".to_vec(), Change::Delete.into())],
                 store.native_time_millis(),
-                Some(&[]),
+                &[],
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -1498,7 +1498,7 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
                                 prepare(read.entry(b"d:patched").unwrap()),
                             )],
                             store.native_time_millis(),
-                            None,
+                            &[b"d:patched"],
                             Default::default(),
                         )?;
                         Ok((changes, ()))

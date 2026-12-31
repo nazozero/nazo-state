@@ -1,4 +1,9 @@
-"""Legacy document mutations and temporary-index lifecycle against the distribution."""
+"""Legacy document mutations and temporary-index lifecycle against the distribution.
+
+Uses the shared search report schema. The former comparisons and same
+fields are now observations and equal. In-memory mode is "memory" instead
+of null. A difference returns status 1.
+"""
 import time
 
 from matrix import settle_reference_index

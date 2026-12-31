@@ -278,4 +278,19 @@ fn parked_reads_record_only_the_final_reply_and_flush_after_pause() {
         row.contains("calls=2,") && row.contains("failed_calls=1"),
         "{row}"
     );
+    let id = request(&mut reader, version, &[b"CLIENT", b"ID"]);
+    let id = &id[1..id.len() - 2];
+    for kind in [b"TIMEOUT".as_slice(), b"ERROR"] {
+        block(&mut admin, &mut reader, b"0");
+        assert_eq!(
+            request(&mut admin, version, &[b"CLIENT", b"UNBLOCK", id, kind]),
+            b":1\r\n"
+        );
+        let reply = super::message(&mut reader, version);
+        if kind == b"TIMEOUT" {
+            assert_eq!(reply, b"*1\r\n*2\r\n:1\r\n+11\r\n");
+        } else {
+            assert!(reply.starts_with(b"-UNBLOCKED"));
+        }
+    }
 }

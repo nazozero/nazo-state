@@ -243,13 +243,10 @@ impl Coordinator {
         };
         let notifier = delivery.notifier()?;
         let socket = socket.try_clone()?;
-        // Publish the reactor's waiting registration before scheduling. The
-        // worker may immediately rebind the same record to its local notifier
-        // when admission is transitioning; the reactor must not overwrite it.
-        session
-            .record
-            .postponed
-            .store(false, std::sync::atomic::Ordering::Release);
+        // Keep the client live while the worker owns the session. The
+        // mailbox is not a cancellable command. A real wait in the worker
+        // rebinds this record and publishes its own CLIENT UNBLOCK policy.
+        session.record.postponed.store(true, Ordering::Release);
         session.record.wait(&notifier, slot);
         let mailbox = Arc::new(Mutex::new(Mailbox {
             session: Some(session.suspend()),
@@ -275,10 +272,8 @@ impl Coordinator {
                 .session
                 .take()
                 .expect("rejected task still owns session");
-            session
-                .record
-                .waiting
-                .store(false, std::sync::atomic::Ordering::Release);
+            session.record.waiting.store(false, Ordering::Release);
+            session.record.postponed.store(false, Ordering::Release);
             return Err(error);
         }
         Ok(Some(Pending { mailbox }))

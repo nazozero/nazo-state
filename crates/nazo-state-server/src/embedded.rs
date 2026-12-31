@@ -292,7 +292,7 @@ impl Client<'_> {
         let admission = loop {
             match session.admit(waiters, record, args) {
                 crate::client::pause::Admission::Blocked(pause) => {
-                    session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                    session.wait = Some(crate::session::Blocked::ClientPause(pause).into_wait());
                     session.register_wait(delivery, 0)?;
                     while !session.poll_wait(db, waiters, &mut out)? {
                         delivery.wait_in_process(session.wait_deadline())?;

@@ -269,7 +269,7 @@ impl Probe {
     }
     // MONITOR sees a command at dispatch. Command statistics need the final
     // reply, even if delivery resumes on another worker after several polls.
-    pub(crate) fn park(mut self, args: Args<'_>) -> Option<Box<Pending>> {
+    pub(crate) fn park(mut self, args: Args<'_>) -> Option<Pending> {
         let start = self.start.take()?;
         let active = ACTIVE.replace(self.previous)?;
         if active.rejected {
@@ -278,11 +278,11 @@ impl Probe {
         if monitored() {
             monitor_event(args, active.database);
         }
-        Some(Box::new(Pending {
+        Some(Pending {
             args: crate::resp::OwnedArgs::capture(args, args.payload_bytes()),
             duration: start.elapsed(),
             cpu: used_cpu(self.cpu),
-        }))
+        })
     }
 
     pub(crate) fn cancel(mut self) {

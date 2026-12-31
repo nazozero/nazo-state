@@ -495,6 +495,11 @@ impl Selection {
         };
         let mut slot = bucket(lo);
         let end = bucket(hi);
+        const MAX_ROWS: usize = resp::MAX_FRAME / 8;
+        // EMPTY emits exactly one sample per bucket, including both endpoints.
+        if self.empty && (end - slot) / w >= MAX_ROWS as i128 {
+            return Err(invalid("ERR reply exceeds service limit"));
+        }
         let mut out = Vec::new();
         let mut i = rows.partition_point(|s| s.0 < lo);
         let limit = rows.partition_point(|s| s.0 <= hi);
@@ -554,7 +559,7 @@ impl Selection {
                 })
             };
             if let Some(value) = value {
-                if out.len() >= resp::MAX_FRAME / 8 {
+                if out.len() >= MAX_ROWS {
                     return Err(invalid("ERR reply exceeds service limit"));
                 }
                 out.push((timestamp(slot), value));

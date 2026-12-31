@@ -41,7 +41,7 @@ impl Cluster {
                 read,
                 changes,
                 now,
-                None,
+                &[], // All edits are deletes. No live field projection is needed.
                 db.search_indexing_options(),
             )?;
             #[cfg(not(feature = "search"))]
