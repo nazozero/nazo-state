@@ -19,7 +19,7 @@ readme = "README.md"
 
 [workspace.dependencies]
 nazo-state = { path = "crates/nazo-state", default-features = false }
-nazo-linux-io = { path = "crates/nazo-linux-io" }
+nazo-linux-io = { path = "crates/nazo-linux-io", version = "=0.2.0" }
 nazo-regex = { path = "crates/nazo-regex" }
 crc32fast = "1.5"
 parking_lot = "0.13.0"

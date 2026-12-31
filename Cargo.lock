@@ -322,72 +322,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "diskann"
-version = "0.64.0"
-source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
-dependencies = [
- "anyhow",
- "bytemuck",
- "diskann-utils",
- "diskann-vector",
- "diskann-wide",
- "futures-util",
- "half",
- "hashbrown 0.16.1",
- "num-traits",
- "rand 0.9.5",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "diskann-inmem"
-version = "0.64.0"
-source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
-dependencies = [
- "bytemuck",
- "crossbeam-queue",
- "crossbeam-utils",
- "dashmap",
- "diskann",
- "diskann-utils",
- "diskann-vector",
- "diskann-wide",
- "half",
- "hashbrown 0.16.1",
- "parking_lot",
- "thiserror",
-]
-
-[[package]]
-name = "diskann-utils"
-version = "0.64.0"
-source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
-dependencies = [
- "bytemuck",
- "cfg-if",
- "diskann-vector",
- "diskann-wide",
- "half",
- "rand 0.9.5",
- "rand_distr",
- "thiserror",
-]
-
-[[package]]
-name = "diskann-vector"
-version = "0.64.0"
-source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
-dependencies = [
- "cfg-if",
- "diskann-wide",
- "half",
-]
-
-[[package]]
 name = "diskann-wide"
 version = "0.64.0"
-source = "git+https://github.com/nazozero/DiskANN?rev=9de63228d0ed8d179845908246c246773e953c19#9de63228d0ed8d179845908246c246773e953c19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2b3aa61b409979f49a89e1c1f1088a0f6dab800fef8d8c2226eb869522dc4e57"
 dependencies = [
  "cfg-if",
  "half",
@@ -895,8 +833,75 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "nazo-diskann"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c60fb5a8cd74b36ea5957389117148a5659add476f88c590fa7a1872087c7f56"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "diskann-wide",
+ "futures-util",
+ "half",
+ "hashbrown 0.16.1",
+ "nazo-diskann-utils",
+ "nazo-diskann-vector",
+ "num-traits",
+ "rand 0.9.5",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "nazo-diskann-inmem"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b3e426843f7d212fc03415c8df681f04583e35b7ed0cd4eac8c6ec332eb4b4b"
+dependencies = [
+ "bytemuck",
+ "crossbeam-queue",
+ "crossbeam-utils",
+ "dashmap",
+ "diskann-wide",
+ "half",
+ "hashbrown 0.16.1",
+ "nazo-diskann",
+ "nazo-diskann-utils",
+ "nazo-diskann-vector",
+ "parking_lot",
+ "thiserror",
+]
+
+[[package]]
+name = "nazo-diskann-utils"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "129cd22a13d06ceaffd2f3d67586766116f2990fb489e108cc5d469c0f682529"
+dependencies = [
+ "bytemuck",
+ "cfg-if",
+ "diskann-wide",
+ "half",
+ "nazo-diskann-vector",
+ "rand 0.9.5",
+ "rand_distr",
+ "thiserror",
+]
+
+[[package]]
+name = "nazo-diskann-vector"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3795f975055e8bee22a5023a277da0f57cde0d3b5313f481e14e6943a0680106"
+dependencies = [
+ "cfg-if",
+ "diskann-wide",
+ "half",
+]
+
+[[package]]
 name = "nazo-linux-io"
-version = "0.2.4"
+version = "0.2.0"
 dependencies = [
  "libc",
 ]
@@ -919,7 +924,6 @@ dependencies = [
  "ciborium",
  "crc32fast",
  "dashmap",
- "diskann-inmem",
  "diskann-wide",
  "geo",
  "geographiclib-rs",
@@ -927,6 +931,7 @@ dependencies = [
  "half",
  "hashbrown 0.17.2",
  "js-sys",
+ "nazo-diskann-inmem",
  "nazo-linux-io",
  "pagefind_stem",
  "parking_lot",
