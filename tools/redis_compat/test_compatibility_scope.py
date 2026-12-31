@@ -16,6 +16,18 @@ class CompatibilityScope(unittest.TestCase):
             self.assertFalse(row["equal"])
             self.assertFalse(row["wire_equal"])
 
+    def test_matching_error_replies_do_not_count_as_successful_commands(self):
+        peer = Connection.__new__(Connection)
+        peer.reader = BytesIO(b"-ERR\r\n!3\r\nERR\r\n")
+        inventory = {"get": {"family": "string", "profiles": ["distribution"]}}
+        for _ in range(2):
+            reply = peer.read()
+            result = observation({}, "read", ["GET", "k"], reply, reply, [], [])
+            self.assertTrue(result["equal"])
+            row, = coverage_rows(inventory, [dict(result, profile="distribution")], [])
+            self.assertEqual(row["successful_behavior_observations"], 0)
+            self.assertEqual(row["observation_status"], "matched error scenarios only")
+
     def test_wire_error_octets_are_distinct_from_escape_sequences(self):
         peer = Connection.__new__(Connection)
         peer.reader = BytesIO(b"-ERR \xff\r\n-ERR \\xff\r\n")

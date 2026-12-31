@@ -3811,12 +3811,12 @@
       "sha256": "34a54817d9bbbc47624fff6ac18d0e71f269fbf4882b6ac3dd604faab4343acd"
     },
     "tools/redis_compat/matrix.py": {
-      "bytes": 21717,
-      "sha256": "a0236fac6dbf3e6cce8d41e53441bcc9ded365be7ac2029f2820151ed34bbb90"
+      "bytes": 21660,
+      "sha256": "8f81133df69ffdb217236a0e3c0e0828e6a290f8ae87523c31b19209d86c8584"
     },
     "tools/redis_compat/matrix_flows.py": {
-      "bytes": 8461,
-      "sha256": "f9feffd0a9751ce31d1080a6afff9c12a296b8eed5325a22b347b393a65d3738"
+      "bytes": 8386,
+      "sha256": "2c5def66676b7a5c9782b789761d1098089f68e35cbab80e24706ccac51afccb"
     },
     "tools/redis_compat/memory_controls.py": {
       "bytes": 9952,
@@ -4199,8 +4199,8 @@
       "sha256": "cf19beb6c87553b90d720007d0be17ed20812e0934f8ca6b59c97568bfa7749e"
     },
     "tools/redis_compat/test_compatibility_scope.py": {
-      "bytes": 5749,
-      "sha256": "3f458b01ade977ef8d5cfbe22f12a6aadccf967253ef57287217c26ed4986a33"
+      "bytes": 6445,
+      "sha256": "9b15b4e7aee5f9cdcb85cd0e9625239fa78f905d444ac2a9fbb0fc64af08025f"
     },
     "tools/redis_compat/test_documentation.py": {
       "bytes": 1829,
@@ -4279,8 +4279,8 @@
       "sha256": "21aa08ce3ea871a70578e415580925120067e313acc5333342774e5b6e2e3581"
     },
     "tools/redis_compat/wire.py": {
-      "bytes": 4387,
-      "sha256": "ef4fc5bab59da9a35b33d64a0f95003e2826151e6edabcdf4050fb2624ca268b"
+      "bytes": 4643,
+      "sha256": "925ae5d87974ea9248c2e3fae9def9d6be1a6492ed8d29fc0b518bdd69e7c89a"
     },
     "tools/release_observe.py": {
       "bytes": 3927,

@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 
-from wire import Connection, UNORDERED_CASES, equivalent
+from wire import Connection, UNORDERED_CASES, equivalent, successful_reply
 
 VERSION = "8.12.0"
 PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
@@ -194,8 +194,8 @@ def coverage_rows(inventory, observations, flows):
         error_flows = [flow for flow in flows if flow["passed"] and name in flow["commands"]
                        and name not in flow["successful_commands"]]
         differences = sum(not x["equal"] for x in cases)
-        successful = [x for x in behavior if x.get("scope") != "diagnostic schema" and x["equal"] and x["reference"][0] not in
-                      ("-", "transport-error", "mode-unavailable") and x["reference"] != ["+", "QUEUED"]]
+        successful = [x for x in behavior if x.get("scope") != "diagnostic schema"
+                      and x["equal"] and successful_reply(x["reference"])]
         exclusion = unsupported_scope(name)
         excluded = exclusion is not None
         status = ("explicitly unsupported" if excluded else

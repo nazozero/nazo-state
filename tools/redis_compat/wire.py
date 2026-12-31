@@ -31,6 +31,12 @@ UNORDERED_CASES = (
 )
 
 
+def successful_reply(reply):
+    """Coverage requires a completed command, excluding simple and blob errors."""
+    return (reply is not None and reply[0] not in ("-", "!", "transport-error", "mode-unavailable")
+            and reply != ["+", "QUEUED"])
+
+
 def equivalent(case, expected, actual):
     from hybrid_cases import equivalent as hybrid_equivalent
     hybrid = hybrid_equivalent(case, expected, actual)
