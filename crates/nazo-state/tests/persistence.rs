@@ -336,6 +336,108 @@ fn portable_export_rejects_resident_vectors_without_breaking_native_checkpoint()
     Ok(())
 }
 
+#[cfg(feature = "timeseries")]
+#[test]
+fn corrected_compaction_bucket_survives_checkpoint_before_rollover() -> std::io::Result<()> {
+    use nazo_state::native::{
+        Native,
+        timeseries::{Duplicate, SeriesOptions, SeriesWrite},
+    };
+    let dir = Directory::new();
+    let options = SeriesOptions {
+        duplicate: Some(Duplicate::Last),
+        ..Default::default()
+    };
+    {
+        let store = DurableStore::open(&dir.0)?;
+        let db = Native::new(&store);
+        db.ts_configure(b"s", &options, true)?;
+        db.ts_configure(b"d", &Default::default(), true)?;
+        db.ts_rule(b"s", b"d", Some((b"avg", 10, 0)))?;
+        for value in [f64::NAN, 7.] {
+            db.ts_add(b"s", (5, value), &options, None, SeriesWrite::Add)?;
+        }
+        store.checkpoint()?;
+    }
+    {
+        let store = DurableStore::open(&dir.0)?;
+        Native::new(&store).ts_add(b"s", (10, 1.), &options, None, SeriesWrite::Add)?;
+    }
+    let store = DurableStore::open(&dir.0)?;
+    Native::new(&store).ts_read(b"d", |series| {
+        assert_eq!(
+            series.samples().collect::<std::io::Result<Vec<_>>>()?,
+            [(0, 7.)]
+        );
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn exhausted_vector_ids_fail_before_logging_and_empty_attributes_survive_checkpoint()
+-> std::io::Result<()> {
+    use nazo_state::native::{
+        Native, Quantization, VectorAdd, VectorSnapshotConfig, VectorSnapshotNode,
+        encode_vector_snapshot,
+    };
+    let dir = Directory::new();
+    let key = b"vector-with-an-imported-empty-attribute";
+    let image = encode_vector_snapshot(
+        VectorSnapshotConfig {
+            encoding: Quantization::Float,
+            dimensions: 2,
+            input_dimensions: 0,
+            m: 4,
+            projection: None,
+        },
+        &[VectorSnapshotNode {
+            id: u64::MAX - 2,
+            member: b"a",
+            attributes: Some(b""),
+            vector: &[1f32, 0.].map(f32::to_le_bytes).concat(),
+            norm: 1.,
+            range: 0.,
+        }],
+    )?;
+    let options = VectorAdd {
+        quantization: Quantization::Float,
+        m: 4,
+        ..Default::default()
+    };
+    {
+        let store = DurableStore::open(&dir.0)?;
+        store.put(key, &image, None)?;
+        let db = Native::new(&store);
+        assert_eq!(db.vgetattr(key, b"a")?, Some(Vec::new()));
+        assert!(!db.vadd_with(key, b"a", &[0., 1.], options)?);
+        assert_eq!(db.vinfo(key)?.unwrap().attrs, 1);
+        store.checkpoint()?;
+    }
+    for _ in 0..2 {
+        let store = DurableStore::open(&dir.0)?;
+        let db = Native::new(&store);
+        assert_eq!(db.vgetattr(key, b"a")?, Some(Vec::new()));
+        assert_eq!(db.vemb(key, b"a")?, Some(vec![0., 1.]));
+        let err = db.vadd_with(key, b"b", &[1., 1.], options).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
+        assert_eq!(db.vcard(key)?, 1);
+        store.put(b"other", b"writable", None)?;
+    }
+    let store = DurableStore::open(&dir.0)?;
+    assert!(store.read(b"other", |v| v == Some(&b"writable"[..]))?);
+    let db = Native::new(&store);
+    assert!(db.vsetattr(key, b"a", b"")?);
+    assert_eq!(db.vgetattr(key, b"a")?, None);
+    assert_eq!(db.vinfo(key)?.unwrap().attrs, 0);
+    store.checkpoint()?;
+    drop(store);
+    let store = DurableStore::open(&dir.0)?;
+    assert_eq!(Native::new(&store).vgetattr(key, b"a")?, None);
+    Ok(())
+}
+
 #[cfg(feature = "vector")]
 #[test]
 fn imported_projection_survives_checkpoint_and_incremental_replay() -> std::io::Result<()> {

@@ -26,6 +26,13 @@ two file descriptors per connected TCP client plus headroom for listeners,
 workers and storage. Check the process file descriptor limit before serving
 10,000 simultaneous clients.
 
+A replica starts as an ordinary client. After a successful SYNC or PSYNC
+handoff it releases its client slot and uses a separate worker slot until
+the transfer or replication session ends. Allow extra file descriptors
+for up to 64 such workers, including one-shot RDB transfers. Disconnecting
+a replica removes it from acknowledgement tracking immediately. Its worker
+slot remains occupied until the worker exits.
+
 Without a WAL directory, the memory service still
 imports an existing `dump.rdb` in its working directory at startup.
 

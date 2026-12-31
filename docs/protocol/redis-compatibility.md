@@ -521,6 +521,18 @@ publication path. Clearing slots requires an empty local database and
 does not delete any keys. The Sync checks include reopening the same
 configuration and WAL after a successful EXEC.
 
+## Aggregation and document inputs
+
+- In `FT.AGGREGATE`, `LOAD *` returns document fields. Use an explicit
+  `LOAD 1 @extra` before referring to a non-schema field in an expression.
+  This rule applies with and without `WITHCURSOR`.
+- Corrections to an open time-series bucket use the same NaN filter as
+  appends. Replacing NaN with a number updates both `LATEST` and the result
+  stored when the bucket closes. Redis 8.12.0 can omit that completed bucket.
+- The RESP commands `JSON.SET` and `JSON.MERGE` follow Redis 8.12.0 and
+  require a UTF-8 input argument even with `FORMAT BSON`. Embedded Rust
+  callers can pass binary BSON directly using `JsonFormat::Bson`.
+
 ## Validation and declared limits
 
 The command inventory is a reference inventory, not a claim that every discovered

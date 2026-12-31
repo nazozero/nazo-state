@@ -364,6 +364,72 @@ fn chunks_survive_backfills_deletion_and_future_configuration() -> io::Result<()
 }
 
 #[test]
+fn corrected_open_bucket_survives_rollover_and_reopening_after_delete() -> io::Result<()> {
+    for compressed in [true, false] {
+        let store = ByteStore::new(1);
+        let db = Native::new(&store);
+        let options = SeriesOptions {
+            compressed: Some(compressed),
+            duplicate: Some(Duplicate::Last),
+            ..Default::default()
+        };
+        db.ts_configure(b"s", &options, true)?;
+        db.ts_configure(b"d", &Default::default(), true)?;
+        db.ts_rule(b"s", b"d", Some((b"avg", 10, 0)))?;
+        let add = |t, v| db.ts_add(b"s", (t, v), &options, None, SeriesWrite::Add);
+        add(5, f64::NAN)?;
+        add(5, 7.)?;
+        db.ts_read(b"d", |series| {
+            assert_eq!(series.meta.latest, Some((0, 7.)));
+            Ok(())
+        })?;
+        for _ in 0..2 {
+            add(10, f64::NAN)?;
+            db.ts_read(b"d", |series| {
+                assert_eq!(series.samples().collect::<io::Result<Vec<_>>>()?, [(0, 7.)]);
+                Ok(())
+            })?;
+            db.ts_del(b"s", 10, 10)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn correcting_one_of_several_nans_reuses_each_open_rules_sample_filter() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let opts = SeriesOptions {
+        duplicate: Some(Duplicate::Last),
+        ..Default::default()
+    };
+    db.ts_configure(b"s", &opts, true)?;
+    let rules = [
+        (b"avg".as_slice(), 7.),
+        (b"count", 1.),
+        (b"countnan", 1.),
+        (b"countall", 2.),
+    ];
+    for (op, _) in rules {
+        db.ts_configure(op, &Default::default(), true)?;
+        db.ts_rule(b"s", op, Some((op, 10, 0)))?;
+    }
+    for sample in [(4, f64::NAN), (5, f64::NAN), (5, 7.), (10, 1.)] {
+        db.ts_add(b"s", sample, &opts, None, SeriesWrite::Add)?;
+    }
+    for (op, expected) in rules {
+        db.ts_read(op, |series| {
+            assert_eq!(
+                series.samples().collect::<io::Result<Vec<_>>>()?,
+                [(0, expected)]
+            );
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+#[test]
 fn backfill_and_deletion_preserve_reference_compaction_contexts() -> io::Result<()> {
     let store = ByteStore::new(4);
     let db = Native::new(&store);

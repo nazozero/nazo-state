@@ -8,6 +8,12 @@ use super::{
 use crate::{EntryRef, TransactionEdit};
 use std::collections::BTreeSet;
 
+enum Recompute {
+    Range,
+    Open,
+    ThroughEnd,
+}
+
 #[derive(Clone, Copy)]
 pub struct Rule<'a> {
     pub dest: &'a [u8],
@@ -42,14 +48,12 @@ impl Rule<'_> {
         rows: &[Sample],
         bucket: u64,
         cutoff: u64,
-        unbounded: bool,
+        mode: Recompute,
     ) -> io::Result<OpenBucket> {
-        // Redis's range recomputation invokes the aggregation directly; its
-        // streaming NaN predicate is not applied here. This distinction is
-        // observable for COUNTNAN after a backfill or deletion.
+        let unbounded = matches!(mode, Recompute::ThroughEnd);
         let end = if unbounded { 0 } else { self.end(bucket) };
         let mut state = OpenBucket {
-            start: Some(bucket),
+            start: None,
             valid: false,
             context: Context::new(self.aggregation)?,
         };
@@ -64,9 +68,16 @@ impl Rule<'_> {
             state.context.seed_previous(rows[i - 1]);
         }
         if i < j {
+            // An open window may contain rows but no samples accepted by this
+            // rule. Keep it open without sealing a spurious value. Completed
+            // ranges retain Redis's direct aggregation (notably COUNTNAN).
+            state.start = Some(bucket);
             for &sample in &rows[i..j] {
-                state.context.append(self.aggregation, sample);
-                state.valid = true;
+                if matches!(mode, Recompute::Range) || Context::accepts(self.aggregation, sample.1)
+                {
+                    state.context.append(self.aggregation, sample);
+                    state.valid = true;
+                }
             }
         }
         if self.aggregation == b"twa"
@@ -81,7 +92,7 @@ impl Rule<'_> {
         Ok(state)
     }
     fn result(&self, rows: &[Sample], bucket: u64, cutoff: u64) -> io::Result<Option<Sample>> {
-        let state = self.calculate(rows, bucket, cutoff, false)?;
+        let state = self.calculate(rows, bucket, cutoff, Recompute::Range)?;
         Ok(state
             .valid
             .then(|| (bucket, state.context.value(self.aggregation))))
@@ -185,7 +196,9 @@ fn update_destination(
                     rule.state.valid = true;
                 }
             } else if old_last.is_none_or(|s| bucket >= rule.bucket(s.0)) {
-                rule.state.context = rule.calculate(rows, bucket, cutoff, false)?.context;
+                // A correction can turn a skipped NaN into the first valid sample.
+                // Keep the seal decision and LATEST on the same recomputed state.
+                rule.state = rule.calculate(rows, bucket, cutoff, Recompute::Open)?;
             } else {
                 recompute.insert(bucket);
             }
@@ -212,9 +225,13 @@ fn update_destination(
                 // A deletion spanning the current bucket uses an inclusive
                 // UINT64_MAX endpoint. Its wrapping successor is part of the
                 // reference TWA result; model it with defined Rust arithmetic.
-                let state = rule.calculate(rows, open, cutoff, lo < open)?;
-                rule.state.context = state.context;
-                if !state.valid {
+                let mode = if lo < open {
+                    Recompute::ThroughEnd
+                } else {
+                    Recompute::Open
+                };
+                rule.state = rule.calculate(rows, open, cutoff, mode)?;
+                if rule.state.start.is_none() {
                     // Deleting the current window turns the last completed
                     // source window back into the unfinished one.
                     let previous = sealed
@@ -222,9 +239,8 @@ fn update_destination(
                         .rposition(|s| old_last.is_some_and(|last| s.0 < last.0));
                     let bucket = previous.map_or(0, |i| sealed.remove(i).0);
                     recompute.remove(&bucket);
-                    let state = rule.calculate(rows, rule.bucket(bucket), cutoff, false)?;
-                    rule.state.context = state.context;
-                    rule.state.start = state.valid.then_some(rule.bucket(bucket));
+                    rule.state =
+                        rule.calculate(rows, rule.bucket(bucket), cutoff, Recompute::Range)?;
                 }
             }
         }

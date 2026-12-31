@@ -78,9 +78,7 @@ impl Continuation {
                 }
                 Step::Limit(skip, remaining) => Operation::Limit { skip, remaining },
                 Step::LoadAll => {
-                    // LOAD * also permits later expressions over schema keys.
-                    available.extend(schema.fields.iter().map(|field| field.name.clone()));
-                    loaded.extend(available.iter().cloned());
+                    super::register_load_all(schema, &mut available, &mut loaded);
                     Operation::LoadAll
                 }
                 Step::Load(fields) => {

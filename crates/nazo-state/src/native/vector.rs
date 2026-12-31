@@ -91,8 +91,10 @@ impl VectorAdd<'_> {
         attr: Option<T>,
         previous: impl FnOnce() -> Option<T>,
     ) -> Option<T> {
-        attr.or_else(previous)
-            .filter(|value| !value.as_ref().is_empty())
+        match attr {
+            Some(value) => (!value.as_ref().is_empty()).then_some(value),
+            None => previous(),
+        }
     }
 }
 impl Default for VectorAdd<'_> {

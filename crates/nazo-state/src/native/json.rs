@@ -759,13 +759,13 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<bool> {
         self.modify_json(key, |raw| {
             let bytes = raw.map(contents).transpose()?;
-            std::str::from_utf8(raw_json)
-                .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
             let converted;
             let input = if options.0 == JsonFormat::Bson {
                 converted = bson::json(raw_json)?;
                 &converted
             } else {
+                std::str::from_utf8(raw_json)
+                    .map_err(|_| json_error("Couldn't parse as UTF-8 string"))?;
                 raw_json
             };
             let value = typed::Document::parse(input, options.1)?;

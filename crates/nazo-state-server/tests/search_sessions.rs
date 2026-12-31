@@ -643,6 +643,48 @@ fn aggregate_vector_columns_use_the_index_owner_but_load_uses_the_selected_datab
 }
 
 #[test]
+fn aggregate_load_all_uses_the_same_expression_names_with_or_without_a_cursor() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    cursor_setup(&mut client);
+    for key in [b"1", b"2", b"3"] {
+        client.command(&[b"HSET", key, b"extra", b"alpha"]).unwrap();
+    }
+    for cursor in [false, true] {
+        for (load, field, ok) in [
+            (b"*".as_slice(), b"@extra".as_slice(), false),
+            (b"*", b"@n", true),
+            (b"1", b"@extra", true),
+        ] {
+            for filter in [false, true] {
+                let mut args: Vec<&[u8]> = vec![b"FT.AGGREGATE", b"i", b"*", b"LOAD", load];
+                if load == b"1" {
+                    args.push(field);
+                }
+                if filter {
+                    args.extend_from_slice(&[b"FILTER", field]);
+                } else {
+                    args.extend_from_slice(&[b"APPLY", field, b"AS", b"y"]);
+                }
+                if cursor {
+                    args.extend_from_slice(&[b"WITHCURSOR", b"COUNT", b"10"]);
+                }
+                let reply = client.command(&args).unwrap();
+                if ok {
+                    assert!(reply.starts_with(b"*"), "{reply:?}");
+                } else {
+                    assert_eq!(
+                        reply,
+                        b"-SEARCH_PROP_NOT_FOUND Property not loaded nor in pipeline: `extra`\r\n"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn aggregate_cursor_preserves_projection_order_aliases_and_missing_fields() {
     use nazo_state_server::resp_codec::Frame;
 

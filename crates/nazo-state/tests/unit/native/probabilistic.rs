@@ -38,6 +38,10 @@ fn count_min_merge_preserves_target_width_and_failed_merges_leave_it_unchanged()
         dest.merge(&[(&wide, 1)]).unwrap_err().to_string(),
         "CMS: overflow"
     );
+    assert_eq!(
+        dest.merge(&[(&wide, i64::MAX)]).unwrap_err().to_string(),
+        "CMS: overflow"
+    );
     // A late negative sum still precedes an earlier counter-width failure.
     let early = CountMin::from_parts(2, 1, 2, 256, Cow::Borrowed(&[0, 1, 0, 0])).unwrap();
     let last = CountMin::from_parts(2, 1, 1, 1, Cow::Borrowed(&[0, 1])).unwrap();
