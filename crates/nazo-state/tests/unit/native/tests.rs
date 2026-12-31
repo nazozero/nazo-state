@@ -1210,7 +1210,7 @@ fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Res
 
 #[cfg(feature = "timeseries")]
 #[test]
-fn compaction_corrections_do_not_import_preexisting_samples() -> io::Result<()> {
+fn compaction_corrections_recompute_from_the_retained_source_bucket() -> io::Result<()> {
     use timeseries::{Duplicate, SeriesOptions, SeriesWrite};
     for compressed in [false, true] {
         let db = Native::new(ByteStore::new(2));
@@ -1230,17 +1230,23 @@ fn compaction_corrections_do_not_import_preexisting_samples() -> io::Result<()> 
         };
         add((1, 100.))?;
         db.ts_rule(b"s", b"d", Some((b"sum", 10, 0)))?;
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, None);
         add((3, 5.))?;
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((0, 5.)));
         add((3, 6.))?;
-        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((0, 6.)));
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((0, 106.)));
         add((11, 1.))?;
+        let sealed = || db.ts_read(b"d", |v| v.samples().collect::<io::Result<Vec<_>>>());
+        assert_eq!(sealed()?, [(0, 106.)]);
         add((3, 7.))?;
-        assert_eq!(
-            db.ts_read(b"d", |v| v.samples().collect::<io::Result<Vec<_>>>())?,
-            [(0, 7.)]
-        );
+        assert_eq!(sealed()?, [(0, 107.)]);
+        add((1, 50.))?;
+        assert_eq!(sealed()?, [(0, 57.)]);
         db.ts_del(b"s", 3, 3)?;
-        assert_eq!(db.ts_read(b"d", |v| Ok(v.len))?, 0);
+        assert_eq!(sealed()?, [(0, 50.)]);
+        db.ts_del(b"s", 1, 1)?;
+        assert!(sealed()?.is_empty());
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((10, 1.)));
     }
     Ok(())
 }

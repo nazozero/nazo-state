@@ -74,7 +74,6 @@ pub(super) fn matches(
         evaluation.index,
         doc,
         !exact,
-        scope,
         |word, stem, phonetic, position| {
             options.check_deadline()?;
             work(used, word.len().saturating_add(1))?;

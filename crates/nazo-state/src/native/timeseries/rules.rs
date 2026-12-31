@@ -20,7 +20,8 @@ pub struct Rule<'a> {
     pub aggregation: &'a [u8],
     pub width: u64,
     pub align: u64,
-    /// Samples already present when the rule is installed are not ingested.
+    /// The first forward timestamp at installation. Creating a rule does not
+    /// backfill it, but corrections recompute from all retained source rows.
     pub first: u64,
     pub state: OpenBucket,
 }
@@ -50,9 +51,6 @@ impl Rule<'_> {
         cutoff: u64,
         mode: Recompute,
     ) -> io::Result<OpenBucket> {
-        // A correction must see the same source window as incremental ingestion.
-        // Exclude old rows before selecting either neighbour for TWA.
-        let rows = &rows[rows.partition_point(|s| s.0 < self.first)..];
         let unbounded = matches!(mode, Recompute::ThroughEnd);
         let end = if unbounded { 0 } else { self.end(bucket) };
         let mut state = OpenBucket {
@@ -163,11 +161,6 @@ fn update_destination(
     edit: SampleEdit,
     dst: &mut TimeSeries<'_>,
 ) -> io::Result<Vec<u8>> {
-    if matches!(edit, SampleEdit::Add(t) if t < rule.first)
-        || matches!(edit, SampleEdit::Delete(_, hi) if hi < rule.first)
-    {
-        return dst.encode();
-    }
     // Forward ingestion touches at most one sealed bucket. Only historical
     // corrections and deletion need the existing buckets for reconciliation.
     if let SampleEdit::Add(t) = edit

@@ -116,6 +116,29 @@ fn check_series_replies(cases: &[(&str, &str)]) {
 
 #[cfg(feature = "timeseries")]
 #[test]
+fn timeseries_delete_recomputes_the_aligned_bucket_from_retained_samples() {
+    check_series_replies(&[
+        ("TS.ADD s 0 1", ":0\r\n"),
+        ("TS.ADD s 1 3", ":1\r\n"),
+        ("TS.CREATE d LABELS kind agg", "+OK\r\n"),
+        ("TS.CREATERULE s d AGGREGATION avg 4 1", "+OK\r\n"),
+        ("TS.ADD s 3 5", ":3\r\n"),
+        ("TS.ADD s 7 7", ":7\r\n"),
+        ("TS.RANGE d - +", "*1\r\n*2\r\n:1\r\n+5\r\n"),
+        ("TS.DEL s 3 3", ":1\r\n"),
+        (
+            "TS.RANGE d - + LATEST",
+            "*2\r\n*2\r\n:1\r\n+3\r\n*2\r\n:5\r\n+7\r\n",
+        ),
+        (
+            "TS.MRANGE - + LATEST FILTER kind=agg",
+            "*1\r\n*3\r\n$1\r\nd\r\n*0\r\n*2\r\n*2\r\n:1\r\n+3\r\n*2\r\n:5\r\n+7\r\n",
+        ),
+    ]);
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
 fn timeseries_get_checks_arity_before_lookup_and_option_after_lookup() {
     check_series_replies(&[
         ("TS.GET s BAD", "-ERR TSDB: the key does not exist\r\n"),

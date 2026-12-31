@@ -1,5 +1,7 @@
 //! Reconstruct offsets only for queries that need them. The committed column
 //! projection remains the sole stored copy of tokenizable document content.
+//! Redis Search applies field masks to postings, then checks offsets across
+//! the document. Filtering columns here would also renumber those offsets.
 use super::{Document, DocumentKind, FieldKind, SearchIndex, projection, text};
 use serde_json::Value;
 use std::{borrow::Cow, io};
@@ -8,7 +10,6 @@ pub(super) fn visit(
     index: &SearchIndex,
     doc: &Document,
     stems: bool,
-    scope: Option<&[usize]>,
     mut visit: impl FnMut(Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>, usize) -> io::Result<()>,
 ) -> io::Result<()> {
     let Some(projection) = doc.raw().map(AsRef::as_ref) else {
@@ -30,11 +31,6 @@ pub(super) fn visit(
         let Some(field) = index.schema.fields.get(column.index) else {
             continue;
         };
-        if !index.schema.options.no_fields
-            && scope.is_some_and(|fields| !fields.contains(&column.index))
-        {
-            continue;
-        }
         if field.options.noindex || !matches!(field.kind, FieldKind::Text) {
             continue;
         }
