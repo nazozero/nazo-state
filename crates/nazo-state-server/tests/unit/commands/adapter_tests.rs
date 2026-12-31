@@ -4,14 +4,10 @@ use nazo_state::{ByteStore, native::WriteIntent};
 #[test]
 fn subkey_commands_preserve_error_priority_and_lfu_observations() -> io::Result<()> {
     use super::{Args, RespVersion};
-    use nazo_state::{AccessConfig, AccessMode, AccessNoTouch};
+    use nazo_state::AccessNoTouch;
 
     let store = ByteStore::new(1);
-    store.configure_access(AccessConfig {
-        mode: AccessMode::Lfu,
-        lfu_log_factor: 0,
-        lfu_decay_minutes: 0,
-    })?;
+    store.configure_access(crate::test_engine::COUNT_ACCESSES)?;
     let db = Native::new(&store);
     db.hset(b"h", b"f", b"v")?;
     db.sadd(b"s", &[b"f"])?;

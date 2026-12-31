@@ -1067,6 +1067,7 @@ fn encode_snapshot(
     options: SnapshotOptions,
     mut before_row: impl FnMut(&mut Vec<u8>) -> io::Result<()>,
 ) -> io::Result<Vec<u8>> {
+    let _peek = nazo_state::AccessNoTouch::enter();
     let mut out = b"REDIS0017".to_vec();
     let catalog = if options.exclude_data {
         None

@@ -45,6 +45,17 @@ def equivalent(case, expected, actual):
     return expected == actual
 
 
+def frame(args, request_hex=None):
+    """Encode a RESP command, optionally capturing the exact argument bytes sent."""
+    body = [b"*%d\r\n" % len(args)]
+    for arg in args:
+        value = arg if isinstance(arg, bytes) else str(arg).encode()
+        body.extend((b"$%d\r\n" % len(value), value, b"\r\n"))
+        if request_hex is not None:
+            request_hex.append(value.hex())
+    return b"".join(body)
+
+
 class Connection:
     def __init__(self, port, protocol=2):
         self.observations = _observations.get()
@@ -62,20 +73,17 @@ class Connection:
         self.sock.close()
 
     def request(self, *args):
-        args = [v if isinstance(v, bytes) else str(v).encode() for v in args]
-        body = [b"*%d\r\n" % len(args)]
-        for arg in args:
-            body.extend((b"$%d\r\n" % len(arg), arg, b"\r\n"))
-        self.sock.sendall(b"".join(body))
+        request_hex = [] if self.observations is not None else None
+        self.sock.sendall(frame(args, request_hex))
         try:
             reply = self.read()
         except (OSError, EOFError, ValueError) as error:
             if self.observations is not None:
-                self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+                self.observations.append({"port": self.port, "request_hex": request_hex,
                                           "transport_error": type(error).__name__})
             raise
         if self.observations is not None:
-            self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+            self.observations.append({"port": self.port, "request_hex": request_hex,
                                       "response": deepcopy(reply)})
         return reply
 

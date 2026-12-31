@@ -8,9 +8,18 @@ import unittest
 
 from capability_support import capability_report
 from compat_support import module_parser, record_group
+from wire import frame
 
 
 class CompatibilitySupportTests(unittest.TestCase):
+    def test_frame_preserves_binary_payloads_and_their_observations(self):
+        observed = []
+        args = ("SET", "名", b"\0\r\n\xff", 12)
+        expected = b"*4\r\n$3\r\nSET\r\n$3\r\n\xe5\x90\x8d\r\n$4\r\n\0\r\n\xff\r\n$2\r\n12\r\n"
+        self.assertEqual(frame(args, observed), expected)
+        self.assertEqual(frame(args), expected)
+        self.assertEqual(observed, ["534554", "e5908d", "000d0aff", "3132"])
+
     def test_group_comparison_counts_rows_and_rejects_truncated_inputs(self):
         output = io.StringIO()
         summary = dict(checks=0, differences=0)

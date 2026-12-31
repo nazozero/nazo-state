@@ -55,11 +55,7 @@ fn only_the_first_unblock_claims_a_wait_and_no_reason_survives_reuse() -> io::Re
 fn resumed_xread_observes_the_waiting_clients_no_touch_setting() -> io::Result<()> {
     for no_touch in [true, false] {
         let db = crate::Memory::new(4);
-        db.configure_access(nazo_state::AccessConfig {
-            mode: nazo_state::AccessMode::Lfu,
-            lfu_log_factor: 0,
-            lfu_decay_minutes: 0,
-        })?;
+        db.configure_access(crate::test_engine::COUNT_ACCESSES)?;
         let waiters = Waiters::default();
         let mut delivery = Delivery::new(&waiters);
         let mut target = Session::default();

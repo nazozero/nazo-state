@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/redis_compat"))
-from wire import Connection
+from wire import Connection, frame
 from scenarios import commands_for
 from geo_cases import cases as geo_cases
 
@@ -60,13 +60,7 @@ def hot(c):
 
 
 def send_batch(c, ops):
-    buf = bytearray()
-    for op in ops:
-        buf.extend(b"*%d\r\n" % len(op))
-        for part in op:
-            b = str(part).encode()
-            buf.extend(b"$%d\r\n%s\r\n" % (len(b), b))
-    c.sock.sendall(buf)
+    c.sock.sendall(b"".join(map(frame, ops)))
 
 
 def drain_batch(c, ops):

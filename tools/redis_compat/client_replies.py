@@ -8,12 +8,7 @@ import select
 import tempfile
 from matrix import reference
 from streams import server
-from wire import Connection
-
-
-def frame(args):
-    args = [x if isinstance(x, bytes) else str(x).encode() for x in args]
-    return b'*%d\r\n' % len(args) + b''.join(b'$%d\r\n' % len(x) + x + b'\r\n' for x in args)
+from wire import Connection, frame
 
 
 def cases():

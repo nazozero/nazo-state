@@ -11,12 +11,7 @@ from tempfile import TemporaryDirectory
 
 from matrix import reference
 from streams import server
-from wire import Connection
-
-
-def send(c, *args):
-    raw=[v if isinstance(v,bytes) else str(v).encode() for v in args]
-    c.sock.sendall(b'*%d\r\n'%len(raw)+b''.join(b'$%d\r\n'%len(v)+v+b'\r\n' for v in raw))
+from wire import Connection, frame
 
 
 def normalize(frame):
@@ -57,11 +52,12 @@ def exercise(port, version):
         c.request('EXEC');barrier('exec')
         c.request('MULTI');c.request('MONITOR');result.append(('exec monitor',c.request('EXEC')));barrier('monitor denied inside exec')
         # Repeated MONITOR deliberately produces no reply; a following PING is the barrier.
-        send(m,'MONITOR');send(m,'PING')
+        m.sock.sendall(frame(('MONITOR',)))
+        m.sock.sendall(frame(('PING',)))
         result.append(('monitor ping',m.read()))
         result.append(('monitor own command',normalize(m.read())))
         barrier('monitor commands')
-        send(m,'RESET')
+        m.sock.sendall(frame(('RESET',)))
         result.append(('reset',m.read()))
         result.append(('normal after reset',m.request('PING')))
         listing=c.request('CLIENT','LIST','ID',identifier)

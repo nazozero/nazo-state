@@ -16,10 +16,10 @@ import random
 import tempfile
 import time
 
-from client_replies import frame, observe as reply_bytes, receipt
+from client_replies import observe as reply_bytes, receipt
 from matrix import reference
 from streams import server
-from wire import Connection, recording
+from wire import Connection, frame, recording
 
 
 def integer(reply):

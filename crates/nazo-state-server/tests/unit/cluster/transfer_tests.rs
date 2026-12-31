@@ -89,11 +89,7 @@ fn image_capture_and_conflicts_do_not_count_as_key_access() -> io::Result<()> {
     let ranges = &[(slot(key), slot(key))];
     let freq = |db: &Memory| db.key_memory(key).unwrap().frequency;
     for db in [&source, &target] {
-        db.configure_access(nazo_state::AccessConfig {
-            mode: nazo_state::AccessMode::Lfu,
-            lfu_log_factor: 0,
-            lfu_decay_minutes: 0,
-        })?;
+        db.configure_access(crate::test_engine::COUNT_ACCESSES)?;
         db.put(key, b"value", None)?;
     }
     let before = (freq(&source), freq(&target));

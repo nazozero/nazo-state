@@ -13,8 +13,7 @@ import time
 from persistence import redis_server, plain
 from replication_offsets import Replica, eventually, info, offset
 from streams import server
-from wire import Connection
-from client_replies import frame
+from wire import Connection, frame
 
 
 def run(args, output):

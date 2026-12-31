@@ -278,7 +278,11 @@ impl State {
                 continue;
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
-            let row = read.entry(physical);
+            // Sampling an afterimage is not a client access.
+            let row = {
+                let _peek = nazo_state::AccessNoTouch::enter();
+                read.entry(physical)
+            };
             #[cfg(feature = "lua")]
             if physical == crate::rdb::function_payload::KEY {
                 // A catalog writer may have entered before the first replica
