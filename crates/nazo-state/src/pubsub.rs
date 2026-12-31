@@ -41,7 +41,7 @@ struct Routes {
 }
 #[derive(Default)]
 struct Deferred {
-    depth: usize,
+    checkpoints: smallvec::SmallVec<[Option<usize>; 4]>,
     events: Vec<(Arc<Inbox>, Option<Message>)>,
     pending: HashMap<usize, (usize, bool)>,
 }
@@ -62,7 +62,7 @@ pub struct PubSub(Arc<Broker>);
 pub struct PublicationBatch<'a> {
     broker: &'a Broker,
     gate: Option<parking_lot::ReentrantMutexGuard<'a, ()>>,
-    checkpoint: usize,
+    slot: usize,
     committed: bool,
 }
 type Names = Vec<Arc<[u8]>>;
@@ -85,11 +85,19 @@ impl PubSub {
         let gate = self.0.gate.lock();
         let mut routes = self.0.routes.lock().unwrap();
         let pending = routes.deferred.get_or_insert_with(Default::default);
-        pending.depth += 1;
+        let slot = pending
+            .checkpoints
+            .iter()
+            .position(Option::is_none)
+            .unwrap_or_else(|| {
+                pending.checkpoints.push(None);
+                pending.checkpoints.len() - 1
+            });
+        pending.checkpoints[slot] = Some(pending.events.len());
         PublicationBatch {
             broker: &self.0,
             gate: Some(gate),
-            checkpoint: pending.events.len(),
+            slot,
             committed: false,
         }
     }
@@ -280,6 +288,14 @@ impl Deferred {
         accepted
     }
     fn truncate(&mut self, checkpoint: usize) {
+        if self.events.len() == checkpoint {
+            return;
+        }
+        // Guards can be dropped in any order. A rollback discarding a younger
+        // batch's prefix must move its boundary before more publications arrive.
+        for at in self.checkpoints.iter_mut().flatten() {
+            *at = (*at).min(checkpoint);
+        }
         self.events.truncate(checkpoint);
         self.pending.clear();
         for (inbox, message) in &self.events {
@@ -302,11 +318,11 @@ impl Drop for PublicationBatch<'_> {
     fn drop(&mut self) {
         let mut routes = self.broker.routes.lock().unwrap();
         let pending = routes.deferred.as_mut().expect("active publication batch");
+        let checkpoint = pending.checkpoints[self.slot].take().unwrap();
         if !self.committed {
-            pending.truncate(self.checkpoint);
+            pending.truncate(checkpoint);
         }
-        pending.depth -= 1;
-        let events = if pending.depth == 0 {
+        let events = if pending.checkpoints.iter().all(Option::is_none) {
             routes.deferred.take().unwrap().events
         } else {
             Vec::new()

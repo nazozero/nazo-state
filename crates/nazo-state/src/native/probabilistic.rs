@@ -297,7 +297,10 @@ impl<B: NativeBackend> Native<B> {
             Break(result) => return Ok(result),
             Continue(query) => query,
         };
+        // Compression is part of the already observed read.
+        let retry = crate::AccessNoTouch::enter();
         self.0.native_transaction(&[key], |entries| {
+            drop(retry);
             let Some(entry) = entries[0] else {
                 return Err(invalid("ERR T-Digest: key does not exist"));
             };

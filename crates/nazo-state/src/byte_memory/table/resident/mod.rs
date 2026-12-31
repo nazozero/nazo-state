@@ -54,6 +54,13 @@ enum ResidentEdit {
 }
 
 impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
+    fn install_container(&mut self, native: Container) -> Vec<u8> {
+        let Self::Raw(old) = std::mem::replace(self, Self::Native(Box::new(native))) else {
+            unreachable!()
+        };
+        old.into()
+    }
+
     fn edit_resident(
         &mut self,
         edit: impl FnOnce(&mut Container) -> ResidentEdit,
@@ -70,9 +77,89 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     }
 }
 
+// The hash and sorted-set planners validate distinct edit formats. They
+// share the same commit order and promotion lifetime under the shard guard.
+impl crate::byte_memory::usage::Prepared<'_> {
+    fn publish_directory(
+        self,
+        key: &[u8],
+        bucket: Bucket,
+        new_len: Option<usize>,
+        promote: impl FnOnce() -> Option<Container>,
+        submit: impl FnOnce(bool) -> io::Result<()>,
+        apply: impl FnOnce(&mut Table) -> Option<RetiredPayload>,
+    ) -> io::Result<()> {
+        if new_len.is_some() {
+            submit(self.bucket_protected(bucket))?;
+        }
+        let mut prior = None;
+        let mut retired = None;
+        let mut table = self.track();
+        if new_len == Some(0) {
+            table.touch(key);
+            retired = table.remove(bucket);
+        } else {
+            if let Some(owner) = promote() {
+                prior = Some(table.install_directory(bucket, owner));
+            }
+            if new_len.is_some() {
+                retired = apply(&mut table);
+                table.modified(bucket);
+                table.touch(key);
+            } else {
+                table.observe_bucket(bucket);
+            }
+        }
+        drop(table);
+        drop((prior, retired));
+        Ok(())
+    }
+}
+
 impl Table {
+    fn editable_deadline(&self, bucket: Bucket, fixed: bool) -> Option<Option<Instant>> {
+        let at = self.bucket_deadline(bucket);
+        at.is_none_or(|deadline| fixed && deadline > Instant::now())
+            .then_some(at)
+    }
+    pub(in crate::byte_memory) fn install_directory(
+        &mut self,
+        b: Bucket,
+        base: Container,
+    ) -> Vec<u8> {
+        match b {
+            Bucket::Heap(row) => {
+                let bank = &mut self.heap;
+                let body = &mut bank
+                    .rows
+                    .get_bucket_mut(row)
+                    .expect("validated container predecessor")
+                    .body;
+                let before = body.footprint();
+                let prior = body.data.install_container(base);
+                bank.allocated = bank.allocated - before + body.footprint();
+                prior
+            }
+            Bucket::Long(row) => {
+                let bank = &mut self.long;
+                let body = &mut bank
+                    .rows
+                    .get_bucket_mut(row)
+                    .expect("validated container predecessor")
+                    .body;
+                let before = body.footprint();
+                let key_len = body.key().len();
+                let prior = body.bytes.install_container(base);
+                body.value_len = (body.value_len & PACKED_NO_EVICT) | (body.bytes.len() - key_len);
+                bank.allocated = bank.allocated - before + body.footprint();
+                prior
+            }
+            Bucket::Short(_) => unreachable!("resident container exceeds inline capacity"),
+        }
+    }
+
     #[inline]
-    fn container(&self, b: Bucket) -> Option<&Container> {
+    pub(super) fn container(&self, b: Bucket) -> Option<&Container> {
         match b {
             Bucket::Short(_) => None,
             Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
@@ -110,12 +197,12 @@ impl Table {
             Bucket::Heap(self.heap.find(h, key)?)
         };
         if self
-            .set_deadline_at(b)
+            .bucket_deadline(b)
             .is_some_and(|at| at <= Instant::now())
         {
             return None;
         }
-        self.observe_set(b);
+        self.observe_bucket(b);
         if let Some(v) = self.container(b).and_then(view) {
             return Some(v);
         }
@@ -130,7 +217,7 @@ impl Table {
     #[cfg(feature = "persistence")]
     fn delta_predecessor(&self, hash: u64, key: &[u8], at: Option<Instant>) -> Option<Bucket> {
         self.find(hash, key)
-            .filter(|&b| self.set_deadline_at(b) == at)
+            .filter(|&b| self.bucket_deadline(b) == at)
     }
 
     fn edit_resident(

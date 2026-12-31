@@ -242,15 +242,9 @@ where
                     Err(_) if self.session.version == resp_codec::RespVersion::Resp3 => {
                         let start = self.decoder.start;
                         let decoder = self.extended.get_or_insert_with(Default::default);
-                        match decoder.normalize_request(&self.rx[start..], self.session.version) {
-                            Ok(Some((wire, length))) => {
-                                let mut normal = Decoder::default();
-                                if !matches!(normal.parse(&wire), Ok(Some(resp::Frame::Command(_))))
-                                {
-                                    self.protocol_error("invalid RESP3 command");
-                                    break;
-                                }
-                                alternate = Some((normal, wire));
+                        match decoder.request_args(&self.rx[start..], self.session.version) {
+                            Ok(Some((args, length))) => {
+                                alternate = Some(args);
                                 self.extended = None;
                                 start + length
                             }
@@ -347,8 +341,9 @@ where
                         }
                     }
                 }
-                let args = match &alternate {
-                    Some((decoder, wire)) => decoder.command(wire),
+                let parts = alternate.as_ref().map(|args| args.parts());
+                let args = match &parts {
+                    Some(parts) => resp::Args::Borrowed(parts),
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
@@ -517,6 +512,8 @@ where
                 if E::MAY_BLOCK && self.decoder.wide_frame() {
                     self.wide_request = true;
                 }
+                drop(parts);
+                drop(alternate);
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
                     discard_pages(std::mem::take(&mut self.rx));

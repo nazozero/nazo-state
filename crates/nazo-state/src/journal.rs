@@ -269,24 +269,6 @@ impl Journal {
         Ok(replacement)
     }
 
-    #[cfg(test)]
-    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
-        self.check_healthy()?;
-        self.poisoned = true;
-        // Embedded callers already own an exact cut and exclude appenders.
-        // Use the same intent, exchange, and publication as an online scan.
-        let (mut plan, _, mut output) =
-            crate::commit::seal::Plan::prepare(self.directory_path().to_owned())?;
-        write_snapshot_frame(&mut output, payload, frame_header_from_parts)?;
-        let end = self.end()?;
-        if let Some(next) = plan.prepare_switch()? {
-            self.swap_file(next).sync_data()?;
-        }
-        plan.publish(end, output)?.retire();
-        self.poisoned = false;
-        Ok(())
-    }
-
     fn check_healthy(&self) -> io::Result<()> {
         if self.poisoned {
             Err(io::Error::other(
@@ -323,33 +305,6 @@ pub(crate) fn frame_header_from_parts(length: u64, checksum: u32) -> [u8; FRAME_
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
     header[16..].copy_from_slice(&checksum.to_le_bytes());
     header
-}
-
-#[cfg(test)]
-pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
-
-#[cfg(test)]
-pub(crate) fn write_snapshot_frame<const N: usize>(
-    file: &mut File,
-    payload: &mut SnapshotPayload<'_>,
-    header: impl FnOnce(u64, u32) -> [u8; N],
-) -> io::Result<()> {
-    let position = file.stream_position()?;
-    file.seek_relative(N as i64)?;
-    let (length, checksum) = payload(file)?;
-    file.seek(SeekFrom::Start(position))?;
-    file.write_all(&header(length, checksum))?;
-    // The single-file journal appends through this descriptor after publication.
-    file.seek(SeekFrom::End(0))?;
-    Ok(())
-}
-
-#[cfg(test)]
-pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Result<(u64, u32)> + '_ {
-    |file| {
-        file.write_all(bytes)?;
-        Ok((bytes.len() as u64, crc32fast::hash(bytes)))
-    }
 }
 
 // Bound the descriptor work space independently of the number or size of
@@ -578,3 +533,5 @@ fn create_directory(path: &Path) -> io::Result<PathBuf> {
 #[cfg(test)]
 #[path = "../tests/unit/journal.rs"]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::{SnapshotPayload, snapshot_bytes, write_snapshot_frame};

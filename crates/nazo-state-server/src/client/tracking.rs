@@ -205,11 +205,7 @@ pub(crate) fn command_current(
     }
 }
 fn logical(physical: &[u8]) -> Option<&[u8]> {
-    if physical.first() == Some(&255) {
-        physical.get(9..)
-    } else {
-        Some(physical)
-    }
+    nazo_state::DatabaseId::split(physical).map(|(_, key)| key)
 }
 
 /// A pending read is registered before taking data locks. Own lazy expiry can
@@ -270,12 +266,15 @@ fn command_keys(args: Args<'_>) -> Option<Vec<Key>> {
     if !flags.contains(&"readonly") || flags.contains(&"pubsub") {
         return None;
     }
-    let raw = crate::commands::key_arguments(args, 0).ok()?;
-    if raw.is_empty() {
+    let mut keys: Vec<Key> = Vec::new();
+    crate::commands::visit_keys(args, 0, metadata, |key, _| {
+        keys.push(Arc::from(key));
+        Ok(())
+    })
+    .ok()?;
+    if keys.is_empty() {
         return None;
     }
-
-    let mut keys: Vec<Key> = raw.into_iter().map(|(key, _)| Arc::from(key)).collect();
     keys.sort_unstable();
     keys.dedup();
 

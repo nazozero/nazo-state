@@ -108,3 +108,57 @@ fn replay_scope_borrows_expired_rows_in_every_layout_without_changing_normal_rea
         });
     }
 }
+
+#[test]
+fn physical_predicates_short_circuit_and_entries_keep_all_bucket_metadata() -> io::Result<()> {
+    use crate::{AccessConfig, AccessMode, AccessNoTouch};
+    let store = ByteStore::new(4);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    store.set(b"short", b"value");
+    store.set(b"heap", &[1; 8192]);
+    store.put(
+        b"a long packed key that exceeds compact capacity",
+        b"later",
+        Some(Instant::now() + Duration::from_secs(3600)),
+    )?;
+    store.put(b"expired", &[4; 100], Some(Instant::now()))?;
+    #[cfg(feature = "vector")]
+    crate::native::Native::new(&store).vadd(b"vec", b"a", &[1.; 128])?;
+    store.transaction_scope(|read| {
+        let mut visited = 0;
+        assert!(read.any_stored_key(&mut |_| {
+            visited += 1;
+            true
+        })?);
+        assert_eq!(visited, 1);
+        assert!(read.any_stored_key(&mut |key| key == b"expired")?);
+        let mut total = 0;
+        assert!(!read.any_stored_key(&mut |_| {
+            total += 1;
+            false
+        })?);
+        assert_eq!(total, 4 + usize::from(cfg!(feature = "vector")));
+        let _silent = AccessNoTouch::enter();
+        let mut visible = 0;
+        read.visit(&mut |key, row| {
+            let expected = read.entry(key).unwrap();
+            assert_eq!(row.value, expected.value);
+            assert_eq!(row.expires_at, expected.expires_at);
+            assert_eq!(row.allocated_bytes, expected.allocated_bytes);
+            assert_eq!(row.no_evict, expected.no_evict);
+            assert_eq!(row.access_word, expected.access_word);
+            assert_eq!(
+                row.access.map(|a| a.word()),
+                expected.access.map(|a| a.word())
+            );
+            visible += 1;
+            Ok(())
+        })?;
+        assert_eq!(visible, total - 1);
+        Ok((vec![], ()))
+    })
+}

@@ -5,13 +5,15 @@ use super::{
 use crate::timeseries_cluster::{Coordinator, Hit, QueryBudget, Request, Topology};
 use std::collections::BTreeMap;
 
-struct Matcher<'a> {
-    label: &'a [u8],
-    negative: bool,
-    values: Vec<&'a [u8]>,
+pub(crate) struct Matcher<'a> {
+    pub(crate) original: &'a [u8],
+    pub(crate) label: &'a [u8],
+    pub(crate) negative: bool,
+    pub(crate) values: Vec<&'a [u8]>,
 }
 impl<'a> Matcher<'a> {
     fn parse(raw: &'a [u8]) -> io::Result<Self> {
+        let original = raw;
         let i = raw
             .iter()
             .position(|&b| b == b'=')
@@ -34,6 +36,7 @@ impl<'a> Matcher<'a> {
             vec![raw]
         };
         Ok(Self {
+            original,
             label,
             negative,
             values,
@@ -162,18 +165,6 @@ fn visit_local(
         Ok(())
     })
 }
-fn filters(matchers: &[Matcher<'_>]) -> Vec<(Vec<u8>, bool, Vec<Vec<u8>>)> {
-    matchers
-        .iter()
-        .map(|matcher| {
-            (
-                matcher.label.to_vec(),
-                matcher.negative,
-                matcher.values.iter().map(|value| value.to_vec()).collect(),
-            )
-        })
-        .collect()
-}
 pub(super) fn execute<E: Engine>(
     engine: &E,
     verb: &[u8],
@@ -194,7 +185,12 @@ pub(super) fn execute<E: Engine>(
             3,
         )
     };
-    if a.len() <= start {
+    // A coordinator already applies grouping and global label selection. Its
+    // shard request must never be forwarded to another coordinator.
+    let local = a.get(start).is_some_and(|x| eq(x, b"LOCAL"));
+    let label_rows = local && only && a.get(start + 1).is_some_and(|x| eq(x, b"WITHLABELS"));
+    let start = start + usize::from(local) + usize::from(label_rows);
+    if a.len() <= start && !label_rows {
         return Err(syntax());
     }
     let filter = if only {
@@ -282,8 +278,17 @@ pub(super) fn execute<E: Engine>(
         matchers.push(Matcher::parse(a.at(i))?);
         i += 1;
     }
-    Matcher::require_positive(&matchers)?;
-    let remote = topology(engine)?;
+    if !label_rows || !matchers.is_empty() {
+        Matcher::require_positive(&matchers)?;
+    }
+    let remote = if local {
+        if let Some(coordinator) = engine.time_series_cluster() {
+            coordinator.check_available()?;
+        }
+        None
+    } else {
+        topology(engine)?
+    };
     crate::timeseries_cluster::check_deadline()?;
     let mut budget = QueryBudget::default();
     let mut hits = Vec::new();
@@ -318,6 +323,9 @@ pub(super) fn execute<E: Engine>(
             }
         }
         if Matcher::matches_all(&matchers, &view.meta.labels) {
+            if label_rows && !crate::acl::current_key_allowed(a, key, 1) {
+                return Ok(());
+            }
             if !only && !crate::acl::current_key_allowed(a, key, 1) {
                 return Err(crate::timeseries_cluster::permission(remote.is_some()));
             }
@@ -336,7 +344,9 @@ pub(super) fn execute<E: Engine>(
             } else if !only {
                 select_samples(&mut hit, &view)?;
             }
-            if !only && (selector.all || !selector.keys.is_empty() || groupby.is_some()) {
+            if label_rows
+                || (!only && (selector.all || !selector.keys.is_empty() || groupby.is_some()))
+            {
                 hit.labels = view
                     .meta
                     .labels
@@ -360,22 +370,18 @@ pub(super) fn execute<E: Engine>(
         budget.charge(hit.sample_bytes())?;
     }
     if let Some((coordinator, topology)) = &remote {
-        let mut command = if only {
+        let mut command: Vec<&[u8]> = if only {
             Vec::new()
         } else if get {
-            vec![b"TS.GET".to_vec()]
+            vec![b"TS.GET"]
         } else {
             vec![
-                if rev {
-                    b"TS.REVRANGE".to_vec()
-                } else {
-                    b"TS.RANGE".to_vec()
-                },
-                a.at(1).to_vec(),
-                a.at(2).to_vec(),
+                if rev { b"TS.REVRANGE" } else { b"TS.RANGE" },
+                a.at(1),
+                a.at(2),
             ]
         };
-        command.extend(opts.iter().map(|option| option.to_vec()));
+        command.extend_from_slice(&opts);
         let request = Request {
             mode: if only {
                 0
@@ -387,7 +393,7 @@ pub(super) fn execute<E: Engine>(
             multi,
             labels: !only && (selector.all || !selector.keys.is_empty() || groupby.is_some()),
             skip_denied: false,
-            filters: filters(&matchers),
+            filters: &matchers,
             command,
         };
         for row in coordinator.collect(topology, &request, &mut budget)? {
@@ -417,7 +423,21 @@ pub(super) fn execute<E: Engine>(
         count(out, if resp3 { b'~' } else { b'*' }, hits.len());
         for hit in hits {
             output_room(out, hit.key.len().saturating_add(32))?;
-            bulk(out, Some(&hit.key));
+            if label_rows {
+                count(out, b'*', 3);
+                bulk(out, Some(&hit.key));
+                emit_labels(
+                    out,
+                    hit.labels
+                        .iter()
+                        .map(|(k, v)| (k.as_slice(), Some(v.as_slice())))
+                        .collect(),
+                    v,
+                )?;
+                count(out, b'*', 0);
+            } else {
+                bulk(out, Some(&hit.key));
+            }
         }
         return Ok(());
     }
@@ -431,7 +451,7 @@ pub(super) fn execute<E: Engine>(
         }
         count(out, if resp3 { b'%' } else { b'*' }, groups.len());
         for (value, members) in groups {
-            let sources: Vec<_> = members.iter().map(|h| h.key.as_slice()).collect();
+            let sources = || members.iter().map(|h| h.key.as_slice()).collect::<Vec<_>>();
             let mut grouped: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
             for member in &members {
                 for &(ts, val) in &member.samples {
@@ -460,11 +480,12 @@ pub(super) fn execute<E: Engine>(
                 count(out, b'*', 4);
                 emit_labels(out, selector.pick(&refs), v)?;
                 metadata(out, b"reducers", &[&op])?;
-                metadata(out, b"sources", &sources)?;
+                metadata(out, b"sources", &sources())?;
             } else {
-                let joined = sources.join(&b',');
+                let joined;
                 let mut labels = selector.pick(&refs);
                 if selector.all {
+                    joined = sources().join(&b',');
                     labels.push((b"__reducer__", Some(&op)));
                     labels.push((b"__source__", Some(&joined)));
                 }
@@ -474,6 +495,12 @@ pub(super) fn execute<E: Engine>(
         }
     } else {
         count(out, if resp3 { b'%' } else { b'*' }, hits.len());
+        let aggregators: Vec<_> = selection
+            .agg
+            .iter()
+            .filter(|_| resp3 && !get)
+            .flat_map(|(name, _)| name.split(|b| *b == b','))
+            .collect();
         for hit in hits {
             output_room(out, hit.key.len().saturating_add(32))?;
             if !resp3 {
@@ -493,22 +520,10 @@ pub(super) fn execute<E: Engine>(
                 sample(out, hit.samples.first().copied(), v);
             } else {
                 if resp3 {
-                    let names: Vec<_> = selection
-                        .agg
-                        .iter()
-                        .flat_map(|(n, _)| n.split(|b| *b == b','))
-                        .collect();
-                    metadata(out, b"aggregators", &names)?;
+                    metadata(out, b"aggregators", &aggregators)?;
                 }
-                if let Some(columns) = hit.columns {
-                    read::emit_aligned(
-                        out,
-                        &read::aligned(&columns),
-                        rev,
-                        selection.count,
-                        false,
-                        v,
-                    )?;
+                if let Some(mut columns) = hit.columns {
+                    read::emit_aligned(out, &mut columns, rev, selection.count, false, v)?;
                 } else {
                     emit_rows(out, &hit.samples, v)?;
                 }
@@ -578,7 +593,7 @@ pub(super) fn label_values<E: Engine>(
             multi: false,
             labels: true,
             skip_denied: true,
-            filters: filters(&matchers),
+            filters: &matchers,
             command: Vec::new(),
         };
         for row in coordinator.collect(topology, &request, &mut budget)? {

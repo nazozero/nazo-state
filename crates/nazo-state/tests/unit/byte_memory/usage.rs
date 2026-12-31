@@ -129,3 +129,102 @@ fn admission_switch_balances_concurrent_owners_and_callbacks() {
         }
     }
 }
+
+#[test]
+fn unused_validators_are_dropped_after_releasing_the_writer() {
+    struct Check<'a>(&'a ByteStore);
+    impl Drop for Check<'_> {
+        fn drop(&mut self) {
+            assert!(self.0.shards[0].table.inner.try_write().is_some());
+        }
+    }
+    let store = ByteStore::new(1);
+    for key in [b"absent".as_slice(), b"expired"] {
+        store
+            .put(b"expired", b"v", Some(crate::time::Instant::now()))
+            .unwrap();
+        let accept = Check(&store);
+        assert!(
+            !store
+                .expire_if(key, None, move |_| {
+                    drop(accept);
+                    unreachable!()
+                })
+                .unwrap()
+        );
+        let validate = Check(&store);
+        assert_eq!(
+            store.try_take::<()>(key, move |_| {
+                drop(validate);
+                unreachable!()
+            }),
+            Ok(None)
+        );
+    }
+}
+
+#[test]
+fn resident_metadata_skips_encoding_and_drop_releases_the_cached_image() -> std::io::Result<()> {
+    use crate::native::Native;
+    for (kind, encoding) in [
+        ("list", "native-list"),
+        ("stream", "native-stream"),
+        ("zset", "native-zset"),
+    ] {
+        for key in [b"s".as_slice(), b"packed-long-key-over-sixteen"] {
+            let db = ByteStore::new(1);
+            let native = Native::new(&db);
+            let baseline = db.memory_usage().allocated_bytes;
+            match kind {
+                "list" => {
+                    native.rpush(key, &[&[7; 512][..]; 128])?;
+                }
+                "stream" => {
+                    for id in 1..=128 {
+                        native.xadd(key, format!("{id}-0").as_bytes(), &[(b"field", &[7; 512])])?;
+                    }
+                }
+                _ => {
+                    for i in 0_u32..180 {
+                        native.zadd(key, &i.to_le_bytes(), f64::from(i))?;
+                    }
+                }
+            }
+            let before = db.memory_usage().allocated_bytes;
+            let meta = db.key_memory(key).unwrap();
+            assert_eq!((meta.value_type, meta.encoding), (kind, encoding));
+            db.eviction_candidates(0, 100)?;
+            let mut seen = 0;
+            db.visit_live_keys(&mut |k| {
+                assert_eq!(k, key);
+                seen += 1;
+                Ok(())
+            })?;
+            assert_eq!(seen, 1);
+            let mut cursor = 0;
+            loop {
+                cursor = db.scan_keys_only(cursor, 10, |k| {
+                    assert_eq!(k, key);
+                    seen += 1;
+                    Ok(true)
+                })?;
+                if cursor == 0 {
+                    break;
+                }
+            }
+            assert_eq!(seen, 2);
+            assert_eq!(db.memory_usage().allocated_bytes, before);
+            db.read(key, |v| assert!(!v.unwrap().is_empty()));
+            let cached = db.memory_usage().allocated_bytes - before;
+            assert!(cached > 0);
+            assert_eq!(
+                db.key_memory(key).unwrap().allocated_bytes,
+                meta.allocated_bytes + cached
+            );
+            assert!(db.delete(key)?);
+            db.shrink_to_fit();
+            assert_eq!(db.memory_usage().allocated_bytes, baseline);
+        }
+    }
+    Ok(())
+}

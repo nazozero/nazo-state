@@ -207,3 +207,34 @@ fn supplementary_runes_round_trip_their_sixteen_bit_encoding() -> io::Result<()>
         Ok(())
     })
 }
+
+#[test]
+#[cfg(feature = "key-watch")]
+fn suggestion_write_open_notifies_once_per_command() -> io::Result<()> {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let db = Native::new(ByteStore::new(2));
+    let notifications = Arc::new(AtomicUsize::new(0));
+    let count = notifications.clone();
+    let observer: Arc<crate::KeyObserver> = Arc::new(move |key, _| {
+        assert_eq!(key, b"q");
+        count.fetch_add(1, Ordering::Relaxed);
+    });
+    db.backend().native_observe_keys(&observer)?;
+    assert_eq!(db.suggestion_add(b"q", b"hi", 1., false, None)?, 1);
+    assert_eq!(notifications.load(Ordering::Relaxed), 1);
+    assert!(
+        db.suggestion_add(b"q", b"hi", f64::NAN, false, None)
+            .is_err()
+    );
+    assert_eq!(notifications.load(Ordering::Relaxed), 2);
+    assert!(!db.suggestion_delete(b"q", b"bye")?);
+    assert_eq!(notifications.load(Ordering::Relaxed), 3);
+    assert!(db.suggestion_delete(b"q", b"hi")?);
+    assert_eq!(notifications.load(Ordering::Relaxed), 4);
+    assert!(!db.suggestion_delete(b"q", b"hi")?);
+    assert_eq!(notifications.load(Ordering::Relaxed), 5);
+    Ok(())
+}

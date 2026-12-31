@@ -127,7 +127,7 @@ impl Cursors {
         self.bytes -= emitted;
         let (values, total, done) = result?;
         out.extend_from_slice(b"*2\r\n");
-        aggregate::emit(&values, total, p.prefix_expansions_limited, v, out)?;
+        aggregate::emit(&values, total, p.prefix_expansions_limited, false, v, out)?;
         resp::int(out, if done { 0 } else { id as i64 });
         p.deadline = Instant::now() + p.idle;
         self.next_expiry = Some(
@@ -154,10 +154,17 @@ pub(super) fn start(
             &result.rows,
             result.total,
             result.prefix_expansions_limited,
+            result.timed_out,
             v,
             out,
         );
     };
+    if result.timed_out {
+        out.extend_from_slice(b"*2\r\n");
+        aggregate::emit(&[], 0, false, true, v, out)?;
+        resp::int(out, 0);
+        return Ok(());
+    }
     let mut cursors = cursors.lock().unwrap_or_else(|p| p.into_inner());
     cursors.enter_epoch(instance.1);
     cursors.expire();
@@ -291,7 +298,7 @@ pub(super) fn command(
         ));
     }
     let index = state.indices.get_mut(&name).unwrap();
-    index.refresh_in(db.search_cache(), |stamps, visit| {
+    index.refresh_at(db.search_cache(), super::loader::at(db), |stamps, visit| {
         db.index_snapshot(stamps, visit)
     })?;
     index.enable_document_lookup()?;

@@ -683,6 +683,11 @@ fn query(trie: Trie<'_>, prefix: &[u8], options: SuggestionQuery) -> io::Result<
     Ok(results)
 }
 
+/// Number of suggestions declared in an encoded trie.
+pub fn suggestion_len(raw: Option<&[u8]>) -> io::Result<usize> {
+    Ok(Trie::open(raw)?.entries)
+}
+
 /// Borrow the stored scores and payloads in trie traversal order for snapshots.
 pub fn visit_suggestions(
     raw: &[u8],
@@ -752,10 +757,7 @@ impl<B: NativeBackend> Native<B> {
         increment: bool,
         payload: Option<&[u8]>,
     ) -> io::Result<usize> {
-        // A module write-open invalidates WATCH even when type/score admission
-        // fails or the requested mutation changes no stored bytes.
-        self.invalidate_observers(key)?;
-        self.edit(key, |raw| {
+        self.edit_module(key, |raw| {
             let trie = Trie::open(raw)?;
             if score.is_nan() {
                 return Err(invalid("ERR invalid score"));
@@ -793,8 +795,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn suggestion_delete(&self, key: &[u8], text: &[u8]) -> io::Result<bool> {
-        self.invalidate_observers(key)?;
-        self.edit(key, |raw| {
+        self.edit_module(key, |raw| {
             let trie = Trie::open(raw)?;
             let mut edit = trie.owned()?;
             let characters = runes(text, false)?;
@@ -810,8 +811,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn suggestion_len(&self, key: &[u8]) -> io::Result<usize> {
-        self.0
-            .native_read(key, |raw| Trie::open(raw).map(|trie| trie.entries))?
+        self.0.native_read(key, suggestion_len)?
     }
     pub fn suggestion_query<R>(
         &self,

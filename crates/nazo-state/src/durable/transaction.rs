@@ -199,21 +199,24 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
         self.healthy()?;
-        self.inner.transaction_on_shards(
+        self.inner.transaction_scope_core(
             physical,
             &[],
-            |read| {
+            &mut |read| {
                 self.healthy()?;
-                Ok((run(read)?, ()))
+                run(read)
             },
-            |read, edits| {
+            &mut |read, edits| {
+                // Validation already observed each live predecessor. Encoding
+                // that same guarded version is an internal capture.
+                let _capture = crate::AccessSnapshot::enter();
                 self.append_transaction_edits(
                     edits.iter().map(|(key, edit)| {
                         ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
                     }),
                 )
             },
-            |_| self.journal.fence(),
+            &mut |_| self.journal.fence(),
             published,
         )?;
         self.healthy()?;
@@ -229,10 +232,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         C: AsRef<[Change<W>]> + IntoIterator<Item = Change<W>>,
     {
         self.healthy()?;
+        let mut pending = Some(edit);
         let mut rejected = None;
         let result = self.inner.try_transaction(keys, |entries| {
             self.healthy()?;
-            let (changes, result) = edit(entries)?;
+            let (changes, result) = pending.take().unwrap()(entries)?;
             // Check before appending, not at the table publication boundary:
             // zip would otherwise persist a prefix of a malformed change set.
             let write = if changes.as_ref().len() == keys.len() {

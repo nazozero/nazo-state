@@ -1,21 +1,52 @@
 use super::*;
+use crate::test_directory::Directory as TestDirectory;
 use std::io::BufRead;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 
-static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+pub(crate) type SnapshotPayload<'a> = dyn FnMut(&mut File) -> io::Result<(u64, u32)> + 'a;
 
-struct TestDirectory(PathBuf);
+pub(crate) fn write_snapshot_frame<const N: usize>(
+    file: &mut File,
+    payload: &mut SnapshotPayload<'_>,
+    header: impl FnOnce(u64, u32) -> [u8; N],
+) -> io::Result<()> {
+    let position = file.stream_position()?;
+    file.seek_relative(N as i64)?;
+    let (length, checksum) = payload(file)?;
+    file.seek(SeekFrom::Start(position))?;
+    file.write_all(&header(length, checksum))?;
+    // The single-file journal appends through this descriptor after publication.
+    file.seek(SeekFrom::End(0))?;
+    Ok(())
+}
+
+pub(crate) fn snapshot_bytes(bytes: &[u8]) -> impl FnMut(&mut File) -> io::Result<(u64, u32)> + '_ {
+    |file| {
+        file.write_all(bytes)?;
+        Ok((bytes.len() as u64, crc32fast::hash(bytes)))
+    }
+}
+
+impl Journal {
+    pub(crate) fn checkpoint(&mut self, payload: &mut SnapshotPayload<'_>) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
+        // Embedded callers already own an exact cut and exclude appenders.
+        // Use the same intent, exchange, and publication as an online scan.
+        let (mut plan, _, mut output) =
+            crate::commit::seal::Plan::prepare(self.directory_path().to_owned())?;
+        write_snapshot_frame(&mut output, payload, frame_header_from_parts)?;
+        let end = self.end()?;
+        if let Some(next) = plan.prepare_switch()? {
+            self.swap_file(next).sync_data()?;
+        }
+        plan.publish(end, output)?.retire();
+        self.poisoned = false;
+        Ok(())
+    }
+}
 
 impl TestDirectory {
-    fn new() -> Self {
-        let parent = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-        Self(parent.join(format!("nazo-journal-{}-{id}", std::process::id())))
-    }
-
     fn wal(&self) -> PathBuf {
         self.0.join(WAL_NAME)
     }
@@ -24,19 +55,13 @@ impl TestDirectory {
         Journal::open(&self.0, |_| Ok(())).unwrap()
     }
 
-    fn replay(&self) -> io::Result<Vec<Vec<u8>>> {
+    pub(crate) fn replay(&self) -> io::Result<Vec<Vec<u8>>> {
         let mut frames = Vec::new();
         let _journal = Journal::open(&self.0, |payload| {
             frames.push(payload.to_vec());
             Ok(())
         })?;
         Ok(frames)
-    }
-}
-
-impl Drop for TestDirectory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 
@@ -287,12 +312,16 @@ fn abandoned_checkpoint_does_not_replace_committed_wal() {
     drop(journal);
     fs::write(dir.0.join(TEMP_NAME), b"incomplete checkpoint").unwrap();
     assert_eq!(dir.replay().unwrap(), [b"committed".to_vec()]);
+    // There is no owned generation directory yet.
+    assert!(dir.0.join(TEMP_NAME).is_file());
     let mut journal = dir.open();
     journal
         .checkpoint(&mut crate::journal::snapshot_bytes(b"replacement"))
         .unwrap();
     drop(journal);
+    fs::write(dir.0.join(TEMP_NAME), b"next unfinished checkpoint").unwrap();
     assert_eq!(dir.replay().unwrap(), [b"replacement".to_vec()]);
+    assert!(!dir.0.join(TEMP_NAME).exists());
 }
 
 #[test]

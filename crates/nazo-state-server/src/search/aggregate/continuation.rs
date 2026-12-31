@@ -210,7 +210,7 @@ impl Continuation {
                         continue 'rows;
                     };
                     let Some(content) =
-                        crate::search::loader::load(db, id, self.schema.source, hit)?
+                        crate::search::loader::load(db, id, self.schema.source, hit, None)?
                     else {
                         total = total.saturating_sub(1);
                         continue 'rows;

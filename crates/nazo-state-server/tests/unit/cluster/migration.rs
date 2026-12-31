@@ -34,7 +34,7 @@ fn lost_grant_can_only_be_replayed_by_the_same_source_for_the_same_transfer() {
     restored.fenced = true;
     assert!(!task.granted(&restored));
     restored.fenced = false;
-    restored.assign_slot(5, &task.source);
+    restored.assign_slot(5, task.source.as_str().into());
     assert!(!task.granted(&restored));
     task.assign_destination(&mut restored);
     restored.released_task = Some(crate::identity::new());

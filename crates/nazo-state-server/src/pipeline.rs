@@ -1087,7 +1087,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                 read,
                 changes,
                 now_ms,
-                written_keys,
+                Some(written_keys),
                 self.search_indexing_options(),
             )?;
             #[cfg(not(feature = "search"))]
@@ -1201,7 +1201,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
     fn scan_keys(
         &self,
-        _id: u64,
+        _with_values: bool,
         cursor: u64,
         count: usize,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
@@ -1424,12 +1424,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                     .is_some()
                 {
                     return self.indexed_update(key, intent, |entry| {
-                        match prepare(entry)
-                            .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
-                        {
-                            Ok((change, result)) => (change, Ok(result)),
-                            Err(error) => (Change::Keep, Err(error)),
-                        }
+                        nazo_state::ByteEdit::prepare_change(entry, prepare)
                     })?;
                 }
             }

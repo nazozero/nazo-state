@@ -532,6 +532,16 @@ pub(super) fn execute_profile(
         ));
     }
     let mut query_options = settings.query(Some(settings.dialect.max(2)));
+    query_options.deadline = settings.deadline(started, opt.timeout.map(|ms| ms as u64));
+    let timeout = |out: &mut Vec<u8>| {
+        emit(
+            aggregate::Results::timeout(settings, None)?,
+            opt.expand,
+            version,
+            started,
+            out,
+        )
+    };
     // Hybrid reports text query errors before an unknown scorer.
     let scorer = opt
         .scorer
@@ -543,7 +553,11 @@ pub(super) fn execute_profile(
         trace.mark("Parse arguments", 0);
     }
     let text_report =
-        index.query_with_parameters(opt.text, None, query_options, &[], Some(&params))?;
+        match index.query_with_parameters(opt.text, None, query_options, &[], Some(&params)) {
+            Ok(report) => report,
+            Err(error) if error.kind() == io::ErrorKind::TimedOut => return timeout(out),
+            Err(error) => return Err(error),
+        };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(
             text_report.postings_read,
@@ -557,7 +571,7 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Text query", text.len());
     }
-    let vector_report = index.query_with_parameters(
+    let vector_report = match index.query_with_parameters(
         opt.filter,
         Some(Knn {
             field: opt.field,
@@ -575,7 +589,11 @@ pub(super) fn execute_profile(
         query_options,
         &[],
         Some(&params),
-    )?;
+    ) {
+        Ok(report) => report,
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => return timeout(out),
+        Err(error) => return Err(error),
+    };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(
             vector_report.postings_read,
@@ -696,6 +714,7 @@ pub(super) fn execute_profile(
             query_fields: &names,
             expose_implicit: false,
             input: aggregate::Input::Fused,
+            deadline: query_options.deadline,
             dialect: settings.dialect,
             prefix_expansions_limited: text_report.prefix_expansions_limited
                 || vector_report.prefix_expansions_limited,
@@ -705,12 +724,6 @@ pub(super) fn execute_profile(
     let count = result.rows.len();
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Aggregate", count);
-    }
-    if opt
-        .timeout
-        .is_some_and(|timeout| timeout > 0 && started.elapsed().as_millis() > timeout as u128)
-    {
-        return Err(invalid("SEARCH_TIMEDOUT Timeout limit was reached"));
     }
     emit(result, opt.expand, version, started, out)?;
     if let Some(trace) = profile {
@@ -747,7 +760,11 @@ fn emit(
         }
     }
     out.extend_from_slice(b"+warnings\r\n");
-    query::emit_warnings(out, result.prefix_expansions_limited);
+    crate::search_cluster::query::emit_warnings(
+        out,
+        result.prefix_expansions_limited,
+        result.timed_out,
+    );
     out.extend_from_slice(b"+execution_time\r\n");
     let elapsed = nazo_state::native::format_float(started.elapsed().as_secs_f64() * 1000.);
     crate::resp::double(out, elapsed.as_bytes(), modern);

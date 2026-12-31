@@ -868,3 +868,134 @@ fn sorted_intersection_limit_preserves_type_checks_and_duplicate_sources() -> st
     assert_eq!(run("ZDIFF 2 z s")?, b"*1\r\n$1\r\na\r\n");
     Ok(())
 }
+
+#[test]
+fn invalid_family_commands_abort_the_whole_queue() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for invalid in [
+        &[b"CoNfIg".as_slice(), b"GeT"][..],
+        &[b"BLESS", b"missing"],
+        &[b"HIMPORT", b"DISCARDALL", b"unexpected"],
+        &[b"PUBSUB", b"NUMPAT", b"unexpected"],
+    ] {
+        let direct = client.command(invalid)?;
+        assert!(direct.starts_with(b"-ERR"), "{direct:?}");
+        assert_eq!(client.command(&[b"MULTI"])?, b"+OK\r\n");
+        assert_eq!(client.command(&[b"SET", b"key", b"value"])?, b"+QUEUED\r\n");
+        assert_eq!(client.command(invalid)?, direct);
+        assert!(client.command(&[b"EXEC"])?.starts_with(b"-EXECABORT"));
+        assert_eq!(client.command(&[b"EXISTS", b"key"])?, b":0\r\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn scan_match_exhaustion_is_an_error_in_each_collection() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut member = vec![b'a'; 1_048_580];
+    member.push(b'b');
+    for (put, scan, key) in [
+        (
+            &[b"SADD".as_slice(), b"s", &member][..],
+            b"SSCAN".as_slice(),
+            b"s",
+        ),
+        (&[b"HSET", b"h", &member, b"x"], b"HSCAN", b"h"),
+        (&[b"ZADD", b"z", b"1", &member], b"ZSCAN", b"z"),
+    ] {
+        assert_eq!(client.command(put)?, b":1\r\n");
+        assert_eq!(
+            client.command(&[scan, key, b"0", b"MATCH", b"*b"])?,
+            b"-ERR SCAN pattern work exceeds service limit\r\n"
+        );
+        assert_eq!(
+            client.command(&[scan, key, b"0", b"MATCH", b"x"])?,
+            b"*2\r\n$1\r\n0\r\n*0\r\n"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn exec_counts_controls_transfers_and_native_commands_once() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    for command in [
+        &[b"MULTI".as_slice()][..],
+        &[b"SELECT", b"1"],
+        &[b"RENAME", b"absent", b"other"],
+        &[b"SET", b"key", b"value"],
+    ] {
+        assert!(!client.command(command)?.starts_with(b"-"));
+    }
+    assert!(
+        client
+            .command(&[b"EXEC"])?
+            .starts_with(b"*3\r\n+OK\r\n-ERR")
+    );
+    let stats = String::from_utf8(client.command(&[b"INFO", b"COMMANDSTATS"])?).unwrap();
+    for cmd in ["select", "rename", "set"] {
+        let key = format!("cmdstat_{cmd}:calls=1,");
+        let row = stats
+            .lines()
+            .find(|line| line.starts_with(&key))
+            .unwrap_or_else(|| panic!("{stats}"));
+        assert!(row.contains(if cmd == "rename" {
+            "failed_calls=1"
+        } else {
+            "failed_calls=0"
+        }));
+    }
+    Ok(())
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn script_collection_errors_count_the_encoded_child_error() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    client.command(&[b"SET", b"k", b"str"])?;
+    let result = client.command(&[
+        b"EVAL",
+        b"return redis.pcall('HGETALL',KEYS[1])",
+        b"1",
+        b"k",
+    ])?;
+    assert!(result.starts_with(b"-WRONGTYPE"));
+    let stats = String::from_utf8(client.command(&[b"INFO", b"COMMANDSTATS"])?).unwrap();
+    assert!(
+        stats
+            .lines()
+            .any(|line| line.starts_with("cmdstat_hgetall:calls=1,")
+                && line.contains("failed_calls=1")),
+        "{stats}"
+    );
+    Ok(())
+}
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn madd_auto_timestamps_share_the_transaction_clock() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let keys: Vec<_> = (0..40).map(|i| format!("key-{i}")).collect();
+    let mut args = vec![b"TS.MADD".as_slice()];
+    for key in &keys {
+        assert_eq!(client.command(&[b"TS.CREATE", key.as_bytes()])?, b"+OK\r\n");
+        args.extend([key.as_bytes(), b"*", b"1"]);
+    }
+    client.command(&[b"MULTI"])?;
+    assert_eq!(client.command(&args)?, b"+QUEUED\r\n");
+    let result = String::from_utf8(client.command(&[b"EXEC"])?).unwrap();
+    let times: Vec<_> = result.lines().skip(2).collect();
+    assert_eq!(times.len(), keys.len(), "{result}");
+    assert!(times[0].starts_with(':') && times.iter().all(|t| *t == times[0]));
+    Ok(())
+}

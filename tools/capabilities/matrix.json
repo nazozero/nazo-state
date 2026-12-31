@@ -1,6 +1,5 @@
 {
   "schema": "nazo-capability-ci/v1",
-  "toolchain": "1.100.0",
   "execution": "serial",
   "default_features": false,
   "cases": [
@@ -1301,7 +1300,7 @@
           ]
         }
       ],
-      "scope": "Real independent Cargo graph: core replication enabled, service features empty; native policy works while commands stay absent and local Lua/pubsub/Write/Sync persist."
+      "scope": "The independent Cargo graph enables only core replication. Check native policy, missing service commands, local transactions, pubsub and persistence with Write and Sync acknowledgements."
     },
     {
       "id": "core-api-absent",
@@ -1324,8 +1323,8 @@
   "inherited_ci": {
     "source": ".github/workflows/ci.yml",
     "commands": [
-      "cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
-      "cargo +1.100.0 test --workspace --all-features --locked"
+      "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+      "cargo test --workspace --all-features --locked"
     ],
     "claim": "Existing CI gates remain required separately. This harness never synthesizes their pass status."
   },

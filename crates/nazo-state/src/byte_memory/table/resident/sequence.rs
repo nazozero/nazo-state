@@ -13,7 +13,19 @@ pub struct NativeSequence {
     image: OnceLock<Box<[u8]>>,
     totals: Arc<Totals>,
 }
+impl Drop for NativeSequence {
+    fn drop(&mut self) {
+        self.invalidate();
+    }
+}
 impl NativeSequence {
+    pub(super) fn memory(&self) -> (usize, &'static str, &'static str) {
+        let bytes = self.owner_bytes() + self.image.get().map_or(0, |b| b.len());
+        match self.pages {
+            Pages::List(_) => (bytes, "list", "native-list"),
+            Pages::Stream(_) => (bytes, "stream", "native-stream"),
+        }
+    }
     pub(in crate::byte_memory) fn has_subexpiry(&self) -> bool {
         matches!(&self.pages, Pages::Stream(stream) if stream.has_subexpiry())
     }
@@ -183,10 +195,7 @@ impl ByteStore {
             t.finish_access(hash, key, word, true);
             return Some(Ok(()));
         };
-        let at = guard.set_deadline_at(b);
-        if at.is_some_and(|d| !fixed || d <= Instant::now()) {
-            return None;
-        }
+        let at = guard.editable_deadline(b, fixed)?;
         if let Some(healthy) = check
             && let Err(e) = healthy()
         {
@@ -201,7 +210,7 @@ impl ByteStore {
                     Err(e) => return Some(Err(e)),
                     Ok(DeletePlan::General) => {}
                     Ok(DeletePlan::Missing) => {
-                        guard.track().observe_set(b);
+                        guard.track().observe_bucket(b);
                         return Some(Ok(()));
                     }
                     Ok(DeletePlan::Mark(mark)) => {
@@ -286,7 +295,7 @@ impl ByteStore {
                 });
             }
             if !edit.promote(guard.physical_entry(b).value, check.is_none())? {
-                guard.track().observe_set(b);
+                guard.track().observe_bucket(b);
                 return Some(Ok(()));
             }
             prepared.insert(guard.prepare_sequence(b, key, &self.totals, false)?)
@@ -299,7 +308,7 @@ impl ByteStore {
         };
         if changed && patch.log().is_empty() {
             let mut t = guard.track();
-            t.observe_set(b);
+            t.observe_bucket(b);
             t.invalidate(key);
             return Some(Ok(()));
         }
@@ -326,7 +335,7 @@ impl ByteStore {
             t.modified(b);
             t.touch(key);
         } else {
-            t.observe_set(b)
+            t.observe_bucket(b)
         }
         drop(t);
         drop((prior, retired));

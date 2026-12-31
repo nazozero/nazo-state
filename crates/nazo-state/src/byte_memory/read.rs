@@ -8,6 +8,70 @@ use std::{io, sync::atomic::Ordering};
 type SnapshotVisit<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
 type SnapshotExpiredVisit<'a> = dyn FnMut(&[Option<&[u8]>], bool) + 'a;
 
+// A shared snapshot can be retried under exclusive guards. Delay its LFU
+// observations until we know which attempt is visible to the caller.
+struct SnapshotAccess<'a> {
+    expired: bool,
+    deferred: Option<smallvec::SmallVec<[super::access::AccessRef<'a>; 8]>>,
+}
+
+impl<'a> SnapshotAccess<'a> {
+    fn new(store: &ByteStore) -> Self {
+        let defer = store.access.enabled()
+            && store.ever_had_deadline.load(Ordering::Acquire)
+            && store.access.config().mode == super::AccessMode::Lfu;
+        Self {
+            expired: false,
+            deferred: defer.then(smallvec::SmallVec::new),
+        }
+    }
+
+    fn retry(self, store: &ByteStore) -> bool {
+        if self.expired && store.lazy_expiry_enabled() {
+            return true;
+        }
+        if let Some(cells) = self.deferred {
+            for cell in cells {
+                cell.read_touch();
+            }
+        }
+        false
+    }
+
+    #[inline]
+    fn value<const VALUE: bool>(
+        &mut self,
+        table: &'a Table,
+        hash: u64,
+        key: &[u8],
+        now: &mut impl FnMut() -> Instant,
+    ) -> Option<&'a [u8]> {
+        if let Some(cells) = &mut self.deferred {
+            let bucket = table.find(hash, key)?;
+            if table.bucket_deadline(bucket).is_some_and(|d| d <= now()) {
+                self.expired = true;
+                return None;
+            }
+            if let Some(cell) = table.access_ref(bucket) {
+                cells.push(cell);
+            }
+            return Some(if VALUE {
+                table.physical_entry(bucket).value
+            } else {
+                &[]
+            });
+        }
+        // Lookup requests time only for a matched row with a deadline.
+        let mut dated = false;
+        let value = table.lookup_at::<VALUE>(hash, key, || {
+            dated = true;
+            now()
+        });
+        self.expired |= dated && value.is_none();
+        value
+    }
+}
+
 struct SnapshotRoutes {
     shards: Vec<usize>,
     // Sorted by shard. First field indexes the guards, second the original keys.
@@ -116,26 +180,6 @@ impl ByteStore {
         result
     }
 
-    #[inline]
-    fn snapshot_value<'a, const VALUE: bool>(
-        &self,
-        table: &'a Table,
-        hash: u64,
-        key: &[u8],
-        now: &mut impl FnMut() -> Instant,
-        expired: &mut bool,
-    ) -> Option<&'a [u8]> {
-        // Lookup requests time only for a matched row with a deadline.
-        // Such a row can return None only when it is due.
-        let mut dated = false;
-        let value = table.lookup_at::<VALUE>(hash, key, || {
-            dated = true;
-            now()
-        });
-        *expired |= dated && value.is_none();
-        value
-    }
-
     pub fn read_many_dyn<R>(
         &self,
         keys: &[&[u8]],
@@ -176,11 +220,7 @@ impl ByteStore {
             .then(super::access::ClockGuard::enter_if_uncached);
         let routes = (keys.len() > MAX_READ_KEYS).then(|| self.snapshot_routes(keys));
         match self.read_many_borrowed::<VALUE, _>(keys, routes.as_ref(), |values, expired| {
-            if expired && self.lazy_expiry_enabled() {
-                Err(read)
-            } else {
-                Ok(read(values))
-            }
+            if expired { Err(read) } else { Ok(read(values)) }
         }) {
             Ok(value) => Ok(value),
             Err(read) => {
@@ -207,12 +247,12 @@ impl ByteStore {
             let mut at = None;
             let mut now = clock::cached(&mut at);
             let snapshot = |l: &Table, r: &Table| {
-                let mut expired = false;
+                let mut access = SnapshotAccess::new(self);
                 let values = [
-                    self.snapshot_value::<VALUE>(l, left_hash, left, &mut now, &mut expired),
-                    self.snapshot_value::<VALUE>(r, right_hash, right, &mut now, &mut expired),
+                    access.value::<VALUE>(l, left_hash, left, &mut now),
+                    access.value::<VALUE>(r, right_hash, right, &mut now),
                 ];
-                read(&values, expired)
+                read(&values, access.retry(self))
             };
             if a == b {
                 let table = self.shards[a].table.read();
@@ -255,18 +295,12 @@ impl ByteStore {
             .collect();
         let mut at = None;
         let mut now = clock::cached(&mut at);
-        let mut expired = false;
+        let mut access = SnapshotAccess::new(self);
         let mut views = vec![None; keys.len()];
         for &(pos, index, hash) in &routes.rows {
-            views[index] = self.snapshot_value::<VALUE>(
-                &guards[pos],
-                hash,
-                keys[index],
-                &mut now,
-                &mut expired,
-            );
+            views[index] = access.value::<VALUE>(&guards[pos], hash, keys[index], &mut now);
         }
-        read(&views, expired);
+        read(&views, access.retry(self));
     }
 
     #[inline]
@@ -281,24 +315,24 @@ impl ByteStore {
         }
         let mut instant = None;
         let mut now = clock::cached(&mut instant);
-        let mut expired = false;
         let mut views = [None; N];
         if self.shards.len() == 1 && !keys.is_empty() {
             let table = self.shards[0].table.read();
+            let mut access = SnapshotAccess::new(self);
             for (i, key) in keys.iter().enumerate() {
-                views[i] =
-                    self.snapshot_value::<VALUE>(&table, hashes[i], key, &mut now, &mut expired);
+                views[i] = access.value::<VALUE>(&table, hashes[i], key, &mut now);
             }
-            return read(&views[..keys.len()], expired);
+            return read(&views[..keys.len()], access.retry(self));
         }
         let mut tables = [const { None }; N];
         let mut slots = [0; N];
         self.lock_snapshot_shards(&hashes[..keys.len()], &mut tables, &mut slots);
+        let mut access = SnapshotAccess::new(self);
         for (i, key) in keys.iter().enumerate() {
             let table = tables[usize::from(slots[i])].as_ref().unwrap();
-            views[i] = self.snapshot_value::<VALUE>(table, hashes[i], key, &mut now, &mut expired);
+            views[i] = access.value::<VALUE>(table, hashes[i], key, &mut now);
         }
-        read(&views[..keys.len()], expired)
+        read(&views[..keys.len()], access.retry(self))
     }
 
     #[cold]

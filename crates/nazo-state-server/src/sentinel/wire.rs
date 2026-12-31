@@ -48,6 +48,7 @@ fn own(frame: Frame<'_>) -> io::Result<Value> {
 pub(super) struct Link {
     socket: TcpStream,
     input: Vec<u8>,
+    consumed: usize,
     decoder: resp_codec::Decoder,
 }
 impl Link {
@@ -64,6 +65,7 @@ impl Link {
         let mut link = Self {
             socket,
             input: Vec::new(),
+            consumed: 0,
             decoder: Default::default(),
         };
         if !password.is_empty() {
@@ -89,15 +91,19 @@ impl Link {
         };
         match self
             .decoder
-            .decode(&self.input, RespVersion::Resp2, limits)
+            .decode(&self.input[self.consumed..], RespVersion::Resp2, limits)
             .map_err(io::Error::other)?
         {
             Some((frame, n)) => {
                 let value = own(frame)?;
-                self.input.drain(..n);
+                self.consumed += n;
                 Ok(Some(value))
             }
-            None => Ok(None),
+            None => {
+                self.input.drain(..self.consumed);
+                self.consumed = 0;
+                Ok(None)
+            }
         }
     }
     pub(super) fn command(&mut self, args: &[&[u8]]) -> io::Result<Value> {
@@ -130,13 +136,13 @@ impl Link {
         let mut result = Vec::new();
         loop {
             while let Some(value) = self.next()? {
-                if let Value::Array(v) = value
+                if let Value::Array(mut v) = value
                     && v.len() == 3
                     && v[0].text() == Some(b"message")
                     && v[1].text() == Some(b"__sentinel__:hello")
-                    && let Some(raw) = v[2].text()
+                    && let Some(Value::Text(raw)) = v.pop()
                 {
-                    result.push(raw.to_vec());
+                    result.push(raw);
                 }
             }
             let mut buf = [0; 8192];

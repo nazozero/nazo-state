@@ -156,7 +156,7 @@ use nazo_state::{Change, DatabaseId};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, UNIX_EPOCH},
 };
 
 type Image = BTreeMap<Vec<u8>, Change<Vec<u8>>>;
@@ -438,47 +438,16 @@ fn write_object(
     _logical_key: &[u8],
     _full_snapshot: bool,
 ) -> io::Result<()> {
-    use nazo_state::EntryRef;
-    use nazo_state::native::{Native, NativeBackend};
-    struct Row<'a>(&'a [u8]);
-    impl NativeBackend for Row<'_> {
-        fn native_read_many<R>(
-            &self,
-            _: &[&[u8]],
-            _: impl FnOnce(&[Option<&[u8]>]) -> R,
-        ) -> io::Result<R> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-        fn native_put_many(&self, _: &[(&[u8], &[u8])]) -> io::Result<()> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-        fn native_ttl(&self, _: &[u8]) -> io::Result<Option<Option<Duration>>> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-        fn native_expire(&self, _: &[u8], _: Option<Instant>) -> io::Result<bool> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-        fn native_read<R>(&self, _: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-            Ok(f(Some(self.0)))
-        }
-        fn native_update<R>(
-            &self,
-            _: &[u8],
-            _: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
-        ) -> io::Result<R> {
-            Err(io::ErrorKind::Unsupported.into())
-        }
-    }
-    let native = Native::new(Row(value));
+    use nazo_state::native;
     match kind {
         "string" => {
             out.push(0);
-            string_out(out, nazo_state::native::decode_string(value)?);
+            string_out(out, native::decode_string(value)?);
         }
         "list" => {
             out.push(1);
-            len(out, native.llen(b"")? as u64);
-            native.visit_lrange(b"", 0, -1, |v| {
+            len(out, native::list_len(Some(value))? as u64);
+            native::visit_list(value, |v| {
                 string_out(out, v);
                 Ok(())
             })?;
@@ -486,7 +455,7 @@ fn write_object(
         "stream" => stream::encode(value, out)?,
         "array" => array::save(value, out)?,
         "bitmap" => {
-            let bitmap = nazo_state::native::BitmapView::new(value)?;
+            let bitmap = native::BitmapView::new(value)?;
             out.push(33);
             len(out, bitmap.byte_len());
             string_out(out, bitmap.portable());
@@ -506,13 +475,13 @@ fn write_object(
         #[cfg(feature = "json")]
         "ReJSON-RL" => json::save(value, out)?,
         #[cfg(feature = "search")]
-        "trietype0" => suggestion::save(value, native.suggestion_len(b"")?, out)?,
+        "trietype0" => suggestion::save(value, native::suggestion_len(Some(value))?, out)?,
         #[cfg(feature = "vector")]
         "vectorset" => vector::save(value, out)?,
-        "set" => subkeys::set(value, native.scard(b"")?, out)?,
-        "hash" => subkeys::hash(value, native.hlen(b"")?, out)?,
+        "set" => subkeys::set(value, native::set_len(Some(value))?, out)?,
+        "hash" => subkeys::hash(value, native::hash_len(Some(value))?, out)?,
         "zset" => {
-            let mut rows = nazo_state::native::sorted_set_stream(Some(value))?;
+            let mut rows = native::sorted_set_stream(Some(value))?;
             out.push(5);
             len(out, rows.len() as u64);
             while let Some((member, score)) = rows.next_entry()? {

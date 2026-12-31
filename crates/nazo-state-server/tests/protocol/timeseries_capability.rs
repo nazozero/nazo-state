@@ -210,3 +210,72 @@ fn timeseries_multi_query_resolves_latest_only_with_a_live_source() {
         ),
     ]);
 }
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn parked_reads_record_only_the_final_reply_and_flush_after_pause() {
+    use std::{
+        io::Write,
+        time::{Duration, Instant},
+    };
+    let server = Server::start(None);
+    let mut admin = server.connect();
+    let mut reader = server.connect();
+    let version = RespVersion::Resp2;
+    let block =
+        |admin: &mut std::net::TcpStream, reader: &mut std::net::TcpStream, timeout: &[u8]| {
+            reader
+                .write_all(&super::frame(&[
+                    b"TS.READ", b"t", b"-", b"BLOCK", timeout, b"2",
+                ]))
+                .unwrap();
+            let deadline = Instant::now() + Duration::from_secs(3);
+            loop {
+                let list = request(admin, version, &[b"CLIENT", b"LIST"]);
+                if list.windows(7).any(|part| part == b"flags=b") {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "{list:?}");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+    block(&mut admin, &mut reader, b"5000");
+    let stats = |admin: &mut std::net::TcpStream| {
+        let rows = request(admin, version, &[b"INFO", b"COMMANDSTATS"]);
+        String::from_utf8(rows)
+            .unwrap()
+            .lines()
+            .find(|row| row.starts_with("cmdstat_ts.read:"))
+            .map(str::to_owned)
+    };
+    assert!(stats(&mut admin).is_none());
+    assert_eq!(
+        request(&mut admin, version, &[b"SET", b"t", b"str"]),
+        b"+OK\r\n"
+    );
+    assert!(super::message(&mut reader, version).starts_with(b"-WRONGTYPE"));
+    let row = stats(&mut admin).unwrap();
+    assert!(
+        row.contains("calls=1,") && row.contains("failed_calls=1"),
+        "{row}"
+    );
+    assert_eq!(request(&mut admin, version, &[b"DEL", b"t"]), b":1\r\n");
+    assert_eq!(
+        request(&mut admin, version, &[b"TS.ADD", b"t", b"1", b"11"]),
+        b":1\r\n"
+    );
+    block(&mut admin, &mut reader, b"250");
+    assert_eq!(
+        request(&mut admin, version, &[b"CLIENT", b"PAUSE", b"400", b"ALL"]),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        super::message(&mut reader, version),
+        b"*1\r\n*2\r\n:1\r\n+11\r\n"
+    );
+    let row = stats(&mut admin).unwrap();
+    assert!(
+        row.contains("calls=2,") && row.contains("failed_calls=1"),
+        "{row}"
+    );
+}

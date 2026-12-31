@@ -206,14 +206,13 @@ pub(super) fn execute(
         )?;
     } else if kind.eq_ignore_ascii_case(b"AGGREGATE") {
         let values = aggregate::execute_profile(db, id, index, c, settings, Some(&mut trace))?;
-        if values.page.is_some() {
-            return Err(invalid("FT.PROFILE does not support cursor"));
-        }
+        debug_assert!(values.page.is_none());
         let count = values.rows.len();
         aggregate::emit(
             &values.rows,
             values.total,
             values.prefix_expansions_limited,
+            values.timed_out,
             version,
             &mut result,
         )?;

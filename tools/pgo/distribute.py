@@ -13,7 +13,10 @@ import tempfile
 import tomllib
 import zipfile
 
-from notices import ROOT, SERVER
+if not __debug__:
+    raise SystemExit("Acceptance checks require Python assertions. Disable optimization.")
+
+from notices import ROOT, SERVER, generate
 
 sys.path.insert(0, str(ROOT / "tools/redis_compat"))
 from tls_transport import HOST, OK, Peer, authority, identity
@@ -83,7 +86,7 @@ def verify(raw, unpacked, root, runner):
         pass
 
 
-def main(platform, target):
+def main(platform, target, binary):
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
     dest = ROOT / "dist"
     dest.mkdir()
@@ -91,13 +94,14 @@ def main(platform, target):
     ext = ".exe" if windows else ""
     raw = dest / f"{SERVER}-{platform}{ext}"
     name = f"nazo-state-{version}-{platform}"
-    source = ROOT / "target/official/tls" / f"{SERVER}-tls-{target}.tar.gz"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         folder = root / name
-        with tarfile.open(source) as tar:
-            tar.extractall(folder, filter="data")
+        folder.mkdir()
         exe = folder / (SERVER + ext)
+        shutil.copy2(binary, exe)
+        shutil.copyfile(ROOT / "LICENSE", folder / "LICENSE")
+        (folder / "THIRD_PARTY_NOTICES").write_bytes(generate(target, tls=True))
         if "-linux-musl" in target:
             elf = subprocess.check_output(["readelf", "-lWd", exe], text=True)
             assert "INTERP" not in elf and "NEEDED" not in elf, "musl server must be static"
@@ -107,7 +111,6 @@ def main(platform, target):
             shutil.copyfile(ROOT / doc, folder / doc)
         check = root / "check"
         if windows:
-            # The input tar uses the Unix epoch. ZIP starts at 1980.
             archive = dest / (name + ".zip")
             with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as f:
                 for item in sorted(folder.iterdir()):
@@ -123,7 +126,3 @@ def main(platform, target):
         runner = os.getenv("CARGO_TARGET_" + target.upper().replace("-", "_") + "_RUNNER", "")
         verify(raw, check / name / exe.name, root, shlex.split(runner))
         print(f"{platform} passed archive, TCP, WAL restart and mTLS checks")
-
-
-if __name__ == "__main__":
-    main(*sys.argv[1:])

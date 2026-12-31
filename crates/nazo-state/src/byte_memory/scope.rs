@@ -5,7 +5,7 @@ use crate::{DuplicateKey, EntryRef, TransactionEdit};
 use std::io;
 
 type ScopeCallback<'a> =
-    dyn FnMut(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, ())> + 'a;
+    dyn FnMut(&dyn TransactionRead) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> + 'a;
 type ScopeCommit<'a> =
     dyn FnMut(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()> + 'a;
 
@@ -50,6 +50,16 @@ pub trait TransactionRead {
     }
     fn command_time(&self) -> Instant;
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()>;
+    /// Test physically retained keys, including expired rows. The predicate
+    /// stops at its first match and must not re-enter the store.
+    fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> io::Result<bool> {
+        let mut found = false;
+        self.visit_stored_keys(&mut |key| {
+            found = found || predicate(key);
+            Ok(())
+        })?;
+        Ok(found)
+    }
     /// Borrow every retained key, including expired rows awaiting reclamation.
     /// This cold metadata view neither reads values nor observes an expiration.
     fn visit_stored_keys(&self, visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>)
@@ -150,7 +160,7 @@ impl TransactionRead for Locked<'_> {
                 {
                     return crate::native::SetView::Bytes(None);
                 }
-                t.observe_set(b);
+                t.observe_bucket(b);
             }
             return crate::native::SetView::Resident(s);
         }
@@ -187,6 +197,13 @@ impl TransactionRead for Locked<'_> {
         self.at
     }
 
+    fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> io::Result<bool> {
+        Ok(self
+            .tables
+            .iter()
+            .any(|table| table.any_stored_key(predicate)))
+    }
+
     fn visit_stored_keys(
         &self,
         visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
@@ -198,18 +215,9 @@ impl TransactionRead for Locked<'_> {
     }
 
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
+        let at = (!self.physical).then_some(self.at);
         for table in self.tables {
-            table.visit_payloads(|key, _, expires_at, _| {
-                if self.physical || expires_at.is_none_or(|at| at > self.at) {
-                    let hash = self.store.write_route(key).0;
-                    let row = table
-                        .find(hash, key)
-                        .map(|bucket| table.physical_entry(bucket))
-                        .expect("visited row remains guarded");
-                    visitor(key, row)?;
-                }
-                Ok(())
-            })?;
+            table.visit_entries(at, visitor)?;
         }
         Ok(())
     }
@@ -258,7 +266,7 @@ impl ByteStore {
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        self.transaction_scope_after(run, |_, _| Ok(()), published)
+        self.transaction_scope_mode_after(false, run, |_, _| Ok(()), published)
     }
 
     /// Replay an authoritative transaction against physical predecessors,
@@ -273,7 +281,7 @@ impl ByteStore {
         self.transaction_scope_mode_after(true, run, |_, _| Ok(()), published)
     }
 
-    #[inline]
+    #[cfg(test)]
     pub(crate) fn transaction_scope_after<R>(
         &self,
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
@@ -304,7 +312,6 @@ impl ByteStore {
         mut on_apply_error: impl FnMut(&io::Error),
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        let _reclaim = super::access::ReclaimOnExit(self);
         let mut result = None;
         let mut run = Some(run);
         let mut commit = Some(commit);
@@ -312,7 +319,7 @@ impl ByteStore {
         let mut edit = |read: &dyn TransactionRead| {
             let (edits, value) = run.take().unwrap()(read)?;
             result = Some(value);
-            Ok((edits, ()))
+            Ok(edits)
         };
         let mut commit = |read: &dyn TransactionRead, edits: &[(Vec<u8>, TransactionEdit)]| {
             commit.take().unwrap()(read, edits)
@@ -330,7 +337,7 @@ impl ByteStore {
     }
 
     #[inline(never)]
-    fn transaction_scope_core(
+    pub(crate) fn transaction_scope_core(
         &self,
         physical: bool,
         subset: &[usize],
@@ -339,6 +346,7 @@ impl ByteStore {
         on_apply_error: &mut dyn FnMut(&io::Error),
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
+        let _reclaim = super::access::ReclaimOnExit(self);
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
@@ -362,7 +370,7 @@ impl ByteStore {
             physical,
         };
         let _ = pending.insert(run(&read)?);
-        let (edits, _) = pending.as_ref().unwrap();
+        let edits = pending.as_ref().unwrap();
         let mut ordered: Vec<_> = edits.iter().map(|(key, _)| key.as_slice()).collect();
         ordered.sort_unstable();
         if ordered.windows(2).any(|pair| pair[0] == pair[1]) {
@@ -390,7 +398,7 @@ impl ByteStore {
             protection.push(row.is_some_and(|row| row.no_evict));
         }
         commit(&read, edits)?;
-        let edits = std::mem::take(&mut pending.as_mut().unwrap().0);
+        let edits = pending.take().unwrap();
         drop(read);
         drop(views);
         let mut retired = Vec::new();

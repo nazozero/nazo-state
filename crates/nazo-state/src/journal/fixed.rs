@@ -38,18 +38,25 @@ pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
     {
         return Ok(());
     }
+    // Plan::prepare writes the replacement in the parent directory. It is
+    // never a recovery input, even while the root still names both WALs.
+    let pending = dir.join(TEMP_NAME);
+    if pending.symlink_metadata().is_ok_and(|m| m.is_file()) {
+        fs::remove_file(pending)?;
+    }
+    let keep = root.map(|r| {
+        [
+            wal(dir, r.active),
+            wal(dir, r.previous),
+            snapshot(dir, r.snapshot),
+        ]
+    });
     for item in fs::read_dir(&area)? {
         let entry = item?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if root.is_some_and(|r| {
-            [
-                wal(dir, r.active),
-                wal(dir, r.previous),
-                snapshot(dir, r.snapshot),
-            ]
-            .contains(&entry.path())
-        }) {
+        let path = entry.path();
+        if keep.as_ref().is_some_and(|live| live.contains(&path)) {
             continue;
         }
         // Only reclaim names owned by the vector snapshot writer. Keep the
@@ -57,16 +64,16 @@ pub(crate) fn cleanup(dir: &Path, root: Option<Root>) -> io::Result<()> {
         if let Some(id) = graph_generation(&name)
             && (name.ends_with(".tmp") || root.is_none_or(|r| r.snapshot != id))
         {
-            fs::remove_file(entry.path())?;
+            fs::remove_file(path)?;
             continue;
         }
-        if matches!(name.as_ref(), "checkpoint.tmp" | "recover.tmp" | "root.tmp")
+        if matches!(name.as_ref(), TEMP_NAME | "recover.tmp" | "root.tmp")
             || ["wal-", "snapshot-"].iter().any(|prefix| {
                 name.strip_prefix(prefix)
                     .is_some_and(|n| n.parse::<u64>().is_ok())
             })
         {
-            fs::remove_file(entry.path())?;
+            fs::remove_file(path)?;
         }
     }
     Ok(())

@@ -52,6 +52,6 @@ impl BrowserWal {
         self.0.read(key, f)
     }
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        Ok(self.0.remove(key)?.is_some())
+        self.0.delete_live(key)
     }
 }

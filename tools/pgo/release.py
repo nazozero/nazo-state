@@ -125,13 +125,7 @@ def build(work, target, simple, tls=False, *, entry=False):
         flags.append("-Clink-arg=-Wl,-z,pack-relative-relocs")
     if not simple:
         flags.append(f"-Clink-arg=-Wl,--reproduce={work}/repro.tar")
-    try:
-        first = compile_to("use", flags)
-    except subprocess.CalledProcessError:
-        if simple:
-            raise
-        print("LLD capture failed, retrying P1 without capture", file=sys.stderr)
-        return compile_to("use", flags[:-1])
+    first = compile_to("use", flags)
     if not simple:
         try:
             train_layout(generator, work)
@@ -165,7 +159,10 @@ def main():
     parser.add_argument("--p1", action="store_true", help="Skip ordering and relinking")
     parser.add_argument("--tls", action="store_true", help="Build the optional AWS-LC transport")
     parser.add_argument("--single-tls", action="store_true", help="Ship TLS in one standalone executable")
+    parser.add_argument("--distribute", metavar="PLATFORM", help="Build and verify the public single-file TLS distribution")
     args = parser.parse_args()
+    if args.distribute:
+        args.single_tls = True
     if args.single_tls:
         args.tls = True
     host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
@@ -174,7 +171,7 @@ def main():
     custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
     official = ROOT / "target/official"
     if args.tls:
-        official /= "tls"
+        official /= "single-tls" if args.single_tls else "tls"
     if (target != host or host != "x86_64-unknown-linux-gnu" or any(os.getenv(k) for k in custom)
             or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
         print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
@@ -184,7 +181,11 @@ def main():
         artifacts = [json.loads(line) for line in messages.splitlines()]
         binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"
                    and m["target"]["name"] == BIN and m.get("executable")]
-        print(package(binary, target, official, args.tls))
+        if args.distribute:
+            from distribute import main as distribute
+            distribute(args.distribute, target, binary)
+        else:
+            print(package(binary, target, official, args.tls))
         return
     os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
     dest = official / BIN
@@ -206,6 +207,9 @@ def main():
                 binary.replace(directory / BIN)
         if args.single_tls:
             binary = staging / "tls" / BIN
+            if args.distribute:
+                from distribute import main as distribute
+                return distribute(args.distribute, target, binary)
             archive = package(binary, target, official, tls=True)
             binary.replace(dest)
         elif args.tls:

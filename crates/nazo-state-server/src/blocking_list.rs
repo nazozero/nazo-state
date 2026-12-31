@@ -566,8 +566,9 @@ impl Request {
     pub(super) fn parse(db: DatabaseId, args: Args<'_>) -> Result<Self, &'static str> {
         let op = Operation::parse(args)?;
         let mut keys = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         for key in op.sources(args) {
-            if !keys.iter().any(|(logical, _)| logical == key) {
+            if seen.insert(key) {
                 keys.push((key.to_vec(), db.with_key(key, <[u8]>::to_vec)));
             }
         }

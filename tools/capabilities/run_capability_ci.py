@@ -69,6 +69,32 @@ def read_toml(path):
         return tomllib.load(stream)
 
 
+def rust_channel(repo):
+    pin = read_toml(repo / "rust-toolchain.toml")["toolchain"]["channel"]
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", pin), "Rust requires an exact release")
+    return pin
+
+
+def select_matrix(repo, path, selected):
+    matrix = json.loads(path.read_text())
+    require(matrix.get("schema") == "nazo-capability-ci/v1", "unknown matrix schema")
+    pin = rust_channel(repo)
+    require(matrix.get("toolchain", pin) == pin, "matrix toolchain differs from rust-toolchain.toml")
+    matrix["toolchain"] = pin
+    if selected:
+        ids = set(selected)
+        require(len(selected) == len(ids), "duplicate --case")
+        matrix["cases"] = [case for case in matrix["cases"] if case["id"] in ids]
+        missing = ids - {case["id"] for case in matrix["cases"]}
+        require(not missing, f"unknown matrix cases {sorted(missing)}")
+    seen = set()
+    for case in matrix["cases"]:
+        if "requires" in case:
+            require(case["requires"] in seen, f"{case['id']} requires earlier case {case['requires']}")
+        seen.add(case["id"])
+    return matrix
+
+
 def feature_closure(document, requested, defaults=False):
     """Local declared features only; cross-package edges are handled separately."""
     table = document.get("features", {})
@@ -106,7 +132,11 @@ def feature_contract(case, documents):
     service_input = set()
     core_input = dependency_features(service, CORE)
     if case["kind"] == "service":
-        service_input.update(case["features"])
+        for feature in case["features"]:
+            if feature.startswith(CORE + "/"):
+                core_input.add(feature.removeprefix(CORE + "/"))
+            else:
+                service_input.add(feature)
         service_defaults = case["default_features"]
     else:
         fixture_features = feature_closure(fixture, case["features"], case["default_features"])
@@ -127,10 +157,16 @@ def feature_contract(case, documents):
     return result
 
 
-def audit_sources(repo, matrix, require_search_json=False):
-    paths = {CORE: "crates/nazo-state/Cargo.toml", SERVICE: "crates/nazo-state-server/Cargo.toml",
+MANIFESTS = {CORE: "crates/nazo-state/Cargo.toml", SERVICE: "crates/nazo-state-server/Cargo.toml",
              FIXTURE: "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml"}
-    documents = {name: read_toml(repo / path) for name, path in paths.items()}
+
+
+def manifests(repo):
+    return {name: read_toml(repo / path) for name, path in MANIFESTS.items()}
+
+
+def audit_sources(repo, matrix, require_search_json=False):
+    documents = manifests(repo)
     core, service = documents[CORE], documents[SERVICE]
     require(core["features"].get("replication") == [], "core replication must be an independent empty feature")
     require("replication" in core["features"].get("default", []), "core defaults must preserve replica policy")
@@ -184,13 +220,14 @@ def audit_sources(repo, matrix, require_search_json=False):
             observed_sources[error["source"]] = sha256(repo / error["source"])
         rows.append({"id": case["id"], "state": "planned", "runtime_coverage": False,
                      "expected_artifact_features": expected, "exact_tests": len(listed)})
-    for relative in (*paths.values(), "Cargo.toml", "Cargo.lock", "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock",
+    for relative in (*MANIFESTS.values(), "rust-toolchain.toml", "Cargo.toml", "Cargo.lock", "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock",
                      "tools/redis_compat/timeseries_async.py", "tools/redis_compat/wire.py", ".github/workflows/ci.yml"):
         require((repo / relative).is_file(), f"missing required source: {relative}")
         observed_sources[relative] = sha256(repo / relative)
     ci_source = (repo / matrix["inherited_ci"]["source"]).read_text()
     for command in matrix["inherited_ci"]["commands"]:
-        require(command in ci_source, f"inherited CI gate disappeared: {command}")
+        require(any(line.strip() == f"- run: {command}" for line in ci_source.splitlines()),
+                f"inherited CI gate disappeared: {command}")
     return {"schema": "nazo-capability-preflight/v1", "scope": "static plan only; no build/runtime result",
             "cases": rows, "source_sha256": observed_sources, "documents": documents,
             "inherited_ci": matrix["inherited_ci"], "interfaces": matrix["interfaces"]}
@@ -208,7 +245,7 @@ def json_lines(path):
     return result
 
 
-def artifact_feature_gate(messages, package_names, expected):
+def artifact_feature_gate(messages, package_names, expected, *, service_log=False):
     found = {name: [] for name in expected}
     for row in messages:
         if row.get("reason") != "compiler-artifact":
@@ -223,16 +260,72 @@ def artifact_feature_gate(messages, package_names, expected):
         actual = sorted(row.get("features", []))
         require(actual == expected[package],
                 f"actual {package} features {actual} != required {expected[package]}")
-        profile = row.get("profile", {})
-        require(profile.get("opt_level") == "0" and profile.get("debuginfo") == 0
-                and profile.get("debug_assertions") is True,
-                f"unexpected correctness compilation profile for {package}: {profile}")
+        if service_log:
+            require("lib" in kind and row["target"]["name"] == package.replace("-", "_"),
+                    f"unexpected library for {package}")
+        else:
+            profile = row.get("profile", {})
+            require(profile.get("opt_level") == "0" and profile.get("debuginfo") == 0
+                    and profile.get("debug_assertions") is True,
+                    f"unexpected correctness compilation profile for {package}: {profile}")
         found[package].append(row)
     for package, rows in found.items():
         # A compile-fail witness itself has no final artifact; callers omit it.
         require(rows, f"no actual Cargo artifact for {package}; metadata alone is not evidence")
     require(any(row.get("reason") == "build-finished" for row in messages), "missing Cargo build-finished record")
     return found
+
+
+def verify_service_log(repo, directory):
+    """Verify the service suite's mixed cargo test output, including independent policy checks."""
+    documents = manifests(repo)
+    service = documents[SERVICE]
+    defaults = CAPABILITIES | {"json", "search", "server-jemalloc"}
+    require(set(service["features"]["default"]) == defaults, "service defaults changed")
+    requested = set(filter(None, os.environ["CAPABILITY_FEATURES"].split(",")))
+    use_default = os.environ["CAPABILITY_DEFAULT"] == "true"
+    selected = {name for name in requested if "/" not in name}
+    if use_default:
+        selected |= defaults | {"default"}
+    case = {"kind": "service", "features": requested, "default_features": use_default}
+    expected = feature_contract(case, documents)
+    require(set(expected[SERVICE]) == selected, "unrequested service feature (cluster requires replication)")
+    base = {"fixed-clock", "key-watch", "persistence"}
+    require(feature_closure(documents[CORE], dependency_features(service, CORE)) == base, "core base changed")
+    for name in defaults:
+        required = set() if name in {"server-jemalloc", "cluster", "sentinel"} else {name}
+        require(forwarded(service, [name], CORE) == required, f"unexpected forwarding for {name}")
+    require(feature_closure(documents[CORE], ["search"]) == {"search", "json", "key-watch"},
+            "core search feature closure changed")
+    messages, compiled, packages = [], set(), {}
+    by_path = {str(repo / path): name for name, path in MANIFESTS.items()}
+    with (directory / "service.log").open(errors="replace") as stream:
+        for line in stream:
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(item, dict):
+                continue
+            if item.get("reason") == "build-finished":
+                require(item["success"], "service build failed")
+                messages.append(item)
+            if item.get("reason") != "compiler-artifact":
+                continue
+            target = item["target"]
+            compiled.add(target["name"])
+            if "lib" in target["kind"] and target["name"] in {"nazo_state", "nazo_state_server"}:
+                packages[item["package_id"]] = by_path[item["manifest_path"]]
+                messages.append(item)
+    products = artifact_feature_gate(messages, packages, expected, service_log=True)
+    receipt = {"case": os.environ["CAPABILITY_CASE"], "requested": sorted(requested),
+               "expected": {name.replace("-", "_"): values for name, values in expected.items()},
+               "observed": {rows[0]["target"]["name"]: sorted(rows[0]["features"]) for rows in products.values()},
+               "compiled_targets": sorted(compiled)}
+    save(directory / "features.json", receipt)
+    print(json.dumps(receipt, sort_keys=True))
+    denied = {"omnilua", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+    require(compiled.isdisjoint(denied), f"unexpected Lua targets {sorted(compiled & denied)}")
 
 
 def parse_test_list(text):
@@ -618,6 +711,7 @@ def parser():
     result.add_argument("--output", required=True, type=Path)
     result.add_argument("--target", type=Path)
     result.add_argument("--matrix", type=Path, default=HERE / "matrix.json")
+    result.add_argument("--case", action="append", help="select a case ID, repeat in any order to run a subset in plan order")
     result.add_argument("--expected-sha")
     result.add_argument("--execute", action="store_true")
     result.add_argument("--offline", action="store_true", help="skip fetch; all Cargo build/metadata steps remain locked/offline")
@@ -649,9 +743,8 @@ def main(argv=None):
         require(not args.target.is_relative_to(args.output) and not args.output.is_relative_to(args.target),
                 "target and uploaded output must be separate trees")
     require(not args.output.exists() or not any(args.output.iterdir()), "output must be new/empty to preserve old evidence")
+    matrix = select_matrix(args.repo, args.matrix, args.case)
     args.output.mkdir(parents=True, exist_ok=True)
-    matrix = json.loads(args.matrix.read_text())
-    require(matrix.get("schema") == "nazo-capability-ci/v1", "unknown matrix schema")
     save(args.output / "matrix.json", matrix)
     try:
         preflight = audit_sources(args.repo, matrix, args.require_search_json)

@@ -85,6 +85,10 @@ impl ResidentVector {
     pub(crate) fn has_image(&self) -> bool {
         self.image.get().is_some()
     }
+    pub(crate) fn borrow_vector(&self) -> &[u8] {
+        let image = self.image();
+        &image[..image.len() - self.suffix.len()]
+    }
     pub(in crate::byte_memory) fn owned_value(&self) -> Vec<u8> {
         if let Some(image) = self.image.get() {
             return image[..image.len() - self.suffix.len()].to_vec();
@@ -211,6 +215,16 @@ impl Drop for ResidentVector {
     }
 }
 impl Container {
+    pub(in crate::byte_memory::table) fn memory(&self) -> (usize, &'static str, &'static str) {
+        match self {
+            Self::Set(s) => (s.allocated(), "set", "native-set"),
+            Self::Hash(s) => (s.allocated(), "hash", "native-hash"),
+            Self::Sequence(s) => s.memory(),
+            Self::ZSet(z) => (z.allocated(), "zset", "native-zset"),
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => (v.allocated(), "vectorset", "native-vector"),
+        }
+    }
     fn invalidate(&mut self) -> Option<Box<[u8]>> {
         match self {
             Self::Set(s) => s.invalidate(),
@@ -278,15 +292,8 @@ impl Container {
             Self::Hash(s) => SnapshotValue::Hash(s),
             Self::Sequence(s) => SnapshotValue::Sequence(s),
             Self::ZSet(s) => SnapshotValue::ZSet(s),
-            #[cfg(all(feature = "vector", feature = "persistence"))]
-            Self::Vector(v) if !v.inner.needs_logical_checkpoint() => {
-                SnapshotValue::Vector(&v.inner)
-            }
             #[cfg(feature = "vector")]
-            Self::Vector(v) => {
-                let image = v.image();
-                SnapshotValue::Bytes(&image[..image.len() - v.suffix.len()])
-            }
+            Self::Vector(v) => SnapshotValue::Vector(v),
         }
     }
     fn into_image(self) -> Box<[u8]> {

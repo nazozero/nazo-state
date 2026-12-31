@@ -284,10 +284,8 @@ fn changes_local_routes(state: &State, node: &Node, kind: u16, bytes: &[u8]) -> 
     if state.own.slots != next.own.slots || state.own.master != next.own.master {
         return true;
     }
-    let served = |view: &State, owner: Option<&String>| {
-        owner.is_some_and(|owner| {
-            owner == &view.own.id || view.own.master.as_deref() == Some(owner.as_str())
-        })
+    let served = |view: &State, owner: Option<&str>| {
+        owner.is_some_and(|owner| owner == view.own.id || view.own.master.as_deref() == Some(owner))
     };
     state
         .owners
@@ -296,8 +294,8 @@ fn changes_local_routes(state: &State, node: &Node, kind: u16, bytes: &[u8]) -> 
         .enumerate()
         .any(|(slot, (before, after))| {
             before != after
-                && (served(state, before.as_ref())
-                    || served(&next, after.as_ref())
+                && (served(state, before.as_deref())
+                    || served(&next, after.as_deref())
                     || state.importing.contains_key(&(slot as u16)))
         })
 }

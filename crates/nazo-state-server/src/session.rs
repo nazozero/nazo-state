@@ -288,10 +288,12 @@ impl Blocked {
             _ => None,
         }
     }
-    fn timeout_deadline(&self) -> Option<std::time::Instant> {
+    // Only waits with a fixed nil timeout can finish while PAUSE ALL
+    // prevents a final read. TS.READ must flush partial samples on resume.
+    fn paused_timeout(&self) -> Option<std::time::Instant> {
         match self {
             Self::List(wait) => wait.deadline,
-            Self::Stream(wait) => wait.timeout_deadline(),
+            Self::Stream(wait) if !wait.is_series() => wait.timeout_deadline(),
             _ => None,
         }
     }
@@ -538,6 +540,7 @@ pub(super) struct Session {
     pub(super) wait: Option<Box<Blocked>>,
     auth: crate::acl::Auth,
     wait_pause: Option<crate::client::pause::Wait>,
+    pending_stats: Option<Box<crate::diagnostics::Pending>>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
     settings: Option<Box<ClientSettings>>,
@@ -561,6 +564,7 @@ impl Session {
             reply_handled: false,
             last_client: false,
             wait_pause: None,
+            pending_stats: None,
             local: true,
             db: 0,
             version: RespVersion::Resp2,
@@ -798,6 +802,25 @@ impl Session {
         waiters: &Waiters,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
+        let Some(mut pending) = self.pending_stats.take() else {
+            return self.poll_inner(db, waiters, out);
+        };
+        let start = out.len();
+        let at = pending.resume();
+        let ready = self.poll_inner(db, waiters, out)?;
+        pending.poll(at, ready.then(|| &out[start..]));
+        if !ready {
+            self.pending_stats = Some(pending);
+        }
+        Ok(ready)
+    }
+
+    fn poll_inner(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        waiters: &Waiters,
+        out: &mut Vec<u8>,
+    ) -> io::Result<bool> {
         let clients = &waiters.clients;
         #[cfg(feature = "replication")]
         let primary = &waiters.primary;
@@ -817,7 +840,7 @@ impl Session {
             match clients.admit_wait(&self.record, writes) {
                 crate::client::pause::Admission::Blocked(pause) => {
                     if wait
-                        .timeout_deadline()
+                        .paused_timeout()
                         .is_some_and(|at| at <= std::time::Instant::now())
                     {
                         out.extend_from_slice(resp::nil_array(self.version));
@@ -878,7 +901,7 @@ impl Session {
     pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
         let wait = self.wait.as_ref()?;
         if let Some(pause) = &self.wait_pause {
-            match (pause.deadline(), wait.timeout_deadline()) {
+            match (pause.deadline(), wait.paused_timeout()) {
                 (Some(left), Some(right)) => Some(left.min(right)),
                 (left, right) => left.or(right),
             }
@@ -1228,7 +1251,7 @@ impl Session {
         #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> Option<io::Result<()>> {
         let waiters = delivery.waiters;
-        if !E::ATOMIC_COMMANDS {
+        if !db.atomic_commands() {
             return None;
         }
         let verb = args.at(0);
@@ -1367,16 +1390,12 @@ impl Session {
             }
         } else if let Some(transaction) = &mut self.transaction {
             if args.at(0).eq_ignore_ascii_case(b"CLIENT")
-                && args.get(1).is_some_and(|sub| {
-                    [
-                        b"TRACKING".as_slice(),
-                        b"CACHING",
-                        b"GETREDIR",
-                        b"TRACKINGINFO",
-                    ]
-                    .iter()
-                    .any(|name| sub.eq_ignore_ascii_case(name))
-                })
+                && args
+                    .get(1)
+                    .is_some_and(|sub| sub.eq_ignore_ascii_case(b"TRACKING"))
+                && args
+                    .get(2)
+                    .is_some_and(|mode| mode.eq_ignore_ascii_case(b"ON"))
                 && let Err(error) = transaction.prepare_tracking(&waiters.tracking, db)
             {
                 return Some(Err(error));
@@ -1430,13 +1449,7 @@ impl Session {
             && a.at(0).eq_ignore_ascii_case(b"PING")
             && self.subscribed()
         {
-            if a.len() <= 2 {
-                out.extend_from_slice(b"*2\r\n");
-                bulk(out, Some(b"pong"));
-                bulk(out, Some(a.get(1).unwrap_or(b"")));
-            } else {
-                resp::wrong_arity(out, a.at(0));
-            }
+            pubsub::ping(a, out);
             return Ok(true);
         }
         match route::classify(a.at(0)) {
@@ -1741,12 +1754,8 @@ impl Session {
             return self.blocking_stream(db, a, out, delivery, slot);
         }
         #[cfg(feature = "timeseries")]
-        if word.eq_ignore_ascii_case(b"TS.READ")
-            && a.len() >= 3
-            && a.tail(3).any(|p| p.eq_ignore_ascii_case(b"BLOCK"))
-        {
-            let store = crate::database::Database::new(db, self.db);
-            let request = match crate::commands::timeseries::Read::parse(&store, a) {
+        if word.eq_ignore_ascii_case(b"TS.READ") && crate::commands::timeseries::Read::blocking(a) {
+            let request = match crate::commands::timeseries::Read::parse(a) {
                 Ok(r) => r,
                 Err(e) => {
                     crate::commands::native_error(out, &e);
@@ -1785,7 +1794,7 @@ impl Session {
             resp::wrong_arity(out, word);
             return Ok(true);
         }
-        if !E::ATOMIC_COMMANDS {
+        if !db.atomic_commands() {
             error(
                 out,
                 "-ERR atomic list operations are not supported in this mode",
@@ -1853,85 +1862,76 @@ impl Session {
     ) -> io::Result<bool> {
         let word = args.at(0);
         let plain = word.eq_ignore_ascii_case(b"XREAD");
-        let mut i = 1;
-        while let Some(option) = args.get(i) {
-            if option.eq_ignore_ascii_case(b"STREAMS") {
-                break;
-            }
-            if option.eq_ignore_ascii_case(b"BLOCK") {
-                let database = nazo_state::DatabaseId(self.db);
-                let wait = if plain {
-                    let request = match crate::commands::PlainRead::parse(args) {
-                        Ok(r) => r,
-                        Err(e) => {
-                            crate::commands::native_error(out, &e);
-                            return Ok(true);
-                        }
-                    };
-                    if !E::ATOMIC_COMMANDS {
-                        error(
-                            out,
-                            "-ERR blocking stream reads are not supported in this mode",
-                        );
+        // Names and IDs can themselves be BLOCK. Only the canonical request
+        // parser decides whether a candidate actually requests a wait.
+        if args.tail(1).any(|word| word.eq_ignore_ascii_case(b"BLOCK")) {
+            let database = nazo_state::DatabaseId(self.db);
+            let wait = if plain {
+                let request = match crate::commands::PlainRead::parse(args) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        crate::commands::native_error(out, &e);
                         return Ok(true);
-                    }
-                    let wake = delivery.notifier()?;
-                    match crate::blocking_stream::Block::plain(
-                        &delivery.waiters.streams,
-                        database,
-                        wake,
-                        slot,
-                        request,
-                        db,
-                    ) {
-                        Ok(wait) => wait,
-                        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
-                            crate::commands::native_error(out, &e);
-                            return Ok(true);
-                        }
-                        Err(e) => return Err(e),
-                    }
-                } else {
-                    let Some(request) = crate::blocking_stream::parse_command(args, out) else {
-                        return Ok(true);
-                    };
-                    if request.has_history() {
-                        return Ok(false);
-                    }
-                    if !E::ATOMIC_COMMANDS {
-                        error(
-                            out,
-                            "-ERR blocking stream reads are not supported in this mode",
-                        );
-                        return Ok(true);
-                    }
-                    let wake = delivery.notifier()?;
-                    let timeout = request.block.expect("parsed BLOCK option");
-                    match crate::blocking_stream::Block::register(
-                        &delivery.waiters.streams,
-                        database,
-                        wake,
-                        slot,
-                        request,
-                        timeout,
-                    ) {
-                        Ok(wait) => wait,
-                        Err(e) => {
-                            error(out, e);
-                            return Ok(true);
-                        }
                     }
                 };
-                return self.start_stream_wait(db, wait, out);
-            }
-            i += if option.eq_ignore_ascii_case(b"GROUP") {
-                3
-            } else if option.eq_ignore_ascii_case(b"COUNT") || option.eq_ignore_ascii_case(b"CLAIM")
-            {
-                2
+                if request.block.is_none() {
+                    return Ok(false);
+                }
+                if !db.atomic_commands() {
+                    error(
+                        out,
+                        "-ERR blocking stream reads are not supported in this mode",
+                    );
+                    return Ok(true);
+                }
+                let wake = delivery.notifier()?;
+                match crate::blocking_stream::Block::plain(
+                    &delivery.waiters.streams,
+                    database,
+                    wake,
+                    slot,
+                    request,
+                    db,
+                ) {
+                    Ok(wait) => wait,
+                    Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+                        crate::commands::native_error(out, &e);
+                        return Ok(true);
+                    }
+                    Err(e) => return Err(e),
+                }
             } else {
-                1
+                let Some(request) = crate::blocking_stream::parse_command(args, out) else {
+                    return Ok(true);
+                };
+                if request.block.is_none() || request.has_history() {
+                    return Ok(false);
+                }
+                if !db.atomic_commands() {
+                    error(
+                        out,
+                        "-ERR blocking stream reads are not supported in this mode",
+                    );
+                    return Ok(true);
+                }
+                let wake = delivery.notifier()?;
+                let timeout = request.block.expect("parsed BLOCK option");
+                match crate::blocking_stream::Block::register(
+                    &delivery.waiters.streams,
+                    database,
+                    wake,
+                    slot,
+                    request,
+                    timeout,
+                ) {
+                    Ok(wait) => wait,
+                    Err(e) => {
+                        error(out, e);
+                        return Ok(true);
+                    }
+                }
             };
+            return self.start_stream_wait(db, wait, out);
         }
         Ok(false)
     }

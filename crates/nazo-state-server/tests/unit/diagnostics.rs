@@ -569,3 +569,15 @@ fn batch_fast_observations_update_histogram_slowlog_and_latency_events() {
     });
     assert!(!stats.allows_fast_batch());
 }
+
+#[test]
+fn short_counter_respects_the_time_boundary_and_observation_flags() {
+    let counter = LocalCounter::default();
+    assert!(counter.record_short(OBS_TRACKING, 1999, 2000, 1));
+    assert!(counter.record_short(0, 5999, 6000, 3));
+    assert!(!counter.record_short(OBS_TRACKING, 2000, 2000, 1));
+    assert!(!counter.record_short(OBS_HOT_ACTIVE, 0, 6000, 3));
+    assert!(!counter.record_short(OBS_SLOW_LT_2, 0, 2000, 1));
+    assert_eq!(counter.hist0.load(Relaxed), 1);
+    assert_eq!(counter.other_calls.load(Relaxed), 3);
+}

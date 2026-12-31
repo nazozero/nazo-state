@@ -54,13 +54,7 @@ impl<'a, 'b> Context<'a, 'b> {
                 .chain(self.shards.iter())
                 .any(|s| !s.inbox.is_empty())
         {
-            if a.len() <= 2 {
-                out.extend_from_slice(b"*2\r\n");
-                bulk(out, Some(b"pong"));
-                bulk(out, Some(a.get(1).unwrap_or(b"")));
-            } else {
-                resp::wrong_arity(out, b"ping");
-            }
+            ping(a, out);
             return Ok(Some(false));
         }
         if !member
@@ -118,21 +112,13 @@ impl Drop for Context<'_, '_> {
     }
 }
 
-pub(crate) fn validate_introspection(a: Args<'_>, out: &mut Vec<u8>) -> bool {
-    if a.len() == 1 {
-        resp::wrong_arity(out, b"pubsub");
-        return false;
-    }
-    let Some((name, row)) = crate::commands::acl_metadata(a).filter(|(name, _)| name.contains('|'))
-    else {
-        resp::unknown_command(out, a);
-        return false;
-    };
-    if !row.accepts_arity(a.len()) {
-        resp::wrong_arity(out, name.as_bytes());
-        false
+pub(super) fn ping(a: Args<'_>, out: &mut Vec<u8>) {
+    if a.len() <= 2 {
+        out.extend_from_slice(b"*2\r\n");
+        bulk(out, Some(b"pong"));
+        bulk(out, Some(a.get(1).unwrap_or(b"")));
     } else {
-        true
+        resp::wrong_arity(out, a.at(0));
     }
 }
 

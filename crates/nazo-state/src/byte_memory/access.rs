@@ -529,10 +529,6 @@ impl Access {
     pub(super) fn on_overwrite(&self, index: usize) {
         self.reference(index).on_overwrite();
     }
-    #[inline]
-    pub(super) fn modified(&self, index: usize) {
-        self.reference(index).modified();
-    }
     pub(super) fn reference(&self, index: usize) -> AccessRef<'_> {
         self.inline(&self.words[index])
     }

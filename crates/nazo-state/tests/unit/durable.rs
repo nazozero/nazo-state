@@ -1113,3 +1113,100 @@ fn rejected_and_unwinding_edits_release_results_after_guards() -> io::Result<()>
     drop(store);
     std::fs::remove_dir_all(dir)
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn fenced_entry_reads_release_the_unused_callback_outside_the_guard() -> io::Result<()> {
+    use std::sync::Arc;
+    struct Captured<'a>(&'a WriteStore);
+    impl Drop for Captured<'_> {
+        fn drop(&mut self) {
+            assert!(self.0.inner.write_table(0).try_write().is_some());
+        }
+    }
+    for fixed in [false, true] {
+        let fixture = crate::test_directory::Directory::new();
+        let store = Arc::new(WriteStore::open_with_shards(&fixture.0, 1)?);
+        let writer = store.clone();
+        ByteStore::on_next_entry_lock(move || writer.journal.fence());
+        let capture = Captured(&store);
+        let result: io::Result<()> = if fixed {
+            store.read_entry_at(b"k", Instant::now(), move |_| {
+                drop(capture);
+                unreachable!()
+            })
+        } else {
+            store.read_entry(b"k", move |_| {
+                drop(capture);
+                unreachable!()
+            })
+        };
+        assert!(result.is_err());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "key-watch")]
+#[test]
+fn durable_expiration_and_delete_publish_only_physical_changes() -> io::Result<()> {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let fixture = crate::test_directory::Directory::new();
+    let store = Arc::new(WriteStore::open_with_shards(&fixture.0, 1)?);
+    let events = Arc::new(AtomicUsize::new(0));
+    let count = events.clone();
+    let listener: Arc<crate::KeyObserver> = Arc::new(move |_, _| {
+        count.fetch_add(1, Ordering::Relaxed);
+    });
+    store.observe_keys(&listener)?;
+    let typed = store.typed::<[u8], [u8]>();
+    for expiry in [None, Some(Instant::now() + Duration::from_secs(3600))] {
+        store.put(b"k", b"v", expiry)?;
+        let before = store.written_prefix()?.sequence();
+        events.store(0, Ordering::Relaxed);
+        assert!(typed.expire(b"k", expiry)?);
+        store.transaction_edits(&[b"k"], |_| {
+            Ok((vec![crate::TransactionEdit::Expiration(expiry)], ()))
+        })?;
+        assert_eq!(events.load(Ordering::Relaxed), 0);
+        assert_eq!(store.written_prefix()?.sequence(), before);
+        assert!(typed.expire(b"k", Some(Instant::now()))?);
+        assert_eq!(store.inner.resident_len(), 0);
+        assert!(!typed.delete(b"k")?);
+        assert_eq!(events.load(Ordering::Relaxed), 1);
+        store.put(b"due", b"v", Some(Instant::now()))?;
+        events.store(0, Ordering::Relaxed);
+        assert!(!typed.delete(b"due")?);
+        assert_eq!(events.load(Ordering::Relaxed), 1);
+    }
+    Ok(())
+}
+
+#[test]
+fn wal_scope_capture_does_not_add_a_user_access() -> io::Result<()> {
+    use crate::{AccessConfig, AccessMode};
+    let fixture = crate::test_directory::Directory::new();
+    let store = WriteStore::open_with_shards(&fixture.0, 1)?;
+    store.inner.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    store.put(b"k", b"v", None)?;
+    for explicit in [false, true] {
+        let before = store.inner.key_memory(b"k").unwrap().frequency;
+        store.transaction_scope(|read| {
+            if explicit {
+                assert!(read.entry(b"k").is_some());
+            }
+            Ok((vec![(b"k".to_vec(), Change::set(b"v".to_vec()).into())], ()))
+        })?;
+        assert_eq!(
+            store.inner.key_memory(b"k").unwrap().frequency,
+            before + 1 + u8::from(explicit)
+        );
+    }
+    Ok(())
+}

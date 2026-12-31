@@ -1085,3 +1085,55 @@ fn positional_patterns_reuse_targets_across_documents() {
         assert_eq!(names, BTreeSet::from([b"d:0".to_vec(), b"d:1".to_vec()]));
     }
 }
+
+#[test]
+fn positional_checks_respect_the_posting_scope() {
+    let mut schema = index(&[]).schema().clone();
+    schema.fields.push(Field {
+        name: b"body".to_vec(),
+        source: b"body".to_vec(),
+        kind: FieldKind::Text,
+        options: Default::default(),
+    });
+    let idx = populated_index(
+        schema,
+        &[
+            vec![(b"t", b"red gap blue"), (b"body", b"red blue")],
+            vec![(b"t", b"blue red"), (b"body", b"blue")],
+            vec![(b"t", b"red blue"), (b"body", b"other")],
+        ],
+    );
+    assert_eq!(hits(&idx, br#"@t:"red blue""#, 2), [2]);
+    assert_eq!(hits(&idx, br#"@body:"red blue""#, 2), [0]);
+    assert_eq!(
+        hits(&idx, br#"@t:(red blue)=>{$slop:0;$inorder:true}"#, 2),
+        [2]
+    );
+}
+
+#[test]
+fn positional_failure_stops_before_the_next_candidate() {
+    let idx = index(&[b"red blue", b"red blue", b"red blue"]);
+    let mut evaluation = Evaluation {
+        index: &idx,
+        options: QueryOptions {
+            dialect: 2,
+            ..Default::default()
+        },
+        scoring: Vec::new(),
+        prefix_expansions_limited: false,
+        positional_work: 16 * 1024 * 1024,
+        postings_read: 0,
+    };
+    let terms = [b"red".as_slice(), b"blue"].map(|raw| Term {
+        raw,
+        kind: TermKind::Word,
+        source: TermSource::Query,
+    });
+    let error = evaluation.phrase(&terms, None, true, 0).err().unwrap();
+    assert!(error.to_string().contains("Positional query work limit"));
+    assert_eq!(
+        evaluation.positional_work,
+        16 * 1024 * 1024 + b"red".len() + 1
+    );
+}

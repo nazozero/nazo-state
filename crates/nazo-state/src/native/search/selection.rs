@@ -1230,8 +1230,10 @@ impl<'i> Evaluation<'i> {
         }
         let mut names = names.into_keys();
         let targets = positional::targets(self, terms, scope, exact);
-        let mut failure = None;
-        names.retain(|name| {
+        // extract_if is lazy. Yield the first error as a removal so the
+        // caller can stop immediately without rebuilding the candidate set.
+        let failure = std::cell::Cell::new(None);
+        for _ in names.extract_if(.., |name| {
             match positional::matches(
                 self,
                 &self.index.data.docs[*name],
@@ -1240,15 +1242,16 @@ impl<'i> Evaluation<'i> {
                 exact,
                 slop,
             ) {
-                Ok(keep) => keep,
+                Ok(keep) => !keep,
                 Err(error) => {
-                    failure = Some(error);
-                    false
+                    failure.set(Some(error));
+                    true
                 }
             }
-        });
-        if let Some(error) = failure {
-            return Err(error);
+        }) {
+            if let Some(error) = failure.take() {
+                return Err(error);
+            }
         }
         Ok(Selection::Rows(Names::Keys(names)))
     }

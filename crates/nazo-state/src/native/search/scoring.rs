@@ -151,6 +151,7 @@ impl Evaluation<'_> {
             self.index,
             self.doc,
             true,
+            None,
             |word, stem, phonetic, position| {
                 if wanted.contains(word.as_slice()) {
                     offsets.entry(word).or_default().push(position);

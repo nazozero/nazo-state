@@ -30,11 +30,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             None => resp::error(out, "-ERR no such key"),
         }
     } else if row.lookup == "bless|scan" {
-        let cursor = a.at(2);
-        let cursor = (!cursor.is_empty() && cursor.iter().all(u8::is_ascii_digit))
-            .then(|| std::str::from_utf8(cursor).ok()?.parse::<u64>().ok())
-            .flatten();
-        let Some(cursor) = cursor else {
+        let Some(cursor) = super::scan::unsigned(a.at(2)) else {
             resp::error(out, "-ERR invalid cursor");
             return Ok(());
         };
@@ -62,7 +58,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
         // can hold read guards and must not recursively acquire the same shard.
         let mut names = Vec::new();
         let mut bytes = 0usize;
-        let next = engine.scan_keys(0, cursor, hint.min(1024), |key, _| {
+        let next = engine.scan_keys(false, cursor, hint.min(1024), |key, _| {
             bytes = bytes.saturating_add(key.len());
             names.push(key.to_vec());
             Ok(bytes < 64 * 1024 && names.len() < hint.min(1024))

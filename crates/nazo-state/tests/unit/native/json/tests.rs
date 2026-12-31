@@ -672,3 +672,30 @@ fn typed_json_keeps_precision_after_durable_reopen() -> io::Result<()> {
     }
     std::fs::remove_dir_all(directory)
 }
+
+#[test]
+fn mixed_path_growth_counts_only_edited_nodes() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let mut values = vec![Value::Null; 8192];
+    values[0] = Value::String(String::new());
+    values[1] = Value::Array(Vec::new());
+    db.json_set(
+        b"k",
+        &path("$"),
+        &serde_json::to_vec(&values)?,
+        JsonSetMode::Set,
+    )?;
+    let text = "x".repeat(MAX_JSON_BYTES / values.len() + 1);
+    let lengths = db.json_edit(b"k", &path("$[*]"), &JsonEdit::AppendString(text.clone()))?;
+    assert_eq!(lengths[0], Some(Value::from(text.len())));
+    assert_eq!(lengths.iter().flatten().count(), 1);
+    let lengths = db.json_edit(
+        b"k",
+        &path("$[*]"),
+        &JsonEdit::Append(vec![Value::String(text)]),
+    )?;
+    assert_eq!(lengths[1], Some(Value::from(1)));
+    assert_eq!(lengths.iter().flatten().count(), 1);
+    Ok(())
+}

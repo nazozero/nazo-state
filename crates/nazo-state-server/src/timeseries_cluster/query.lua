@@ -34,11 +34,15 @@ repeat
             if name == 'lastTimestamp' and metadata[i+1] >= 9007199254740992 then largeTimestamp = true end
             if name == 'sourceKey' then source = metadata[i+1] end
         end
-        local values, matched = {}, true
-        for _,pair in ipairs(labels) do values[pair[1]] = pair[2] end
+        local matched = true
         for _,filter in ipairs(filters) do
-            local value = values[filter[1]]
-            local found = (filter[3] == 0 and value == nil) or (filter[3] ~= 0 and filter[4][value] == true)
+            local found = filter[3] == 0
+            for _,pair in ipairs(labels) do
+                if pair[1] == filter[1] then
+                    if filter[3] == 0 then found = false; break end
+                    if filter[4][pair[2]] then found = true; break end
+                end
+            end
             if found == filter[2] then matched = false; break end
         end
         if matched then

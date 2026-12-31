@@ -1105,6 +1105,13 @@ thread_local! {
     static BEFORE_ENTRY_LOCK: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
 }
 
+#[cfg(all(feature = "persistence", target_os = "linux"))]
+impl ByteStore {
+    pub(crate) fn on_next_entry_lock(action: impl FnOnce() + 'static) {
+        BEFORE_ENTRY_LOCK.set(Some(Box::new(action)));
+    }
+}
+
 pub(super) fn before_entry_lock() {
     if let Some(publish) = BEFORE_ENTRY_LOCK.take() {
         publish();

@@ -70,6 +70,8 @@ impl<'a> Transfer<'a> {
         db: &(impl Engine + ?Sized),
         keys: &[&[u8]],
     ) -> io::Result<(Outcome, bool)> {
+        // Staging source and destination is a metadata read, as in EXEC.
+        let _peek = nazo_state::AccessNoTouch::enter();
         let run = |entries: &[Option<nazo_state::EntryRef<'_, [u8]>>]| {
             self.stage(entries, db.command_time())
         };

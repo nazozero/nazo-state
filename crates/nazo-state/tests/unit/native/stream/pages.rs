@@ -201,3 +201,22 @@ fn only_live_deletes_enter_redo_and_replay_is_strict() {
     assert!(replay.apply(&base, &edit.log).is_err());
     assert_eq!(api.xdel(b"x", &[b"3-1", b"2-0", b"3-1"]).unwrap(), 1);
 }
+
+#[test]
+fn producer_expiry_preserves_arrival_order_without_missing_older_ids() {
+    use crate::native::stream::{StreamConfig, idempotency::Registry};
+    let mut registry = Registry::configured(StreamConfig::default());
+    let window = registry.duration * 1000;
+    registry.insert(b"p", b"new", (100, 0));
+    registry.insert(b"p", b"old", (1, 0));
+    registry.insert(b"p", b"middle", (40, 0));
+    assert_eq!(registry.expire(window), (false, Some(window + 1)));
+    assert_eq!(registry.expire(window + 1), (true, Some(window + 40)));
+    assert_eq!(registry.lookup(b"p", b"old"), None);
+    assert_eq!(
+        registry.producers[b"p".as_slice()].front().unwrap().0,
+        b"new"
+    );
+    assert_eq!(registry.expire(window + 100), (true, None));
+    assert_eq!(registry.info().producers, 0);
+}

@@ -18,6 +18,14 @@ pub(crate) fn epoch_millis(at: Instant) -> Option<u128> {
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
+    /// Erase only the first concrete view. Nested extension calls can already
+    /// carry a dynamic view through a script host.
+    fn erased(&self) -> DynEngineRef<'_>
+    where
+        Self: Sized,
+    {
+        DynEngineRef(self)
+    }
     #[doc(hidden)]
     fn opaque_search_catalog(&self) -> bool {
         false
@@ -47,7 +55,7 @@ pub trait Engine {
     /// than the nine-byte database namespace prefix and cannot be user keys.
     fn logical_key_count(&self) -> io::Result<usize> {
         let mut count = 0;
-        self.visit_live_rows(&mut |key, _| {
+        self.visit_live_keys(&mut |key| {
             if nazo_state::DatabaseId::split(key).is_some() {
                 count += 1;
             }
@@ -327,6 +335,9 @@ pub trait Engine {
         ))
     }
 
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.visit_live_rows(&mut |key, _| visit(key))
+    }
     fn visit_live_rows(&self, _visit: &mut LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -412,9 +423,11 @@ pub trait Engine {
         Ok(0)
     }
 
+    /// With values disabled the visitor consumes only the key, so the store
+    /// can skip materializing resident payloads.
     fn scan_keys(
         &self,
-        _id: u64,
+        _with_values: bool,
         _cursor: u64,
         _count: usize,
         _visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
@@ -483,7 +496,7 @@ pub trait Engine {
                     read,
                     changes,
                     now_ms,
-                    written_keys,
+                    Some(written_keys),
                     self.search_indexing_options(),
                 )?;
                 Ok((changes, result))
@@ -607,10 +620,7 @@ pub trait Engine {
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.update(key, |entry| {
-            match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
-                Ok((change, result)) => (change, Ok(result)),
-                Err(error) => (Change::Keep, Err(error)),
-            }
+            nazo_state::ByteEdit::prepare_change(entry, prepare)
         })?
     }
     fn update_borrowed<'a, R>(

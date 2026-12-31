@@ -165,7 +165,7 @@ impl Table {
         compact: Option<&'a Container>,
     ) -> Option<ScopeEntry<'a>> {
         let container = compact.or_else(|| self.container(b))?;
-        let expires_at = self.set_deadline_at(b);
+        let expires_at = self.bucket_deadline(b);
         let no_evict = self.bucket_protected(b);
         let access = store.local_access(self.access_word(b));
         Some(match container {
@@ -1317,7 +1317,7 @@ impl ByteStore {
         let mut t = self.shards[id].table.get_mut();
         let b = t
             .find(hash, key)
-            .filter(|&b| t.set_deadline_at(b) == Some(at))
+            .filter(|&b| t.bucket_deadline(b) == Some(at))
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "set deadline mismatch"))?;
         t.set_deadline(b, None);
         Ok(())
@@ -1387,7 +1387,7 @@ impl ByteStore {
                 || (fields && slot.and_then(|b| t.resident_hash(b)).is_none())
                 || (intent == RowUse::Value && slot.and_then(|b| t.resident(b)).is_none());
             if slot
-                .and_then(|b| t.set_deadline_at(b))
+                .and_then(|b| t.bucket_deadline(b))
                 .is_some_and(|d| d <= at || (!bytes && !allow_deadlines))
             {
                 return None;
@@ -1518,7 +1518,7 @@ impl ByteStore {
             let now = if base.has_terms() { millis() } else { 0 };
             let entry = ScopeEntry::Set {
                 base,
-                expires_at: b.and_then(|bucket| guards[pos].set_deadline_at(bucket)),
+                expires_at: b.and_then(|bucket| guards[pos].bucket_deadline(bucket)),
                 no_evict: b.is_some_and(|bucket| guards[pos].bucket_protected(bucket)),
                 access: self.local_access(b.map_or(0, |bucket| guards[pos].access_word(bucket))),
             };

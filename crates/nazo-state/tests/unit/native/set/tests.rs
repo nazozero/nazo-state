@@ -273,3 +273,34 @@ fn leapfrog_intersection_handles_raw_resident_mixed_skewed_duplicates_wrongtype_
 
     Ok(())
 }
+
+#[test]
+fn member_pages_seek_across_sparse_index_and_resident_boundaries() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    for n in [3, 64, 65, 256, 1900] {
+        let members: Vec<_> = (0..n).map(|i| format!("m{i:05}")).collect();
+        let values = members.iter().map(String::as_bytes).collect::<Vec<_>>();
+        let key = format!("s:{n}");
+        db.sadd(key.as_bytes(), &values)?;
+        for (first, end) in [
+            (0, 1),
+            (1, 3),
+            (15, 17),
+            (16, 32),
+            (63, 65),
+            (127, 129),
+            (1800, 2000),
+            (usize::MAX, usize::MAX),
+        ] {
+            let mut page = Vec::new();
+            let more = db.visit_smembers_page(key.as_bytes(), first, end, |v| {
+                page.push(v.to_vec());
+                Ok(())
+            })?;
+            assert_eq!(more, n > end);
+            assert_eq!(page, values[first.min(n)..end.min(n)]);
+        }
+    }
+    Ok(())
+}

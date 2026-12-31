@@ -168,14 +168,22 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         self.store.index_snapshot(previous, visit)
     }
 
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.store.visit_live_keys(visit)
+    }
     fn scan_keys(
         &self,
-        _id: u64,
+        with_values: bool,
         cursor: u64,
         count: usize,
-        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        self.store.scan_keys(cursor, count, visit)
+        if with_values {
+            self.store.scan_keys(cursor, count, visit)
+        } else {
+            self.store
+                .scan_keys_only(cursor, count, |key| visit(key, &[]))
+        }
     }
 
     crate::engine::store_transactions!(self => self.store);

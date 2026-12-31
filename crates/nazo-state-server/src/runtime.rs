@@ -83,11 +83,17 @@ pub(crate) fn sweep(db: &impl Engine, waiters: &Waiters) -> io::Result<()> {
         waiters.primary.sweep(db, waiters)
     }
     #[cfg(not(feature = "replication"))]
-    {
-        db.sweep()?;
-        waiters.memory.admit(db, waiters, false)?;
-        #[cfg(feature = "search")]
-        waiters.search.sweep(db)?;
-        Ok(())
-    }
+    maintain(db, waiters)
+}
+
+pub(crate) fn maintain(db: &impl Engine, waiters: &Waiters) -> io::Result<()> {
+    db.sweep()?;
+    waiters.memory.admit(db, waiters, false)?;
+    #[cfg(feature = "search")]
+    waiters.search.sweep(
+        db,
+        #[cfg(feature = "replication")]
+        &waiters.primary,
+    )?;
+    Ok(())
 }

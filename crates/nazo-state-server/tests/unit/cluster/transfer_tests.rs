@@ -1,6 +1,7 @@
 use super::*;
 fn install(db: &impl Engine, ranges: &[(u16, u16)], bytes: &[u8]) -> io::Result<()> {
-    prepare(ranges, bytes)?.install(db, ranges)
+    let slots = super::super::slot_mask(ranges).ok_or_else(invalid)?;
+    prepare(&slots, bytes)?.install(db)
 }
 use crate::engine::Memory;
 

@@ -611,7 +611,7 @@ fn distributed_plans_resolve_aliases_and_reject_recreated_indexes() {
         })
     };
     let query: &[&[u8]] = &[b"fT.AgGrEgAtE", b"alias", b"*"];
-    let aggregate = || with_args(query, |args| Aggregate::new(catalog, &store, args));
+    let aggregate = || Aggregate::new(catalog, &store, Args::Borrowed(query));
     let missing = "SEARCH_INDEX_NOT_FOUND Index not found: alias";
     assert_eq!(search().err().unwrap().to_string(), missing);
     assert_eq!(aggregate().err().unwrap().to_string(), missing);

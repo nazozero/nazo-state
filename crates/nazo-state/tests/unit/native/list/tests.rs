@@ -457,3 +457,33 @@ fn journal_indices_must_not_wrap_to_zero() -> io::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn counted_pops_and_directional_positions_share_one_list_view() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(1));
+    for count in [5, 260] {
+        let key = count.to_string();
+        let key = key.as_bytes();
+        assert!(db.lmpop_existing_bounded(key, true, 0, 10, 100)?.is_none());
+        let mut values = vec![b"-".as_slice(); count];
+        for i in [0, 1, count - 1] {
+            values[i] = b"x";
+        }
+        db.rpush(key, &values)?;
+        assert_eq!(
+            db.lmpop_existing_bounded(key, false, 0, 10, 100)?,
+            Some(vec![])
+        );
+        assert_eq!(db.lpos(key, b"x", 1, None, 0)?, [0]);
+        assert_eq!(db.lpos(key, b"x", -1, Some(0), 0)?, [count - 1, 1, 0]);
+        assert_eq!(db.lpos(key, b"x", -2, Some(1), 0)?, [1]);
+        assert!(db.lpos(key, b"x", -2, Some(0), 2)?.is_empty());
+        assert!(db.lmpop_existing_bounded(key, true, 2, 10, 1).is_err());
+        assert_eq!(db.llen(key)?, count);
+        assert_eq!(
+            db.lmpop_existing_bounded(key, true, 2, 10, 100)?,
+            Some(vec![b"x".to_vec(); 2])
+        );
+    }
+    Ok(())
+}

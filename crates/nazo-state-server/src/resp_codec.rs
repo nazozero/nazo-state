@@ -722,6 +722,14 @@ pub fn encode_with_limits(
     result
 }
 
+pub(crate) struct CommandArgs<'a>(Vec<std::borrow::Cow<'a, [u8]>>);
+
+impl CommandArgs<'_> {
+    pub(crate) fn parts(&self) -> smallvec::SmallVec<[&[u8]; 8]> {
+        self.0.iter().map(AsRef::as_ref).collect()
+    }
+}
+
 fn without_attributes<'a>(mut value: Frame<'a>) -> Frame<'a> {
     while let Frame::Attribute(_, inner) = value {
         value = *inner;
@@ -730,13 +738,13 @@ fn without_attributes<'a>(mut value: Frame<'a>) -> Frame<'a> {
 }
 
 impl Decoder {
-    /// Adapt a fragmented extended RESP3 request to the server's existing bulk
-    /// argument parser. Only this path copies discontiguous command arguments.
-    pub fn normalize_request(
+    /// Retain contiguous command arguments in the input. Only a bulk value
+    /// split across multiple chunks needs a new backing buffer.
+    pub(crate) fn request_args<'a>(
         &mut self,
-        input: &[u8],
+        input: &'a [u8],
         version: RespVersion,
-    ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
+    ) -> Result<Option<(CommandArgs<'a>, usize)>, CodecError> {
         let limits = Limits {
             max_items: crate::limits::MAX_COMMAND_ARGS + 1,
             ..Limits::default()
@@ -752,20 +760,41 @@ impl Decoder {
             }
             _ => return Err(Invalid("expected command array")),
         };
+        let mut values = Vec::with_capacity(args.len());
+        for arg in args {
+            values.push(match without_attributes(arg) {
+                Frame::Bulk(value) => std::borrow::Cow::Borrowed(value),
+                Frame::Chunked(chunks) => match chunks.as_slice() {
+                    [] => std::borrow::Cow::Borrowed(&[][..]),
+                    [one] => std::borrow::Cow::Borrowed(*one),
+                    _ => std::borrow::Cow::Owned(chunks.concat()),
+                },
+                _ => return Err(Invalid("expected bulk command argument")),
+            });
+        }
+        Ok(Some((CommandArgs(values), used)))
+    }
+
+    /// Encode an extended request as a RESP2 command for callers needing wire bytes.
+    pub fn normalize_request(
+        &mut self,
+        input: &[u8],
+        version: RespVersion,
+    ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
+        let Some((args, used)) = self.request_args(input, version)? else {
+            return Ok(None);
+        };
         let mut out = Vec::new();
         let mut encoder = Encoder {
             out: &mut out,
             start: 0,
             version: RespVersion::Resp2,
-            limits,
+            limits: Limits::default(),
             items: 0,
         };
-        encoder.number(b'*', args.len())?;
-        for arg in args {
-            match without_attributes(arg) {
-                arg @ (Frame::Bulk(_) | Frame::Chunked(_)) => encoder.value(&arg, 1, false)?,
-                _ => return Err(Invalid("expected bulk command argument")),
-            }
+        encoder.number(b'*', args.0.len())?;
+        for arg in args.0 {
+            encoder.blob(b'$', &arg)?;
         }
         Ok(Some((out, used)))
     }

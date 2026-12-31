@@ -54,7 +54,7 @@ fn aggregate(name: &[u8], values: impl Iterator<Item = f64>) -> Option<f64> {
 // Interpolate the two bucket boundaries and integrate the linear segments.
 // Samples immediately outside the query range are valid boundary neighbors.
 pub fn weighted_average(rows: &[Sample], begin: usize, end: usize, lo: u64, hi: u64) -> f64 {
-    let mut points = rows[..begin]
+    let points = rows[..begin]
         .iter()
         .rev()
         .find(|s| !s.1.is_nan())
@@ -62,6 +62,12 @@ pub fn weighted_average(rows: &[Sample], begin: usize, end: usize, lo: u64, hi: 
         .chain(rows[begin..end].iter().filter(|s| !s.1.is_nan()))
         .chain(rows[end..].iter().find(|s| !s.1.is_nan()))
         .copied();
+    weighted_points(points, lo, hi)
+}
+
+/// Integrate increasing, non-NaN samples including the nearest valid sample
+/// on either side of the bucket when one exists.
+pub fn weighted_points(mut points: impl Iterator<Item = Sample>, lo: u64, hi: u64) -> f64 {
     let Some(first) = points.next() else {
         return f64::NAN;
     };

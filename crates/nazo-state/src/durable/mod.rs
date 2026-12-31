@@ -17,6 +17,8 @@ mod recovery;
 mod set_redo;
 mod store;
 mod transaction;
+#[cfg(feature = "vector")]
+mod vector;
 mod wire;
 mod zset_redo;
 

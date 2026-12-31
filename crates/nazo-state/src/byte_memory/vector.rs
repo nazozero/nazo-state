@@ -45,7 +45,7 @@ impl ByteStore {
             let Some(bucket) = table.find(hash, key) else {
                 return Ok(());
             };
-            if table.set_deadline_at(bucket).is_some_and(expired) {
+            if table.bucket_deadline(bucket).is_some_and(expired) {
                 return Ok(());
             }
             if table.resident_vector(bucket).is_some() {
@@ -66,7 +66,7 @@ impl ByteStore {
                 if table.resident_vector(bucket).is_some() {
                     return Ok(());
                 }
-                if table.set_deadline_at(bucket).is_some_and(expired) {
+                if table.bucket_deadline(bucket).is_some_and(expired) {
                     return Ok(());
                 }
                 let entry = table.physical_entry(bucket);
@@ -93,12 +93,29 @@ impl ByteStore {
                 return Ok(missing);
             };
             if table
-                .set_deadline_at(bucket)
+                .bucket_deadline(bucket)
                 .is_some_and(|at| at <= Instant::now())
             {
+                if !self.lazy_expiry_enabled() {
+                    return Ok(missing);
+                }
+                drop(table);
+                let _retired;
+                let mut table = self.shards[self.shard_id(hash)].table.write();
+                let Some(bucket) = table.find(hash, key) else {
+                    return Ok(missing);
+                };
+                if table
+                    .bucket_deadline(bucket)
+                    .is_none_or(|at| at > Instant::now())
+                {
+                    continue;
+                }
+                _retired = self.reclaim_expired_locked(&mut table, key, bucket);
                 return Ok(missing);
             }
             if let Some(rv) = table.resident_vector(bucket) {
+                table.observe_bucket(bucket);
                 return read(&rv.inner).map(Some);
             }
             let raw = table.physical_entry(bucket).value;
@@ -155,7 +172,7 @@ impl ByteStore {
                 && let Some(rv) = table.resident_vector(bucket)
             {
                 let _member = rv.inner.writer(member);
-                let deadline = table.set_deadline_at(bucket);
+                let deadline = table.bucket_deadline(bucket);
                 if !rv.has_image() && deadline.is_none_or(|at| at > Instant::now()) {
                     let added = apply(&rv.inner, deadline, table.bucket_protected(bucket))?;
                     table.modified(bucket);
@@ -170,12 +187,12 @@ impl ByteStore {
         let mut table = self.shards[shard].table.write();
         let now = Instant::now();
         if let Some(bucket) = table.find(hash, key) {
-            if table.set_deadline_at(bucket).is_some_and(|at| at <= now) {
+            if table.bucket_deadline(bucket).is_some_and(|at| at <= now) {
                 _retired = table.remove(bucket);
             } else if let Some(rv) = table.resident_vector(bucket) {
                 let added = apply(
                     &rv.inner,
-                    table.set_deadline_at(bucket),
+                    table.bucket_deadline(bucket),
                     table.bucket_protected(bucket),
                 )?;
                 _retired = table.invalidate_vector(bucket);
@@ -268,7 +285,7 @@ impl ByteStore {
             return Ok(Some(false));
         };
         if table
-            .set_deadline_at(bucket)
+            .bucket_deadline(bucket)
             .is_some_and(|at| at <= Instant::now())
         {
             _retired = self.reclaim_expired_locked(&mut table, key, bucket);
@@ -289,7 +306,7 @@ impl ByteStore {
         }
         let remaining = edit(
             nv,
-            table.set_deadline_at(bucket),
+            table.bucket_deadline(bucket),
             table.bucket_protected(bucket),
         )?;
         if remaining == 0 {

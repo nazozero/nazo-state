@@ -173,7 +173,7 @@ impl Operation<&[u8], &[u8]> {
                 if let Some(at) = recovered_deadline(stamp, wall, mono)? {
                     Ok(Deadline::Live(Some(at)))
                 } else {
-                    table.restore(key, None, None);
+                    table.restore(key, None, None, false);
                     Ok(Deadline::Expired)
                 }
             };
@@ -187,8 +187,7 @@ impl Operation<&[u8], &[u8]> {
                 let Deadline::Live(deadline) = replay_deadline(table, key, expires_at)? else {
                     return Ok(());
                 };
-                table.restore(key, Some(value), deadline);
-                table.restore_no_evict(key, no_evict)?;
+                table.restore(key, Some(value), deadline, no_evict);
             }
             Self::SetDelta {
                 key,
@@ -366,14 +365,14 @@ impl Operation<&[u8], &[u8]> {
                     replay_set(table, key, member, add, before, after)?;
                 }
             }
-            Self::Delete { key } => table.restore(key, None, None),
+            Self::Delete { key } => table.restore(key, None, None, false),
             Self::Deadline { key, expires_at } => {
                 if let Deadline::Live(Some(at)) = replay_deadline(table, key, Some(expires_at))? {
                     table.restore_deadline(key, at, mono)?;
                 }
             }
             Self::Field { key, offset, bytes } => {
-                table.restore_field(key, offset, bytes, None, mono)?
+                table.restore_field(key, offset, bytes, None, mono)?;
             }
             Self::Suffix {
                 key,
@@ -490,7 +489,7 @@ impl<'a> Operation<Bytes<'a>, Bytes<'a>> {
                 no_evict,
             } if renew => Self::Renew {
                 key,
-                value_len: ByteStore::renewal_len(value.0),
+                value_len: value.0.len(),
                 expires_at,
                 no_evict,
             },
@@ -575,7 +574,7 @@ pub(super) fn encode_put(
 
 // Only for a single permanent Put produced above. The queue owns the sealed
 // frame and carries the original lengths across the journal transfer.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", all(feature = "search", feature = "fixed-clock")))]
 pub(super) fn put_fields(frame: &[u8], key_len: usize, value_len: usize) -> (&[u8], &[u8]) {
     let start = crate::journal::FRAME_HEADER_LEN + 2 + varint_len(key_len);
     let end = frame.len() - 2;

@@ -133,20 +133,17 @@ impl EmbeddedConnection<'_, '_> {
         let parsed = match decoder.parse_slow(frame) {
             Ok(parsed) => parsed,
             Err(_) if self.client.session.version == RespVersion::Resp3 => {
-                let Some((wire, len)) = crate::resp_codec::Decoder::default()
-                    .normalize_request(frame, self.client.session.version)
+                let Some((args, len)) = crate::resp_codec::Decoder::default()
+                    .request_args(frame, self.client.session.version)
                     .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?
                 else {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 };
-                let mut normalized = Decoder::default();
-                if len == frame.len()
-                    && let Ok(Some(Frame::Command(end))) = normalized.parse(&wire)
-                    && end == wire.len()
-                {
-                    return self.execute(normalized.command(&wire));
+                if len != frame.len() {
+                    return Err(io::ErrorKind::InvalidInput.into());
                 }
-                return Err(io::ErrorKind::InvalidInput.into());
+                let parts = args.parts();
+                return self.execute(Args::Borrowed(&parts));
             }
             Err(msg) => return Err(io::Error::new(io::ErrorKind::InvalidInput, msg)),
         };

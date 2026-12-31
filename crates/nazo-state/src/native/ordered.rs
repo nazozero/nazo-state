@@ -124,6 +124,27 @@ impl<'a> Ordered<'a> {
         Ok((block, low * STRIDE))
     }
 
+    /// The caller only supplies ranks from an untimed, single-column set.
+    pub(super) fn set_at(self, rank: usize) -> io::Result<Pack<'a>> {
+        if rank >= self.pack.count {
+            return Err(corrupt());
+        }
+        let block = if self.index.is_empty() {
+            0
+        } else {
+            rank / STRIDE
+        };
+        let mut data = if block == 0 {
+            self.pack
+        } else {
+            self.block(block)?
+        };
+        for _ in block * STRIDE..rank {
+            data.one()?;
+        }
+        Ok(data)
+    }
+
     fn block(self, number: usize) -> io::Result<Pack<'a>> {
         let index = (number - 1) * OFFSET_BYTES;
         let offset = index_offset(self.index[index..index + OFFSET_BYTES].try_into().unwrap())?;

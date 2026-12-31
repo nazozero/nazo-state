@@ -185,3 +185,32 @@ fn disabling_waits_for_the_active_cycle_to_finish() {
     });
     assert!(!raw.active_expiry_enabled());
 }
+
+#[test]
+fn packed_maintenance_never_counts_as_a_client_read() -> io::Result<()> {
+    use crate::native::{Native, encode_hash_expirations};
+    let store = ByteStore::new(2);
+    store.configure_access(crate::AccessConfig {
+        mode: crate::AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let db = Native::new(&store);
+    let memory = store.native_memory().unwrap();
+    let frequency = || memory.key_memory(b"h").map(|row| row.unwrap().frequency);
+    store.native_set_active_expiry(false);
+    let hash = encode_hash_expirations([
+        (b"a".as_slice(), b"1".as_slice(), Some(1)),
+        (b"b", b"2", None),
+    ])?;
+    store.native_update(b"h", |_| (hash, ()))?;
+    let before = frequency()?;
+    assert_eq!(db.sweep_expired_fields(2)?, 0);
+    assert_eq!(frequency()?, before);
+    store.native_set_active_expiry(true);
+    assert_eq!(db.sweep_expired_fields(2)?, 1);
+    assert_eq!(frequency()?, before);
+    assert_eq!(db.hget(b"h", b"b")?.unwrap(), b"2");
+    assert_eq!(frequency()?, before + 1);
+    Ok(())
+}

@@ -48,7 +48,7 @@ The cluster secret and node checks still apply.
 One process policy covers RESP2/3, replication, Sentinel, MIGRATE, cluster
 gossip and slot transfer, distributed search and time-series peer requests.
 Configure both ends before connecting. The native slot protocol and the
-[remote time-series scripting requirement](redis-compatibility.md) are unchanged.
+[time-series peer requirements](redis-compatibility.md#time-series-shard-queries) are unchanged.
 
 The optional transport uses [rustls with AWS-LC](https://rustls.dev/docs/rustls/manual/_05_defaults/index.html).
 TLS requires a native toolchain. The Linux GNU server also builds jemalloc

@@ -187,7 +187,7 @@ impl Session {
         }
         if !control {
             let version = self.version;
-            result = engine::execute_observed::<true, _>(
+            result = engine::execute_observed::<false, _>(
                 &named,
                 args,
                 word,
@@ -227,6 +227,8 @@ impl Session {
             }
         {
             observation.cancel();
+        } else if self.wait.is_some() {
+            self.pending_stats = observation.park(args);
         } else if direct != 0 {
             observation.finish(args, &[], direct);
         } else {

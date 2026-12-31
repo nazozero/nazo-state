@@ -129,7 +129,7 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     let now = Instant::now();
     let deadline = now + Duration::from_secs(60);
     store.configure_access(config(AccessMode::Lru)).unwrap();
-    store.restore(key, Some(b"abcd"), None);
+    store.restore(key, Some(b"abcd"), None, false);
     check(&store);
     store.restore_no_evict(key, true).unwrap();
     check(&store);
@@ -139,20 +139,32 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     check(&store);
     store.restore_deadline(key, deadline, now).unwrap();
     check(&store);
-    assert!(store.restore_renewal(key, 5, Some(None), now).unwrap());
+    assert!(
+        store
+            .restore_renewal(key, 5, Some(None), now, false)
+            .unwrap()
+    );
     check(&store);
     let before = store.memory_usage();
     assert!(store.restore_no_evict(b"missing", true).is_err());
     assert!(store.restore_deadline(b"missing", deadline, now).is_err());
     assert!(store.restore_suffix(key, 99, 0, b"x", None, now).is_err());
     assert!(store.restore_field(key, 99, b"x", None, now).is_err());
-    assert!(store.restore_renewal(key, 99, Some(None), now).is_err());
-    assert!(!store.restore_renewal(b"missing", 5, None, now).unwrap());
+    assert!(
+        store
+            .restore_renewal(key, 99, Some(None), now, false)
+            .is_err()
+    );
+    assert!(
+        !store
+            .restore_renewal(b"missing", 5, None, now, false)
+            .unwrap()
+    );
     assert_eq!(store.memory_usage(), before);
     check(&store);
-    assert!(store.restore_renewal(key, 5, None, now).unwrap());
+    assert!(store.restore_renewal(key, 5, None, now, false).unwrap());
     check(&store);
-    store.restore(key, None, None);
+    store.restore(key, None, None, false);
     check(&store);
     store.put(key, &[9; 512], None).unwrap();
     check(&store);

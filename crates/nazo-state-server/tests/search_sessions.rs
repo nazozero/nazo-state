@@ -1275,3 +1275,68 @@ fn normalized_scorers_handle_empty_and_zero_score_results_and_preserve_explanati
         tanh.as_bytes()
     );
 }
+
+#[test]
+fn an_unrepresentable_temporary_interval_cannot_expire_a_document() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    client.command(&[b"HSET", b"d:1", b"v", b"red"])?;
+    let create = |seconds| {
+        [
+            b"FT.CREATE".as_slice(),
+            b"idx",
+            b"TEMPORARY",
+            seconds,
+            b"SCHEMA",
+            b"v",
+            b"TEXT",
+        ]
+    };
+    assert!(
+        client
+            .command(&create(b"9223372036854776"))?
+            .starts_with(b"-SEARCH_PARSE_ARGS")
+    );
+    assert_eq!(client.command(&create(b"3600"))?, b"+OK\r\n");
+    assert_eq!(client.command(&[b"EXISTS", b"d:1"])?, b":1\r\n");
+    Ok(())
+}
+
+#[test]
+fn scope_transactions_delete_wide_key_lists_without_a_second_key_cap() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        client.command(&[
+            b"FT.CREATE",
+            b"i",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"d:",
+            b"SCHEMA",
+            b"v",
+            b"TEXT"
+        ])?,
+        b"+OK\r\n"
+    );
+    client.command(&[b"HSET", b"d:1", b"v", b"red"])?;
+    for verb in [b"DEL".as_slice(), b"UNLINK"] {
+        assert_eq!(client.command(&[b"SADD", b"set", b"x"])?, b":1\r\n");
+        client.command(&[b"MULTI"])?;
+        assert_eq!(client.command(&[b"SADD", b"set", b"y"])?, b"+QUEUED\r\n");
+        let mut args = vec![verb, b"set"];
+        args.resize(66, b"dummy");
+        assert_eq!(client.command(&args)?, b"+QUEUED\r\n");
+        assert_eq!(client.command(&[b"HGET", b"d:1", b"v"])?, b"+QUEUED\r\n");
+        assert_eq!(
+            client.command(&[b"EXEC"])?,
+            b"*3\r\n:1\r\n:1\r\n$3\r\nred\r\n"
+        );
+        assert_eq!(client.command(&[b"EXISTS", b"set"])?, b":0\r\n");
+    }
+    Ok(())
+}

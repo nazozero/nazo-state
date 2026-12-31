@@ -1,12 +1,8 @@
 """Numeric arrays, JSON type validation, indexed sorting and current document LOAD."""
-import argparse
-from contextlib import ExitStack
 import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from matrix import settle_reference_index
-from search_diff import candidate_connection, reference_connection
+from search_diff import compare_cases
 
 
 def cases():
@@ -50,31 +46,14 @@ def cases():
 
 
 def main(cases_factory=cases):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    total = differences = 0
-    with args.output.open('w') as output:
-        for protocol in [2, 3]:
-            for mode in ([None, 'sync'] if args.candidate else [None]):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = reference_connection(stack, args, protocol)
-                    candidate = candidate_connection(stack, args, directory, mode, protocol)
-                    for command in cases_factory():
-                        expected = oracle.request(*command)
-                        settle_reference_index(oracle, command, expected)
-                        actual = candidate.request(*command) if candidate else expected
-                        total += 1
-                        differences += actual != expected
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory', request=command,
-                                                     reference=expected, candidate=actual, equal=actual == expected)) + '\n')
-                        output.flush()
-    print(json.dumps(dict(observations=total, differences=differences)), flush=True)
-    if differences:
-        raise SystemExit(1)
+    def exercise(oracle, candidate, protocol, mode, reopen, record):
+        for command in cases_factory():
+            expected = oracle.request(*command)
+            settle_reference_index(oracle, command, expected)
+            actual = candidate.request(*command) if candidate else expected
+            record(expected, actual, actual == expected, request=command)
+
+    compare_cases(__doc__, exercise)
 
 
 if __name__ == '__main__':

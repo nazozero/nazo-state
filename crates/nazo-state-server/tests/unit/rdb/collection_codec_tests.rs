@@ -66,6 +66,42 @@ fn lists_match_a_single_rpush_across_page_promotion() -> io::Result<()> {
 }
 
 #[test]
+fn snapshot_rows_reject_truncated_collection_headers() -> io::Result<()> {
+    let store = nazo_state::ByteStore::new(1);
+    let db = nazo_state::native::Native::new(&store);
+    db.rpush(b"l", &[b"one"])?;
+    db.hset(b"h", b"field", b"value")?;
+    db.sadd(b"s", &[b"member"])?;
+    for key in [b"l", b"h", b"s"] {
+        let raw = store.get_owned(key).unwrap();
+        assert!(object(&raw[..2]).is_err());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn suggestion_snapshots_keep_declared_count_and_payloads() -> io::Result<()> {
+    use nazo_state::native::{Suggestion, encode_suggestions};
+    let value = encode_suggestions(&[
+        Suggestion {
+            text: b"red",
+            score: 2.,
+            payload: Some(b"a\0b"),
+        },
+        Suggestion {
+            text: b"blue",
+            score: 1.,
+            payload: None,
+        },
+    ])?;
+    let raw = object(&value)?;
+    assert_eq!(object(&restore(&raw)?)?, raw);
+    assert!(object(&value[..2]).is_err());
+    Ok(())
+}
+
+#[test]
 fn binary_and_listpack_scores_preserve_zadd_semantics() -> io::Result<()> {
     let mut entries = vec![
         (f64::NEG_INFINITY, b"min".as_slice()),

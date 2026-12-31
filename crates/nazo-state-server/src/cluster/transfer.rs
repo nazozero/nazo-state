@@ -89,11 +89,14 @@ pub(super) fn key_count(image: &[u8]) -> io::Result<i64> {
 }
 
 pub(super) struct Prepared<'a> {
+    slots: &'a [bool; super::SLOT_COUNT],
     edits: Vec<(&'a [u8], TransactionEdit)>,
 }
 
-pub(super) fn prepare<'a>(ranges: &[(u16, u16)], bytes: &'a [u8]) -> io::Result<Prepared<'a>> {
-    let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
+pub(super) fn prepare<'a>(
+    slots: &'a [bool; super::SLOT_COUNT],
+    bytes: &'a [u8],
+) -> io::Result<Prepared<'a>> {
     let (body, checksum) = bytes.split_last_chunk::<8>().ok_or_else(invalid)?;
     if bytes.len() > LIMIT || rdb::crc64(body) != u64::from_le_bytes(*checksum) {
         return Err(invalid());
@@ -142,7 +145,7 @@ pub(super) fn prepare<'a>(ranges: &[(u16, u16)], bytes: &'a [u8]) -> io::Result<
     if !rest.is_empty() {
         return Err(invalid());
     }
-    Ok(Prepared { edits })
+    Ok(Prepared { slots, edits })
 }
 
 impl Prepared<'_> {
@@ -150,11 +153,10 @@ impl Prepared<'_> {
         self.edits.len() as i64
     }
 
-    pub(super) fn install(self, db: &impl Engine, ranges: &[(u16, u16)]) -> io::Result<()> {
+    pub(super) fn install(self, db: &impl Engine) -> io::Result<()> {
         let db = Database::new(db, 0);
         let now = crate::commands::Adapter(&db).native_time_millis();
-        let slots = super::slot_mask(ranges).ok_or_else(invalid)?;
-        let mut edits = self.edits;
+        let Self { slots, mut edits } = self;
         let at = db.command_time();
         edits.retain(|(_, edit)| match edit {
             TransactionEdit::Put {

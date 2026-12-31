@@ -332,37 +332,32 @@ impl<S: Channel> Connection<S> {
             let result = self.socket.read(&mut self.rx[len..]);
             self.rx
                 .truncate(len + result.as_ref().copied().unwrap_or(0));
-            return match result {
-                Ok(0) => {
-                    self.closing = received == 0;
-                    Ok(0)
-                }
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                    ) =>
-                {
-                    Ok(0)
-                }
-                other => other,
-            };
+            return self.finish_read(received, result);
         }
-        match native_io::recv(self.socket.tcp(), &mut self.rx.spare_capacity_mut()[..size]) {
-            Ok(0) => self.closing = received == 0,
-            Ok(n) => {
-                // recv initialized this prefix of the reserved capacity.
-                unsafe { self.rx.set_len(len + n) };
-                return Ok(n);
+        let result = native_io::recv(self.socket.tcp(), &mut self.rx.spare_capacity_mut()[..size]);
+        if let Ok(n) = result {
+            // SAFETY: recv initialized exactly n bytes of reserved capacity.
+            unsafe { self.rx.set_len(len + n) };
+        }
+        self.finish_read(received, result)
+    }
+
+    fn finish_read(&mut self, received: usize, result: io::Result<usize>) -> io::Result<usize> {
+        match result {
+            Ok(0) => {
+                self.closing = received == 0;
+                Ok(0)
             }
             Err(e)
                 if matches!(
                     e.kind(),
                     io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                ) => {}
-            Err(e) => return Err(e),
+                ) =>
+            {
+                Ok(0)
+            }
+            other => other,
         }
-        Ok(0)
     }
 
     fn protocol_error(&mut self, why: &str) {

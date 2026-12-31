@@ -1,14 +1,9 @@
 """Runtime settings must change queries and cursors, not merely CONFIG GET."""
-import argparse
-from contextlib import ExitStack
 import copy
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import time
 
 from matrix import settle_reference_index
-from search_diff import candidate_connection, reference_connection
+from search_diff import compare_cases
 
 
 def cases():
@@ -103,54 +98,37 @@ def cases():
     yield 'exact', ['FT.CONFIG', 'GET', 'DEFAULT_DIALECT']
 
 
+def exercise(oracle, candidate, protocol, mode, reopen, record):
+    ids = [0, 0]
+    for label, command in cases():
+        if label == 'reopen':
+            if candidate and mode:
+                candidate = reopen()
+            continue
+        if label == 'wait':
+            time.sleep(0.03)
+            continue
+        replies, requests, normalized = [], [], []
+        for side, connection in enumerate((oracle, candidate or oracle)):
+            request = [ids[side] if arg == '<cursor>' else arg for arg in command]
+            reply = connection.request(*request) if side == 0 or candidate else replies[0]
+            if side == 0:
+                settle_reference_index(connection, request, reply)
+            replies.append(reply)
+            requests.append(request)
+            canonical = copy.deepcopy(reply)
+            if label == 'cursor' and command[0] == 'FT.AGGREGATE' and reply[0] == '*':
+                ids[side] = int(reply[1][1][1])
+                canonical[1][1][1] = 'live cursor' if ids[side] else '0'
+            if label == 'cursor' and reply[0] == '-':
+                canonical[1] = canonical[1].replace(str(ids[side]), '<cursor>')
+            normalized.append(canonical)
+        equal = normalized[0] == normalized[1]
+        record(replies[0], replies[1], equal, requests=requests)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    total = differences = 0
-    with args.output.open('w') as output:
-        for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = reference_connection(stack, args, protocol)
-                    live = stack.enter_context(ExitStack())
-                    candidate = candidate_connection(live, args, directory, mode, protocol)
-                    ids = [0, 0]
-                    for label, command in cases():
-                        if label == 'reopen':
-                            if candidate and mode:
-                                live.close()
-                                candidate = candidate_connection(live, args, directory, mode, protocol)
-                            continue
-                        if label == 'wait':
-                            time.sleep(0.03)
-                            continue
-                        replies, requests, normalized = [], [], []
-                        for side, connection in enumerate((oracle, candidate or oracle)):
-                            request = [ids[side] if arg == '<cursor>' else arg for arg in command]
-                            reply = connection.request(*request) if side == 0 or candidate else replies[0]
-                            if side == 0:
-                                settle_reference_index(connection, request, reply)
-                            replies.append(reply)
-                            requests.append(request)
-                            canonical = copy.deepcopy(reply)
-                            if label == 'cursor' and command[0] == 'FT.AGGREGATE' and reply[0] == '*':
-                                ids[side] = int(reply[1][1][1])
-                                canonical[1][1][1] = 'live cursor' if ids[side] else '0'
-                            if label == 'cursor' and reply[0] == '-':
-                                canonical[1] = canonical[1].replace(str(ids[side]), '<cursor>')
-                            normalized.append(canonical)
-                        equal = normalized[0] == normalized[1]
-                        total += 1
-                        differences += not equal
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
-                            requests=requests, reference=replies[0], candidate=replies[1], equal=equal)) + '\n')
-                        output.flush()
-    print(json.dumps(dict(observations=total, differences=differences)), flush=True)
-    raise SystemExit(bool(differences))
+    compare_cases(__doc__, exercise)
 
 
 if __name__ == '__main__':

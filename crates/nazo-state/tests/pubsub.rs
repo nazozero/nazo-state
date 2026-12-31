@@ -204,3 +204,22 @@ fn channel_globs_preserve_empty_input_and_signed_ranges() {
     sub.psubscribe(&b"*a".repeat(1001));
     assert_eq!(broker.publish(&vec![b'a'; 1001], b""), 1);
 }
+
+#[test]
+fn overlapping_rollbacks_cannot_release_later_events() {
+    let broker = PubSub::default();
+    let mut sub = broker.subscriber(4096, || {});
+    sub.subscribe(b"a");
+    let first = broker.publication_batch();
+    broker.publish(b"a", b"kept");
+    let middle = broker.publication_batch();
+    broker.publish(b"a", b"discarded");
+    let last = broker.publication_batch();
+    broker.publish(b"a", b"also discarded");
+    drop(middle);
+    broker.publish(b"a", b"after rollback");
+    drop(last);
+    first.commit();
+    assert_eq!(sub.try_recv().unwrap().unwrap().payload.as_ref(), b"kept");
+    assert!(sub.try_recv().unwrap().is_none());
+}

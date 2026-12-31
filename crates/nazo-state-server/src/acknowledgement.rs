@@ -28,8 +28,9 @@ impl Wait {
         }
     }
     pub(super) fn poll(&mut self, out: &mut Vec<u8>) -> bool {
-        if self.satisfied() || self.deadline.is_some_and(|d| Instant::now() >= d) {
-            self.reply(out);
+        let available = self.available() as i64;
+        if available >= self.replicas || self.deadline.is_some_and(|d| Instant::now() >= d) {
+            resp::int(out, available);
             return true;
         }
         #[cfg(feature = "replication")]
@@ -47,9 +48,6 @@ impl Wait {
         {
             0
         }
-    }
-    fn satisfied(&self) -> bool {
-        self.available() as i64 >= self.replicas
     }
     pub(super) fn reply(&self, out: &mut Vec<u8>) {
         resp::int(out, self.available() as i64);
@@ -82,11 +80,12 @@ pub(super) fn wait(
             error(out, reason);
             None
         }
-        Ok(wait) if !allow_block || wait.satisfied() => {
-            wait.reply(out);
-            None
-        }
         Ok(wait) => {
+            let available = wait.available() as i64;
+            if !allow_block || available >= wait.replicas {
+                resp::int(out, available);
+                return None;
+            }
             #[cfg(feature = "replication")]
             if let Some(p) = wait.primary.as_ref() {
                 p.getack();

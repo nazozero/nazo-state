@@ -2,7 +2,7 @@
 use super::Change;
 use super::wire;
 use super::{
-    Bytes, EntryRef, Operation, PersistentStore, Serialize, WalOp, can_shorten_deadline,
+    Bytes, EntryRef, Instant, Operation, PersistentStore, Serialize, WalOp, can_shorten_deadline,
     codec_error, encode_put, invalid, io, put_operation, set_put_frame_metadata,
 };
 use crate::byte_memory::Effects;
@@ -10,6 +10,28 @@ use crate::byte_memory::Effects;
 use crate::native::vector::diskann_store::VectorTxOp;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn sequence_operation<'a>(
+        key: &'a [u8],
+        effects: &'a [u8],
+        before: usize,
+        after: usize,
+        at: Option<Instant>,
+        protect: bool,
+        times: impl FnOnce() -> io::Result<(super::SystemTime, Instant)>,
+    ) -> io::Result<WalOp<'a>> {
+        let key = Bytes(key);
+        let wire::Deadline::Live(expires_at) = wire::delta_deadline(after, at, times)? else {
+            return Ok(Operation::Delete { key });
+        };
+        Ok(Operation::SequenceDelta {
+            key,
+            before,
+            after,
+            log: Bytes(effects),
+            expires_at,
+            no_evict: protect,
+        })
+    }
     pub(super) fn append_transaction_edits<'a>(
         &self,
         input: impl ExactSizeIterator<
@@ -22,33 +44,30 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         // Filtering loses the size hint. Reserve before removing empty
         // patches so a wide transaction does not grow under shard locks.
         let mut edits = smallvec::SmallVec::<[_; 2]>::with_capacity(input.len());
-        edits.extend(input.filter(
-            |(_, edit)| !matches!(edit, crate::TransactionEdit::Patch { patch, .. } if patch.is_empty()),
-        ));
-        // Own fallback buffers before borrowing any of them into WAL operations.
+        // Prepare owned fallbacks before borrowing them into WAL operations.
+        // The input pass sees the original row and edit together, so there is
+        // no need to search the staged list for patch or vector payloads.
         let mut images = Vec::new();
-        for (index, ((key, row), edit)) in edits.iter().enumerate() {
+        #[cfg(feature = "vector")]
+        let mut owned_vbytes = Vec::new();
+        for ((key, row), edit) in input {
             if let crate::TransactionEdit::Patch { patch, .. } = edit {
+                if patch.is_empty() {
+                    continue;
+                }
                 let row = row.expect("validated live patch predecessor");
-                // Keep the transaction's per-span allowance. All its operations
-                // remain staged together until the complete frame is encoded.
-                let record = key.len().saturating_add(32);
+                const TRANSACTION_SPAN_BYTES: usize = 32;
+                let record = key.len().saturating_add(TRANSACTION_SPAN_BYTES);
                 if !wire::use_patch_redo(row, patch, self.fixed_deadline_mapping(), record) {
                     let mut value = row.value.to_vec();
                     patch.apply_validated(&mut value);
-                    images.push((index, value));
+                    images.push((edits.len(), value));
                 }
             }
-        }
-        let mut images = images.iter().peekable();
-        let mut times = wire::frame_times(|| self.times());
-        #[cfg(feature = "vector")]
-        let mut owned_vbytes: Vec<Vec<u8>> = Vec::new();
-        #[cfg(feature = "vector")]
-        for ((_, _), edit) in edits.iter() {
+            #[cfg(feature = "vector")]
             if let crate::TransactionEdit::ContainerDelta(d) = edit
                 && let Effects::Vector {
-                    ops: vops,
+                    ops,
                     dim,
                     m,
                     ef,
@@ -56,14 +75,16 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     ..
                 } = &d.effects
             {
-                for vop in vops {
-                    if let VectorTxOp::Add { vector, .. } = vop {
-                        let b = wire::vector_payload(vector, *dim, *m, *ef, *enc)?;
-                        owned_vbytes.push(b);
+                for op in ops {
+                    if let VectorTxOp::Add { vector, .. } = op {
+                        owned_vbytes.push(wire::vector_payload(vector, *dim, *m, *ef, *enc)?);
                     }
                 }
             }
+            edits.push(((key, row), edit));
         }
+        let mut images = images.iter().peekable();
+        let mut times = wire::frame_times(|| self.times());
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
         #[cfg(feature = "vector")]
         let mut payloads = owned_vbytes.iter();
@@ -215,6 +236,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 ),
                 crate::TransactionEdit::Expiration(at) => {
                     let row = row.expect("validated live deadline predecessor");
+                    if row.expires_at == *at {
+                        continue;
+                    }
                     let op =
                         put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
                     let shorten =
@@ -321,13 +345,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         let prefix = crate::journal::FRAME_HEADER_LEN;
         let mut frames = Vec::with_capacity(values.len() + 1);
+        #[cfg(feature = "search")]
+        let mut lengths = [0; crate::MAX_WRITE_KEYS];
         let mut buffer = Vec::new();
         for value in values {
+            #[cfg(feature = "search")]
+            {
+                lengths[frames.len()] = value.len();
+            }
             let mut frame = encode_put(&key, &value, buffer, prefix)?;
             crate::journal::seal_frame(&mut frame);
             frames.push(frame);
             buffer = value;
             buffer.clear();
+        }
+        #[cfg(feature = "search")]
+        {
+            lengths[frames.len()] = last.len();
         }
         let mut last_frame = encode_put(&key, &last, buffer, prefix)?;
         crate::journal::seal_frame(&mut last_frame);
@@ -350,21 +384,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         })??;
         #[cfg(feature = "search")]
         if !direct {
-            for frame in frames.unwrap() {
-                let operations: Vec<Operation<&[u8], &[u8]>> =
-                    postcard::from_bytes(&frame[prefix..]).map_err(codec_error)?;
-                let [
-                    Operation::Put {
-                        value,
-                        expires_at: None,
-                        ..
-                    },
-                ] = operations.as_slice()
-                else {
-                    return Err(invalid("unexpected independent put frame"));
-                };
+            for (frame, len) in frames.unwrap().into_iter().zip(lengths) {
+                let (_, value) = wire::put_fields(&frame, key.len(), len);
                 crate::native::search::order::borrowed_update(self, &key, |_| {
-                    (Change::set(*value), ())
+                    (Change::set(value), ())
                 })?;
             }
         }

@@ -157,15 +157,16 @@ impl OrderedBatch<'_> {
 
     /// Stage one change. Keep preserves previous writes to this position.
     pub fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
-        let was_missing = self.entry(index).is_none();
-        let no_evict = self.entry(index).is_some_and(|row| row.no_evict);
+        let entry = self.entry(index);
+        let was_missing = entry.is_none();
+        let no_evict = entry.is_some_and(|row| row.no_evict);
         #[cfg(feature = "key-watch")]
         let miss = matches!(change, Change::Delete)
             && !matches!(
                 self.changes.get(index),
                 Some(RowChange::Value(Change::Delete) | RowChange::Touch)
             )
-            && self.entry(index).is_none();
+            && was_missing;
         let current = self.changes.get_mut(index).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -240,7 +241,8 @@ impl OrderedBatch<'_> {
     ) -> io::Result<()> {
         self.entry(index)
             .ok_or_else(|| invalid("metadata requires a live value"))?;
-        let relative = self.dirty & (1u64 << index) == 0;
+        let bit = 1u64 << index;
+        let relative = (self.dirty & !self.deadline_only) & bit == 0;
         match &mut self.changes[index] {
             RowChange::Put {
                 expires_at: at,
@@ -280,8 +282,9 @@ impl OrderedBatch<'_> {
     /// command retains its own WAL frame; abort still drops the complete
     /// private view without touching the original rows.
     pub fn edit_bytes(&mut self, index: usize, edit: crate::ByteEdit) -> io::Result<()> {
-        let crate::ByteEdit::Patch(patch) = edit else {
-            return self.set(index, edit.into_change(self.entry(index))?);
+        let patch = match edit {
+            crate::ByteEdit::Value(change) => return self.set(index, change),
+            crate::ByteEdit::Patch(patch) => patch,
         };
         if self.commands == MAX_WRITE_KEYS || index >= self.keys.len() {
             return Err(invalid("invalid ordered byte edit"));
@@ -392,11 +395,12 @@ impl OrderedBatch<'_> {
             return Ok(());
         };
         let bit = 1u64 << index;
-        // A same-command set may have replaced the body without producing its
-        // own frame yet. Only reference a previous completed command.
-        let relative = self.dirty & bit == 0;
-        let shorten = relative && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
-        let compact = relative;
+        // Earlier deadline-only edits in this command never replaced the
+        // predecessor. Their intermediate deadline is not present in the WAL,
+        // so use a renewal unless shortening against a completed command.
+        let compact = (self.dirty & !self.deadline_only) & bit == 0;
+        let shorten =
+            self.dirty & bit == 0 && can_shorten_deadline(entry.expires_at, at, self.fixed_clock);
         self.patches[index] = None;
         if at.is_some_and(|deadline| deadline <= Instant::now()) {
             // An already-due change deletes the resident row itself. Do not
@@ -537,12 +541,12 @@ impl OrderedBatch<'_> {
                 .saturating_add(frame.len() - crate::journal::FRAME_HEADER_LEN);
             self.frames.push(frame);
             drop(operations);
-            self.dirty = 0;
+            while self.dirty != 0 {
+                self.patches[self.dirty.trailing_zeros() as usize] = None;
+                self.dirty &= self.dirty - 1;
+            }
             self.deadline_only = 0;
             self.renew = 0;
-            for patch in &mut self.patches {
-                *patch = None;
-            }
         }
         self.commands += 1;
         self.observed.set(None);
@@ -554,10 +558,11 @@ impl OrderedBatch<'_> {
         self.bytes
     }
 
-    /// Budget both encoded frames and the owned row values still awaiting publication.
-    /// A single command may cross the budget, as with full-image frames.
+    /// Encoded WAL payloads plus the capacities of private row values awaiting
+    /// publication. Excludes frame headers and scratch space. One command may
+    /// cross the budget, as with full-image frames.
     pub fn staged_working_bytes(&self) -> usize {
-        self.bytes.max(self.owned_bytes)
+        self.bytes.saturating_add(self.owned_bytes)
     }
 }
 

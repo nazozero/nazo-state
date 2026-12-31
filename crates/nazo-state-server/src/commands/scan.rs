@@ -55,7 +55,7 @@ pub(crate) fn filter_config<'a, K: AsRef<[u8]>, V>(
     rows.retain(|_| selected.next().unwrap());
 }
 
-fn matches(pattern: &ByteGlob, key: &[u8], budget: &mut usize) -> io::Result<bool> {
+pub(super) fn matches(pattern: &ByteGlob, key: &[u8], budget: &mut usize) -> io::Result<bool> {
     pattern.matches_with_budget(key, budget).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -64,7 +64,7 @@ fn matches(pattern: &ByteGlob, key: &[u8], budget: &mut usize) -> io::Result<boo
     })
 }
 
-fn unsigned(value: &[u8]) -> Option<u64> {
+pub(super) fn unsigned(value: &[u8]) -> Option<u64> {
     if value.is_empty() {
         return None;
     }
@@ -113,7 +113,7 @@ pub(crate) fn run(db: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     let mut keys = Vec::new();
     let mut found = 0;
     let mut work = MATCH_WORK;
-    let next = db.scan_keys(0, cursor, count, |key, value| {
+    let next = db.scan_keys(kind.is_some(), cursor, count, |key, value| {
         if let Some(p) = &filter
             && !matches(p, key, &mut work)?
         {
@@ -164,7 +164,7 @@ pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::
     let mut budget = crate::resp::MAX_FRAME.saturating_mul(16);
     let mut array = super::Aggregate::new(out, b'*');
     let mut count = 0;
-    db.visit_live_rows(&mut |key, _| {
+    db.visit_live_keys(&mut |key| {
         if matches(&tokens, key, &mut budget)? {
             array.bytes(key)?;
             count += 1;

@@ -2,6 +2,11 @@
 export const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
+export function stringKey(key) {
+    if (typeof key !== "string") throw TypeError("Expected a string key");
+    return key;
+}
+
 export const utf8 = {
     encode: text => encoder.encode(text),
     decode: bytes => decoder.decode(bytes),

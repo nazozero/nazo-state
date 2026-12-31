@@ -22,9 +22,10 @@ pub(crate) use contract::{
     DynEngineRef, EngineSource, ScopeEdits, arm_watches, epoch_millis, store_transactions,
 };
 pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
+#[cfg(any(test, feature = "replication"))]
 pub use dispatch::execute_version;
 pub(crate) use dispatch::{
-    command_word, execute_core_reply, execute_native_unified, execute_observed,
+    command_word, execute_buffered, execute_core_reply, execute_native_unified, execute_observed,
 };
 pub(crate) use fast::{FAST_CMD_COUNT, FAST_CMD_IDS, FastCmd, fast_cmd};
 pub(crate) use observation::observe;

@@ -1094,23 +1094,38 @@ impl<B: NativeBackend> Native<B> {
         let mut keys = source.to_vec();
         keys.sort_unstable();
         keys.dedup();
-        self.0.native_transaction(&keys, |entries| {
-            let mut edits: Vec<crate::TransactionEdit> =
-                keys.iter().map(|_| Change::Keep.into()).collect();
-            for key in source {
-                let index = keys.binary_search(key).unwrap();
-                let entry = entries[index];
-                let (mut change, members) = pop(entry.map(|entry| entry.value), count, max)?;
-                if !members.is_empty() {
-                    if let Change::Put { expires_at, .. } = &mut change {
-                        *expires_at = entry.and_then(|entry| entry.expires_at);
+        let capture = crate::AccessNoTouch::enter();
+        self.0
+            .native_transaction_lookup(&keys, |entries, expired| {
+                drop(capture);
+                let mut edits: Vec<crate::TransactionEdit> =
+                    keys.iter().map(|_| Change::Keep.into()).collect();
+                for key in source {
+                    let index = keys.binary_search(key).unwrap();
+                    let entry = entries[index];
+                    let Some(entry) = entry else {
+                        if expired(index) {
+                            edits[index] = Change::Delete.into();
+                        }
+                        continue;
+                    };
+                    if let Some(access) = entry.access {
+                        access.observe();
                     }
-                    edits[index] = change.into();
-                    return Ok((edits, Some((key.to_vec(), members))));
+                    let (mut change, members) = match pop(Some(entry.value), count, max) {
+                        Ok(result) => result,
+                        Err(error) => return Ok((edits, Err(error))),
+                    };
+                    if !members.is_empty() {
+                        if let Change::Put { expires_at, .. } = &mut change {
+                            *expires_at = entry.expires_at;
+                        }
+                        edits[index] = change.into();
+                        return Ok((edits, Ok(Some((key.to_vec(), members)))));
+                    }
                 }
-            }
-            Ok((edits, None))
-        })
+                Ok((edits, Ok(None)))
+            })?
     }
 
     pub fn zremrange_by_rank(&self, key: &[u8], start: i64, stop: i64) -> io::Result<usize> {

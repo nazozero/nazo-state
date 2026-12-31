@@ -3,32 +3,13 @@
 use nazo_state::{Change, FixedClock, WriteStore};
 use std::{
     fs,
-    path::{Path, PathBuf},
-    time::{Duration, Instant, SystemTime},
+    path::Path,
+    time::{Duration, Instant},
 };
 
-struct Directory(PathBuf);
-
-impl Directory {
-    fn new(name: &str) -> Self {
-        let unique = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap();
-        let path = std::env::temp_dir().join(format!(
-            "nazo-delta-{name}-{}-{}",
-            std::process::id(),
-            unique.as_nanos()
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 fn frame_tags(dir: &Path) -> Vec<u8> {
     let mut bytes = fs::read(dir.join("state.wal")).unwrap();
@@ -50,7 +31,7 @@ fn frame_tags(dir: &Path) -> Vec<u8> {
 
 #[test]
 fn compact_expiration_uses_only_proven_predecessors() {
-    let dir = Directory::new("lineage");
+    let dir = Directory::new();
     let key = b"same";
     let body = vec![37; 8192];
     let soon = Instant::now() + Duration::from_secs(3600);
@@ -84,7 +65,7 @@ fn compact_expiration_uses_only_proven_predecessors() {
 
 #[test]
 fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
-    let dir = Directory::new("commands");
+    let dir = Directory::new();
     let key = b"row";
     let at = Instant::now() + Duration::from_secs(3600);
     {
@@ -111,7 +92,7 @@ fn ordered_expiration_never_refers_to_an_unlogged_replacement() {
 
 #[test]
 fn compact_staging_counts_live_owned_capacities_across_commands() {
-    let d = Directory::new("budget");
+    let d = Directory::new();
     let db = WriteStore::open_with_shards(&d.0, 1).unwrap();
     let large = vec![5; 384 * 1024];
     let at = Instant::now() + Duration::from_secs(3600);
@@ -138,7 +119,7 @@ fn compact_staging_counts_live_owned_capacities_across_commands() {
 
 #[test]
 fn wide_group_renews_every_key_without_staging_its_body() {
-    let d = Directory::new("wide-renew");
+    let d = Directory::new();
     let db = WriteStore::open_with_shards_and_clock(&d.0, 8, FixedClock::new()).unwrap();
     let old_at = Instant::now() + Duration::from_secs(3600);
     let new_at = old_at + Duration::from_secs(3600);
@@ -177,4 +158,37 @@ fn wide_group_renews_every_key_without_staging_its_body() {
             .unwrap()
     );
     assert_eq!(&frame_tags(&d.0)[keys.len() * 2..], [0, 1]);
+}
+
+#[test]
+fn repeated_deadlines_use_one_renewal_and_count_both_retained_buffers() {
+    let d = Directory::new();
+    let body = vec![0x42; 256 * 1024];
+    let start = Instant::now() + Duration::from_secs(3600);
+    let end = start + Duration::from_secs(3600);
+    let db = WriteStore::open_with_shards(&d.0, 1).unwrap();
+    db.put(b"large", &body, Some(start)).unwrap();
+    db.ordered_batch(&[b"large", b"copy"], |batch| {
+        batch.expire(0, Some(end + Duration::from_secs(10)))?;
+        batch.expire(0, Some(end))?;
+        batch.finish_command()?;
+        assert!(batch.staged_working_bytes() < 1024);
+        batch.set(1, Change::set(body.clone()))?;
+        batch.expire(1, Some(end))?;
+        batch.finish_command()?;
+        assert!(batch.staged_bytes() >= body.len());
+        assert_eq!(
+            batch.staged_working_bytes(),
+            batch.staged_bytes() + body.len()
+        );
+        Ok(())
+    })
+    .unwrap();
+    drop(db);
+    let db = WriteStore::open_with_shards(&d.0, 1).unwrap();
+    for key in [b"large".as_slice(), b"copy"] {
+        db.read(key, |bytes| assert_eq!(bytes, Some(body.as_slice())))
+            .unwrap();
+        assert!(db.ttl(key).unwrap().unwrap().unwrap() > Duration::from_secs(3600));
+    }
 }

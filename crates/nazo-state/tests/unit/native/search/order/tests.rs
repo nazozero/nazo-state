@@ -495,7 +495,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                     (b"d:second".to_vec(), Change::set(raw.clone()).into()),
                 ],
                 store.native_time_millis(),
-                &[b"d:first", b"d:second"],
+                None,
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -518,7 +518,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                     ),
                 ],
                 store.native_time_millis(),
-                &[b"d:first"],
+                Some(&[b"d:first"]),
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -532,7 +532,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 read,
                 vec![(b"d:second".to_vec(), Change::set(raw.clone()).into())],
                 store.native_time_millis(),
-                &[],
+                Some(&[]),
                 Default::default(),
             )?;
             assert!(matches!(
@@ -549,7 +549,7 @@ fn scope_source_edits_extend_the_same_atomic_write_set() {
                 read,
                 vec![(b"d:second".to_vec(), Change::Delete.into())],
                 store.native_time_millis(),
-                &[],
+                Some(&[]),
                 Default::default(),
             )?;
             Ok((changes, ()))
@@ -677,7 +677,7 @@ fn raw_document_is_not_a_search_projection() {
     assert!(projection::admitted(&raw).is_err());
     assert!(
         index
-            .parse_document(0, b"d:key", b"d:key", raw.into())
+            .parse_document(0, b"d:key", b"d:key", raw.into(), 0)
             .is_err()
     );
 }
@@ -1498,7 +1498,7 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
                                 prepare(read.entry(b"d:patched").unwrap()),
                             )],
                             store.native_time_millis(),
-                            &[b"d:patched"],
+                            None,
                             Default::default(),
                         )?;
                         Ok((changes, ()))

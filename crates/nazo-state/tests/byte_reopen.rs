@@ -3,35 +3,23 @@
 use nazo_state::{DurableStore, FixedClock, WriteStore};
 use std::{
     fs, io,
-    path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
 
 type W = WriteStore;
 type S = DurableStore;
-struct Temp(PathBuf);
-impl Temp {
-    fn new() -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let p = std::env::temp_dir().join(format!(
-            "nz-byte-recovery-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&p).unwrap();
-        Self(p)
-    }
-}
-impl Drop for Temp {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
-    }
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory as Temp;
+fn temporary() -> Temp {
+    let dir = Temp::new();
+    fs::create_dir_all(&dir.0).unwrap();
+    dir
 }
 
 #[test]
 fn write_checkpoint_sync_append_write_reopen() -> io::Result<()> {
-    let path = Temp::new();
+    let path = temporary();
     let clock = FixedClock::new();
     let large = vec![219; 173_203];
     let key = vec![131; 85_273];
@@ -85,7 +73,7 @@ fn frame(payload: &[u8], crc: u32) -> Vec<u8> {
 
 #[test]
 fn malformed_complete_frames_fail_closed_and_torn_tail_is_atomic() -> io::Result<()> {
-    let path = Temp::new();
+    let path = temporary();
     let clock = FixedClock::new();
     let wal = path.0.join("state.wal");
     let prefix = {
@@ -149,7 +137,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
     let clock = FixedClock::new();
     let future = SystemTime::now() + Duration::from_secs(3600);
     for size in [32640, 32768, 65535, 65536, 65537] {
-        let path = Temp::new();
+        let path = temporary();
         let wal = path.0.join("state.wal");
         let value = vec![0xe7; size];
         let payload = postcard::to_stdvec(&vec![
@@ -206,7 +194,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
 
 #[test]
 fn owned_replacement_transfers_the_previous_value_and_survives_checkpoint() -> io::Result<()> {
-    let bytes = Temp::new();
+    let bytes = temporary();
     drop(W::open_with_shards(&bytes.0, 4)?);
     let store = S::open_with_shards(&bytes.0, 4)?;
     let k = vec![0, 255, 9];
@@ -227,7 +215,7 @@ fn checkpoint_counts_live_rows_across_a_varint_boundary_and_reopens_after_an_app
 -> io::Result<()> {
     fn check<const SYNC: bool>() -> io::Result<()> {
         use nazo_state::PersistentStore;
-        let temp = Temp::new();
+        let temp = temporary();
         let key = |id: u8| if id == 0 { vec![id; 65536] } else { vec![id] };
         let value = |id: u8| match id {
             0 => vec![id; 65535],
@@ -286,7 +274,7 @@ fn small_returned_predecessors_release_large_keys_across_reopen() -> io::Result<
         assert!(db.read(&key, |v| v.is_none())?);
         Ok(())
     };
-    check(Temp::new())?;
+    check(temporary())?;
     Ok(())
 }
 
@@ -318,7 +306,7 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
     // A past predecessor followed by a live renewal forces the ordinary WAL's
     // second pass to recover its body and verify the historical field witness.
     for old in [stamp, Duration::new(1, 101)] {
-        let directory = Temp::new();
+        let directory = temporary();
         let wal = directory.0.join("state.wal");
         let clock = FixedClock::new();
         let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);
@@ -361,7 +349,7 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
 
 #[test]
 fn wal_timestamp_range_rejects_unreadable_deadlines_before_publication() -> io::Result<()> {
-    let directory = Temp::new();
+    let directory = temporary();
     let wal = directory.0.join("state.wal");
     let clock = FixedClock::new();
     let open = || W::open_with_shards_and_clock(&directory.0, 4, clock);

@@ -39,6 +39,15 @@ pub type FieldEdits = smallvec::SmallVec<[(Vec<u8>, FieldState); 1]>;
 pub type HashEdit<'a> =
     dyn FnMut(&dyn HashView, Option<crate::time::Instant>) -> io::Result<FieldEdits> + 'a;
 
+/// Stored field count, including fields awaiting active expiration.
+pub fn hash_len(raw: Option<&[u8]>) -> io::Result<usize> {
+    Ok(
+        Ordered::open(raw, if expiry::timed(raw) { b'e' } else { HASH })?
+            .pack
+            .count,
+    )
+}
+
 impl<B: NativeBackend> Native<B> {
     fn resident_edit<R>(
         &self,
@@ -199,17 +208,10 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn hlen(&self, key: &[u8]) -> io::Result<usize> {
-        self.0.native_hash_read(key, |source| {
-            let v = match source {
-                Some(HashSource::Resident(h)) => return Ok(h.count()),
-                Some(HashSource::Bytes(v)) => Some(v),
-                None => None,
-            };
-            if expiry::timed(v) {
-                Ok(Ordered::open(v, b'e')?.pack.count)
-            } else {
-                Ok(Ordered::open(v, HASH)?.pack.count)
-            }
+        self.0.native_hash_read(key, |source| match source {
+            Some(HashSource::Resident(h)) => Ok(h.count()),
+            Some(HashSource::Bytes(v)) => hash_len(Some(v)),
+            None => Ok(0),
         })
     }
     pub fn hdel(&self, key: &[u8], fields: &[&[u8]]) -> io::Result<usize> {

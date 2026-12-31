@@ -145,12 +145,6 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
         let native = NativeSet::promote(image, suffix, totals, minimum)?;
         Some(self.install_container(Container::Set(*native)))
     }
-    fn install_container(&mut self, native: Container) -> Vec<u8> {
-        let Self::Raw(old) = std::mem::replace(self, Self::Native(Box::new(native))) else {
-            unreachable!()
-        };
-        old.into()
-    }
     fn edit(
         &mut self,
         suffix: &[u8],
@@ -287,75 +281,10 @@ impl Table {
     pub(in crate::byte_memory) fn install_set(&mut self, b: Bucket, base: NativeSet) -> Vec<u8> {
         self.install_directory(b, Container::Set(base))
     }
-    pub(in crate::byte_memory) fn install_directory(
-        &mut self,
-        b: Bucket,
-        base: Container,
-    ) -> Vec<u8> {
-        match b {
-            Bucket::Heap(row) => {
-                let bank = &mut self.heap;
-                let body = &mut bank
-                    .rows
-                    .get_bucket_mut(row)
-                    .expect("validated set predecessor")
-                    .body;
-                let before = body.footprint();
-                let prior = body.data.install_container(base);
-                bank.allocated = bank.allocated - before + body.footprint();
-                prior
-            }
-            Bucket::Long(row) => {
-                let bank = &mut self.long;
-                let body = &mut bank
-                    .rows
-                    .get_bucket_mut(row)
-                    .expect("validated set predecessor")
-                    .body;
-                let before = body.footprint();
-                let key_len = body.key().len();
-                let prior = body.bytes.install_container(base);
-                body.value_len = (body.value_len & PACKED_NO_EVICT) | (body.bytes.len() - key_len);
-                bank.allocated = bank.allocated - before + body.footprint();
-                prior
-            }
-            Bucket::Short(_) => unreachable!("indexed set exceeds inline capacity"),
-        }
-    }
-    pub(in crate::byte_memory) fn bucket_protected(&self, b: Bucket) -> bool {
-        match b {
-            Bucket::Heap(j) => self.heap.rows.get_bucket(j).unwrap().body.no_evict(),
-            Bucket::Long(j) => self.long.rows.get_bucket(j).unwrap().body.no_evict(),
-            Bucket::Short(j) => self.short.physical_entry(j).no_evict,
-        }
-    }
-    pub(in crate::byte_memory) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
-        match b {
-            Bucket::Heap(i) => self.heap_bucket_expiry(i),
-            Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at,
-            Bucket::Short(i) => self.short.physical_entry(i).expires_at,
-        }
-    }
     pub(in crate::byte_memory) fn resident(&self, b: Bucket) -> Option<&NativeSet> {
         match self.container(b)? {
             Container::Set(base) => Some(base),
             _ => None,
-        }
-    }
-    pub(in crate::byte_memory) fn observe_set(&self, b: Bucket) {
-        match b {
-            Bucket::Heap(i) => {
-                if let Some(a) = &self.heap.access {
-                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
-                        .read_touch();
-                }
-            }
-            Bucket::Long(i) => {
-                if let Some(a) = &self.long.access {
-                    a.observe(i)
-                }
-            }
-            _ => {}
         }
     }
 }
@@ -433,7 +362,7 @@ impl ByteStore {
                 any_empty = true;
                 continue;
             };
-            if t.set_deadline_at(b).is_some_and(|at| at <= now) {
+            if t.bucket_deadline(b).is_some_and(|at| at <= now) {
                 any_empty = true;
                 continue;
             }
@@ -472,7 +401,10 @@ impl ByteStore {
             }
         }
         for (slot, b) in observed {
-            tables[usize::from(slot)].as_ref().unwrap().observe_set(b);
+            tables[usize::from(slot)]
+                .as_ref()
+                .unwrap()
+                .observe_bucket(b);
         }
         if any_empty || cursors.is_empty() {
             return Ok(Some(0));
@@ -542,7 +474,7 @@ impl ByteStore {
         if t.deadline(h, key)?.is_some_and(|at| at <= Instant::now()) {
             return None;
         }
-        t.observe_set(b);
+        t.observe_bucket(b);
         Some(f(s))
     }
     pub(in crate::byte_memory) fn set_delta_blocked(&self, key: &[u8]) -> bool {
@@ -618,7 +550,7 @@ impl ByteStore {
         if guard.resident(b).is_some_and(|s| s.terms.is_some()) {
             return None;
         }
-        let deadline = guard.set_deadline_at(b);
+        let deadline = guard.bucket_deadline(b);
         if deadline.is_some_and(|at| {
             submit.as_ref().is_some_and(|(fixed, _)| !*fixed) || at <= Instant::now()
         }) {
@@ -774,7 +706,7 @@ impl ByteStore {
             Ok(changed) => changed,
             Err(error) => return Some(Err(error)),
         };
-        t.observe_set(b);
+        t.observe_bucket(b);
         if changed > 0 {
             t.modified(b);
             t.touch(key);

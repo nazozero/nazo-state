@@ -160,17 +160,22 @@ impl<'a> View<'a> {
     }
 
     pub fn find(&self, member: &[u8]) -> io::Result<Option<(usize, Row<'a>)>> {
+        let (pos, row) = self.lower_bound(member)?;
+        Ok(row.map(|row| (pos, row)))
+    }
+
+    pub(super) fn lower_bound(&self, member: &[u8]) -> io::Result<(usize, Option<Row<'a>>)> {
         let (mut a, mut b) = (0, self.count);
         while a < b {
             let mid = a + (b - a) / 2;
             let row = self.row(mid)?;
             match row.member.cmp(member) {
-                std::cmp::Ordering::Equal => return Ok(Some((mid, row))),
+                std::cmp::Ordering::Equal => return Ok((mid, Some(row))),
                 std::cmp::Ordering::Greater => b = mid,
                 std::cmp::Ordering::Less => a = mid + 1,
             }
         }
-        Ok(None)
+        Ok((a, None))
     }
 
     pub(super) fn edit_logical(
@@ -184,7 +189,8 @@ impl<'a> View<'a> {
         let mut c = self.config;
         c.attrs = c.attrs - usize::from(previous.is_some_and(|(_, row)| row.attr.is_some()))
             + usize::from(attr.is_some());
-        c.serial = c.serial.checked_add(1).ok_or_else(corrupt)?;
+        // This generation follows the resident counter, independently of node IDs.
+        c.serial = c.serial.wrapping_add(1);
         let mut image = LogicalImage::new(c, count, self.ef, self.projection)?;
         image.out.reserve(self.body.len());
         let mut pending = if let Some(value) = embedding {
