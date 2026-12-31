@@ -420,6 +420,7 @@ where
             && db.commit_port().is_some_and(|p| p.is_ack_after_write());
         let mut group_peers: smallvec::SmallVec<[usize; 64]> = smallvec::SmallVec::new();
         let mut group_max_ticket: u64 = 0;
+        let mut pipelined = false;
         let mut resume = |index: usize,
                           peer: &Connection<S>,
                           before: i16,
@@ -470,6 +471,13 @@ where
                 continue;
             };
             let before = peer.interests();
+            // A pipelined request can become readable before its predecessor
+            // commits. On the group wake, try the nonblocking read directly
+            // instead of rearming the socket just to rediscover that input.
+            let retry_read = use_group_flush && peer.wal_wait == WalWait::Parked;
+            #[cfg(all(target_os = "linux", feature = "io-uring"))]
+            let retry_read = retry_read && !batch_tcp; // The ring owns receives.
+            let mask = if retry_read { mask | READ } else { mask };
             // A completed receive quantum may serve another peer on this owner.
             // A fragmented frame or unexecuted pipeline keeps its bytes.
             if peer.rx.capacity() == 0 {
@@ -547,6 +555,7 @@ where
                             group_max_ticket = group_max_ticket.max(ticket);
                             let waiting = ticket != 0 && matches!(res, Ok(true));
                             if waiting {
+                                pipelined |= retry_read;
                                 group_peers.push(index);
                             }
                             (res, control || waiting)
@@ -587,7 +596,14 @@ where
                             )
                         };
                         if pending {
-                            peer.wal_wait = WalWait::Pending;
+                            // Group commits always wake us. Stay parked while
+                            // each read submits another group. A local optimistic
+                            // send can complete silently and still needs READ.
+                            peer.wal_wait = if retry_read {
+                                WalWait::Parked
+                            } else {
+                                WalWait::Pending
+                            };
                         }
                         result
                     }
@@ -703,6 +719,7 @@ where
                         group_max_ticket,
                         pending_peers.len(),
                         clients,
+                        pipelined,
                         Box::new(move |ok| {
                             if let Some(wake) = wake {
                                 // Transition atomic WAL state and drop Arc<Record>

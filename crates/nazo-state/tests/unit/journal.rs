@@ -452,3 +452,18 @@ fn refuses_legacy_suffix_before_replaying_or_creating_the_root() {
     assert_refused();
     assert_eq!(fs::read(dir.wal()).unwrap(), MAGIC);
 }
+
+#[test]
+fn sync_gather_handles_2048b_boundary_and_mixed_small_large_frames() {
+    let dir = TestDirectory::new();
+    let boundary = 2048 - FRAME_HEADER_LEN;
+    let payloads = [64, boundary, boundary + 1, 128, 8192].map(|len| vec![b'x'; len]);
+    let frames = payloads.each_ref().map(|p| wrap_frame(p));
+    let mut journal = dir.open();
+    journal
+        .append_framed_gathered::<true>(frames.iter(), None)
+        .unwrap();
+    assert_eq!(journal.syncs, 1);
+    drop(journal);
+    assert_eq!(dir.replay().unwrap(), payloads);
+}

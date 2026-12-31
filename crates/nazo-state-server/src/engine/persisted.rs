@@ -252,10 +252,12 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         ticket: u64,
         turns: usize,
         peers: usize,
+        pipelined: bool,
         notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
-        self.port
-            .is_none_or(|port| port.submit_turns(self.store, ticket, turns, peers, notify))
+        self.port.is_none_or(|port| {
+            port.submit_turns(self.store, ticket, turns, peers, pipelined, notify)
+        })
     }
     fn turn_group<T, R>(
         &self,
