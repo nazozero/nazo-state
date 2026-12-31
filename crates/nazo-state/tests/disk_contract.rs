@@ -1,6 +1,8 @@
 //! Independent disk ownership, visibility and recovery through the public APIs.
 #![cfg(all(feature = "disk", any(unix, windows)))]
 
+#[cfg(feature = "search")]
+use nazo_state::native::search::Indexes;
 use nazo_state::{
     Change, DecimalI64, DiskStore, TransactionEdit, TypedStore,
     native::{Native, NativeBackend},
@@ -230,6 +232,28 @@ fn selected_payload_and_recovery_both_detect_corruption() -> io::Result<()> {
         data.write_all(&[payload[0] ^ 1])?;
         drop(data);
         assert_eq!(db.get(b"a")?, Some(b"one".to_vec()));
+        // Key-only commands stay on the index, even if a value is unreadable.
+        let mut live = Vec::new();
+        store.visit_live_keys(|key| {
+            live.push(key.to_vec());
+            Ok(())
+        })?;
+        live.sort_unstable();
+        assert_eq!(live, [b"a", b"b"]);
+        let mut scanned = Vec::new();
+        let mut cursor = 0;
+        loop {
+            cursor = store.scan_key_types(cursor, 64, |key, header| {
+                assert_eq!(nazo_state::native::value_type(header)?, "string");
+                scanned.push(key.to_vec());
+                Ok(true)
+            })?;
+            if cursor == 0 {
+                break;
+            }
+        }
+        scanned.sort_unstable();
+        assert_eq!(scanned, live);
         assert_eq!(db.get(b"b").unwrap_err().kind(), io::ErrorKind::InvalidData);
         let error = store
             .transaction_scope_with_publish(
@@ -241,6 +265,21 @@ fn selected_payload_and_recovery_both_detect_corruption() -> io::Result<()> {
             )
             .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        for (key, expected) in [
+            (b"b".as_slice(), io::ErrorKind::InvalidData),
+            (b"missing", io::ErrorKind::NotFound),
+        ] {
+            let error = store
+                .transaction_scope_with_publish(
+                    |view| {
+                        view.entry(key).ok_or(io::ErrorKind::NotFound)?;
+                        Ok((vec![], ()))
+                    },
+                    || panic!("failed lookup published"),
+                )
+                .unwrap_err();
+            assert_eq!(error.kind(), expected);
+        }
         assert_eq!(db.get(b"a")?, Some(b"one".to_vec()));
         drop(store);
         assert!(matches!(DiskStore::open(dir), Err(e) if e.kind() == io::ErrorKind::InvalidData));
@@ -372,19 +411,87 @@ fn incomplete_compaction_never_supersedes_the_live_file() -> io::Result<()> {
 }
 
 #[cfg(feature = "search")]
+fn book_count(indexes: &mut Indexes, store: &DiskStore, query: &[u8]) -> io::Result<usize> {
+    let (total, _) = indexes.search(store, b"books", query, 0, 10, |previous, visit| {
+        store.index_snapshot(previous, visit)
+    })?;
+    Ok(total)
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn typed_edits_commit_search_projections_with_their_sources() -> io::Result<()> {
+    with_dir("typed-search", |dir| {
+        {
+            let store = Arc::new(DiskStore::open_tiered(dir, 4096)?);
+            let db = Native::new(store.as_ref());
+            let typed = TypedStore::<str, Vec<u8>, _>::from_bytes(store.clone());
+            let mut indexes = Indexes::default();
+            indexes.create(
+                store.as_ref(),
+                b"books",
+                b"hash",
+                b"book:",
+                &[b"title", b"title", b"text"],
+            )?;
+            db.hset(b"template", b"title", b"green")?;
+            let green = store.native_read(b"template", |row| row.unwrap().to_vec())?;
+            let offset = green.windows(5).position(|s| s == b"green").unwrap();
+            typed.set_owned("book:a", green.clone())?;
+            assert_eq!(book_count(&mut indexes, &store, b"green")?, 1);
+
+            let deadline = Instant::now() + Duration::from_secs(60);
+            typed.update("book:a", |row| {
+                let mut bytes = row.unwrap().value.to_vec();
+                bytes[offset..offset + 5].copy_from_slice(b"amber");
+                Ok((Change::until(bytes, deadline), ()))
+            })?;
+            assert_eq!(book_count(&mut indexes, &store, b"green")?, 0);
+            assert_eq!(book_count(&mut indexes, &store, b"amber")?, 1);
+
+            let log = dir.join("state.wal");
+            let before = fs::metadata(&log)?.len();
+            let error = typed
+                .update_field::<5>("book:a", offset, |field| {
+                    *field = *b"black";
+                    Err(io::ErrorKind::WouldBlock.into())
+                })
+                .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+            assert_eq!(fs::metadata(&log)?.len(), before);
+            assert!(typed.update_field::<5>("book:a", offset, |field| {
+                assert_eq!(field, b"amber");
+                *field = *b"white";
+                Ok(())
+            })?);
+            assert_eq!(store.expiration(b"book:a")?, Some(Some(deadline)));
+            assert_eq!(book_count(&mut indexes, &store, b"amber")?, 0);
+            assert_eq!(book_count(&mut indexes, &store, b"white")?, 1);
+
+            typed.transaction(["book:b", "book:a"], |[dest, source]| {
+                assert!(dest.is_none());
+                assert_eq!(source.unwrap().expires_at, Some(deadline));
+                Ok(([Change::set(green), Change::Delete], ()))
+            })?;
+            assert_eq!(book_count(&mut indexes, &store, b"white")?, 0);
+            assert_eq!(book_count(&mut indexes, &store, b"green")?, 1);
+        }
+        let store = DiskStore::open(dir)?;
+        let mut indexes = Indexes::default();
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 1);
+        assert_eq!(book_count(&mut indexes, &store, b"white")?, 0);
+        assert_eq!(
+            Native::new(&store).hget(b"book:b", b"title")?,
+            Some(b"green".to_vec())
+        );
+        Ok(())
+    })
+}
+
+#[cfg(feature = "search")]
 #[test]
 fn indexed_edits_survive_compaction_and_mode_changes() -> io::Result<()> {
-    use nazo_state::{
-        TypedBackend,
-        native::search::{Indexes, order},
-    };
-
-    fn count(indexes: &mut Indexes, store: &DiskStore, query: &[u8]) -> io::Result<usize> {
-        let (total, _) = indexes.search(store, b"books", query, 0, 10, |previous, visit| {
-            store.index_snapshot(previous, visit)
-        })?;
-        Ok(total)
-    }
+    use nazo_state::{TypedBackend, native::search::order};
 
     with_dir("search", |dir| {
         {
@@ -401,7 +508,7 @@ fn indexed_edits_survive_compaction_and_mode_changes() -> io::Result<()> {
                 &[b"title", b"title", b"text"],
             )?;
             db.hset(b"book:b", b"title", b"green")?;
-            assert_eq!(count(&mut indexes, &store, b"green")?, 2);
+            assert_eq!(book_count(&mut indexes, &store, b"green")?, 2);
             assert_eq!(store.cached_bytes(), 0);
             let deadline = store.native_time_millis() + 60_000;
             db.hfield_expire(b"book:b", &[b"title"], Some(deadline), Default::default())?;
@@ -422,21 +529,21 @@ fn indexed_edits_survive_compaction_and_mode_changes() -> io::Result<()> {
                 store.index_snapshot(previous, &mut |_, _| panic!("unchanged index"))
             })?;
             db.mset(&[(b"book:a", b"text"), (b"book:a", b"last")])?;
-            assert_eq!(count(&mut indexes, &store, b"green")?, 1);
+            assert_eq!(book_count(&mut indexes, &store, b"green")?, 1);
         }
         let store = DiskStore::open(dir)?;
         assert!(store.native_opaque_search_catalog());
         let db = Native::new(&store);
         db.hset(b"book:b", b"title", b"red")?;
         let mut indexes = Indexes::default();
-        assert_eq!(count(&mut indexes, &store, b"green")?, 0);
-        assert_eq!(count(&mut indexes, &store, b"red")?, 1);
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 0);
+        assert_eq!(book_count(&mut indexes, &store, b"red")?, 1);
         let green = store.native_read(b"outside", |row| row.unwrap().to_vec())?;
         let at = Some(Instant::now() + Duration::from_secs(60));
         store.put(b"book:b", &green, at)?;
         store.put(b"book:c", &green, at)?;
-        assert_eq!(count(&mut indexes, &store, b"red")?, 0);
-        assert_eq!(count(&mut indexes, &store, b"green")?, 2);
+        assert_eq!(book_count(&mut indexes, &store, b"red")?, 0);
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 2);
         assert_eq!(store.expiration(b"book:b")?, Some(at));
         assert_eq!(store.remove_many_borrowed(vec![b"book:b", b"book:b"])?, 1);
         assert!(store.delete_bytes(b"book:c")?);
@@ -446,7 +553,7 @@ fn indexed_edits_survive_compaction_and_mode_changes() -> io::Result<()> {
             assert!(order::collect_garbage(read, &removed, store.native_time_millis())?.is_empty());
             Ok((vec![], ()))
         })?;
-        assert_eq!(count(&mut indexes, &store, b"green")?, 0);
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 0);
         Ok(())
     })
 }

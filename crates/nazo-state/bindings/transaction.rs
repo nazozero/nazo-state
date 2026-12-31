@@ -3,7 +3,7 @@
 
 use nazo_state::{
     Change,
-    native::{NativeBackend, decode_string, encode_string},
+    native::{NativeBackend, encode_string, string_bytes},
 };
 use std::{io, time::Duration};
 
@@ -27,7 +27,7 @@ pub(super) fn commit(backend: &impl NativeBackend, args: &[&[u8]]) -> io::Result
             let matches = match flags & 3 {
                 0 => true,
                 1 => row.is_none(),
-                2 => row.as_ref().and_then(|v| decode_string(v.value).ok()) == Some(*expected),
+                2 => row.as_ref().and_then(|v| string_bytes(v.value)) == Some(*expected),
                 _ => return Err(invalid("invalid precondition")),
             };
             if !matches {

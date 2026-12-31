@@ -45,16 +45,16 @@ impl DiskStore {
         })
     }
 
-    /// Count live user keys across logical databases, excluding reserved metadata.
-    pub fn logical_key_count(&self) -> io::Result<usize> {
+    /// Walk live keys at one instant without reading their values from disk.
+    pub fn visit_live_keys(
+        &self,
+        mut visit: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
         self.read(|index| {
-            let now = Instant::now();
-            Ok(index
+            index
                 .rows
-                .table
-                .iter()
-                .filter(|(key, p)| (key.first() != Some(&0xff) || key.len() >= 9) && p.live(now))
-                .count())
+                .live(Instant::now())
+                .try_for_each(|(key, _)| visit(key))
         })
     }
 
@@ -64,13 +64,25 @@ impl DiskStore {
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<()> {
         self.read(|index| {
-            let now = Instant::now();
-            for (k, p) in index.rows.table.iter() {
-                if p.live(now) {
-                    visit(k, &p.load(&index.file)?)?;
-                }
-            }
-            Ok(())
+            index
+                .rows
+                .live(Instant::now())
+                .try_for_each(|(key, pos)| visit(key, &pos.load(&index.file)?))
+        })
+    }
+
+    /// Service SCAN needs only the native type header, even with a TYPE filter.
+    #[doc(hidden)]
+    pub fn scan_key_types(
+        &self,
+        cursor: u64,
+        count: usize,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.read(|index| {
+            index
+                .rows
+                .scan(cursor, count, |key, pos| visit(key, &pos.type_header()))
         })
     }
 

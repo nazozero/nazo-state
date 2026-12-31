@@ -61,6 +61,12 @@ impl Rows {
         });
     }
 
+    pub(super) fn live(&self, now: Instant) -> impl Iterator<Item = (&[u8], &Position)> {
+        self.table
+            .iter()
+            .filter_map(move |(key, pos)| pos.live(now).then_some((key.as_ref(), pos)))
+    }
+
     pub(super) fn scan(
         &self,
         cursor: u64,

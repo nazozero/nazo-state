@@ -127,7 +127,7 @@ fn execute_extended<E: Engine>(
                 return Ok(false);
             }
             let mut n = 0_i64;
-            db.visit_live_rows(&mut |_, _| {
+            db.visit_live_keys(&mut |_| {
                 n += 1;
                 Ok(())
             })?;

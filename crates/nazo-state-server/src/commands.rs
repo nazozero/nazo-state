@@ -831,7 +831,7 @@ fn dispatch<E: Engine>(
             use std::hash::BuildHasher;
             let random = std::hash::RandomState::new();
             let mut chosen = None::<(u64, Vec<u8>)>;
-            adapter.0.visit_live_rows(&mut |key, _| {
+            adapter.0.visit_live_keys(&mut |key| {
                 let rank = random.hash_one(key);
                 if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
                     chosen = Some((rank, key.to_vec()));

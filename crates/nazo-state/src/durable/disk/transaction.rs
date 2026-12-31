@@ -10,13 +10,13 @@ use super::{
 use crate::{EntryRef, TransactionEdit, TransactionRead, TransactionVisitor};
 use bumpalo::Bump;
 use smallvec::SmallVec;
-use std::{cell::Cell, io, time::Instant};
+use std::{cell::OnceCell, io, time::Instant};
 
 struct View<'a> {
     index: &'a Index,
     now: Instant,
     values: Bump,
-    error: Cell<Option<io::Error>>,
+    error: OnceCell<io::Error>,
 }
 
 impl TransactionRead for View<'_> {
@@ -35,7 +35,7 @@ impl TransactionRead for View<'_> {
         match result {
             Ok(row) => Some(row),
             Err(e) => {
-                self.error.set(Some(e));
+                let _ = self.error.set(e);
                 None
             }
         }
@@ -50,13 +50,10 @@ impl TransactionRead for View<'_> {
         self.now
     }
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
-        for (key, pos) in self.index.rows.table.iter() {
-            if pos.live(self.now) {
-                let value = pos.load(&self.index.file)?;
-                visitor(key, EntryRef::borrowed(value.as_slice(), pos.deadline))?;
-            }
-        }
-        Ok(())
+        self.index.rows.live(self.now).try_for_each(|(key, pos)| {
+            let value = pos.load(&self.index.file)?;
+            visitor(key, EntryRef::borrowed(value.as_slice(), pos.deadline))
+        })
     }
     fn visit_stored_keys(
         &self,
@@ -85,13 +82,17 @@ impl DiskStore {
                     index,
                     now: clock.mono,
                     values: Bump::new(),
-                    error: Cell::new(None),
+                    error: OnceCell::new(),
                 };
-                let (edits, result) = run(&view)?;
-                *returned = Some(result);
-                if let Some(error) = view.error.take() {
+                let outcome = run(&view).map(|(edits, result)| {
+                    *returned = Some(result);
+                    edits
+                });
+                // A callback may have treated a failed read as a missing key.
+                if let Some(error) = view.error.into_inner() {
                     return Err(error);
                 }
+                let edits = outcome?;
                 distinct(edits.iter().map(|(key, _)| key.as_slice()))?;
                 Ok(edits)
             },

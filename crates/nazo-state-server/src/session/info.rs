@@ -71,7 +71,7 @@ pub(crate) fn run(
     }
     if section(b"KEYSPACE") && !shared.sentinel_mode() {
         let mut counts = std::collections::BTreeMap::<u64, usize>::new();
-        db.visit_live_rows(&mut |key, _| {
+        db.visit_live_keys(&mut |key| {
             if let Some((id, _)) = nazo_state::DatabaseId::split(key) {
                 *counts.entry(id.0).or_default() += 1;
             }

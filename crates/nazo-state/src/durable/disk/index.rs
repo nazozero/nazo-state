@@ -77,7 +77,7 @@ impl super::DiskStore {
                     frequency: 0,
                     no_evict: false,
                     expires_at: pos.deadline,
-                    value_type: crate::native::value_type(&[ESC, pos.tag]).unwrap_or("string"),
+                    value_type: crate::native::value_type(&pos.type_header()).unwrap_or("string"),
                     encoding: "disk",
                 }
             }))
@@ -86,6 +86,10 @@ impl super::DiskStore {
 }
 
 impl Position {
+    pub(super) fn type_header(&self) -> [u8; 2] {
+        [ESC, self.tag]
+    }
+
     pub(super) fn live(&self, now: Instant) -> bool {
         self.deadline.is_none_or(|t| t > now)
     }
@@ -358,6 +362,7 @@ fn apply(
                     crc: crc32fast::hash(value),
                     tag: match value {
                         [ESC, tag, ..] => *tag,
+                        [ESC] => 0, // A truncated native header is not a string.
                         _ => ESC,
                     },
                     deadline: expires_at.map(|t| deadline(key, t)).transpose()?,

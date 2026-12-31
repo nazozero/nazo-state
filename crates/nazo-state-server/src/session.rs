@@ -564,8 +564,8 @@ impl Session {
             route::Route::Search => Some("-ERR command not supported by disk storage"),
             #[cfg(feature = "lua")]
             route::Route::Scripting => Some("-ERR command not supported by disk storage"),
-            // The staged view can inspect individual keys but cannot sample or
-            // reclaim the cache while EXEC holds the disk writer guard.
+            // Staged values lack resident byte counts. EXEC holds the disk
+            // writer guard, so it cannot sample or reclaim the live cache.
             _ if self.transaction.is_some()
                 && (verb.eq_ignore_ascii_case(b"INFO")
                     || (verb.eq_ignore_ascii_case(b"MEMORY")
@@ -573,6 +573,7 @@ impl Session {
                             sub.eq_ignore_ascii_case(b"PURGE")
                                 || sub.eq_ignore_ascii_case(b"STATS")
                                 || sub.eq_ignore_ascii_case(b"DOCTOR")
+                                || sub.eq_ignore_ascii_case(b"USAGE")
                         }))) =>
             {
                 Some("-ERR disk memory statistics and purge are unavailable inside MULTI")

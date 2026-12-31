@@ -164,7 +164,7 @@ pub(super) fn all_keys(db: &impl Engine, glob: &[u8], out: &mut Vec<u8>) -> io::
     let mut budget = crate::resp::MAX_FRAME.saturating_mul(16);
     let mut array = super::Aggregate::new(out, b'*');
     let mut count = 0;
-    db.visit_live_rows(&mut |key, _| {
+    db.visit_live_keys(&mut |key| {
         if matches(&tokens, key, &mut budget)? {
             array.bytes(key)?;
             count += 1;

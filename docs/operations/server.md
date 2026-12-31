@@ -71,10 +71,17 @@ for a key, excluding filesystem pages. The key index stays in memory in both
 modes. Size the cache for the working set and leave disk space for rewrites.
 
 These modes support standalone service only. Replication, Cluster, Sentinel,
-Search, Lua, BLESS and maxmemory key eviction are unavailable. Use the tiered
-byte budget to control cached payload. `INFO`, `MEMORY STATS`, `MEMORY DOCTOR`
-and `MEMORY PURGE` must run outside MULTI. Keep snapshot filenames distinct
-from the store's reserved names.
+Lua, BLESS and maxmemory key eviction are unavailable. Use the tiered
+byte budget to control cached payload. Run `INFO`, `MEMORY USAGE`, `MEMORY STATS`,
+`MEMORY DOCTOR` and `MEMORY PURGE` outside `MULTI`. Inside a transaction the
+server rejects these commands and `EXEC` discards the transaction. Keep
+snapshot filenames distinct from the store's reserved names.
+
+The disk service rejects Search index commands and refuses to open a directory
+with an embedded Search catalog. With the `search` feature, `FT.SUGADD`,
+`FT.SUGDEL`, `FT.SUGGET` and `FT.SUGLEN` remain available. Each suggestion
+dictionary lives in one key, works inside `MULTI`/`EXEC` and survives restarts
+without a Search index.
 
 ## Configuration files
 

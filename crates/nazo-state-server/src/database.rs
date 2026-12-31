@@ -484,6 +484,11 @@ impl<E: Engine> Engine for Database<'_, E> {
             waiters.lists.pushed(self.id, key);
         }
     }
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.engine.visit_live_keys(&mut |physical| {
+            self.id.logical_key(physical).map_or(Ok(()), &mut *visit)
+        })
+    }
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.engine.visit_live_rows(&mut |physical, value| {
             if let Some(key) = self.id.logical_key(physical) {

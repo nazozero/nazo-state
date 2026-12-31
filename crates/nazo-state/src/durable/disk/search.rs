@@ -69,11 +69,10 @@ impl DiskStore {
             let mut snapshot = order::Snapshot::new(wall, Some(&self.search));
             let mut deadline = None;
             visit(0, None)?;
-            for (key, pos) in index.rows.table.iter() {
-                if !pos.live(now)
-                    || !(order::document_key(key)
-                        || matches!(pos.tag, b'h' | b'H' | b'e' | b'E' | b'j')
-                            && self.search.matches(key))
+            for (key, pos) in index.rows.live(now) {
+                if !(order::document_key(key)
+                    || matches!(pos.tag, b'h' | b'H' | b'e' | b'E' | b'j')
+                        && self.search.matches(key))
                 {
                     continue;
                 }

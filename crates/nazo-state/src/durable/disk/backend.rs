@@ -3,7 +3,9 @@ use super::super::{
     Bytes, Operation, WalOp, absolute_deadline, encode_put, encode_put_many, operation,
     put_operation,
 };
-use super::{Clock, DiskStore, FRAME_HEADER_LEN, encode, index::Row};
+use super::{Clock, DiskStore, FRAME_HEADER_LEN, Index, encode, index::Row};
+#[cfg(feature = "search")]
+use crate::native::{WriteIntent, search::order};
 use crate::{
     Change, DuplicateKey, EntryRef, OwnedBytes, TransactionEdit, TypedBackend,
     native::NativeBackend,
@@ -100,12 +102,46 @@ impl DiskStore {
         self.remove_distinct(&keys)
     }
 
-    fn remove_distinct(&self, keys: &[&[u8]]) -> io::Result<usize> {
-        #[cfg(feature = "search")]
-        use crate::native::search::order;
-        let result = self.write(|index, clock| {
+    // Admit under the writer guard before loading any value or consuming a
+    // callback. A deferred edit can then use the ordinary Search transaction.
+    fn write_unindexed<R>(
+        &self,
+        _keys: &[&[u8]],
+        prepare: impl FnOnce(&Index, Clock) -> io::Result<(Vec<u8>, R)>,
+    ) -> io::Result<R> {
+        self.write(|index, clock| {
             #[cfg(feature = "search")]
-            order::admit_unindexed(&self.search, keys.iter().copied())?;
+            order::admit_unindexed(&self.search, _keys.iter().copied())?;
+            prepare(index, clock)
+        })
+    }
+
+    fn update_value<R, W: OwnedBytes>(
+        &self,
+        key: &[u8],
+        pending: &mut Option<impl FnOnce(Row<'_>) -> (Change<W>, R)>,
+        typed: bool,
+    ) -> io::Result<R> {
+        let mut returned = None;
+        let prepare = |index: &Index, clock: Clock| {
+            let mut bytes = Default::default();
+            let row = index.entry(key, clock.mono, &mut bytes)?;
+            let (change, result) = pending.take().unwrap()(row);
+            returned = Some(result);
+            let op = operation(key, &change, || Ok(clock.times()))?;
+            Ok((encode(op.as_slice())?, ()))
+        };
+        // NativeBackend::native_update is itself the raw path used by Search.
+        if typed {
+            self.write_unindexed(&[key], prepare)?;
+        } else {
+            self.write(prepare)?;
+        }
+        Ok(returned.unwrap())
+    }
+
+    fn remove_distinct(&self, keys: &[&[u8]]) -> io::Result<usize> {
+        let result = self.write_unindexed(keys, |index, clock| {
             let ops: SmallVec<[WalOp; 1]> = keys
                 .iter()
                 .filter(|key| index.live(key, clock.mono).is_some())
@@ -189,7 +225,7 @@ impl NativeBackend for DiskStore {
         key: &[u8],
         f: impl FnOnce(Row<'_>) -> (Change<Vec<u8>>, R),
     ) -> io::Result<R> {
-        self.update_bytes(key, f)
+        self.update_value(key, &mut Some(f), false)
     }
     fn native_transaction<R>(
         &self,
@@ -278,19 +314,42 @@ impl TypedBackend for DiskStore {
         edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
     ) -> io::Result<bool> {
         let mut pending = Some(edit);
-        self.write(|index, clock| {
-            let Some(pos) = index.live(key, clock.mono) else {
-                return Ok((vec![], false));
-            };
-            let mut bytes = pos.load(&index.file)?;
+        let mut apply = |bytes: &mut [u8]| {
             let field = bytes
                 .get_mut(offset..)
                 .and_then(|b| b.first_chunk_mut())
                 .ok_or(io::ErrorKind::InvalidData)?;
-            pending.take().unwrap()(field)?;
+            pending.take().unwrap()(field)
+        };
+        let result = self.write_unindexed(&[key], |index, clock| {
+            let Some(pos) = index.live(key, clock.mono) else {
+                return Ok((vec![], false));
+            };
+            let mut bytes = pos.load(&index.file)?;
+            apply(&mut bytes)?;
             let op = put_operation(key, &bytes, pos.deadline, || Ok(clock.times()))?;
             Ok((encode(&[op])?, true))
-        })
+        });
+        #[cfg(feature = "search")]
+        if result.as_ref().is_err_and(order::deferred) {
+            return self.native_indexed_update(key, WriteIntent::All, |row| {
+                let Some(row) = row else {
+                    return (Change::Keep, Ok(false));
+                };
+                let mut value = row.value.to_vec();
+                if let Err(error) = apply(&mut value) {
+                    return (Change::Keep, Err(error));
+                }
+                (
+                    Change::Put {
+                        value,
+                        expires_at: row.expires_at,
+                    },
+                    Ok(true),
+                )
+            })?;
+        }
+        result
     }
     fn update_bytes<R, W: OwnedBytes>(
         &self,
@@ -298,16 +357,15 @@ impl TypedBackend for DiskStore {
         edit: impl FnOnce(Row<'_>) -> (Change<W>, R),
     ) -> io::Result<R> {
         let mut pending = Some(edit);
-        let mut returned = None;
-        self.write(|index, clock| {
-            let mut bytes = Default::default();
-            let row = index.entry(key, clock.mono, &mut bytes)?;
-            let (change, result) = pending.take().unwrap()(row);
-            returned = Some(result);
-            let op = operation(key, &change, || Ok(clock.times()))?;
-            Ok((encode(op.as_slice())?, ()))
-        })?;
-        Ok(returned.unwrap())
+        let result = self.update_value(key, &mut pending, true);
+        #[cfg(feature = "search")]
+        if result.as_ref().is_err_and(order::deferred) {
+            return self.native_indexed_update(key, WriteIntent::All, |row| {
+                let (change, out) = pending.take().unwrap()(row);
+                (change.map(Into::into), out)
+            });
+        }
+        result
     }
     fn transaction_bytes<const N: usize, R, W: OwnedBytes>(
         &self,
@@ -317,7 +375,7 @@ impl TypedBackend for DiskStore {
         distinct(keys.iter().copied())?;
         let mut pending = Some(edit);
         let mut returned = None;
-        self.write(|index, clock| {
+        let result = self.write_unindexed(&keys, |index, clock| {
             let values = index.many(&keys, clock.mono)?;
             let rows = std::array::from_fn(|i| {
                 values[i]
@@ -333,7 +391,19 @@ impl TypedBackend for DiskStore {
                 }
             }
             Ok((encode(&ops)?, ()))
-        })?;
+        });
+        #[cfg(feature = "search")]
+        if result.as_ref().is_err_and(order::deferred) {
+            return self.native_indexed_transaction(&keys, |rows| {
+                let (changes, out) = pending.take().unwrap()(std::array::from_fn(|i| rows[i]));
+                let edits = changes
+                    .into_iter()
+                    .map(|change| TransactionEdit::Value(change.map(Into::into)))
+                    .collect();
+                Ok((edits, out))
+            });
+        }
+        result?;
         Ok(returned.unwrap())
     }
 }

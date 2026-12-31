@@ -258,6 +258,14 @@ fn authenticated_pipeline_uses_the_same_admission_and_scan_as_other_modes() {
         ],
         b"+OK\r\n:1\r\n*2\r\n$1\r\n0\r\n*1\r\n$1\r\na\r\n:2\r\n",
     );
+    expect(
+        &mut client,
+        &[
+            &[b"HSET", b"h", b"f", b"v"],
+            &[b"SCAN", b"0", b"COUNT", b"64", b"TYPE", b"hash"],
+        ],
+        b":1\r\n*2\r\n$1\r\n0\r\n*1\r\n$1\r\nh\r\n",
+    );
 }
 
 #[test]
@@ -337,6 +345,36 @@ fn unsupported_commands_do_not_publish_or_commit_queued_writes() {
     store
         .visit_live_rows(|_, _| panic!("unexpected durable catalog row"))
         .unwrap();
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn suggestion_dictionary_commits_and_reopens_without_a_search_catalog() {
+    let dir = Directory::new();
+    {
+        let server = Server::start_disk(&dir.0, 0);
+        expect(
+            &mut server.connect(),
+            &[
+                &[b"FT.SUGADD", b"dict", b"old", b"1"],
+                &[b"MULTI"],
+                &[b"ft.sugadd", b"dict", b"new", b"2", b"PAYLOAD", b"\0id"],
+                &[b"FT.SUGDEL", b"dict", b"old"],
+                &[b"FT.SUGLEN", b"dict"],
+                &[b"EXEC"],
+            ],
+            b":1\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n:2\r\n:1\r\n:1\r\n",
+        );
+    }
+    let reopened = Server::start_disk(&dir.0, 4096);
+    expect(
+        &mut reopened.connect(),
+        &[
+            &[b"FT.SUGLEN", b"dict"],
+            &[b"FT.SUGGET", b"dict", b"ne", b"WITHPAYLOADS"],
+        ],
+        b":1\r\n*2\r\n$3\r\nnew\r\n$3\r\n\0id\r\n",
+    );
 }
 
 #[test]
@@ -430,6 +468,12 @@ fn memory_probes_only_charge_cached_values_and_do_not_admit_cold_keys() {
         );
         let cold = usage(&mut client);
         assert!(cold > 0);
+        expect(
+            &mut client,
+            &[&[b"MULTI"], &[b"memory", b"usage", b"k"], &[b"EXEC"]],
+            b"+OK\r\n-ERR disk memory statistics and purge are unavailable inside MULTI\r\n-EXECABORT Transaction discarded because of previous errors.\r\n",
+        );
+        assert_eq!(usage(&mut client), cold);
         expect(
             &mut client,
             &[&[b"OBJECT", b"ENCODING", b"k"]],

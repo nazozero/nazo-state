@@ -21,6 +21,17 @@ Future<void> checkCommands(NazoState db) async {
   );
   check((await db.execute('pttl', [key]) as int) > 0, 'pttl');
   check(await db.execute('persist', [key]) == true, 'persist');
+  try {
+    await db.transaction((tx) async {
+      check(await tx.get<String>(key) == 'abc', 'transaction read');
+      tx.set(key, 'stale');
+      await db.delete(key);
+      await db.setHash(key, {'f': 'new'});
+    });
+    throw StateError('Transaction overwrote a hash');
+  } on NazoConflict {
+    check(await db.getField<String>(key, 'f') == 'new', 'type change');
+  }
   check(await call('decr', ['num', '3']) == -3, 'decr');
   check(await call('rpush', ['list', 'a', 'b']) == 2, 'rpush');
   final values = await call('lrange', ['list', '0', '-1']) as List;

@@ -162,8 +162,8 @@ impl Engine for Disk {
             .native_expire_if(key, at, |entry| Ok(getex_change(out, entry, at)))?;
         Ok(())
     }
-    fn logical_key_count(&self) -> io::Result<usize> {
-        self.store.logical_key_count()
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.store.visit_live_keys(visit)
     }
     fn visit_live_rows(&self, visit: &mut LiveRowVisitor<'_>) -> io::Result<()> {
         self.store.visit_live_rows(visit)
@@ -175,7 +175,7 @@ impl Engine for Disk {
         count: usize,
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        self.store.scan_keys(cursor, count, visit)
+        self.store.scan_key_types(cursor, count, visit)
     }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
         self.store.key_memory(key)

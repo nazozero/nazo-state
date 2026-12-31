@@ -47,7 +47,7 @@ pub trait Engine {
     /// than the nine-byte database namespace prefix and cannot be user keys.
     fn logical_key_count(&self) -> io::Result<usize> {
         let mut count = 0;
-        self.visit_live_rows(&mut |key, _| {
+        self.visit_live_keys(&mut |key| {
             if nazo_state::DatabaseId::split(key).is_some() {
                 count += 1;
             }
@@ -327,6 +327,9 @@ pub trait Engine {
         ))
     }
 
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.visit_live_rows(&mut |key, _| visit(key))
+    }
     fn visit_live_rows(&self, _visit: &mut LiveRowVisitor<'_>) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -412,6 +415,8 @@ pub trait Engine {
         Ok(0)
     }
 
+    /// The second argument is only guaranteed to contain enough bytes for
+    /// native::value_type. Disk scans never fetch a payload for a type filter.
     fn scan_keys(
         &self,
         _id: u64,

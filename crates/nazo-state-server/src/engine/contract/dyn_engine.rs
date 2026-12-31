@@ -313,6 +313,7 @@ define_dyn_engine! {
         fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache>;
         #[cfg(feature = "search")]
         fn search_indexing_options(&self) -> nazo_state::native::search::IndexingOptions;
+        fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()>;
         fn visit_live_rows(&self, visit: &mut LiveRowVisitor<'_>) -> io::Result<()>;
         #[cfg(feature = "search")]
         fn index_snapshot(&self, previous: &[nazo_state::native::search::ShardStamp], visit: &mut nazo_state::native::search::ShardVisit<'_>) -> io::Result<Vec<nazo_state::native::search::ShardStamp>>;
