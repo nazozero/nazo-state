@@ -2714,8 +2714,8 @@
       "sha256": "096f66802334149927322f156927276c4a35dd97a2bc639a4877339cff2d59cf"
     },
     "crates/nazo-state/tests/unit/journal.rs": {
-      "bytes": 15328,
-      "sha256": "d2070065fa8214f73a77a1358fd4dff1e4221c12a27800e6f020706c29031671"
+      "bytes": 17894,
+      "sha256": "df7838eeb8ad47ec387cde877de1a7f52fb34873a0b1b32578bfb590d7e6579e"
     },
     "crates/nazo-state/tests/unit/journal_fixed.rs": {
       "bytes": 10499,
