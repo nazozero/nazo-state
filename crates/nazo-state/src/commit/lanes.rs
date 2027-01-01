@@ -54,14 +54,19 @@ enum Slot {
     Link(Lane),
 }
 impl Lane {
-    fn starts_at(&mut self, at: u64) -> bool {
-        if matches!(self.0.peek(), Ok(Slot::Link(_))) {
-            let Ok(Slot::Link(next)) = self.0.pop() else {
-                unreachable!()
-            };
-            *self = next;
+    fn peek_start(&mut self) -> u64 {
+        loop {
+            match self.0.peek() {
+                Ok(Slot::Link(_)) => {
+                    let Ok(Slot::Link(next)) = self.0.pop() else {
+                        unreachable!()
+                    };
+                    *self = next;
+                }
+                Ok(Slot::Data(f)) => return f.start,
+                Err(_) => return u64::MAX,
+            }
         }
-        matches!(self.0.peek(), Ok(Slot::Data(f)) if f.start == at)
     }
 }
 // A fenced writer may abandon a full chain. Drain links iteratively
@@ -150,6 +155,7 @@ thread_local! {
     pub(super) static PAUSE: std::cell::Cell<Option<Pause>>=const{std::cell::Cell::new(None)};
     static LANE: RefCell<Option<(usize, Sender)>> = const {RefCell::new(None)};
     static POOL: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+    static HEADS: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
 }
 
 #[repr(align(64))]
@@ -186,39 +192,60 @@ impl State {
     // next_ticket is the collected frontier, which can lag issuance.
     pub(super) fn gather(&mut self, limit: u64) {
         let nlanes = self.lanes.len();
-        if nlanes == 0 {
+        if nlanes == 0 || self.next_ticket >= limit {
             return;
         }
-        while self.next_ticket < limit {
-            let hint = self.last_lane.min(nlanes - 1);
-            let origin = if self.lanes[hint].incoming.starts_at(self.next_ticket) {
-                hint
-            } else {
-                let mut found = None;
-                for offset in 1..nlanes {
-                    let idx = (hint + offset) % nlanes;
-                    if self.lanes[idx].incoming.starts_at(self.next_ticket) {
-                        found = Some(idx);
-                        break;
-                    }
-                }
-                let Some(idx) = found else {
+        // Most short runs come from one producer. Avoid touching scratch space
+        // until we actually need to search another lane.
+        let hint = self.last_lane.min(nlanes - 1);
+        while self.lanes[hint].incoming.peek_start() == self.next_ticket {
+            self.pop_lane(hint);
+            if self.next_ticket >= limit {
+                return;
+            }
+        }
+        if nlanes == 1 {
+            return;
+        }
+
+        // Only this consumer can advance a nonempty head. An empty lane may
+        // publish at any time, so retry unknown heads on a cache miss. Reuse
+        // capacity only: registration can renumber lanes between gathers.
+        HEADS.with_borrow_mut(|heads| {
+            heads.clear();
+            heads.resize(nlanes, u64::MAX);
+            while self.next_ticket < limit {
+                let ticket = self.next_ticket;
+                let origin = heads.iter().position(|&head| head == ticket).or_else(|| {
+                    heads.iter_mut().enumerate().find_map(|(idx, head)| {
+                        if *head == u64::MAX {
+                            *head = self.lanes[idx].incoming.peek_start();
+                        }
+                        (*head == ticket).then_some(idx)
+                    })
+                });
+                let Some(idx) = origin else {
                     break;
                 };
                 self.last_lane = idx;
-                idx
-            };
-            let Ok(Slot::Data(f)) = self.lanes[origin].incoming.0.pop() else {
-                unreachable!()
-            };
-            self.next_ticket = f.end;
-            self.queued_bytes += f.charge;
-            match f.payload {
-                Payload::Single(bytes) if (32..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
-                    self.pending.push(Payload::Return(origin, bytes));
-                }
-                other => self.pending.push(other),
+                self.pop_lane(idx);
+                heads[idx] = self.lanes[idx].incoming.peek_start();
             }
+        });
+    }
+
+    #[inline]
+    fn pop_lane(&mut self, origin: usize) {
+        let Ok(Slot::Data(f)) = self.lanes[origin].incoming.0.pop() else {
+            unreachable!()
+        };
+        self.next_ticket = f.end;
+        self.queued_bytes += f.charge;
+        match f.payload {
+            Payload::Single(bytes) if (32..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
+                self.pending.push(Payload::Return(origin, bytes));
+            }
+            other => self.pending.push(other),
         }
     }
 }

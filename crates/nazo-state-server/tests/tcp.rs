@@ -34,10 +34,14 @@ impl Server {
         if let Some(path) = directory {
             cmd.arg(path);
             if let Some(mode) = mode {
-                cmd.args([
-                    "--appendfsync",
-                    if mode == "write" { "no" } else { "always" },
-                ]);
+                match mode {
+                    "write" => cmd.args(["--appendfsync", "no"]),
+                    "everysec" => cmd.args(["--appendfsync", "everysec"]),
+                    "everysec-ack" => {
+                        cmd.args(["--appendfsync", "everysec", "--ack-after-write", "yes"])
+                    }
+                    _ => cmd.args(["--appendfsync", "always"]),
+                };
             }
         }
         if let Some(count) = count {
@@ -754,4 +758,53 @@ fn stream_ranges_reverse_borrowed_entries_and_preserve_null_shape() {
         )
         .as_bytes(),
     );
+}
+
+#[test]
+fn consecutive_idle_wakeups_survive_resubscription_across_modes() {
+    for mode in [None, Some("everysec"), Some("everysec-ack"), Some("always")] {
+        let dir = mode.map(|_| Directory::new());
+        let server = Server::start_mode(dir.as_ref().map(|d| d.0.as_path()), mode);
+        let mut publisher = server.connect();
+        for _ in 0..2 {
+            let mut sub = server.connect();
+            expect(
+                &mut sub,
+                &[&[b"SUBSCRIBE", b"ch"]],
+                b"*3\r\n$9\r\nsubscribe\r\n$2\r\nch\r\n:1\r\n",
+            );
+            for msg in ["first", "again", "third"] {
+                // The subscriber sends no more requests. Only the wake pipe can
+                // deliver another message after the previous burst was drained.
+                std::thread::sleep(Duration::from_millis(15));
+                expect(
+                    &mut publisher,
+                    &[&[b"PUBLISH", b"ch", msg.as_bytes()]],
+                    b":1\r\n",
+                );
+                let reply = format!("*3\r\n$7\r\nmessage\r\n$2\r\nch\r\n$5\r\n{msg}\r\n");
+                let mut actual = vec![0; reply.len()];
+                sub.read_exact(&mut actual).unwrap();
+                assert_eq!(actual, reply.as_bytes(), "{mode:?}");
+            }
+            drop(sub);
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            let detached = b"*2\r\n$2\r\nch\r\n:0\r\n";
+            let mut reply = vec![0; detached.len()];
+            loop {
+                publisher
+                    .write_all(&frame(&[b"PUBSUB", b"NUMSUB", b"ch"]))
+                    .unwrap();
+                publisher.read_exact(&mut reply).unwrap();
+                if reply == detached {
+                    break;
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "subscriber did not detach"
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
 }

@@ -152,15 +152,6 @@ impl Journal {
         mut frames: impl Iterator<Item = &'a Vec<u8>>,
         sample: SyncSample<'_>,
     ) -> io::Result<()> {
-        if SYNC {
-            return self.append_with_sync::<SYNC>(sample, |file| {
-                write_framed_group(
-                    file,
-                    frames,
-                    if cfg!(target_os = "linux") { 1024 } else { 32 },
-                )
-            });
-        }
         // Small pre-framed records amortize one kernel copy over many WAL frames.
         // Large payloads still use vectored I/O without an extra copy.
         let mut buffer = self.gathered.take();
@@ -175,7 +166,13 @@ impl Journal {
                     return write_framed_group(
                         file,
                         std::iter::once(frame).chain(frames),
-                        if cfg!(target_os = "linux") { 128 } else { 32 },
+                        if !cfg!(target_os = "linux") {
+                            32
+                        } else if SYNC {
+                            1024
+                        } else {
+                            128
+                        },
                     );
                 }
                 let scratch = buffer.get_or_insert_with(|| Box::new([0; 262_144]));

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use crate::test_directory::Directory;
 
 impl Directory {
-    fn committer(&self) -> Committer {
+    pub(super) fn committer(&self) -> Committer {
         Committer::new(Journal::open(&self.0, |_| Ok(())).unwrap())
     }
 }

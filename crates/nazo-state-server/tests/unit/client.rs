@@ -71,7 +71,7 @@ fn batch_wal_completion_isolates_reused_slot_and_propagates_faults() {
     assert_eq!(armed_peer.wal.load(Ordering::Acquire), 1);
     assert_eq!(new_peer.wal.load(Ordering::Acquire), 0);
 
-    let mut ready: Vec<usize> = delivery.take_ready().unwrap().into_iter().collect();
+    let mut ready = delivery.take_ready().unwrap();
     ready.sort_unstable();
     assert_eq!(ready, vec![2, 3]);
 

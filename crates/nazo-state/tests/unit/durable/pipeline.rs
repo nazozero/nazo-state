@@ -27,3 +27,24 @@ fn only_a_cheap_sync_with_spare_workers_can_skip_waiting() {
         assert_eq!(limited.duration(peers), short);
     }
 }
+
+#[test]
+fn only_sustained_backlog_extends_a_measured_short_wait() {
+    let mut window = SyncWindow::new(16);
+    let wait = |w: &SyncWindow, peers| w.batch_window(w.duration(peers), 8);
+    assert_eq!(wait(&window, 128), SyncWindow::SHORT);
+    window.observe(Duration::from_micros(19));
+    assert_eq!(wait(&window, 8), Duration::ZERO);
+    assert_eq!(
+        window.batch_window(window.duration(128), 7),
+        SyncWindow::SHORT
+    );
+    assert_eq!(window.duration(128), SyncWindow::SHORT);
+    assert_eq!(wait(&window, 128), Duration::from_micros(70));
+    window.observe(Duration::from_micros(20));
+    assert_eq!(wait(&window, 128), SyncWindow::SHORT);
+    for _ in 0..3 {
+        window.observe(Duration::from_millis(2));
+    }
+    assert_eq!(wait(&window, 128), Duration::from_micros(200));
+}
