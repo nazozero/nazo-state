@@ -86,7 +86,10 @@ opener rescans the same locked file through the last frame needed by the keys th
 remain unresolved at the end of the first pass. A later full replacement or delete
 can eliminate a key from that set. The first pass still validates the complete log.
 It reconstructs the required bodies and field edits before repairing a torn
-tail or admitting a caller. This can add a sequential scan at startup.
+tail or admitting a caller. A change in value length can require another
+scan from the saved base image. If a legacy zero-length renewal refers to
+an image skipped during reconstruction, that scan checks the prefix as it
+was at renewal time, even if a later write replaced the value.
 
 A fixed-width edit smaller than its enclosing value can record its offset and
 new bytes. A finite row uses this representation when the handle's fixed

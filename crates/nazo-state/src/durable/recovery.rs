@@ -23,7 +23,8 @@ struct Pending {
     value_len: Option<NonZeroUsize>,
     history: History,
     materialized: bool,
-    last_put: u64,
+    verify_prefix: bool,
+    replay_from: u64,
 }
 
 // The last required frame and the physical predecessor are needed in disjoint
@@ -188,18 +189,18 @@ impl<'a> Recovery<'a> {
                 }
                 Ok(())
             })?;
-            // Length-changing redos can reach the required final size from
-            // a skipped base. Replay just those keys from their last full
-            // image. Ordinary fixed-width renewal recovery stays two-pass.
+            // A skipped base may reach the final size through a resize, or
+            // need its edited bytes checked against a legacy renewal marker.
+            // Ordinary fixed-width renewal recovery stays two-pass.
             let mut missing: HashMap<_, _> = waiting
                 .iter_mut()
-                .filter(|(_, row)| !row.materialized)
+                .filter(|(_, row)| !row.materialized || row.verify_prefix)
                 .map(|(key, row)| (key.as_slice(), row))
                 .collect();
             if !missing.is_empty() {
                 rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
                     if let Some(row) = missing.get_mut(op.key())
-                        && seq >= row.last_put
+                        && seq >= row.replay_from
                     {
                         rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
                     }
@@ -502,7 +503,8 @@ fn first(
                     value_len,
                     history: History::Through(end),
                     materialized: false,
-                    last_put: 0,
+                    verify_prefix: false,
+                    replay_from: 0,
                 },
             );
         }
@@ -634,6 +636,14 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
     Ok(())
 }
 impl Pending {
+    fn record_base(&mut self, seq: u64, materialized: bool) {
+        // A later replacement must not bypass an earlier deferred check.
+        if !self.verify_prefix {
+            self.replay_from = seq;
+        }
+        self.materialized = materialized;
+    }
+
     // A full container delta starts a new history. Incremental deltas
     // must match the physical predecessor even when it is not materialized.
     fn rebuild_delta(
@@ -655,8 +665,7 @@ impl Pending {
             apply()?;
         }
         if full {
-            self.last_put = seq;
-            self.materialized = true;
+            self.record_base(seq, true);
         }
         self.history = History::Present(len, stamp);
         Ok(())
@@ -690,8 +699,7 @@ fn rebuild(
             } else if row.materialized {
                 table.restore(key, None, None, false);
             }
-            row.materialized = keep;
-            row.last_put = seq;
+            row.record_base(seq, keep);
             row.history = History::Present(len, expires_at);
         }
         Operation::Delete { key } => {
@@ -718,14 +726,17 @@ fn rebuild(
             no_evict,
         } => {
             let old = match &mut row.history {
-                History::Present(len, _)
-                    if *len != value_len
-                        && !(value_len == 0
-                            && row.materialized
-                            && table
-                                .read(key, |v| v.is_some_and(ByteStore::legacy_vector_length))) =>
-                {
-                    return Err(invalid("renewal length mismatch"));
+                History::Present(len, old) if *len != value_len => {
+                    // An intervening field edit may have created the prefix
+                    // after the full image. Check the bytes at renewal time.
+                    match (value_len, row.materialized) {
+                        (0, false) => row.verify_prefix = true,
+                        (0, true)
+                            if table
+                                .read(key, |v| v.is_some_and(ByteStore::legacy_vector_length)) => {}
+                        _ => return Err(invalid("renewal length mismatch")),
+                    }
+                    old
                 }
                 History::Present(_, old) | History::Vector(old) => old,
                 _ => return Err(invalid("renewal lacks a predecessor")),

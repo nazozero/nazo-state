@@ -892,6 +892,74 @@ fn raw_vector_prefix_renewal_uses_physical_length_for_field_edits() -> io::Resul
 }
 
 #[test]
+fn legacy_renewal_checks_the_edited_prefix_before_a_resize() -> io::Result<()> {
+    for (marker, replace) in [(b'v', false), (b'w', false), (b'v', true), (b'w', true)] {
+        let dir = &test_directory::Directory::new().0;
+        let mut journal = Journal::open(dir, |_| Ok(()))?;
+        let key = Bytes(b"raw");
+        let prefix = [crate::native::ESC, marker];
+        let stamp = SystemTime::UNIX_EPOCH;
+        let mut ops = vec![
+            Operation::Put {
+                key,
+                value: Bytes(b"abc"),
+                no_evict: false,
+                expires_at: Some(stamp),
+            },
+            Operation::TimedField {
+                key,
+                offset: 0,
+                bytes: Bytes(&prefix),
+                expires_at: stamp,
+            },
+            Operation::Renew {
+                key,
+                value_len: 0,
+                expires_at: None,
+                no_evict: false,
+            },
+            Operation::Suffix {
+                key,
+                old_len: 3,
+                prefix: 3,
+                bytes: Bytes(b"d"),
+                expires_at: None,
+            },
+        ];
+        if replace {
+            // A subsequent full image of the final size can be loaded on
+            // the second pass. It cannot validate the earlier renewal.
+            ops.extend([
+                Operation::Put {
+                    key,
+                    value: Bytes(b"next"),
+                    no_evict: false,
+                    expires_at: Some(stamp),
+                },
+                Operation::Renew {
+                    key,
+                    value_len: 4,
+                    expires_at: None,
+                    no_evict: false,
+                },
+            ]);
+        }
+        for op in ops {
+            journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
+        }
+        drop(journal);
+        let result = WriteStore::open(dir);
+        if marker == b'v' {
+            let expected = if replace { b"next" } else { b"\xffvcd" };
+            result?.read(key.0, |v| assert_eq!(v, Some(expected.as_slice())))?;
+        } else {
+            assert_eq!(result.err().unwrap().kind(), io::ErrorKind::InvalidData);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn legacy_zero_length_rejects_unrelated_rows_and_out_of_bounds_edits() -> io::Result<()> {
     for (marker, offset) in [(b'w', 1), (b'v', 3)] {
         let fixture = test_directory::Directory::new();
