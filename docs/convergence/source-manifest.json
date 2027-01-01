@@ -2058,8 +2058,8 @@
       "sha256": "fe62c5a949ee69f2bb8a55c87183c14e05e7f838d6d9ea897b70aba990f1874c"
     },
     "crates/nazo-state/src/native/field_expiry.rs": {
-      "bytes": 17338,
-      "sha256": "174f92daad196b2e53e450a5c30fcdb9be6f243dfa1a0a816ed271b4af335f71"
+      "bytes": 18005,
+      "sha256": "13608a5cc657b6867b55e9189853d07ba050781071747d762971e44d47fecabc"
     },
     "crates/nazo-state/src/native/geo.rs": {
       "bytes": 8800,
@@ -2530,8 +2530,8 @@
       "sha256": "12850afcb0da116fc2647464132ca036e60c0239f14c0f3b09135375c98b2950"
     },
     "crates/nazo-state/tests/disk_maintenance.rs": {
-      "bytes": 10909,
-      "sha256": "9b45640479d0ffbc9c0ab24cd9c80b1dab40cb8abca5a47d86d6c040a0a04533"
+      "bytes": 12404,
+      "sha256": "d144d4cd99ce8e6ad9ad7f561782fe1ff1944dcc26a1439f8561b8cbf73ac564"
     },
     "crates/nazo-state/tests/disk_tier.rs": {
       "bytes": 8773,

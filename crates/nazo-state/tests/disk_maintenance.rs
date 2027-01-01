@@ -277,3 +277,48 @@ fn timed_members_survive_rewrite_and_are_swept_after_reopen() -> io::Result<()> 
         Ok(())
     })
 }
+
+#[test]
+fn opaque_prefixes_do_not_block_expiry_or_hide_read_failures() -> io::Result<()> {
+    use nazo_state::native::Native;
+    with_store("opaque", |store, dir| {
+        for tag in b"eEuU" {
+            store.put(&[*tag], &[0xff, *tag, 1], None)?;
+        }
+        let db = Native::new(&store);
+        db.hset(b"z", b"f", b"v")?;
+        db.hfield_expire(
+            b"z",
+            &[b"f"],
+            Some(store.native_time_millis() + 100),
+            Default::default(),
+        )?;
+        drop(store);
+        let store = DiskStore::open(dir)?;
+        thread::sleep(Duration::from_millis(120));
+        store.sweep()?;
+        assert!(store.expiration(b"z")?.is_none());
+        for tag in b"eEuU" {
+            store.native_read(&[*tag], |value| {
+                assert_eq!(value, Some([0xff, *tag, 1].as_slice()))
+            })?;
+        }
+
+        // A real read error happens before the timer can inspect the payload.
+        let marker = b"\xffeopaque-value";
+        store.put(b"a", marker, None)?;
+        let wal = dir.join("state.wal");
+        let offset = fs::read(&wal)?
+            .windows(marker.len())
+            .position(|w| w == marker)
+            .unwrap();
+        let mut file = fs::OpenOptions::new().write(true).open(wal)?;
+        file.seek(SeekFrom::Start(offset as u64))?;
+        file.write_all(b"!")?;
+        assert_eq!(
+            store.sweep().unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        Ok(())
+    })
+}

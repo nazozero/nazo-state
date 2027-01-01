@@ -279,7 +279,19 @@ impl Scheduler {
                         if !stream && !ordinary {
                             return Ok((Change::Keep, (Some(ordinary_resume), false)));
                         }
-                        let (mut change, next) = expire_subkeys(entry.value, now)?;
+                        // Disk indexes only the tag. Opaque bytes can share a
+                        // timed collection prefix without being a collection.
+                        // The backend verifies the read before calling this edit.
+                        let (mut change, next) = match expire_subkeys(entry.value, now) {
+                            Err(e)
+                                if raw.is_none()
+                                    && !stream
+                                    && e.kind() == io::ErrorKind::InvalidData =>
+                            {
+                                return Ok((Change::Keep, (None, false)));
+                            }
+                            result => result?,
+                        };
                         if let Change::Put { expires_at, .. } = &mut change {
                             *expires_at = entry.expires_at;
                         }
