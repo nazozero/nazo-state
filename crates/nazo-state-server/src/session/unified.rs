@@ -284,10 +284,10 @@ impl Session {
         if crate::sentinel::enabled() {
             return Ok(false);
         }
-        // BLESS is a native command, but disk has no key-eviction metadata.
-        // Let the ordinary session path reject it after permission checks.
+        // Check eviction metadata support after authorization. The session
+        // also parks the client while the maintenance thread checkpoints.
         #[cfg(feature = "disk")]
-        if E::DISK && name == b"BLESS" {
+        if E::DISK && matches!(name, b"BLESS" | b"OBJECT" | b"NZCHECKPOINT") {
             return Ok(false);
         }
         let last = *ctx.last_cmd_id;

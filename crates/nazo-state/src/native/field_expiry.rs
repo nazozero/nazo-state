@@ -127,7 +127,7 @@ impl Scheduler {
         );
     }
 
-    fn note(&self, key: &[u8]) {
+    pub(crate) fn note(&self, key: &[u8]) {
         let mut state = self.state.lock();
         if let Some((key, alarm)) = state.alarms.get_key_value(key) {
             if alarm.at == 0 {
@@ -167,7 +167,7 @@ impl Scheduler {
         );
         keys
     }
-    fn schedule(self: &Arc<Self>, key: Arc<[u8]>, at: u64, signal: Arc<ChangeSignal>) {
+    fn schedule(self: &Arc<Self>, key: Arc<[u8]>, at: u64, signal: Option<Arc<ChangeSignal>>) {
         {
             let mut state = self.state.lock();
             let at = if let Some(old) = state.alarms.remove(&key) {
@@ -180,13 +180,14 @@ impl Scheduler {
                 key.clone(),
                 Alarm {
                     at,
-                    _signal: Some(signal.clone()),
+                    _signal: signal.clone(),
                 },
             );
             state.order.insert((at, key.clone()));
             self.next
                 .store(state.order.first().unwrap().0, Ordering::Release);
         }
+        let Some(signal) = signal else { return };
         let queue = Arc::downgrade(self);
         signal.attach(Arc::new(move || {
             if let Some(queue) = queue.upgrade() {
@@ -196,7 +197,7 @@ impl Scheduler {
     }
     fn sweep_ready(
         self: &Arc<Self>,
-        raw: &ByteStore,
+        raw: Option<&ByteStore>,
         backend: &impl NativeBackend,
         now: u64,
         budget: usize,
@@ -228,7 +229,7 @@ impl Scheduler {
         let keys = self.ready(now, budget);
         let mut count = 0;
         for (index, key) in keys.iter().enumerate() {
-            let signal = raw.change_signal(key.clone());
+            let signal = raw.map(|raw| raw.change_signal(key.clone()));
             let _peek = crate::AccessNoTouch::enter();
             let mut alarm = None;
             let staged = backend
@@ -264,46 +265,51 @@ impl Scheduler {
                 });
             drop(_peek);
             let next = staged.unwrap_or_else(|| {
-                backend
-                    .native_update(key, |entry| {
-                        let result = (|| {
-                            let Some(entry) = entry else {
-                                // Removing an obsolete advisory alarm is not an active
-                                // expiry visit when ordinary maintenance is disabled.
-                                return Ok((Change::Keep, (None, ordinary)));
-                            };
-                            let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
-                            if stream && !idmp_due {
-                                return Ok((Change::Keep, (Some(idmp_next), false)));
-                            }
-                            if !stream && !ordinary {
-                                return Ok((Change::Keep, (Some(ordinary_resume), false)));
-                            }
-                            let (mut change, next) = expire_subkeys(entry.value, now)?;
-                            if let Change::Put { expires_at, .. } = &mut change {
-                                *expires_at = entry.expires_at;
-                            }
-                            let next = next.map(|at| wake_at(at, entry.expires_at));
-                            Ok((change, (next, true)))
-                        })();
-                        match result {
-                            Ok((change, next)) => (change, Ok(next)),
-                            Err(error) => (Change::Keep, Err(error)),
+                let edit = |entry: Option<crate::EntryRef<'_, [u8]>>| {
+                    let result = (|| {
+                        let Some(entry) = entry else {
+                            // Removing an obsolete advisory alarm is not an active
+                            // expiry visit when ordinary maintenance is disabled.
+                            return Ok((Change::Keep, (None, ordinary)));
+                        };
+                        let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
+                        if stream && !idmp_due {
+                            return Ok((Change::Keep, (Some(idmp_next), false)));
                         }
-                    })
-                    .and_then(|r| r)
+                        if !stream && !ordinary {
+                            return Ok((Change::Keep, (Some(ordinary_resume), false)));
+                        }
+                        let (mut change, next) = expire_subkeys(entry.value, now)?;
+                        if let Change::Put { expires_at, .. } = &mut change {
+                            *expires_at = entry.expires_at;
+                        }
+                        let next = next.map(|at| wake_at(at, entry.expires_at));
+                        Ok((change, (next, true)))
+                    })();
+                    match result {
+                        Ok((change, next)) => (change, Ok(next)),
+                        Err(error) => (Change::Keep, Err(error)),
+                    }
+                };
+                if raw.is_some() {
+                    backend.native_update(key, edit)?
+                } else {
+                    backend.native_indexed_update(key, super::WriteIntent::All, edit)?
+                }
             });
             match next {
                 Ok((next, visited)) => {
                     count += usize::from(visited);
                     if let Some(at) = next {
                         self.schedule(key.clone(), at, signal);
-                    } else {
+                    } else if let (Some(raw), Some(signal)) = (raw, signal) {
                         raw.forget_signal(key, &signal);
                     }
                 }
                 Err(error) => {
-                    raw.forget_signal(key, &signal);
+                    if let (Some(raw), Some(signal)) = (raw, signal) {
+                        raw.forget_signal(key, &signal);
+                    }
                     for pending in &keys[index..] {
                         self.note(pending);
                     }
@@ -348,21 +354,14 @@ impl ByteStore {
         self.native_expiry.get_or_init(Default::default).note(key);
     }
     pub(crate) fn set_active_expiry(&self, enabled: bool) {
-        let queue = self.native_expiry.get_or_init(Default::default);
-        let _running = queue.running.lock();
-        if !queue.enabled.swap(enabled, Ordering::AcqRel) && enabled {
-            queue.resume_ordinary();
-        }
+        self.native_expiry
+            .get_or_init(Default::default)
+            .set_active(enabled);
     }
     pub(crate) fn active_expiry_enabled(&self) -> bool {
-        self.native_expiry.get().is_none_or(|queue| {
-            let enabled = queue.enabled.load(Ordering::Acquire);
-            #[cfg(feature = "replication")]
-            let enabled = enabled && !queue.replica.load(Ordering::Acquire);
-            enabled
-                && (queue.pause_until.load(Ordering::Acquire) == 0
-                    || !queue.paused(self.native_time_millis()))
-        })
+        self.native_expiry
+            .get()
+            .is_none_or(|queue| queue.active(self))
     }
     #[cfg(feature = "replication")]
     pub(crate) fn set_replica_mode(&self, replica: bool) {
@@ -385,23 +384,14 @@ impl ByteStore {
             .is_some_and(|queue| queue.pause_until.load(Ordering::Acquire) != 0)
     }
     pub(crate) fn lazy_expiry_enabled(&self) -> bool {
-        self.native_expiry.get().is_none_or(|queue| {
-            #[cfg(feature = "replication")]
-            if queue.replica.load(Ordering::Acquire) {
-                return false;
-            }
-            queue.pause_until.load(Ordering::Acquire) == 0
-                || !queue.paused(self.native_time_millis())
-        })
+        self.native_expiry
+            .get()
+            .is_none_or(|queue| queue.lazy(|| self.native_time_millis()))
     }
     pub(crate) fn set_expiry_pause(&self, until: u64) {
-        let queue = self.native_expiry.get_or_init(Default::default);
-        let _running = queue.running.lock();
-        let previous = queue.pause_until.swap(until, Ordering::AcqRel);
-        // A paused sweep may have parked ordinary alarms at the old deadline.
-        if until < previous || until == 0 || until <= self.native_time_millis() {
-            queue.resume_ordinary();
-        }
+        self.native_expiry
+            .get_or_init(Default::default)
+            .pause(self, until);
     }
     pub(crate) fn mark_native_expiry_rebuild(&self) {
         self.native_expiry_rebuild.store(true, Ordering::Release);
@@ -419,33 +409,75 @@ impl ByteStore {
         budget: usize,
         sweep_keys: impl FnOnce() -> io::Result<()>,
     ) -> io::Result<usize> {
-        let queue = self.native_expiry.get_or_init(Default::default);
-        let Some(_running) = queue.running.try_lock() else {
+        self.native_expiry.get_or_init(Default::default).sweep(
+            Some(self),
+            backend,
+            budget,
+            sweep_keys,
+        )
+    }
+}
+
+impl Scheduler {
+    pub(crate) fn set_active(&self, enabled: bool) {
+        let _running = self.running.lock();
+        if !self.enabled.swap(enabled, Ordering::AcqRel) && enabled {
+            self.resume_ordinary();
+        }
+    }
+    pub(crate) fn active(&self, backend: &impl NativeBackend) -> bool {
+        self.enabled.load(Ordering::Acquire) && self.lazy(|| backend.native_time_millis())
+    }
+    pub(crate) fn lazy(&self, now: impl FnOnce() -> u64) -> bool {
+        #[cfg(feature = "replication")]
+        if self.replica.load(Ordering::Acquire) {
+            return false;
+        }
+        self.pause_until.load(Ordering::Acquire) == 0 || !self.paused(now())
+    }
+    pub(crate) fn pause(&self, backend: &impl NativeBackend, until: u64) {
+        let _running = self.running.lock();
+        let previous = self.pause_until.swap(until, Ordering::AcqRel);
+        // A paused sweep may have parked ordinary alarms at the old deadline.
+        if until < previous || until == 0 || until <= backend.native_time_millis() {
+            self.resume_ordinary();
+        }
+    }
+    pub(crate) fn sweep(
+        self: &Arc<Self>,
+        raw: Option<&ByteStore>,
+        backend: &impl NativeBackend,
+        budget: usize,
+        sweep_keys: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<usize> {
+        let Some(_running) = self.running.try_lock() else {
             return Ok(0);
         };
-        let ordinary_enabled = queue.enabled.load(Ordering::Acquire);
+        let ordinary_enabled = self.enabled.load(Ordering::Acquire);
         #[cfg(feature = "replication")]
-        let ordinary_enabled = ordinary_enabled && !queue.replica.load(Ordering::Acquire);
-        if self.native_expiry_rebuild.swap(false, Ordering::AcqRel) {
-            let scanned = self.visit_live_payloads(|key, value| {
+        let ordinary_enabled = ordinary_enabled && !self.replica.load(Ordering::Acquire);
+        if let Some(raw) = raw
+            && raw.native_expiry_rebuild.swap(false, Ordering::AcqRel)
+        {
+            let scanned = raw.visit_live_payloads(|key, value| {
                 if value.has_subexpiry() {
-                    self.note_subexpiry(key);
+                    self.note(key);
                 }
                 Ok(())
             });
             if let Err(error) = scanned {
-                self.mark_native_expiry_rebuild();
+                raw.mark_native_expiry_rebuild();
                 return Err(error);
             }
         }
         let now = backend.native_time_millis();
-        let ordinary = ordinary_enabled && !queue.paused(now);
+        let ordinary = ordinary_enabled && !self.paused(now);
         let ordinary_resume = if ordinary_enabled {
-            queue.pause_until.load(Ordering::Acquire)
+            self.pause_until.load(Ordering::Acquire)
         } else {
             u64::MAX
         };
-        let visited = queue.sweep_ready(self, backend, now, budget, ordinary, ordinary_resume)?;
+        let visited = self.sweep_ready(raw, backend, now, budget, ordinary, ordinary_resume)?;
         if ordinary {
             sweep_keys()?;
         }

@@ -22,7 +22,9 @@ mod transaction;
 #[cfg(feature = "key-watch")]
 mod watch;
 
+use crate::native::field_expiry::Scheduler;
 use index::Index;
+use std::sync::Arc;
 
 // Share the root filename so a different engine cannot silently create a
 // second database here. Only the frame and record codecs are shared.
@@ -92,6 +94,7 @@ pub struct DiskStore {
     dir: PathBuf,
     peak: AtomicUsize,
     compaction: Mutex<()>,
+    expiry: Arc<Scheduler>,
     #[cfg(feature = "search")]
     search: crate::native::search::order::Cache,
     _lock: DirectoryLock,
@@ -108,10 +111,11 @@ impl DiskStore {
     pub fn open_tiered(dir: impl AsRef<Path>, cache_bytes: usize) -> io::Result<Self> {
         let (dir, lock) = journal::lock_directory(dir.as_ref())?;
         let path = dir.join(WAL_NAME);
-        let (writer, index) = match File::options().read(true).write(true).open(&path) {
+        let expiry = Arc::new(Scheduler::default());
+        let (writer, mut index) = match File::options().read(true).write(true).open(&path) {
             Ok(mut file) => {
                 let mut index = Index::new(&path, cache_bytes)?;
-                index.recover(&mut file)?;
+                index.recover(&mut file, &expiry)?;
                 // A crashed compaction cannot supersede a valid root before rename.
                 remove_temporary(&dir)?;
                 file.sync_all()?;
@@ -139,12 +143,14 @@ impl DiskStore {
         }
         #[cfg(feature = "search")]
         let search = index.search_cache()?;
+        index.rows.expiry = Some(expiry.clone());
         let state = State::install(&dir, writer, index)?;
         Ok(Self {
             state: RwLock::new(state),
             dir,
             peak: AtomicUsize::new(0),
             compaction: Mutex::new(()),
+            expiry,
             #[cfg(feature = "search")]
             search,
             _lock: lock,
@@ -157,22 +163,20 @@ impl DiskStore {
 
     fn put_frame(
         &self,
-        mut frame: Vec<u8>,
+        encode: impl FnOnce() -> io::Result<Vec<u8>>,
         clock: Clock,
         _replacements: &[(&[u8], &[u8])],
         _deadline: Option<Instant>,
     ) -> io::Result<()> {
-        let state = self.state.upgradable_read();
-        state.healthy()?;
-        // A concurrent CREATE must not fall between prefix admission and append.
         #[cfg(feature = "search")]
-        if self.search.generation() != 0
-            && _replacements
-                .iter()
-                .any(|(key, _)| self.search.matches(key))
-        {
-            drop(state);
-            drop(frame);
+        let indexed = || {
+            self.search.generation() != 0
+                && _replacements
+                    .iter()
+                    .any(|(key, _)| self.search.matches(key))
+        };
+        #[cfg(feature = "search")]
+        let replace = || {
             use crate::native::search::order;
             if let [(key, value)] = _replacements {
                 return order::borrowed_update(self, key, |_| {
@@ -185,7 +189,22 @@ impl DiskStore {
                     )
                 });
             }
-            return order::replace_many(self, _replacements);
+            order::replace_many(self, _replacements)
+        };
+        // Avoid building a disposable WAL frame for indexed replacements.
+        #[cfg(feature = "search")]
+        if indexed() {
+            return replace();
+        }
+        let mut frame = encode()?;
+        let state = self.state.upgradable_read();
+        state.healthy()?;
+        // A concurrent CREATE or move can change admission during encoding.
+        #[cfg(feature = "search")]
+        if indexed() {
+            drop(state);
+            drop(frame);
+            return replace();
         }
         let appended = state.append(&mut frame);
         RwLockUpgradableReadGuard::upgrade(state).publish(appended, &frame, clock, true)

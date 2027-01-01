@@ -81,8 +81,33 @@ final class _Worker extends _Observable {
   }
 
   @override
-  Future<Object?> invoke(String method, List<Uint8List> args) =>
-      _send(method, args);
+  Future<Object?> invoke(String method, List<Uint8List> args) {
+    for (var i = 0; i < args.length; i++) {
+      final part = args[i];
+      if (part.buffer.lengthInBytes > 2 * part.length) {
+        args = _compact(args);
+        break;
+      }
+    }
+    return _send(method, args);
+  }
+
+  // SendPort copies each backing store once. Compact sparse views only when
+  // copying their bytes twice costs less than sending the shared buffer.
+  static List<Uint8List> _compact(List<Uint8List> args) {
+    final used = <ByteBuffer, int>{};
+    for (final part in args) {
+      final buffer = part.buffer;
+      used[buffer] = (used[buffer] ?? 0) + part.length;
+    }
+    return List.generate(args.length, (i) {
+      final part = args[i];
+      final buffer = part.buffer;
+      return buffer.lengthInBytes > 2 * used[buffer]!
+          ? Uint8List.fromList(part)
+          : part;
+    }, growable: false);
+  }
 
   @override
   Future<Object?> _batch(Pointer<Uint8> input, int size) =>

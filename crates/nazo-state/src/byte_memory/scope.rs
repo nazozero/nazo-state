@@ -9,6 +9,7 @@ type ScopeCallback<'a> =
 type ScopeCommit<'a> =
     dyn FnMut(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()> + 'a;
 
+pub type TypeVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 pub type TransactionVisitor<'a> = dyn FnMut(&[u8], EntryRef<'_, [u8]>) -> io::Result<()> + 'a;
 
 /// A borrowed view held under every shard's write guard.
@@ -39,17 +40,47 @@ pub trait TransactionRead {
         crate::native::SetView::Bytes(self.entry(key).map(|entry| entry.value))
     }
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>>;
+    /// Propagate a failed load before invoking user code or making external changes.
+    fn try_entry(&self, key: &[u8]) -> io::Result<Option<EntryRef<'_, [u8]>>> {
+        Ok(self.entry(key))
+    }
+    /// Observe presence and deadline without materializing an on-disk value.
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        Ok(self.try_entry(key)?.map(|entry| entry.expires_at))
+    }
     /// True only for a physically present, expired row in this same snapshot.
     /// This is an observation; it must not reclaim or publish an event.
     /// Authoritative replay views keep those rows valid and return false.
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         (self.entry(key), false)
     }
+    /// Observe a predecessor without interpreting a failed load as absence.
+    fn try_observed_entry(&self, key: &[u8]) -> io::Result<(Option<EntryRef<'_, [u8]>>, bool)> {
+        let row = self.try_entry(key)?;
+        Ok((row, row.is_none() && self.expired(key)))
+    }
     fn expired(&self, key: &[u8]) -> bool {
         self.observed_entry(key).1
     }
     fn command_time(&self) -> Instant;
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()>;
+    /// The second argument may contain only the native type header.
+    fn visit_live_types(&self, visitor: &mut TypeVisitor<'_>) -> io::Result<()> {
+        self.visit(&mut |key, row| visitor(key, row.value))
+    }
+    /// Filter on key and native type before loading each selected value.
+    fn visit_matching(
+        &self,
+        include: &dyn Fn(&[u8], &[u8]) -> bool,
+        visitor: &mut TransactionVisitor<'_>,
+    ) -> io::Result<()> {
+        self.visit(&mut |key, row| {
+            if include(key, row.value) {
+                visitor(key, row)?;
+            }
+            Ok(())
+        })
+    }
     /// Borrow every retained key, including expired rows awaiting reclamation.
     /// This cold metadata view neither reads values nor observes an expiration.
     fn visit_stored_keys(&self, visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>)
@@ -181,6 +212,11 @@ impl TransactionRead for Locked<'_> {
             Some((_, entry)) => (entry, entry.is_none()),
             None => (None, false),
         }
+    }
+
+    fn try_observed_entry(&self, key: &[u8]) -> io::Result<(Option<EntryRef<'_, [u8]>>, bool)> {
+        // The resident table locates a missing or expired row in one probe.
+        Ok(self.observed_entry(key))
     }
 
     fn command_time(&self) -> Instant {

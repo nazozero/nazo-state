@@ -98,6 +98,9 @@ fn transaction_result<R>(
 }
 
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    #[cfg(feature = "disk")]
+    const WIDE_PUTS: bool = E::DISK;
+
     fn native_set_store(&self) -> Option<&dyn nazo_state::native::SetBackend> {
         self.0.set_backend()
     }
@@ -858,12 +861,28 @@ fn dispatch<E: Engine>(
                 item(out, Some(value), v)
             })?
         }
-        b"SETNX" if n == 3 => int(out, i64::from(db.set_nx(key(), a.at(2))?)),
+        b"SETNX" if n == 3 => {
+            #[cfg(feature = "disk")]
+            if adapter
+                .0
+                .indexed_type(key())?
+                .is_some_and(|(kind, _)| kind != "none")
+            {
+                int(out, 0);
+                return Ok(true);
+            }
+            int(out, i64::from(db.set_nx(key(), a.at(2))?));
+        }
         b"XDEL" if n == 3 => int(out, db.xdel(key(), &[a.at(2)])? as i64),
         b"XDEL" if n > 3 => int(out, db.xdel(key(), &tail())? as i64),
         b"TYPE" if n == 2 => {
             let _peek = nazo_state::AccessNoTouch::enter();
             out.push(b'+');
+            #[cfg(feature = "disk")]
+            if let Some((kind, _)) = adapter.0.indexed_type(key())? {
+                error(out, kind);
+                return Ok(true);
+            }
             error(out, db.key_type(key())?);
         }
         b"HSET" | b"HMSET" if n >= 4 && n.is_multiple_of(2) => {

@@ -48,7 +48,7 @@ pub mod pubsub;
 pub use byte_memory::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
     AccessState, BytePreparedRead, ByteStore, EvictionCandidate, KeyMemory, MemoryIntrospection,
-    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor,
+    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor, TypeVisitor,
 };
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]

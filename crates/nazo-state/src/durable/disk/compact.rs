@@ -1,5 +1,6 @@
 //! Copy live values from a stable prefix, then catch up the exact committed
 //! suffix under the writer guard. The old root remains authoritative until rename.
+use super::super::{Bytes, Operation, absolute_deadline};
 use super::{Clock, DiskStore, Index, MAGIC, State, WAL_NAME, fresh, invalid, journal};
 use parking_lot::RwLockUpgradableReadGuard;
 use std::fs::{self, File};
@@ -27,11 +28,12 @@ impl DiskStore {
         let clock = Clock::now();
         let mut cut = state.end;
         let keys = bumpalo::Bump::new();
+        let expire = self.expiry.active(self);
         let mut live: Vec<_> = old
             .rows
             .table
             .iter()
-            .filter(|(key, pos)| old.keep_for_compaction(key, pos, clock.mono))
+            .filter(|(key, pos)| !expire || old.live_or_notify(key, pos, clock.mono))
             .map(|(key, pos)| (keys.alloc_slice_copy(key.as_ref()) as &[u8], pos.clone()))
             .collect();
         let budget = old.cache_limit();
@@ -50,7 +52,14 @@ impl DiskStore {
         for (key, pos) in live {
             value.resize(pos.len, 0);
             pos.read(&source, &mut value)?;
-            let op = super::super::put_operation(key, &value, pos.deadline, || Ok(clock.times()))?;
+            // The snapshot already decided which rows to retain. While expiry
+            // is paused a due key still owns its pending invalidation.
+            let op = Operation::Put {
+                key: Bytes(key),
+                value: Bytes(&value),
+                expires_at: absolute_deadline(pos.deadline, clock.wall, clock.mono)?,
+                no_evict: false,
+            };
             super::encode_into(&[op], &mut frame)?;
             journal::seal_frame(&mut frame);
             file.write_all(&frame)?;
@@ -114,6 +123,7 @@ impl DiskStore {
         state.failed = true;
         #[cfg(feature = "key-watch")]
         index.take_watches_from(&mut state.index);
+        index.rows.expiry = Some(self.expiry.clone());
         let next = State::install(&self.dir, file, index)?;
         let retired = std::mem::replace(&mut *state, next);
         drop(state);

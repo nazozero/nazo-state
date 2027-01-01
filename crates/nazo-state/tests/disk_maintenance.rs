@@ -247,3 +247,33 @@ fn sweep_reclaims_data_expired_while_closed() -> io::Result<()> {
         Ok(())
     })
 }
+
+#[test]
+fn timed_members_survive_rewrite_and_are_swept_after_reopen() -> io::Result<()> {
+    use nazo_state::native::Native;
+    with_store("members", |store, dir| {
+        let db = Native::new(&store);
+        db.sadd(b"s", &[b"durable", b"temporary"])?;
+        db.smember_expire(
+            b"s",
+            &[b"temporary"],
+            Some(store.native_time_millis() + 100),
+            Default::default(),
+        )?;
+        store.compact()?;
+        drop(store);
+        let store = DiskStore::open(dir)?;
+        store.native_set_active_expiry(false);
+        thread::sleep(Duration::from_millis(120));
+        let end = fs::metadata(dir.join("state.wal"))?.len();
+        store.sweep()?;
+        assert_eq!(fs::metadata(dir.join("state.wal"))?.len(), end);
+        store.native_set_active_expiry(true);
+        store.sweep()?;
+        assert_eq!(Native::new(&store).scard(b"s")?, 1);
+        drop(store);
+        let store = DiskStore::open(dir)?;
+        assert_eq!(Native::new(&store).smembers(b"s")?, [b"durable".to_vec()]);
+        Ok(())
+    })
+}

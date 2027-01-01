@@ -4,8 +4,8 @@ set -euo pipefail
 target=$1
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-tests=(-p nazo-state --locked --features persistence)
-suites=(--test portability --test pubsub --test cross_recovery)
+tests=(-p nazo-state --locked --features disk)
+suites=(--test portability --test pubsub --test disk_tier --test cross_recovery)
 if [[ "$target" == x86_64-linux-android ]]; then
     suites+=(--lib)
 fi
@@ -20,7 +20,7 @@ if [[ "$target" == x86_64-linux-android ]]; then
     dir=$(adb shell mktemp -d /data/local/tmp/nazo.XXXXXXXX)
     trap 'adb shell rm -rf "$dir"; rm -rf "$root"' EXIT
     run() {
-        adb shell "NAZO_CROSS_DIR=$dir/state NAZO_CROSS_PHASE=${2:-} $dir/$1"
+        adb shell "TMPDIR=$dir NAZO_CROSS_DIR=$dir/state NAZO_CROSS_PHASE=${2:-} $dir/$1"
     }
     install_test() { adb push "$1" "$dir/$2"; }
     install_test "$(executable nazo_state)" nazo_state
@@ -33,7 +33,7 @@ else
     dir=$(mktemp -d "$HOME/Library/Developer/CoreSimulator/Devices/$device/data/tmp/nazo.XXXXXXXX")
     trap 'rm -rf "$dir" "$root"' EXIT
     run() {
-        SIMCTL_CHILD_NAZO_CROSS_DIR="$dir/state" SIMCTL_CHILD_NAZO_CROSS_PHASE="${2:-}" \
+        SIMCTL_CHILD_TMPDIR="$dir" SIMCTL_CHILD_NAZO_CROSS_DIR="$dir/state" SIMCTL_CHILD_NAZO_CROSS_PHASE="${2:-}" \
             xcrun simctl spawn "$device" "$dir/$1"
     }
     install_test() {
@@ -45,7 +45,7 @@ else
     download() { cp -R "$dir/state" "$root/state"; }
 fi
 
-for test in portability pubsub cross_recovery; do
+for test in portability pubsub disk_tier cross_recovery; do
     exe=$(executable "$test")
     install_test "$exe" "$test"
 done
@@ -56,6 +56,7 @@ host() {
 
 run portability
 run pubsub
+run disk_tier
 echo "Host WAL -> $target checkpoint and tail -> host"
 host write
 upload

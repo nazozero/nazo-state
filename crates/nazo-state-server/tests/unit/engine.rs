@@ -1,6 +1,39 @@
 use super::*;
 use std::cell::Cell;
 
+#[cfg(feature = "disk")]
+#[test]
+fn disk_checkpoint_runs_off_caller_and_bounds_pending_requests() {
+    use std::sync::mpsc;
+    let dir = crate::test_directory::Directory::new();
+    let db = Disk::new(nazo_state::DiskStore::open(&dir.0).unwrap()).unwrap();
+    let timeout = Duration::from_secs(5);
+    let (entered, first) = mpsc::channel();
+    let (resume, release) = mpsc::channel();
+    let (finished, second) = mpsc::channel();
+    db.submit_checkpoint(Box::new(move |result| {
+        result.unwrap();
+        entered.send(std::thread::current().id()).unwrap();
+        release.recv_timeout(timeout).unwrap();
+    }))
+    .unwrap();
+    let worker = first.recv_timeout(timeout).unwrap();
+    assert_ne!(worker, std::thread::current().id());
+    db.submit_checkpoint(Box::new(move |result| {
+        result.unwrap();
+        finished.send(std::thread::current().id()).unwrap();
+    }))
+    .unwrap();
+    assert_eq!(
+        db.submit_checkpoint(Box::new(|_| unreachable!()))
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::WouldBlock
+    );
+    resume.send(()).unwrap();
+    assert_eq!(second.recv_timeout(timeout).unwrap(), worker);
+}
+
 #[test]
 fn resp_expiration_uses_one_wall_millisecond_for_the_target_and_due_decision() {
     let anchor = clock();

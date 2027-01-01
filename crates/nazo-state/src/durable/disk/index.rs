@@ -59,12 +59,28 @@ pub(super) struct Position {
     pub(super) offset: u64,
     pub(super) len: usize,
     crc: u32,
-    // Only the native type tag, so memory probes never load cold values.
-    pub(super) tag: u8,
+    // Plain strings have no tag. Escaped strings have a one-byte prefix.
+    pub(super) tag: Option<u8>,
+    subexpiry: bool,
     pub(super) deadline: Option<Instant>,
 }
 
 impl super::DiskStore {
+    /// Native type and string length. Both are available in the extent index.
+    #[doc(hidden)]
+    pub fn type_and_length(&self, key: &[u8]) -> io::Result<Option<(&'static str, usize)>> {
+        self.read(|index| {
+            let Some(pos) = index.live(key, Instant::now()) else {
+                return Ok(Some(("none", 0)));
+            };
+            // An embedded raw value can have an unknown native header. Let
+            // each command apply its normal type and existence semantics.
+            Ok(crate::native::value_type(&pos.type_header())
+                .ok()
+                .map(|kind| (kind, pos.len - usize::from(pos.tag == Some(ESC)))))
+        })
+    }
+
     /// Estimate resident bytes for a live key, excluding unused table capacity
     /// and file-system pages. Reading this metadata never warms the cache.
     pub fn key_memory(&self, key: &[u8]) -> io::Result<Option<KeyMemory>> {
@@ -87,7 +103,7 @@ impl super::DiskStore {
 
 impl Position {
     pub(super) fn type_header(&self) -> [u8; 2] {
-        [ESC, self.tag]
+        [ESC, self.tag.unwrap_or(ESC)]
     }
 
     pub(super) fn live(&self, now: Instant) -> bool {
@@ -157,7 +173,7 @@ impl Index {
         self.cache.usage()
     }
 
-    pub(super) fn recover(&mut self, file: &mut File) -> io::Result<()> {
+    pub(super) fn recover(&mut self, file: &mut File, expiry: &super::Scheduler) -> io::Result<()> {
         let length = file.metadata()?.len();
         let mut magic = [0; super::MAGIC.len()];
         file.read_exact(&mut magic)?;
@@ -170,7 +186,13 @@ impl Index {
         })? {
             file.set_len(end)?;
         }
-        self.rows.retain(|_, p| p.live(clock.mono));
+        self.rows.retain(|key, p| {
+            let live = p.live(clock.mono);
+            if live && p.subexpiry {
+                expiry.note(key);
+            }
+            live
+        });
         Ok(())
     }
 
@@ -191,13 +213,13 @@ impl Index {
                 buf.try_reserve(n).map_err(io::Error::other)?;
                 buf.resize(n, 0);
                 reader.read_exact(&mut buf)?;
+                byte_recovery::verify_checksum(&buf, crc)?;
                 apply(
                     &mut self.rows,
                     None,
                     #[cfg(feature = "key-watch")]
                     None,
                     &buf,
-                    crc,
                     end - n as u64,
                     &deadline,
                 )
@@ -223,18 +245,25 @@ impl Index {
         }
     }
 
-    pub(super) fn keep_for_compaction(&self, _key: &[u8], pos: &Position, now: Instant) -> bool {
+    pub(super) fn live_or_notify(&self, _key: &[u8], pos: &Position, now: Instant) -> bool {
         let live = pos.live(now);
         #[cfg(feature = "key-watch")]
-        if !live {
+        if !live && self.lazy_expiry() {
             self.watches.lock().expire(_key, false);
         }
         live
     }
 
+    fn lazy_expiry(&self) -> bool {
+        self.rows
+            .expiry
+            .as_ref()
+            .is_none_or(|q| q.lazy(crate::native::unix_millis))
+    }
+
     pub(super) fn live(&self, key: &[u8], now: Instant) -> Option<&Position> {
         let pos = self.rows.get(key)?;
-        if self.keep_for_compaction(key, pos, now) {
+        if self.live_or_notify(key, pos, now) {
             return Some(pos);
         }
         if self.cache.admits(pos.len) {
@@ -277,7 +306,7 @@ impl Index {
     }
 
     pub(super) fn expired(&self, key: &[u8], now: Instant) -> bool {
-        let due = self.rows.get(key).is_some_and(|pos| !pos.live(now));
+        let due = self.rows.get(key).is_some_and(|pos| !pos.live(now)) && self.lazy_expiry();
         #[cfg(feature = "key-watch")]
         if due && self.watches.lock().was_expired(key) {
             return false;
@@ -320,15 +349,14 @@ impl Index {
         clock: Clock,
         _notify: bool,
     ) -> io::Result<()> {
-        let (header, payload) = frame.split_first_chunk::<FRAME_HEADER_LEN>().unwrap();
-        let (_, checksum) = journal::parse_frame_header(header)?;
+        // The writer just sealed this exact in-memory frame. Only replay
+        // needs to verify bytes read back from the file.
         apply(
             &mut self.rows,
             (self.cache.limit != 0).then_some((&mut self.cache, clock.mono)),
             #[cfg(feature = "key-watch")]
             _notify.then(|| self.watches.get_mut()),
-            payload,
-            checksum,
+            &frame[FRAME_HEADER_LEN..],
             start + FRAME_HEADER_LEN as u64,
             |_, stamp| clock.deadline(stamp),
         )
@@ -340,11 +368,10 @@ fn apply(
     mut cache: Option<(&mut Cache, Instant)>,
     #[cfg(feature = "key-watch")] mut watches: Option<&mut WatchSet>,
     payload: &[u8],
-    crc: u32,
     start: u64,
     deadline: impl Fn(&[u8], WireStamp) -> io::Result<Instant>,
 ) -> io::Result<()> {
-    byte_recovery::visit_encoded(payload, crc, |op, _| {
+    byte_recovery::visit_payload(payload, |op, _| {
         // Retain even a now-expired predecessor until later Renew records have
         // been seen: a renewal may have extended it before the initial deadline.
         let _key = match op {
@@ -360,14 +387,17 @@ fn apply(
                     offset,
                     len: value.len(),
                     crc: crc32fast::hash(value),
+                    subexpiry: crate::native::has_subexpiry(value),
                     tag: match value {
-                        [ESC, tag, ..] => *tag,
-                        [ESC] => 0, // A truncated native header is not a string.
-                        _ => ESC,
+                        [ESC, tag, ..] => Some(*tag),
+                        [ESC] => Some(0), // A truncated native header is not a string.
+                        _ => None,
                     },
                     deadline: expires_at.map(|t| deadline(key, t)).transpose()?,
                 };
+                let mut reschedule = pos.subexpiry;
                 if let Some(old) = rows.get_mut(key) {
+                    reschedule |= old.subexpiry;
                     // Transfer heat only from a live predecessor. Blind writes
                     // to cold or expired keys must not displace demand reads.
                     if let Some((cache, now)) = cache.as_mut()
@@ -383,13 +413,21 @@ fn apply(
                 } else {
                     rows.insert(key.into(), pos);
                 }
+                if reschedule && let Some(queue) = &rows.expiry {
+                    queue.note(key);
+                }
                 key
             }
             Operation::Delete { key } => {
-                if let Some(old) = rows.remove(key)
-                    && let Some((cache, _)) = cache.as_mut()
-                {
-                    cache.delete(old.offset);
+                if let Some(old) = rows.remove(key) {
+                    if old.subexpiry
+                        && let Some(queue) = &rows.expiry
+                    {
+                        queue.note(key);
+                    }
+                    if let Some((cache, _)) = cache.as_mut() {
+                        cache.delete(old.offset);
+                    }
                 }
                 key
             }

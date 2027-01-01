@@ -93,7 +93,7 @@ impl DiskStore {
         }
         let clock = Clock::now();
         let op = put_operation(key, value, deadline, || Ok(clock.times()))?;
-        self.put_frame(encode(&[op])?, clock, &[(key, value)], deadline)
+        self.put_frame(|| encode(&[op]), clock, &[(key, value)], deadline)
     }
     /// Remove distinct live keys atomically without materializing old values.
     pub fn remove_many_borrowed(&self, mut keys: Vec<&[u8]>) -> io::Result<usize> {
@@ -158,6 +158,26 @@ impl DiskStore {
 }
 
 impl NativeBackend for DiskStore {
+    const WIDE_PUTS: bool = true;
+
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.expiry.sweep(None, self, budget, || Ok(()))
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.maintain(budget)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.expiry.set_active(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.expiry.active(self)
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.expiry.pause(self, until);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.expiry.lazy(crate::native::unix_millis)
+    }
     #[cfg(feature = "search")]
     fn native_opaque_search_catalog(&self) -> bool {
         self.search.has_catalog()
@@ -203,9 +223,11 @@ impl NativeBackend for DiskStore {
         if pairs.is_empty() {
             return Ok(());
         }
-        let protection = SmallVec::<[bool; 64]>::from_elem(false, pairs.len());
         self.put_frame(
-            encode_put_many(pairs, &protection, Vec::new(), FRAME_HEADER_LEN)?,
+            || {
+                let protection = SmallVec::<[bool; 64]>::from_elem(false, pairs.len());
+                encode_put_many(pairs, &protection, Vec::new(), FRAME_HEADER_LEN)
+            },
             Clock::now(),
             pairs,
             None,
@@ -277,6 +299,8 @@ impl NativeBackend for DiskStore {
 }
 
 impl TypedBackend for DiskStore {
+    const ADOPTS_OWNED_VALUES: bool = false;
+
     fn read_bytes<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.native_read(key, f)
     }
@@ -289,7 +313,7 @@ impl TypedBackend for DiskStore {
     }
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.put_frame(
-            encode_put(key, value, Vec::new(), FRAME_HEADER_LEN)?,
+            || encode_put(key, value, Vec::new(), FRAME_HEADER_LEN),
             Clock::now(),
             &[(key, value)],
             None,

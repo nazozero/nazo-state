@@ -65,20 +65,28 @@ Both modes sync each changed batch before replying. They share the
 Switch between them after shutdown. Keep the existing WAL directories
 for resident stores separate. A dedicated maintenance thread sweeps expired
 keys and checks for compaction even when expiry occurs without new writes.
-The final log switch can delay writes while the last delta is synced. `NZCHECKPOINT` forces compaction and
+The final log switch can delay writes while the last delta is synced.
+`NZCHECKPOINT` requests compaction on the maintenance thread. The calling
+connection waits for the file switch before its next command runs. One more
+request may wait behind a running compaction. A full queue rejects the
+request with `-TRYAGAIN checkpoint already queued`. A storage error closes
+the requesting connection and discards its remaining pipeline.
+
 `MEMORY PURGE` drops cached values. `MEMORY USAGE` estimates resident bytes
 for a key, excluding filesystem pages. The key index stays in memory in both
 modes. Size the cache for the working set and leave disk space for rewrites.
 
 These modes support standalone service only. Replication, Cluster, Sentinel,
-Lua, BLESS and maxmemory key eviction are unavailable. Use the tiered
+Lua, `BLESS` and maxmemory key eviction are unavailable. The service rejects
+`OBJECT IDLETIME` because these modes do not track per-key idle time. Use the tiered
 byte budget to control cached payload. Run `INFO`, `MEMORY USAGE`, `MEMORY STATS`,
 `MEMORY DOCTOR` and `MEMORY PURGE` outside `MULTI`. Inside a transaction the
 server rejects these commands and `EXEC` discards the transaction. Keep
 snapshot filenames distinct from the store's reserved names.
 
 The disk service rejects Search index commands and refuses to open a directory
-with an embedded Search catalog. With the `search` feature, `FT.SUGADD`,
+with an embedded Search catalog. `CONFIG GET` and `CONFIG REWRITE` omit
+Search index settings. With the `search` feature, `FT.SUGADD`,
 `FT.SUGDEL`, `FT.SUGGET` and `FT.SUGLEN` remain available. Each suggestion
 dictionary lives in one key, works inside `MULTI`/`EXEC` and survives restarts
 without a Search index.

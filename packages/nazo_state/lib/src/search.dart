@@ -38,7 +38,7 @@ extension NazoSearch on NazoState {
 
   Future<List<String>> listIndexes() async {
     final rows = await execute('ft.list', const []) as List;
-    return [for (final row in rows) utf8.decode(row as Uint8List)];
+    return [for (final row in rows) _values.decode<String>(row as Uint8List)];
   }
 
   Future<NazoSearchResult> search(

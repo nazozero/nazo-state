@@ -52,13 +52,26 @@ fn visit_buffered(
 }
 
 pub(super) fn visit_encoded<'a>(
-    mut payload: &'a [u8],
+    payload: &'a [u8],
     checksum: u32,
-    mut apply: impl FnMut(BorrowedOperation<'a>, &'a [u8]) -> io::Result<()>,
+    apply: impl FnMut(BorrowedOperation<'a>, &'a [u8]) -> io::Result<()>,
 ) -> io::Result<()> {
+    verify_checksum(payload, checksum)?;
+    visit_payload(payload, apply)
+}
+
+pub(super) fn verify_checksum(payload: &[u8], checksum: u32) -> io::Result<()> {
     if crc32fast::hash(payload) != checksum {
         return Err(invalid("journal frame checksum mismatch"));
     }
+    Ok(())
+}
+
+/// Decode a freshly sealed payload or one whose checksum was verified on read.
+pub(super) fn visit_payload<'a>(
+    mut payload: &'a [u8],
+    mut apply: impl FnMut(BorrowedOperation<'a>, &'a [u8]) -> io::Result<()>,
+) -> io::Result<()> {
     let (count, rest) = postcard::take_from_bytes::<usize>(payload).map_err(codec_error)?;
     payload = rest;
     let mut result = Ok(());

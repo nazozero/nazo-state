@@ -71,7 +71,7 @@ impl DiskStore {
             visit(0, None)?;
             for (key, pos) in index.rows.live(now) {
                 if !(order::document_key(key)
-                    || matches!(pos.tag, b'h' | b'H' | b'e' | b'E' | b'j')
+                    || matches!(pos.tag, Some(b'h' | b'H' | b'e' | b'E' | b'j'))
                         && self.search.matches(key))
                 {
                     continue;

@@ -154,6 +154,21 @@ where
                 self.register_wait_deadline(delivery, slot);
                 return Ok(true);
             }
+            #[cfg(feature = "disk")]
+            if E::DISK
+                && let Some(session::Blocked::Checkpoint(done)) = self.session.wait.as_deref()
+                && done.get().is_some_and(Result::is_err)
+            {
+                // A failed barrier must not admit the rest of its pipeline,
+                // including when CLIENT REPLY suppresses the error.
+                delivery
+                    .waiters
+                    .clients
+                    .diagnostics
+                    .error(&self.tx[reply_start..]);
+                self.closing = true;
+                self.decoder.consumed(self.rx.len());
+            }
             if !paused && !completed_deferred {
                 self.session.finish_command(&mut self.tx, reply_start);
             }

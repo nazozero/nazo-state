@@ -83,6 +83,12 @@ void main() {
       expect((await db.search('books', 'rust')).total, 0);
       await db.delete(doc);
       expect((await db.search('docs', 'world')).total, 0);
+      const other = '\ufeffbooks';
+      await db.createIndex(other, fields: {'title': NazoField.text});
+      final names = await db.listIndexes();
+      expect(names, unorderedEquals(['books', 'docs', other]));
+      await db.dropIndex(names.singleWhere((name) => name == other));
+      expect(await db.listIndexes(), unorderedEquals(['books', 'docs']));
       await db.dropIndex('books');
       await db.dropIndex('docs');
       expect(await db.listIndexes(), isEmpty);

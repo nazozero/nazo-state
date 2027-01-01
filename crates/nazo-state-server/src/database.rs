@@ -145,6 +145,12 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         self.id.with_key(key, |key| self.inner.entry(key))
     }
+    fn try_entry(&self, key: &[u8]) -> io::Result<Option<EntryRef<'_, [u8]>>> {
+        self.id.with_key(key, |key| self.inner.try_entry(key))
+    }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        self.id.with_key(key, |key| self.inner.expiration(key))
+    }
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         self.id.with_key(key, |key| self.inner.observed_entry(key))
     }
@@ -160,6 +166,13 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
                 visitor(key)?;
             }
             Ok(())
+        })
+    }
+    fn visit_live_types(&self, visitor: &mut nazo_state::TypeVisitor<'_>) -> io::Result<()> {
+        self.inner.visit_live_types(&mut |physical, header| {
+            self.id
+                .logical_key(physical)
+                .map_or(Ok(()), |key| visitor(key, header))
         })
     }
     fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
@@ -214,6 +227,10 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
         self.id
             .with_key(key, |physical| self.engine.key_memory(physical))
+    }
+    #[cfg(feature = "disk")]
+    fn indexed_type(&self, key: &[u8]) -> io::Result<Option<(&'static str, usize)>> {
+        self.id.with_key(key, |k| self.engine.indexed_type(k))
     }
     fn eviction_candidates(
         &self,
@@ -696,6 +713,12 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_keys(keys, |keys| self.engine.read_many_dyn(keys, read))
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
+        #[cfg(feature = "disk")]
+        if E::DISK && keys.len() > MAX_WRITE_KEYS {
+            return self.id.with_keys(&keys.collect::<Vec<_>>(), |keys| {
+                self.engine.remove_many(keys.iter().copied())
+            });
+        }
         let mut views = [&[][..]; MAX_WRITE_KEYS];
         let views = views
             .get_mut(..keys.len())

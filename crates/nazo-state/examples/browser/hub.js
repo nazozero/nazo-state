@@ -125,7 +125,10 @@ async function execute(client, method, args) {
         return result;
     } catch (error) {
         // An owner can exit between dispatch and reply. Never replay a mutation.
-        if (writer || client.gone || !["get", "mget", "snapshot", "xlen", "xrange", "xread", "xpending_count"].includes(method))
+        if (writer) throw error;
+        // The WAL may already contain the write. Ask affected observers to re-read.
+        watches.published(method, args);
+        if (client.gone || !["get", "mget", "snapshot", "xlen", "xrange", "xread", "xpending_count"].includes(method))
             throw error;
         await attach(client);
         return request(method, ...args);

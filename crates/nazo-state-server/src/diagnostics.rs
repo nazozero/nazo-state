@@ -1724,7 +1724,7 @@ impl Stats {
         self.counter(index).rejected.fetch_add(1, Relaxed);
     }
     #[cold]
-    fn error(&self, reply: &[u8]) {
+    pub(crate) fn error(&self, reply: &[u8]) {
         if reply.first() != Some(&b'-') {
             return;
         }

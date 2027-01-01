@@ -7,7 +7,10 @@ mixin _Batches implements BatchBackend {
   FutureOr<Object?> _batch(Pointer<Uint8> input, int size);
 
   @override
-  Future<void> setModels(List<(Object, Object)> pairs, ValueCodec codec) async {
+  Future<void> writeBatch(
+    List<(Object, Object)> pairs,
+    ValueCodec codec,
+  ) async {
     final frame = _Frame();
     try {
       final size = ModelWriter.writeTo(frame.grow(8192, 0), frame.grow, (w) {

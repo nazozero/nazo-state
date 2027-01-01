@@ -14,6 +14,9 @@ type Row = (Box<[u8]>, Position);
 
 #[derive(Default)]
 pub(super) struct Rows {
+    // Only installed indexes publish alarms. Replay and compaction build
+    // private tables without invalidating deadlines in the live store.
+    pub(super) expiry: Option<std::sync::Arc<super::Scheduler>>,
     pub(super) hash: RandomState,
     pub(super) table: HashTable<Row>,
     // Sum of indexed key and value lengths, including unswept TTLs.

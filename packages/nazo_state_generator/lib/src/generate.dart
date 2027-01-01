@@ -84,7 +84,8 @@ class _Generator {
               ),
             )
           : uri;
-      out.writeln("import '$location' as ${entry.value};");
+      // URIs escape double quotes, but can contain apostrophes and dollar signs.
+      out.writeln('import r"$location" as ${entry.value};');
     }
     out.writeln('const nazoAdapters = <NazoAdapter>[$_adapters];\n');
     out.writeln('''

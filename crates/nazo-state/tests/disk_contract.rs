@@ -574,3 +574,38 @@ fn opening_without_search_preserves_existing_index_ownership() -> io::Result<()>
         Ok(())
     })
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn scheduled_expiry_removes_the_last_field_and_its_postings() -> io::Result<()> {
+    with_dir("expiry-index", |dir| {
+        let store = DiskStore::open(dir)?;
+        let mut indexes = Indexes::default();
+        indexes.create(
+            &store,
+            b"books",
+            b"hash",
+            b"book:",
+            &[b"title", b"title", b"text"],
+        )?;
+        let db = Native::new(&store);
+        db.hset(b"book:a", b"title", b"green")?;
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 1);
+        db.hfield_expire(
+            b"book:a",
+            &[b"title"],
+            Some(store.native_time_millis() + 100),
+            Default::default(),
+        )?;
+        store.sweep()?;
+        std::thread::sleep(Duration::from_millis(120));
+        store.sweep()?;
+        assert!(store.expiration(b"book:a")?.is_none());
+        assert_eq!(book_count(&mut indexes, &store, b"green")?, 0);
+        drop(store);
+        let reopened = DiskStore::open(dir)?;
+        assert!(reopened.expiration(b"book:a")?.is_none());
+        assert_eq!(book_count(&mut Indexes::default(), &reopened, b"green")?, 0);
+        Ok(())
+    })
+}

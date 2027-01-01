@@ -62,5 +62,5 @@ abstract interface class Backend {
 }
 
 abstract interface class BatchBackend {
-  Future<void> setModels(List<(Object, Object)> pairs, ValueCodec codec);
+  Future<void> writeBatch(List<(Object, Object)> pairs, ValueCodec codec);
 }

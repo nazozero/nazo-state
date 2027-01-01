@@ -253,6 +253,29 @@ void main() {
     expect(await db.get<String>('write'), 'bad');
   });
 
+  test(
+    'worker snapshots sparse and shared views without editing inputs',
+    () async {
+      final db = await NazoState.open(const NazoOptions(background: true));
+      addTearDown(db.close);
+      final slab = Uint8List(1 << 20)..[42] = 'a'.codeUnitAt(0);
+      final key = Uint8List.sublistView(slab, 42, 43);
+      final data = utf8.encode('1b23');
+      final parts = List<Uint8List>.unmodifiable([
+        key,
+        Uint8List.sublistView(data, 0, 1),
+        Uint8List.sublistView(data, 1, 2),
+        Uint8List.sublistView(data, 2, 4),
+      ]);
+      final write = db.execute('mset', parts);
+      slab[42] = 0;
+      data.fillRange(0, data.length, 0);
+      await write;
+      expect(await db.getMany<String>(['a', 'b']), ['1', '23']);
+      expect(parts.first, same(key));
+    },
+  );
+
   for (final background in [false, true]) {
     test('independent large read snapshots, background=$background', () async {
       final db = await NazoState.open(NazoOptions(background: background));

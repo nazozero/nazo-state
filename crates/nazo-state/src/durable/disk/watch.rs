@@ -67,13 +67,16 @@ impl DiskStore {
         let index = &mut state.index;
         let watches = index.watches.get_mut();
         let now = Instant::now();
+        let lazy = self.expiry.lazy(crate::native::unix_millis);
         keys.iter()
             .map(|&key| {
                 let mut deadline = index.rows.get(key).and_then(|pos| pos.deadline);
                 if deadline.is_some_and(|at| at <= now) {
-                    // Registering after expiry observes an absent key. Subsequent
-                    // physical reclamation must not invalidate this new generation.
-                    watches.expire(key, true);
+                    // A write pause defers the invalidation until reclamation.
+                    // Otherwise this watch starts after the expired generation.
+                    if lazy {
+                        watches.expire(key, true);
+                    }
                     deadline = None;
                 }
                 watches.registrations.register(key, deadline)

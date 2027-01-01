@@ -93,6 +93,23 @@ fn compaction_and_reopen_isolate_file_generations() -> io::Result<()> {
 }
 
 #[test]
+fn owned_replacements_transfer_heat_only_from_resident_values() -> io::Result<()> {
+    with_store(512 * 1024, |store, _| {
+        let typed =
+            nazo_state::TypedStore::<str, Vec<u8>, _>::from_bytes(std::sync::Arc::new(store));
+        let key = "longer-than-the-inline-handle-size";
+        typed.set(key, &vec![7; 512 * 1024])?;
+        typed.set_owned(key, vec![1])?;
+        assert_eq!(typed.raw().cached_bytes(), 0);
+        typed.read(key, |row| assert_eq!(row.unwrap(), &[1]))?;
+        typed.set_owned(key, vec![2, 3])?;
+        assert_eq!(typed.raw().cached_bytes(), 2);
+        typed.read(key, |row| assert_eq!(row.unwrap(), &[2, 3]))?;
+        Ok(())
+    })
+}
+
+#[test]
 fn a_corrupt_cold_value_cannot_enter_the_cache() -> io::Result<()> {
     with_store(64, |store, dir| {
         store.put_bytes(b"k", b"corrupt-me")?;

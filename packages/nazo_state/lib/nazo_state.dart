@@ -135,11 +135,13 @@ final class NazoState {
   }
 
   Future<void> setMany<T extends Object>(List<(Object, T)> pairs) async {
-    if (_values.hasModels &&
-        _backend is BatchBackend &&
-        pairs is! List<(Object, Uint8List)>) {
+    // Pack worker input once instead of cloning every key and value across
+    // isolates. Direct calls can already borrow ordinary byte arguments.
+    if (_backend is BatchBackend &&
+        (!borrowsInput(_backend) ||
+            (_values.hasModels && pairs is! List<(Object, Uint8List)>))) {
       if (_closed) throw StateError('Database is closed');
-      return (_backend as BatchBackend).setModels(pairs, _values);
+      return (_backend as BatchBackend).writeBatch(pairs, _values);
     }
     final args = List<Uint8List>.filled(pairs.length * 2, Uint8List(0));
     var index = 0;

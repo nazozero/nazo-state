@@ -109,6 +109,34 @@ fn config_only_startup_and_positional_overrides_select_one_store() {
 
 #[cfg(feature = "disk")]
 #[test]
+fn disk_rewrite_round_trips_only_available_options() {
+    let root = directory::Directory::new();
+    let config = root.0.join("server.conf");
+    let data = root.0.join("store");
+    let dir = data.to_str().unwrap();
+    fs::write(&config, b"# disk configuration\n").unwrap();
+    for args in [&[dir, "disk"][..], &[dir, "tiered", "4kb"][..]] {
+        {
+            let mut server = Server::start(Some(&config), args);
+            server.check(b"CONFIG GET search-*\r\n", b"*0\r\n");
+            server.check(
+                b"CONFIG SET timeout 2 search-min-stem-len 4\r\n",
+                b"-ERR Unknown option or number of arguments for CONFIG SET - 'search-min-stem-len'\r\n",
+            );
+            server.check(
+                b"CONFIG SET timeout 45\r\nSET k v\r\nCONFIG REWRITE\r\n",
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+        }
+        Server::start(Some(&config), args).check(
+            b"CONFIG GET timeout\r\nGET k\r\n",
+            b"*2\r\n$7\r\ntimeout\r\n$2\r\n45\r\n$1\r\nv\r\n",
+        );
+    }
+}
+
+#[cfg(feature = "disk")]
+#[test]
 fn disk_validates_effective_snapshot_name_before_opening() {
     let root = directory::Directory::new();
     let path = root.0.join("server.conf");

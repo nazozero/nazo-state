@@ -23,7 +23,7 @@ export async function open(name, options) {
   const store = {
     command(method, args) {
       if (method === 'ft.search' && args.length === 4) return [1,[new Uint8Array([255,0]),'1.25']];
-      if (method === 'ft.list') return [new Uint8Array([120])];
+      if (method === 'ft.list') return [new Uint8Array([239,187,191,120]), new Uint8Array([120])];
       if (method === 'incr') return 42;
       throw Error('unexpected method');
     },
@@ -142,7 +142,7 @@ void main() {
         final key = Uint8List.fromList([255, 0]);
         final data = Uint8List.fromList([0, 1, 255]);
         expect(await db.increment(key), 42);
-        expect(await db.listIndexes(), ['x']);
+        expect(await db.listIndexes(), ['\ufeffx', 'x']);
         final result = await db.search('x', '*');
         expect(result.total, 1);
         expect(result.hits.single.key, key);

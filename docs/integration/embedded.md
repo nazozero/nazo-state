@@ -77,7 +77,8 @@ the largest frame.
 
 The embedded handle starts no maintenance thread. Call `store.sweep()?`
 periodically off latency-sensitive paths. A sweep checks up to 128 buckets
-for expired keys. It checks whether estimated live data occupies less than
+for expired keys and services up to 128 scheduled hash, set or stream keys.
+It checks whether estimated live data occupies less than
 half the log on removal of expired rows, on the first sweep after reopening
 a nonempty log, or after log growth (at least 64 MiB between growth checks).
 Idle expiry can therefore trigger a rewrite even in small databases.
@@ -87,7 +88,7 @@ prefix, then catches up concurrent writes before switching files.
 Up to two additional passes copy large deltas outside the writer guard.
 Writers still pause for the index snapshot, final catch-up, sync and
 installation. Reserve room for a second file and index. Top-level expiry is
-independent of the sweep. Idle sub-items do not get a background scan.
+independent of the sweep. The TCP service runs maintenance automatically.
 
 The disk format reserves `state.wal`, `disk.tmp` and `.lock`. Use a separate
 directory from memory-backed persistent stores. There is no automatic
@@ -154,7 +155,9 @@ checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
 the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).
 Android, iOS and OpenHarmony on ARM64 have compile checks. The
 [mobile tests](../../tools/acceptance/mobile.sh) run Rust test executables on
-an x86_64 Android emulator and an ARM64 iOS Simulator. They exchange complete store
+an x86_64 Android emulator and an ARM64 iOS Simulator. Both run the tiered
+cache tests, including eviction, checkpoint and concurrent replacement.
+The recovery tests exchange complete resident store
 directories (including checkpoint generations) with the host in both directions
 and reopen after a process exits immediately after sync without dropping the store.
 

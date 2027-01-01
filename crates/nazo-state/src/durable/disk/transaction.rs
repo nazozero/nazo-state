@@ -21,27 +21,29 @@ struct View<'a> {
 
 impl TransactionRead for View<'_> {
     fn entry(&self, key: &[u8]) -> Row<'_> {
-        let pos = self.index.observed(key, self.now)?;
-        // TransactionRead cannot return an I/O error. Latch it and reject the
-        // entire edit set before encoding, even when the caller handled a miss.
-        let result = self
+        // Infallible callers can only stage changes. Reject the entire edit
+        // set before encoding, even when the caller handled a miss.
+        self.try_entry(key).unwrap_or_else(|error| {
+            let _ = self.error.set(error);
+            None
+        })
+    }
+    fn try_entry(&self, key: &[u8]) -> io::Result<Row<'_>> {
+        let Some(pos) = self.index.observed(key, self.now) else {
+            return Ok(None);
+        };
+        let bytes = self
             .values
             .try_alloc_slice_fill_copy(pos.len, 0u8)
-            .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))
-            .and_then(|bytes| {
-                pos.read(&self.index.file, bytes)?;
-                Ok(EntryRef::borrowed(&*bytes, pos.deadline))
-            });
-        match result {
-            Ok(row) => Some(row),
-            Err(e) => {
-                let _ = self.error.set(e);
-                None
-            }
-        }
+            .map_err(|_| io::ErrorKind::OutOfMemory)?;
+        pos.read(&self.index.file, bytes)?;
+        Ok(Some(EntryRef::borrowed(bytes, pos.deadline)))
     }
     fn observed_entry(&self, key: &[u8]) -> (Row<'_>, bool) {
         (self.entry(key), self.expired(key))
+    }
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        Ok(self.index.observed(key, self.now).map(|pos| pos.deadline))
     }
     fn expired(&self, key: &[u8]) -> bool {
         self.index.expired(key, self.now)
@@ -50,7 +52,23 @@ impl TransactionRead for View<'_> {
         self.now
     }
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
+        self.visit_matching(&|_, _| true, visitor)
+    }
+    fn visit_live_types(&self, visitor: &mut crate::TypeVisitor<'_>) -> io::Result<()> {
+        self.index
+            .rows
+            .live(self.now)
+            .try_for_each(|(key, pos)| visitor(key, &pos.type_header()))
+    }
+    fn visit_matching(
+        &self,
+        include: &dyn Fn(&[u8], &[u8]) -> bool,
+        visitor: &mut TransactionVisitor<'_>,
+    ) -> io::Result<()> {
         self.index.rows.live(self.now).try_for_each(|(key, pos)| {
+            if !include(key, &pos.type_header()) {
+                return Ok(());
+            }
             let value = pos.load(&self.index.file)?;
             visitor(key, EntryRef::borrowed(value.as_slice(), pos.deadline))
         })
@@ -136,6 +154,9 @@ impl DiskStore {
         published: impl FnOnce(),
     ) -> io::Result<R> {
         distinct(keys.iter().copied())?;
+        // A failed load leaves the edit unused. Drop its captures after the
+        // writer is released, just like the callback's returned value.
+        let mut pending = Some(edit);
         self.commit_edits(
             |index, clock, returned| {
                 let values = index.observed_many(keys, clock.mono)?;
@@ -146,7 +167,7 @@ impl DiskStore {
                             .map(|(b, at)| EntryRef::borrowed(b.as_slice(), *at))
                     })
                     .collect();
-                let (edits, result) = edit(&rows, &|i| {
+                let (edits, result) = pending.take().unwrap()(&rows, &|i| {
                     keys.get(i)
                         .is_some_and(|key| index.expired(key, clock.mono))
                 })?;

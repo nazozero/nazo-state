@@ -60,6 +60,11 @@ pub trait Engine {
             .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "key memory accounting"))?
             .key_memory(key)
     }
+    /// Some backends retain the type and logical string length in a key index.
+    #[cfg(feature = "disk")]
+    fn indexed_type(&self, _key: &[u8]) -> io::Result<Option<(&'static str, usize)>> {
+        Ok(None)
+    }
     fn eviction_candidates(
         &self,
         cursor: u64,
@@ -376,6 +381,13 @@ pub trait Engine {
     }
     fn checkpoint(&self) -> io::Result<bool> {
         Ok(false)
+    }
+    #[cfg(feature = "disk")]
+    fn submit_checkpoint(
+        &self,
+        _complete: Box<dyn FnOnce(io::Result<()>) + Send>,
+    ) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
     }
     fn commit_port(&self) -> Option<&nazo_state::CommitPort> {
         None

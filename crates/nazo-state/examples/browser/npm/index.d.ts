@@ -41,7 +41,7 @@ type AsyncMethods<T> = {
 };
 export interface SharedStore<V = unknown, K = string> extends AsyncMethods<PersistentStore<V, K>> {
     publish(channel: string, message: V): Promise<number>;
-    subscribe(channel: string, listener: (message: V) => void): Promise<() => Promise<void>>;
+    subscribe(channel: string, listener: (message: V) => void, failed?: (message: string) => void): Promise<() => Promise<void>>;
 }
 
 /** Windows share a database. A dedicated worker owns a direct synchronous handle. */

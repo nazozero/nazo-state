@@ -322,6 +322,7 @@ fn unsupported_commands_do_not_publish_or_commit_queued_writes() {
     let mut client = server.connect();
     for command in [
         &[b"BLESS".as_slice(), b"SET", b"k", b"NO-EVICT"][..],
+        &[b"object".as_slice(), b"idletime", b"k"][..],
         #[cfg(feature = "search")]
         &[b"ft.create".as_slice(), b"idx", b"SCHEMA", b"name", b"TEXT"][..],
         #[cfg(feature = "lua")]
@@ -374,6 +375,182 @@ fn suggestion_dictionary_commits_and_reopens_without_a_search_catalog() {
             &[b"FT.SUGGET", b"dict", b"ne", b"WITHPAYLOADS"],
         ],
         b":1\r\n*2\r\n$3\r\nnew\r\n$3\r\n\0id\r\n",
+    );
+}
+
+#[test]
+fn wide_migrate_checks_all_source_values_before_contacting_the_target() {
+    use std::io::{Seek, SeekFrom};
+    let dir = Directory::new();
+    let server = Server::start_disk(&dir.0, 0);
+    let mut conn = server.connect();
+    let target = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    target.set_nonblocking(true).unwrap();
+    let port = target.local_addr().unwrap().port().to_string();
+    let keys: Vec<_> = (0..=nazo_state::MAX_WRITE_KEYS)
+        .map(|n| format!("key{n:04}"))
+        .collect();
+    let good = keys[0].as_bytes();
+    let bad = keys.last().unwrap().as_bytes();
+    let marker = b"corrupt-last-source";
+    expect(
+        &mut conn,
+        &[&[b"SET", good, b"v"], &[b"SET", bad, marker]],
+        b"+OK\r\n+OK\r\n",
+    );
+    let wal = dir.0.join("state.wal");
+    let offset = std::fs::read(&wal)
+        .unwrap()
+        .windows(marker.len())
+        .position(|bytes| bytes == marker)
+        .unwrap();
+    let mut file = std::fs::File::options().write(true).open(&wal).unwrap();
+    file.seek(SeekFrom::Start(offset as u64)).unwrap();
+    file.write_all(b"!").unwrap();
+    let mut command: Vec<&[u8]> = vec![
+        b"MIGRATE",
+        b"127.0.0.1",
+        port.as_bytes(),
+        b"",
+        b"0",
+        b"100",
+        b"KEYS",
+    ];
+    let first_missing = command.len() + 1;
+    command.extend(keys.iter().map(String::as_bytes));
+    expect(
+        &mut conn,
+        &[&command],
+        b"-MISCONF storage operation failed\r\n",
+    );
+    // EXEC uses the staged lookup above 64 keys and resolves a declared
+    // batch at the boundary. Neither path may export the readable subset.
+    for count in [nazo_state::MAX_WRITE_KEYS + 1, nazo_state::MAX_WRITE_KEYS] {
+        if count == nazo_state::MAX_WRITE_KEYS {
+            command.remove(first_missing);
+        }
+        expect(
+            &mut server.connect(),
+            &[&[b"MULTI"], &command, &[b"EXEC"]],
+            b"+OK\r\n+QUEUED\r\n-MISCONF storage operation failed\r\n",
+        );
+    }
+    assert_eq!(
+        target.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    expect(&mut server.connect(), &[&[b"GET", good]], b"$1\r\nv\r\n");
+}
+
+#[test]
+fn paused_expiry_defers_tracking_notifications_until_resume() {
+    let dir = Directory::new();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
+    cmd.args(["127.0.0.1:0", "8"])
+        .arg(&dir.0)
+        .args(["disk", "--enable-debug-command", "yes"]);
+    let server = Server::spawn(cmd);
+    let mut reader = server.connect();
+    let mut control = server.connect();
+    super::hello(&mut reader, RespVersion::Resp3);
+    expect(&mut reader, &[&[b"CLIENT", b"TRACKING", b"ON"]], b"+OK\r\n");
+    for pause in [false, true] {
+        expect(
+            &mut control,
+            &[&[b"SET", b"k", b"v", b"PX", b"350"]],
+            b"+OK\r\n",
+        );
+        expect(&mut reader, &[&[b"GET", b"k"]], b"$1\r\nv\r\n");
+        if pause {
+            expect(
+                &mut control,
+                &[&[b"CLIENT", b"PAUSE", b"10000", b"WRITE"]],
+                b"+OK\r\n",
+            );
+        } else {
+            expect(
+                &mut control,
+                &[&[b"DEBUG", b"SET-ACTIVE-EXPIRE", b"0"]],
+                b"+OK\r\n",
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        if pause {
+            // Reads still see a logical miss but must not publish lazy expiry.
+            expect(
+                &mut control,
+                &[&[b"GET", b"k"], &[b"WATCH", b"k"]],
+                b"$-1\r\n+OK\r\n",
+            );
+        }
+        // The file switch must retain the pending expiration for publication.
+        expect(&mut control, &[&[b"NZCHECKPOINT"]], b"+OK\r\n");
+        expect(&mut reader, &[&[b"PING"]], b"+PONG\r\n");
+        if pause {
+            expect(&mut control, &[&[b"CLIENT", b"UNPAUSE"]], b"+OK\r\n");
+        } else {
+            expect(
+                &mut control,
+                &[&[b"DEBUG", b"SET-ACTIVE-EXPIRE", b"1"]],
+                b"+OK\r\n",
+            );
+        }
+        assert_eq!(
+            message(&mut reader, RespVersion::Resp3),
+            b">2\r\n$10\r\ninvalidate\r\n*1\r\n$1\r\nk\r\n"
+        );
+        if pause {
+            expect(
+                &mut control,
+                &[&[b"MULTI"], &[b"SET", b"k", b"forbidden"], &[b"EXEC"]],
+                b"+OK\r\n+QUEUED\r\n*-1\r\n",
+            );
+        }
+    }
+}
+
+#[test]
+fn checkpoint_waits_for_completion_and_preserves_pipeline_reply_state() {
+    let dir = Directory::new();
+    let server = Server::start_disk(&dir.0, 0);
+    let mut conn = server.connect();
+    expect(
+        &mut conn,
+        &[
+            &[b"SET", b"k", b"first"],
+            &[b"SET", b"k", b"last"],
+            &[b"CLIENT", b"REPLY", b"SKIP"],
+            &[b"nzcheckpoint"],
+            &[b"PING"],
+            &[b"NZCHECKPOINT"],
+            &[b"GET", b"k"],
+        ],
+        b"+OK\r\n+OK\r\n+PONG\r\n+OK\r\n$4\r\nlast\r\n",
+    );
+    let wal = std::fs::read(dir.0.join("state.wal")).unwrap();
+    assert!(!wal.windows(5).any(|v| v == b"first"));
+    assert!(!dir.0.join("disk.tmp").exists());
+}
+
+#[test]
+fn failed_checkpoint_discards_pipeline_suffix_and_allows_retry() {
+    use std::io::Read;
+    let dir = Directory::new();
+    let server = Server::start_disk(&dir.0, 0);
+    let mut conn = server.connect();
+    let temporary = dir.0.join("disk.tmp");
+    std::fs::create_dir(&temporary).unwrap();
+    expect(
+        &mut conn,
+        &[&[b"NZCHECKPOINT"], &[b"SET", b"suffix", b"forbidden"]],
+        b"-MISCONF storage operation failed\r\n",
+    );
+    assert_eq!(conn.read(&mut [0]).unwrap(), 0);
+    std::fs::remove_dir(temporary).unwrap();
+    expect(
+        &mut server.connect(),
+        &[&[b"NZCHECKPOINT"], &[b"GET", b"suffix"]],
+        b"+OK\r\n$-1\r\n",
     );
 }
 
@@ -437,6 +614,74 @@ fn config_cannot_enable_key_eviction_directly_or_inside_exec() {
 }
 
 #[test]
+fn opaque_embedded_values_preserve_existence_and_string_type_errors() {
+    let dir = Directory::new();
+    {
+        let store = Arc::new(DiskStore::open(&dir.0).unwrap());
+        let typed = TypedStore::<str, Vec<u8>, _>::from_bytes(store);
+        typed.set_owned("truncated", vec![0xff]).unwrap();
+        typed.set_owned("unknown", vec![0xff, 0xfe, 1]).unwrap();
+    }
+    let server = Server::start_disk(&dir.0, 0);
+    let mut client = server.connect();
+    for key in [b"truncated".as_slice(), b"unknown"] {
+        expect(
+            &mut client,
+            &[
+                &[b"SETNX", key, b"no"],
+                &[b"STRLEN", key],
+                &[b"SET", key, b"no", b"NX"],
+                &[b"DEL", key],
+                &[b"SETNX", key, b"\xff"],
+                &[b"STRLEN", key],
+            ],
+            b":0\r\n-WRONGTYPE Operation against a key holding the wrong kind of value\r\n$-1\r\n:1\r\n:1\r\n:1\r\n",
+        );
+    }
+}
+
+#[test]
+fn wide_writes_preserve_binary_keys_and_count_each_deletion_once() {
+    let dir = Directory::new();
+    let server = Server::start_disk(&dir.0, 4096);
+    let mut client = server.connect();
+    let keys: Vec<_> = (0..65u8).map(|i| [0xff, i]).collect();
+    let mut pairs = vec![b"MSET".as_slice()];
+    let mut remove = vec![b"DEL".as_slice()];
+    for key in &keys {
+        pairs.extend([key.as_slice(), b"v"]);
+        remove.push(key);
+    }
+    pairs.extend([keys[0].as_slice(), b"\xffx"]);
+    remove.push(&keys[0]);
+    expect(
+        &mut client,
+        &[&[b"SET", &keys[0], b"zero"], &[b"SELECT", b"1"]],
+        b"+OK\r\n+OK\r\n",
+    );
+    for command in [b"DEL".as_slice(), b"UNLINK"] {
+        remove[0] = command;
+        expect(
+            &mut client,
+            &[
+                &pairs,
+                &[b"STRLEN", &keys[0]],
+                &[b"GET", &keys[0]],
+                &remove,
+                &remove,
+                &[b"DBSIZE"],
+            ],
+            b"+OK\r\n:2\r\n$2\r\n\xffx\r\n:65\r\n:0\r\n:0\r\n",
+        );
+    }
+    expect(
+        &mut client,
+        &[&[b"SELECT", b"0"], &[b"GET", &keys[0]]],
+        b"+OK\r\n$4\r\nzero\r\n",
+    );
+}
+
+#[test]
 fn memory_probes_only_charge_cached_values_and_do_not_admit_cold_keys() {
     fn usage(client: &mut std::net::TcpStream) -> i64 {
         client
@@ -468,6 +713,24 @@ fn memory_probes_only_charge_cached_values_and_do_not_admit_cold_keys() {
         );
         let cold = usage(&mut client);
         assert!(cold > 0);
+        expect(
+            &mut client,
+            &[
+                &[b"TYPE", b"k"],
+                &[b"TYPE", b"h"],
+                &[b"TYPE", b"missing"],
+                &[b"STRLEN", b"k"],
+                &[b"STRLEN", b"missing"],
+                &[b"STRLEN", b"h"],
+                &[b"SETNX", b"k", b"no"],
+                &[b"SET", b"k", b"no", b"NX"],
+                &[b"MSETNX", b"k", b"no", b"missing", b"no"],
+                &[b"SET", b"k", b"value", b"XX"],
+                &[b"EXISTS", b"missing"],
+            ],
+            b"+string\r\n+hash\r\n+none\r\n:5\r\n:0\r\n-WRONGTYPE Operation against a key holding the wrong kind of value\r\n:0\r\n$-1\r\n:0\r\n+OK\r\n:0\r\n",
+        );
+        assert_eq!(usage(&mut client), cold);
         expect(
             &mut client,
             &[&[b"MULTI"], &[b"memory", b"usage", b"k"], &[b"EXEC"]],

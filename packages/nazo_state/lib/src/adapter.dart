@@ -154,6 +154,7 @@ final class ValueCodec {
   }
 
   void writeValue(ModelWriter w, Object value) {
+    if (value is Uint8List) return w.blob(value);
     final adapter = _binaryAdapter(value.runtimeType);
     if (adapter != null && adapter._viewType != null) {
       adapter._put(w, value);

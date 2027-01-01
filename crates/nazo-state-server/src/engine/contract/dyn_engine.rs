@@ -284,6 +284,8 @@ define_dyn_engine! {
         fn memory_usage(&self) -> io::Result<nazo_state::MemoryUsage>;
         fn logical_key_count(&self) -> io::Result<usize>;
         fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>>;
+        #[cfg(feature = "disk")]
+        fn indexed_type(&self, key: &[u8]) -> io::Result<Option<(&'static str, usize)>>;
         fn eviction_candidates(&self, cursor: u64, count: usize) -> io::Result<(u64, Vec<nazo_state::EvictionCandidate>)>;
         fn evict_if_eligible(&self, key: &[u8], volatile: bool) -> io::Result<bool>;
         fn reclaim_memory(&self) -> io::Result<()>;

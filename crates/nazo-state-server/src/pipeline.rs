@@ -39,6 +39,9 @@ pub(super) trait Rows {
     fn lookup(&self, _key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         None
     }
+    fn try_lookup(&self, key: &[u8]) -> io::Result<Option<EntryRef<'_, [u8]>>> {
+        Ok(self.lookup(key))
+    }
     #[cfg(not(feature = "search"))]
     fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         (self.lookup(key), false)
@@ -46,7 +49,11 @@ pub(super) trait Rows {
     fn resolve(&mut self, key: &[u8]) -> io::Result<usize> {
         Err(io::Error::other(UndeclaredKey::new(key)))
     }
-    fn visit(&self, _visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
+    fn visit(
+        &self,
+        _types_only: bool,
+        _visit: &mut crate::engine::LiveRowVisitor<'_>,
+    ) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "ERR keyspace scan requires global-scope",
@@ -757,6 +764,13 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
                 .and_then(|index| self.rows.entry(index))
         }
     }
+    fn try_entry(&self, key: &[u8]) -> io::Result<Option<EntryRef<'_, [u8]>>> {
+        if self.rows.dynamic_keys() {
+            self.rows.try_lookup(key)
+        } else {
+            Ok(self.entry(key))
+        }
+    }
     #[cfg(not(feature = "search"))]
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         if self.rows.dynamic_keys() {
@@ -779,9 +793,21 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
     ) -> io::Result<()> {
         self.rows.visit_stored_keys(visitor)
     }
+    fn visit_live_types(&self, visitor: &mut nazo_state::TypeVisitor<'_>) -> io::Result<()> {
+        self.rows.visit(true, visitor)
+    }
     fn visit(&self, visitor: &mut nazo_state::TransactionVisitor<'_>) -> io::Result<()> {
-        self.rows.visit(&mut |key, _| {
-            if let Some(entry) = self.entry(key) {
+        self.visit_matching(&|_, _| true, visitor)
+    }
+    fn visit_matching(
+        &self,
+        include: &dyn Fn(&[u8], &[u8]) -> bool,
+        visitor: &mut nazo_state::TransactionVisitor<'_>,
+    ) -> io::Result<()> {
+        self.rows.visit(true, &mut |key, header| {
+            if include(key, header)
+                && let Some(entry) = self.entry(key)
+            {
                 visitor(key, entry)?;
             }
             Ok(())
@@ -1159,8 +1185,11 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     const ATOMIC_COMMANDS: bool = true;
     #[cfg(feature = "replication")]
     const REPLICATION: bool = false;
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.batch.borrow().visit(true, &mut |key, _| visit(key))
+    }
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
-        self.batch.borrow().visit(visit)
+        self.batch.borrow().visit(false, visit)
     }
     #[cfg(feature = "search")]
     fn index_snapshot(
@@ -1184,7 +1213,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             at: self.at,
         };
         let mut snapshot = nazo_state::native::search::order::Snapshot::new(now, None);
-        rows.visit(&mut |key, value| {
+        rows.visit(false, &mut |key, value| {
             let deadline = read.entry(key).and_then(|row| row.expires_at);
             let (value, field_deadline) =
                 snapshot.value(key, value, |source| read.entry(source).map(|row| row.value))?;
@@ -1219,7 +1248,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
             }
         }
         impl std::error::Error for ScanDone {}
-        let result = self.batch.borrow().visit(&mut |key, value| {
+        let result = self.batch.borrow().visit(true, &mut |key, value| {
             // The first subsequent row proves a nonzero continuation.
             // Do not traverse the remaining snapshot just to count it.
             if next.is_some() {

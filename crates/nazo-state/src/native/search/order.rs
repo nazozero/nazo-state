@@ -90,16 +90,10 @@ pub fn remove_many<B: NativeBackend + ?Sized>(backend: &B, keys: &[&[u8]]) -> io
     )
 }
 
-fn flushes(key: &[u8]) -> bool {
-    // Redis Search clears its global registries for a FLUSHDB notification,
-    // including a notification originating in a database other than DB 0.
-    key == CATALOG || key.len() == 8 && (key.starts_with(DOCUMENT) || key.starts_with(COUNTER))
-}
-
 pub fn flush_changes(read: &dyn TransactionRead) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     let mut changes = Vec::new();
-    read.visit(&mut |key, _| {
-        if flushes(key) {
+    read.visit_live_types(&mut |key, _| {
+        if crate::native::catalog::search_metadata(key) {
             changes.push((key.to_vec(), Change::Delete.into()));
         }
         Ok(())
@@ -1042,17 +1036,18 @@ fn catalog_changes_inner(
         .collect();
     let mut pending = BTreeMap::<Vec<u8>, Change<Vec<u8>>>::new();
     if old_names != new_names {
-        read.visit(&mut |key, entry| {
-            if key.len() == 8 && (key.starts_with(DOCUMENT) || key.starts_with(COUNTER)) {
+        read.visit_matching(
+            &|key, _| key.len() == 8 && (key.starts_with(DOCUMENT) || key.starts_with(COUNTER)),
+            &mut |key, entry| {
                 let mut records = records(Some(entry.value))?;
                 let before = records.len();
                 records.retain(|r| new_names.contains(r.index.as_slice()));
                 if records.len() != before {
                     pending.insert(key.to_vec(), encode(&records)?);
                 }
-            }
-            Ok(())
-        })?;
+                Ok(())
+            },
+        )?;
     }
     if let Some(new) = &new
         && scan
@@ -1087,42 +1082,43 @@ fn catalog_changes_inner(
             }
             let counter_key = bucket(COUNTER, name, b"");
             let mut counter = pending_records(read, &pending, &counter_key)?;
-            read.visit(&mut |physical, entry| {
-                let Some(key) = DatabaseId(0).logical_key(physical) else {
-                    return Ok(());
-                };
-                if !matches_prefix(schema, key)
-                    || DocumentKind::physical(entry.value) != Some(schema.source)
-                {
-                    return Ok(());
-                }
-                let sequence = increment(&mut counter, name)?;
-                let doc_key = bucket(DOCUMENT, name, physical);
-                let mut docs = pending_records(read, &pending, &doc_key)?;
-                let record = Record {
-                    index: name.clone(),
-                    document: physical.to_vec(),
-                    display: key.to_vec(),
-                    projection: projection::posting(
-                        schema,
-                        key,
-                        projection::Source::Encoded(entry.value),
-                        wall_millis(),
-                        indexing,
-                    )?,
-                    sequence,
-                };
-                if let Some(old) = docs
-                    .iter_mut()
-                    .find(|old| old.index == *name && old.document == physical)
-                {
-                    *old = record;
-                } else {
-                    docs.push(record);
-                }
-                pending.insert(doc_key.to_vec(), encode(&docs)?);
-                Ok(())
-            })?;
+            read.visit_matching(
+                &|physical, header| {
+                    DocumentKind::physical(header) == Some(schema.source)
+                        && DatabaseId(0)
+                            .logical_key(physical)
+                            .is_some_and(|key| matches_prefix(schema, key))
+                },
+                &mut |physical, entry| {
+                    let key = DatabaseId(0).logical_key(physical).unwrap();
+                    let sequence = increment(&mut counter, name)?;
+                    let doc_key = bucket(DOCUMENT, name, physical);
+                    let mut docs = pending_records(read, &pending, &doc_key)?;
+                    let record = Record {
+                        index: name.clone(),
+                        document: physical.to_vec(),
+                        display: key.to_vec(),
+                        projection: projection::posting(
+                            schema,
+                            key,
+                            projection::Source::Encoded(entry.value),
+                            wall_millis(),
+                            indexing,
+                        )?,
+                        sequence,
+                    };
+                    if let Some(old) = docs
+                        .iter_mut()
+                        .find(|old| old.index == *name && old.document == physical)
+                    {
+                        *old = record;
+                    } else {
+                        docs.push(record);
+                    }
+                    pending.insert(doc_key.to_vec(), encode(&docs)?);
+                    Ok(())
+                },
+            )?;
             pending.insert(counter_key.to_vec(), encode(&counter)?);
         }
     }
@@ -1168,55 +1164,50 @@ pub fn drop_index_changes(
     let now = wall_millis();
     let mut snapshot = Snapshot::with_registry(now, Some(registry));
     let mut sources = BTreeSet::new();
-    read.visit(&mut |key, entry| {
-        if document_key(key) {
-            let (value, _) = snapshot.value(key, entry.value, |source| {
-                read.entry(source).map(|row| row.value)
-            })?;
-            decode(&value, |name, record| {
-                // A posting can outlive its source until the next refresh.
-                // Validate the physical binding before following its display name.
-                if name == index
-                    && projection::admitted(record.projection)?
-                    && kind.matches_live(read.entry(record.source).map(|row| row.value), now)?
-                    && match &evaluator {
-                        Some(index) => index
-                            .parse_document(
-                                0,
-                                record.source,
-                                record.display,
-                                Arc::from(record.projection),
-                            )
-                            .or_else(|error| {
-                                if super::statistics::rejection(&error) {
-                                    Ok((None, Vec::new()))
-                                } else {
-                                    Err(error)
-                                }
-                            })?
-                            .0
-                            .is_some(),
-                        None => true,
-                    }
-                {
-                    let target = database.with_key(record.display, <[u8]>::to_vec);
-                    if target == record.source || read.entry(&target).is_some() {
-                        sources.insert(target);
-                    }
+    read.visit_matching(&|key, _| document_key(key), &mut |key, entry| {
+        let (value, _) = snapshot.value(key, entry.value, |source| {
+            read.entry(source).map(|row| row.value)
+        })?;
+        decode(&value, |name, record| {
+            // A posting can outlive its source until the next refresh.
+            // Validate the physical binding before following its display name.
+            if name == index
+                && projection::admitted(record.projection)?
+                && kind.matches_live(read.entry(record.source).map(|row| row.value), now)?
+                && match &evaluator {
+                    Some(index) => index
+                        .parse_document(
+                            0,
+                            record.source,
+                            record.display,
+                            Arc::from(record.projection),
+                        )
+                        .or_else(|error| {
+                            if super::statistics::rejection(&error) {
+                                Ok((None, Vec::new()))
+                            } else {
+                                Err(error)
+                            }
+                        })?
+                        .0
+                        .is_some(),
+                    None => true,
                 }
-                Ok(())
-            })?;
-        }
+            {
+                let target = database.with_key(record.display, <[u8]>::to_vec);
+                if target == record.source || read.entry(&target).is_some() {
+                    sources.insert(target);
+                }
+            }
+            Ok(())
+        })?;
         Ok(())
     })?;
     let mut pending: BTreeMap<_, _> =
         catalog_changes(read, Some(image), IndexingOptions::default())?
             .into_iter()
             .collect();
-    read.visit(&mut |key, entry| {
-        if !document_key(key) {
-            return Ok(());
-        }
+    read.visit_matching(&|key, _| document_key(key), &mut |key, entry| {
         let raw = match pending.get(key) {
             Some(
                 TransactionEdit::Value(Change::Put { value, .. })
@@ -1737,10 +1728,7 @@ pub fn swap_changes(
     Registry::parse(catalog.value, 0)?;
     let mut pending = BTreeMap::<Vec<u8>, Change<Vec<u8>>>::new();
     let mut moves = Vec::new();
-    read.visit(&mut |key, entry| {
-        if !document_key(key) {
-            return Ok(());
-        }
+    read.visit_matching(&|key, _| document_key(key), &mut |key, entry| {
         let mut rows = records(Some(entry.value))?;
         let mut keep = Vec::with_capacity(rows.len());
         let before = moves.len();
@@ -1855,17 +1843,24 @@ fn transaction_mode_inner<B: NativeBackend + ?Sized>(
     }
     backend.native_search_scope(|read| {
         let plan = BatchPlan::from_catalog(
-            read.entry(CATALOG).map(|e| e.value),
+            read.try_entry(CATALOG)?.map(|e| e.value),
             keys,
             cache.indexing_options(),
         )?;
         let (keys, edits, result) = if let Some(mut plan) = plan {
             plan = plan.with_transfer(transfer);
-            let rows: Vec<_> = plan.keys.iter().map(|key| read.entry(key)).collect();
+            let rows = plan
+                .keys
+                .iter()
+                .map(|key| read.try_entry(key))
+                .collect::<io::Result<Vec<_>>>()?;
             let (edits, result) = plan.apply(&rows, backend.native_time_millis(), &mut run)?;
             (plan.keys, edits, result)
         } else {
-            let rows: Vec<_> = keys.iter().map(|key| read.entry(key)).collect();
+            let rows = keys
+                .iter()
+                .map(|key| read.try_entry(key))
+                .collect::<io::Result<Vec<_>>>()?;
             let (edits, result) = run.take().unwrap()(&rows)?;
             TransactionEdit::validate(&edits, &rows)?;
             (keys.iter().map(|k| k.to_vec()).collect(), edits, result)
@@ -1965,11 +1960,11 @@ fn update_indexed_slow<B: NativeBackend + ?Sized>(
     }
     backend.native_search_scope(|read| {
         let plan = Plan::from_catalog(
-            read.entry(CATALOG).map(|e| e.value),
+            read.try_entry(CATALOG)?.map(|e| e.value),
             key,
             cache.indexing_options(),
         )?;
-        let (source, expired) = read.observed_entry(key);
+        let (source, expired) = read.try_observed_entry(key)?;
         let expired = expired && backend.native_lazy_expiry_enabled();
         let Some(plan) = plan else {
             let (change, result) = edit.take().unwrap()(source);
@@ -1983,12 +1978,12 @@ fn update_indexed_slow<B: NativeBackend + ?Sized>(
             .iter()
             .map(|current| {
                 if current.as_slice() == key {
-                    source
+                    Ok(source)
                 } else {
-                    read.entry(current)
+                    read.try_entry(current)
                 }
             })
-            .collect();
+            .collect::<io::Result<_>>()?;
         let (changes, result) = plan.apply_observed(
             &entries,
             intent,

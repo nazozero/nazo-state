@@ -10,12 +10,16 @@ use std::{
     sync::{
         Arc, RwLock,
         atomic::{AtomicBool, Ordering},
+        mpsc::{self, RecvTimeoutError, TrySendError},
     },
     time::{Duration, Instant},
 };
 
+type Checkpoint = Box<dyn FnOnce(io::Result<()>) + Send>;
+
 pub(crate) struct Disk {
     store: Arc<DiskStore>,
+    checkpoint: mpsc::SyncSender<Checkpoint>,
     array: RwLock<ArrayConfig>,
     stream: RwLock<StreamConfig>,
     roaring: AtomicBool,
@@ -31,28 +35,42 @@ impl Disk {
         }
         let store = Arc::new(store);
         let maintenance = Arc::downgrade(&store);
+        let (checkpoint, requests) = mpsc::sync_channel::<Checkpoint>(1);
         // A full rewrite must never run on a reactor or a foreground append.
         std::thread::Builder::new()
             .name("disk-maintenance".into())
             .spawn(move || {
+                const PERIOD: Duration = Duration::from_millis(100);
+                let mut sweep_at = Instant::now() + PERIOD;
                 loop {
-                    std::thread::sleep(Duration::from_millis(100));
+                    let request =
+                        requests.recv_timeout(sweep_at.saturating_duration_since(Instant::now()));
                     let Some(store) = maintenance.upgrade() else {
                         break;
                     };
-                    if let Err(e) = store.sweep() {
-                        eprintln!("disk maintenance: {e}");
-                        if store.durability_barrier().is_err() {
-                            break;
+                    match request {
+                        Ok(complete) => {
+                            complete(store.compact());
+                            if Instant::now() < sweep_at {
+                                continue;
+                            }
                         }
-                        // A failed temporary rewrite leaves the live root usable.
-                        drop(store);
-                        std::thread::sleep(Duration::from_secs(30));
+                        Err(RecvTimeoutError::Disconnected) => break,
+                        Err(RecvTimeoutError::Timeout) => {}
                     }
+                    let interval = if let Err(e) = store.sweep() {
+                        eprintln!("disk maintenance: {e}");
+                        // Back off automatic retries but keep serving control requests.
+                        Duration::from_secs(30)
+                    } else {
+                        PERIOD
+                    };
+                    sweep_at = Instant::now() + interval;
                 }
             })?;
         Ok(Self {
             store,
+            checkpoint,
             array: RwLock::default(),
             stream: RwLock::default(),
             roaring: AtomicBool::new(false),
@@ -67,6 +85,15 @@ impl Engine for Disk {
     const MAY_BLOCK: bool = true;
     const NEEDS_SYNC: bool = true;
 
+    fn set_active_expiry(&self, enabled: bool) {
+        self.store.native_set_active_expiry(enabled);
+    }
+    fn set_expiry_pause(&self, until: u64) {
+        self.store.native_set_expiry_pause(until);
+    }
+    fn lazy_expiry_enabled(&self) -> bool {
+        self.store.native_lazy_expiry_enabled()
+    }
     fn native_durable(&self) -> bool {
         true
     }
@@ -74,9 +101,11 @@ impl Engine for Disk {
         self.store.durability_barrier()?;
         Ok(true)
     }
-    fn checkpoint(&self) -> io::Result<bool> {
-        self.store.compact()?;
-        Ok(true)
+    fn submit_checkpoint(&self, complete: Checkpoint) -> io::Result<()> {
+        self.checkpoint.try_send(complete).map_err(|err| match err {
+            TrySendError::Full(_) => io::ErrorKind::WouldBlock.into(),
+            TrySendError::Disconnected(_) => io::ErrorKind::BrokenPipe.into(),
+        })
     }
     fn sweep(&self) -> io::Result<()> {
         // Expiry and log reclamation run together on the maintenance thread.
@@ -179,6 +208,9 @@ impl Engine for Disk {
     }
     fn key_memory(&self, key: &[u8]) -> io::Result<Option<nazo_state::KeyMemory>> {
         self.store.key_memory(key)
+    }
+    fn indexed_type(&self, key: &[u8]) -> io::Result<Option<(&'static str, usize)>> {
+        self.store.type_and_length(key)
     }
     fn memory_usage(&self) -> io::Result<MemoryUsage> {
         self.store.memory_usage()

@@ -114,7 +114,7 @@ impl<'a> SnapshotValue<'a> {
 mod transaction;
 #[cfg(feature = "key-watch")]
 pub(crate) mod watch;
-pub use scope::{TransactionRead, TransactionVisitor};
+pub use scope::{TransactionRead, TransactionVisitor, TypeVisitor};
 #[cfg(feature = "persistence")]
 pub(crate) use transaction::RowChange;
 pub use transaction::{BytePreparedRead, SnapshotEntry};

@@ -7,6 +7,9 @@ use std::io;
 type BytesEntry<'a> = Option<EntryRef<'a, [u8]>>;
 
 pub trait Backend {
+    /// A resident backend can take ownership of an encoder's buffer on update.
+    const ADOPTS_OWNED_VALUES: bool = true;
+
     fn read_bytes<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R>;
     fn read_many_bytes<R>(
         &self,

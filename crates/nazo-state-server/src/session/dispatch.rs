@@ -185,6 +185,25 @@ impl Session {
                 control = self.control(db, args, out, delivery, slot, cluster_routed)?;
             }
         }
+        #[cfg(feature = "disk")]
+        if !control && E::DISK && word == Some(b"NZCHECKPOINT") && args.len() == 1 {
+            control = true;
+            let done = std::sync::Arc::new(std::sync::OnceLock::new());
+            let pending = done.clone();
+            let client = std::sync::Arc::downgrade(&self.record);
+            match db.submit_checkpoint(Box::new(move |result| {
+                let _ = done.set(result);
+                if let Some(client) = client.upgrade() {
+                    client.wake();
+                }
+            })) {
+                Ok(()) => self.wait = Some(Box::new(super::Blocked::Checkpoint(pending))),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    crate::resp::error(out, "-TRYAGAIN checkpoint already queued");
+                }
+                Err(e) => result = Err(e),
+            }
+        }
         if !control {
             let version = self.version;
             result = engine::execute_observed::<true, _>(

@@ -60,23 +60,27 @@ fn an_extended_deadline_survives_replay_past_the_initial_deadline() -> io::Resul
         let wall = SystemTime::now() - Duration::from_secs(60);
         let deadline = |secs| absolute_deadline(Some(mono + Duration::from_secs(secs)), wall, mono);
         store.put_frame(
-            super::encode(&[Operation::Put {
-                key: Bytes(b"k"),
-                value: Bytes(b"live"),
-                expires_at: deadline(10)?,
-                no_evict: false,
-            }])?,
+            || {
+                super::encode(&[Operation::Put {
+                    key: Bytes(b"k"),
+                    value: Bytes(b"live"),
+                    expires_at: deadline(10)?,
+                    no_evict: false,
+                }])
+            },
             super::Clock::now(),
             &[],
             None,
         )?;
         store.put_frame(
-            super::encode(&[Operation::Renew {
-                key: Bytes(b"k"),
-                value_len: 4,
-                expires_at: deadline(600)?,
-                no_evict: false,
-            }])?,
+            || {
+                super::encode(&[Operation::Renew {
+                    key: Bytes(b"k"),
+                    value_len: 4,
+                    expires_at: deadline(600)?,
+                    no_evict: false,
+                }])
+            },
             super::Clock::now(),
             &[],
             None,
@@ -98,6 +102,65 @@ fn failed_string_decode_drops_the_unused_callback_outside_the_lock() -> io::Resu
         db.hset(b"h", b"field", b"value")?;
         let check = CheckUnlocked(&store);
         assert!(db.read(b"h", move |_| drop(check)).is_err());
+    }
+    fs::remove_dir_all(dir)
+}
+
+#[test]
+fn failed_transaction_load_releases_unused_edit_after_unlocking() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("nazo-disk-edit-{}", std::process::id()));
+    {
+        let store = DiskStore::open(&dir)?;
+        store.native_put(b"k", b"value")?;
+        store
+            .state
+            .write()
+            .writer
+            .set_len(super::MAGIC.len() as u64)?;
+        let check = CheckUnlocked(&store);
+        let error = store
+            .native_transaction::<()>(&[b"k"], move |_| {
+                drop(check);
+                panic!("invoked edit on an unreadable predecessor")
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+    }
+    fs::remove_dir_all(dir)
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn indexed_replacement_encodes_only_its_plan_and_propagates_read_failures() -> io::Result<()> {
+    use crate::{TypedStore, native::search::Indexes};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nazo-disk-indexed-{}", std::process::id()));
+    {
+        let store = Arc::new(DiskStore::open(&dir)?);
+        let typed = TypedStore::<str, Vec<u8>, _>::from_bytes(store.clone());
+        let mut indexes = Indexes::default();
+        indexes.create(
+            store.as_ref(),
+            b"books",
+            b"hash",
+            b"book:",
+            &[b"title", b"title", b"text"],
+        )?;
+        store.put_frame(
+            || panic!("indexed replacement encoded an unused blind frame"),
+            super::Clock::now(),
+            &[(b"book:a", b"value")],
+            None,
+        )?;
+        let offset = store.state.read().index.rows.get(b"book:a").unwrap().offset;
+        store.state.write().writer.set_len(offset)?;
+        let error = typed
+            .update::<()>("book:a", |_| {
+                panic!("read failure reached the edit callback")
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
     }
     fs::remove_dir_all(dir)
 }

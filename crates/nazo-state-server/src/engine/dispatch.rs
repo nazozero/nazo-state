@@ -606,6 +606,14 @@ fn execute_core_extended_inner<E: Engine>(
         }
         FastCmd::Strlen => {
             if n == 2 {
+                #[cfg(feature = "disk")]
+                if let Some((kind, len)) = db.indexed_type(args.at(1))? {
+                    match kind {
+                        "none" | "string" => int(out, len as i64),
+                        _ => error(out, WRONGTYPE),
+                    }
+                    return Ok(());
+                }
                 db.get(args.at(1), |value| {
                     match value.map(decode_string).transpose() {
                         Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),

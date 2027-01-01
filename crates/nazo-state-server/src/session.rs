@@ -272,6 +272,8 @@ pub(super) enum Blocked {
 
     Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
+    #[cfg(feature = "disk")]
+    Checkpoint(Arc<std::sync::OnceLock<io::Result<()>>>),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
     #[cfg(all(feature = "search", feature = "cluster"))]
@@ -312,6 +314,8 @@ impl Blocked {
             Self::ClientPause(pause) => pause.deadline(),
 
             Self::Shutdown(_) => None,
+            #[cfg(feature = "disk")]
+            Self::Checkpoint(_) => None,
             #[cfg(feature = "lua")]
             Self::Deferred(_) | Self::DeferredBarrier(_) => None,
             #[cfg(feature = "timeseries")]
@@ -341,6 +345,18 @@ impl Blocked {
             Self::DeferredBarrier(barrier) => Ok(barrier.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
+            #[cfg(feature = "disk")]
+            Self::Checkpoint(done) => {
+                match done.get() {
+                    None => return Ok(false),
+                    Some(Ok(())) => out.extend_from_slice(resp::OK),
+                    Some(Err(error)) => {
+                        eprintln!("checkpoint: {error}");
+                        resp::error(out, "-MISCONF storage operation failed");
+                    }
+                }
+                Ok(true)
+            }
             #[cfg(feature = "timeseries")]
             Self::Timeseries(w) => Ok(w.poll(out)),
             #[cfg(all(feature = "search", feature = "cluster"))]
@@ -557,7 +573,11 @@ impl Session {
     pub(super) fn disk_rejection(&self, args: Args<'_>) -> Option<&'static str> {
         let verb = args.at(0);
         match route::classify(verb) {
-            _ if verb.eq_ignore_ascii_case(b"BLESS") => {
+            _ if verb.eq_ignore_ascii_case(b"BLESS")
+                || (verb.eq_ignore_ascii_case(b"OBJECT")
+                    && args.len() == 3
+                    && args.at(1).eq_ignore_ascii_case(b"IDLETIME")) =>
+            {
                 Some("-ERR command not supported by disk storage")
             }
             #[cfg(feature = "search")]
@@ -813,10 +833,18 @@ impl Session {
             .as_deref()
             .expect("wait installed before registration");
         let postponed = wait.postponed();
+        // CLIENT UNBLOCK cannot cancel a checkpoint already handed to storage.
+        #[cfg(feature = "disk")]
+        let postponed = postponed || matches!(wait, Blocked::Checkpoint(_));
         self.record.postponed.store(postponed, Ordering::Release);
         self.record.wait(&delivery.notifier()?, slot);
-        // A pause or shutdown can finish before the registry sees this waiter.
-        if postponed || matches!(wait, Blocked::Shutdown(_)) {
+        // A control request can finish before the registry sees this waiter.
+        if match wait {
+            Blocked::Shutdown(_) => true,
+            #[cfg(feature = "disk")]
+            Blocked::Checkpoint(done) => done.get().is_some(),
+            _ => postponed,
+        } {
             self.record.wake();
         }
         Ok(())

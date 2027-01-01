@@ -113,7 +113,7 @@ fn xadd_registers_the_first_producer_on_packed_and_resident_streams() -> io::Res
 
         let after = raw.native_time_millis() + raw.stream_config().idmp_duration * 1000 + 1;
         let queue = raw.native_expiry.get().unwrap();
-        assert_eq!(queue.sweep_ready(&raw, &raw, after, 1, true, 0)?, 1);
+        assert_eq!(queue.sweep_ready(Some(&raw), &raw, after, 1, true, 0)?, 1);
         assert_ne!(add()?.unwrap(), id);
         assert_eq!(db.xlen(key)?, 2 + usize::from(resident));
     }
@@ -132,7 +132,7 @@ fn shortening_a_pause_releases_field_alarms_at_the_new_deadline() -> io::Result<
     raw.native_set_expiry_pause(until);
     assert_eq!(db.sweep_expired_fields(1)?, 0);
     let queue = raw.native_expiry.get().unwrap();
-    assert_eq!(queue.sweep_ready(&raw, &raw, until, 1, true, 0)?, 1);
+    assert_eq!(queue.sweep_ready(Some(&raw), &raw, until, 1, true, 0)?, 1);
     assert!(!raw.contains_key(b"h"));
     Ok(())
 }

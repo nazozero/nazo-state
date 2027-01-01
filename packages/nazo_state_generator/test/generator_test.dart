@@ -13,8 +13,14 @@ void main() {
     for (final source in ['models.dart', 'address.dart', 'app.dart']) {
       File('test/fixtures/$source').copySync('${app.path}/$source');
     }
+    const extra = r"owner's$item.dart";
+    File('${app.path}/$extra').writeAsStringSync('''
+import 'package:nazo_state/nazo_state.dart';
+@NazoModel()
+final class Item(final int id);
+''');
     final entry = File('${app.path}/store.dart')
-      ..writeAsStringSync("export 'models.dart';");
+      ..writeAsStringSync('''export 'models.dart'; export r"$extra";''');
     await generate(entry.path);
     final script = File('${app.path}/main.dart')
       ..writeAsStringSync(r'''

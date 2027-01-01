@@ -103,25 +103,36 @@ impl DiskStore {
     /// Inspect up to 128 buckets. Recheck the dead fraction on expiry even
     /// if no writes have grown the log since the previous check.
     pub fn sweep(&self) -> io::Result<()> {
+        self.maintain(128)
+    }
+
+    pub(super) fn maintain(&self, budget: usize) -> io::Result<()> {
+        let mut rewrite = false;
         let Some(_compaction) = self.compaction.try_lock() else {
             return Ok(());
         };
-        let mut state = self.state.write();
-        state.healthy()?;
-        let before = state.index.rows.table.len();
-        state.index.sweep_expired(Instant::now());
-        let rows = &state.index.rows;
-        if state.end < state.check_at && before == rows.table.len() {
-            return Ok(());
+        self.expiry.sweep(None, self, budget, || {
+            let mut state = self.state.write();
+            state.healthy()?;
+            let before = state.index.rows.table.len();
+            state.index.sweep_expired(Instant::now());
+            let rows = &state.index.rows;
+            if state.end < state.check_at && before == rows.table.len() {
+                return Ok(());
+            }
+            // Unswept rows conservatively count as live until their turn.
+            let live = rows.key_bytes as u64 + rows.value_bytes + rows.table.len() as u64 * 32;
+            if state.end > live.saturating_mul(2) {
+                state.check_at = state.end; // Retry a failed rewrite without new writes.
+                rewrite = true;
+            } else {
+                state.check_at = state.end.saturating_add(MIN_LOG.max(live / 2));
+            }
+            Ok(())
+        })?;
+        if rewrite {
+            self.rewrite()?;
         }
-        // Unswept rows conservatively count as live until their turn.
-        let live = rows.key_bytes as u64 + rows.value_bytes + rows.table.len() as u64 * 32;
-        if state.end > live.saturating_mul(2) {
-            state.check_at = state.end; // Retry a failed rewrite without new writes.
-            drop(state);
-            return self.rewrite();
-        }
-        state.check_at = state.end.saturating_add(MIN_LOG.max(live / 2));
         Ok(())
     }
 }
