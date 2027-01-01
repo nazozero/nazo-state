@@ -603,6 +603,32 @@ fn random_draws_with_replacement_keep_field_value_pairs() -> std::io::Result<()>
 }
 
 #[test]
+fn hmget_preserves_order_and_missing_fields_across_inline_capacity() -> std::io::Result<()> {
+    let store = ByteStore::new(2);
+    let runtime = EmbeddedCommands::memory(&store);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut client = runtime.connect(version);
+        client.command(&[b"HSET", b"h", b"a\0", b"\xff", b"b", b""])?;
+        let missing = match version {
+            RespVersion::Resp2 => b"$-1\r\n".as_slice(),
+            RespVersion::Resp3 => b"_\r\n",
+        };
+        let fields: &[&[u8]] = &[b"a\0", b"missing", b"b"];
+        let replies: &[&[u8]] = &[b"$1\r\n\xff\r\n", missing, b"$0\r\n\r\n"];
+        for n in [1, 8, 9] {
+            let mut args = vec![b"HMGET".as_slice(), b"h"];
+            args.extend(fields.iter().copied().cycle().take(n));
+            let mut expected = format!("*{n}\r\n").into_bytes();
+            for reply in replies.iter().cycle().take(n) {
+                expected.extend_from_slice(reply);
+            }
+            assert_eq!(client.command(&args)?, expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn full_hash_sample_keeps_pairs_across_key_blocks() -> std::io::Result<()> {
     use nazo_state_server::resp_codec::{Frame, Limits, decode};
     use std::collections::BTreeMap;

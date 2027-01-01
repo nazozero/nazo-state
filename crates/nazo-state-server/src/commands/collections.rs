@@ -15,7 +15,7 @@ pub(super) fn run(
     let key = a.get(1).unwrap_or(b"");
     match name {
         b"HMGET" if n >= 3 => {
-            let fields: smallvec::SmallVec<[_; 1]> = a.tail(2).collect();
+            let fields: smallvec::SmallVec<[_; 8]> = a.tail(2).collect();
             db.hread_fields(key, &fields, |values| {
                 count(out, b'*', values.len());
                 for v in values {

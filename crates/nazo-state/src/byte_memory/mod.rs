@@ -685,6 +685,9 @@ impl ByteStore {
         (h, self.shards[id].table.prepare())
     }
 
+    // Keep the caller's deadline visible through store_bytes_if so permanent
+    // writes can skip deadline handling in each compact row layout.
+    #[inline(always)]
     pub(crate) fn try_native_put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> bool {
         #[cfg(feature = "search")]
         if self.search.generation() != 0 {

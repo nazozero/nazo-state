@@ -558,7 +558,7 @@ impl super::ByteStore {
 
     // Native admission is specialized at compile time. Recheck Search under
     // the original source guard before any observation or expiry scheduling.
-    #[inline]
+    #[inline(always)]
     pub(super) fn store_bytes_if<const NATIVE: bool>(
         &self,
         key: &[u8],

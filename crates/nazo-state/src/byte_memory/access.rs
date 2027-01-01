@@ -627,6 +627,7 @@ impl Drop for ReclaimOnExit<'_> {
 }
 
 impl Settings {
+    #[inline]
     fn touch(&self, slot: &AtomicU32, write: bool) {
         if !write && AccessNoTouch::is_active() {
             return;
@@ -644,19 +645,29 @@ impl Settings {
             });
             return;
         }
-        let draw = random();
-        let factor = self.factor.load(Ordering::Relaxed);
+        self.touch_lfu(slot);
+    }
+
+    fn touch_lfu(&self, slot: &AtomicU32) {
+        // Draw at most once per access, even when another reader wins the CAS.
+        let mut draw = None;
         let _ = slot.try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
             // Sample after loading the observed word, including on retries.
             let now = live_seconds();
-            let (_, mut frequency) = summary_at(old, now, self.decay.load(Ordering::Relaxed));
-            if frequency != 255 {
+            let mut frequency = if now == old >> 8 {
+                old as u8
+            } else {
+                summary_at(old, now, self.decay.load(Ordering::Relaxed)).1
+            };
+            if frequency != u8::MAX {
+                let factor = self.factor.load(Ordering::Relaxed);
                 let denominator = u64::from(frequency.saturating_sub(5)) * u64::from(factor) + 1;
-                if draw.is_multiple_of(denominator) {
+                if draw.get_or_insert_with(random).is_multiple_of(denominator) {
                     frequency += 1;
                 }
             }
-            Some((now << 8) | u32::from(frequency))
+            let new = (now << 8) | u32::from(frequency);
+            (new != old).then_some(new)
         });
     }
 }
