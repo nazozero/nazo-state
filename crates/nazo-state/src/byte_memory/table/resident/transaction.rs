@@ -41,7 +41,7 @@ pub struct ContainerDelta {
     pub(crate) len: usize,
     pub(super) count: usize,
     pub(super) terms: usize,
-    pub(super) changed: bool,
+    pub(crate) changed: bool,
     pub(super) access: Option<u32>,
 }
 #[derive(Debug)]
@@ -449,7 +449,7 @@ impl<'a> ScopedSets<'a> {
         #[cfg(feature = "vector")]
         for v in &self.batch.vectors {
             if let Some(edit) = v.effect()? {
-                put(v.row, edit);
+                put(v.row.index, edit);
             }
         }
         for v in &self.batch.sequences {
@@ -484,10 +484,13 @@ pub(super) struct PendingRow<'a> {
     pub(super) notify: fn(&[u8]),
 }
 impl PendingRow<'_> {
-    pub(super) fn metadata(&self, count: usize) -> (usize, Option<Instant>) {
+    pub(super) fn observe(&self) {
         if let Some(access) = &self.access {
             access.reference().observe();
         }
+    }
+    pub(super) fn metadata(&self, count: usize) -> (usize, Option<Instant>) {
+        self.observe();
         (count, self.deadline)
     }
 
@@ -505,7 +508,7 @@ impl PendingRow<'_> {
         build: impl FnOnce(Option<u32>) -> io::Result<ContainerDelta>,
     ) -> io::Result<Option<crate::TransactionEdit>> {
         let access = self.access.as_ref().map(|a| a.word());
-        if !changed && access.is_none() {
+        if !changed && (access.is_none() || remaining == 0) {
             return Ok(None);
         }
         if remaining == 0 {
@@ -603,14 +606,24 @@ impl<'a> Batch<'a> {
         }
         #[cfg(feature = "vector")]
         for view in &self.vectors {
-            merge(&mut bytes[view.row], "conflicting vector edits", || {
-                view.effect()
-            })?;
+            merge(
+                &mut bytes[view.row.index],
+                "conflicting vector edits",
+                || view.effect(),
+            )?;
         }
         Ok(())
     }
 
     fn bind(&mut self, row: usize, key: &'a [u8], entry: ScopeEntry<'a>, now: u64) -> bool {
+        let pending = |deadline, protected, access| PendingRow {
+            index: row,
+            key,
+            deadline,
+            protected,
+            access,
+            notify: self.changed,
+        };
         #[cfg(feature = "vector")]
         if let ScopeEntry::Vector {
             base,
@@ -620,24 +633,11 @@ impl<'a> Batch<'a> {
         } = entry
         {
             self.vectors.push(super::vector_tx::RowPending::new(
-                row,
-                key,
+                pending(expires_at, no_evict, access),
                 base.map(|v| &v.inner),
-                expires_at,
-                no_evict,
-                access,
-                self.changed,
             ));
             return true;
         }
-        let pending = |deadline, protected, access| PendingRow {
-            index: row,
-            key,
-            deadline,
-            protected,
-            access,
-            notify: self.changed,
-        };
         if let ScopeEntry::Sequences {
             base,
             expires_at,
@@ -709,7 +709,7 @@ impl<'a> Batch<'a> {
     #[cfg(feature = "vector")]
     fn vector_row(&self, key: &[u8]) -> Option<&super::vector_tx::RowPending<'a>> {
         let (start, end) = self.vector_range.get();
-        self.vectors[start..end].iter().find(|v| v.key == key)
+        self.vectors[start..end].iter().find(|v| v.row.key == key)
     }
     fn find<'r, T>(
         rows: &'r [T],
@@ -777,13 +777,13 @@ impl crate::native::vector::DiskAnnBackend for Batch<'_> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vgetattr(member)))
+        Ok(Some(row.read().vgetattr(member)))
     }
     fn vec_vemb(&self, key: &[u8], member: &[u8]) -> io::Result<Option<Option<Vec<f32>>>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vemb(member)?))
+        Ok(Some(row.read().vemb(member)?))
     }
     fn vec_vemb_raw(
         &self,
@@ -793,7 +793,7 @@ impl crate::native::vector::DiskAnnBackend for Batch<'_> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vemb_raw(member)?))
+        Ok(Some(row.read().vemb_raw(member)?))
     }
     fn vec_vlinks(
         &self,
@@ -803,7 +803,7 @@ impl crate::native::vector::DiskAnnBackend for Batch<'_> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vlinks(member)?))
+        Ok(Some(row.read().vlinks(member)?))
     }
     fn vec_vrange(
         &self,
@@ -815,37 +815,37 @@ impl crate::native::vector::DiskAnnBackend for Batch<'_> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vrange(start, end, count)?))
+        Ok(Some(row.read().vrange(start, end, count)?))
     }
     fn vec_vrandmember(&self, key: &[u8], count: i64) -> io::Result<Option<Vec<Vec<u8>>>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vrandmember(count)?))
+        Ok(Some(row.read().vrandmember(count)?))
     }
     fn vec_vismember(&self, key: &[u8], member: &[u8]) -> io::Result<Option<bool>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vismember(member)))
+        Ok(Some(row.read().vismember(member)))
     }
     fn vec_vinfo(&self, key: &[u8]) -> io::Result<Option<crate::native::VectorInfo>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(row.state.borrow().vinfo())
+        Ok(row.read().vinfo())
     }
     fn vec_vcard(&self, key: &[u8]) -> io::Result<Option<usize>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vcard()))
+        Ok(Some(row.read().vcard()))
     }
     fn vec_vdim(&self, key: &[u8]) -> io::Result<Option<usize>> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vdim()))
+        Ok(Some(row.read().vdim()))
     }
     fn vec_vsearch(
         &self,
@@ -856,7 +856,7 @@ impl crate::native::vector::DiskAnnBackend for Batch<'_> {
         let Some(row) = self.vector_row(key) else {
             return Ok(None);
         };
-        Ok(Some(row.state.borrow().vsearch(query, opt)?))
+        Ok(Some(row.read().vsearch(query, opt)?))
     }
 }
 
@@ -926,7 +926,7 @@ impl SetBackend for Batch<'_> {
             .set(bounds(&self.hashes, &range, |v| v.row.index));
         #[cfg(feature = "vector")]
         self.vector_range
-            .set(bounds(&self.vectors, &range, |v| v.row));
+            .set(bounds(&self.vectors, &range, |v| v.row.index));
         self.selected.set(bounds(&self.views, &range, |v| v.row));
     }
     fn staged_members(&self, key: &[u8]) -> Option<&dyn StagedMembers> {
@@ -1230,6 +1230,16 @@ impl crate::native::SetPlan<'_> {
 }
 
 impl ByteStore {
+    #[cfg(feature = "vector")]
+    pub(in crate::byte_memory) fn vacant_vector(&self) -> ScopeEntry<'static> {
+        ScopeEntry::Vector {
+            base: None,
+            expires_at: None,
+            no_evict: false,
+            access: self.local_access(0),
+        }
+    }
+
     // Recovery owns the unopened table. Replay must not use live time to
     // expire a row that was live at the fixed recovery instant.
     #[cfg(feature = "persistence")]
@@ -1486,12 +1496,7 @@ impl ByteStore {
                 let entry = match slot {
                     Some(b) => t.scope_set(b, self, None),
                     #[cfg(feature = "vector")]
-                    None if intent == RowUse::Vectors => Some(ScopeEntry::Vector {
-                        base: None,
-                        expires_at: None,
-                        no_evict: false,
-                        access: None,
-                    }),
+                    None if intent == RowUse::Vectors => Some(self.vacant_vector()),
                     None => None,
                 };
                 if let Some(entry) = entry {
@@ -1588,7 +1593,7 @@ impl ByteStore {
             // Register final images (including stream producer records) only
             // after durable acceptance and before releasing the row locks.
             crate::native::note_subexpiry_edit(self, key, &edit);
-            if !self.prepare_compact_edit(t, b, key, temp, &mut edit) {
+            if !self.prepare_container_edit(t, b, key, temp, &mut edit) {
                 continue;
             }
             let change = crate::byte_memory::transaction::RowChange::<Vec<u8>>::from(edit)

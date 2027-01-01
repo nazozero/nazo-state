@@ -2,7 +2,10 @@
 //! Enforces strict post-WAL error propagation (`on_post_wal_err`), atomic last-element
 //! `VREM` key deletion under `table.write()`, O(1) `Totals` accounting, and WATCH touch.
 
-use super::{ByteStore, Table, table::resident::ResidentVector};
+use super::{
+    ByteStore, Table,
+    table::{Bucket, resident::ResidentVector},
+};
 #[cfg(feature = "persistence")]
 use crate::native::Quantization;
 use crate::native::{
@@ -13,6 +16,18 @@ use crate::native::{
     },
 };
 use std::{io, sync::Arc, time::Instant};
+
+impl Table {
+    // A different resident type can never hold a canonical vector. Do not
+    // construct its full byte image just to report a type mismatch.
+    fn vector_image(&self, bucket: Bucket) -> Option<&[u8]> {
+        if self.is_container(bucket) {
+            return None;
+        }
+        let raw = self.physical_entry(bucket).value;
+        is_vector_image(raw).then_some(raw)
+    }
+}
 
 impl ByteStore {
     pub(in crate::byte_memory) fn install_vector_locked(
@@ -37,43 +52,44 @@ impl ByteStore {
         key: &[u8],
         fixed: Option<Instant>,
     ) -> io::Result<()> {
-        // Replay pins a single observation time. Live promotion rechecks the
-        // current deadline after decoding without holding the shard guard.
-        let expired = |at| at <= fixed.unwrap_or_else(Instant::now);
-        let raw_opt = {
-            let table = self.shards[shard].table.read();
-            let Some(bucket) = table.find(hash, key) else {
-                return Ok(());
-            };
-            if table.bucket_deadline(bucket).is_some_and(expired) {
-                return Ok(());
-            }
-            if table.resident_vector(bucket).is_some() {
-                return Ok(());
-            }
-            let entry = table.physical_entry(bucket);
-            if is_vector_image(entry.value) {
-                Some(entry.value.to_vec())
-            } else {
-                None
-            }
+        let table = self.shards[shard].table.read();
+        let Some(bucket) = table.find(hash, key) else {
+            return Ok(());
         };
-        if let Some(raw) = raw_opt {
-            let nv = NativeVector::decode_canonical(&raw)?;
-            let _retired;
-            let mut table = self.shards[shard].table.write();
-            if let Some(bucket) = table.find(hash, key) {
-                if table.resident_vector(bucket).is_some() {
-                    return Ok(());
-                }
-                if table.bucket_deadline(bucket).is_some_and(expired) {
-                    return Ok(());
-                }
-                let entry = table.physical_entry(bucket);
-                if entry.value == raw {
-                    let (at, no_evict) = (entry.expires_at, entry.no_evict);
-                    _retired = self.install_vector_locked(&mut table, hash, key, nv, at, no_evict);
-                }
+        if table
+            .bucket_deadline(bucket)
+            .is_some_and(|at| at <= fixed.unwrap_or_else(Instant::now))
+        {
+            return Ok(());
+        }
+        let Some(raw) = table.vector_image(bucket) else {
+            return Ok(());
+        };
+        let raw = raw.to_vec();
+        drop(table);
+        self.promote_image(shard, hash, key, fixed, &raw)
+    }
+
+    fn promote_image(
+        &self,
+        shard: usize,
+        hash: u64,
+        key: &[u8],
+        fixed: Option<Instant>,
+        raw: &[u8],
+    ) -> io::Result<()> {
+        // Decode outside the shard guard. Recheck the binding and deadline
+        // before installation. Replay pins a single observation time.
+        let nv = NativeVector::decode_canonical(raw)?;
+        let _retired;
+        let mut table = self.shards[shard].table.write();
+        if let Some(bucket) = table.find(hash, key) {
+            let at = table.bucket_deadline(bucket);
+            if at.is_none_or(|at| at > fixed.unwrap_or_else(Instant::now))
+                && table.vector_image(bucket) == Some(raw)
+            {
+                let no_evict = table.bucket_protected(bucket);
+                _retired = self.install_vector_locked(&mut table, hash, key, nv, at, no_evict);
             }
         }
         Ok(())
@@ -118,15 +134,13 @@ impl ByteStore {
                 table.observe_bucket(bucket);
                 return read(&rv.inner).map(Some);
             }
-            let raw = table.physical_entry(bucket).value;
-            if !is_vector_image(raw) {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
-            }
+            let Some(raw) = table.vector_image(bucket) else {
+                table.observe_bucket(bucket);
+                return Err(crate::native::wrong_type());
+            };
+            let raw = raw.to_vec();
             drop(table);
-            self.promote_canonical_if_needed(self.shard_id(hash), hash, key, None)?;
+            self.promote_image(self.shard_id(hash), hash, key, None, &raw)?;
         }
     }
 
@@ -199,13 +213,10 @@ impl ByteStore {
                 table.modified(bucket);
                 table.touch(key);
                 return Ok(Some(added));
-            } else if is_vector_image(table.physical_entry(bucket).value) {
+            } else if table.vector_image(bucket).is_some() {
                 return Ok(None);
             } else {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "WRONGTYPE Operation against a key holding the wrong kind of value",
-                ));
+                return Err(crate::native::wrong_type());
             }
         }
 
@@ -292,13 +303,10 @@ impl ByteStore {
             return Ok(Some(false));
         }
         let Some(rv) = table.resident_vector(bucket) else {
-            if is_vector_image(table.physical_entry(bucket).value) {
+            if table.vector_image(bucket).is_some() {
                 return Ok(None);
             }
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "WRONGTYPE Operation against a key holding the wrong kind of value",
-            ));
+            return Err(crate::native::wrong_type());
         };
         let nv = &rv.inner;
         if !nv.vismember(member) {

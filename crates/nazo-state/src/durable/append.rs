@@ -97,6 +97,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "vector")]
         let mut owned_vbytes = Vec::new();
         for ((key, row), edit) in input {
+            if matches!(edit, crate::TransactionEdit::ContainerDelta(d) if !d.changed) {
+                continue;
+            }
             if let crate::TransactionEdit::Patch { patch, .. } = edit {
                 if patch.is_empty() {
                     continue;

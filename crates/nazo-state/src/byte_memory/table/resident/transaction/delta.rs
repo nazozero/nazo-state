@@ -149,7 +149,7 @@ impl ContainerDelta {
 impl ByteStore {
     // Keep the member delta through WAL acceptance. Only a compact predecessor
     // needs its small encoded replacement constructed for publication.
-    pub(in crate::byte_memory) fn prepare_compact_edit(
+    pub(in crate::byte_memory) fn prepare_container_edit(
         &self,
         t: &Table,
         b: Option<Bucket>,
@@ -157,15 +157,20 @@ impl ByteStore {
         temp: Option<&mut NativeSet>,
         edit: &mut crate::TransactionEdit,
     ) -> bool {
-        if let (Some(small), crate::TransactionEdit::ContainerDelta(d)) = (temp, &*edit) {
+        let crate::TransactionEdit::ContainerDelta(d) = &*edit else {
+            return true;
+        };
+        // An observation only changes the access word. Publish it without
+        // touching the value, its generation or any key observers.
+        if !d.changed {
+            if let Some(word) = d.access {
+                t.set_access_word(b.expect("live container"), word);
+            }
+            return false;
+        }
+        if let Some(small) = temp {
             if d.timed {
                 self.note_subexpiry(key);
-            }
-            if !d.changed {
-                if let Some(word) = d.access {
-                    t.set_access_word(b.expect("live compact set"), word);
-                }
-                return false;
             }
             for op in d.members() {
                 small.apply_state(&op.member, op.state);
@@ -269,10 +274,8 @@ impl ByteStore {
             }
             old = t.apply_members(b, d.members());
         }
-        if d.changed {
-            t.modified(b);
-            t.touch(key);
-        }
+        t.modified(b);
+        t.touch(key);
         if let Some(word) = d.access {
             t.set_access_word(b, word);
         }

@@ -35,6 +35,11 @@ pub trait TransactionRead {
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
         None
     }
+    /// Empty predecessor for a vector set created in this scope.
+    #[cfg(feature = "vector")]
+    fn vacant_vector(&self) -> Option<super::ScopeEntry<'_>> {
+        None
+    }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         crate::native::SetView::Bytes(self.entry(key).map(|entry| entry.value))
     }
@@ -129,6 +134,10 @@ impl TransactionRead for Locked<'_> {
             })
             .collect()
         });
+    }
+    #[cfg(feature = "vector")]
+    fn vacant_vector(&self) -> Option<super::ScopeEntry<'_>> {
+        Some(self.store.vacant_vector())
     }
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
         Some(super::ScopeEntry::Set {
@@ -434,7 +443,7 @@ impl ByteStore {
                     }
                 }
             }
-            if !self.prepare_compact_edit(table, bucket, &key, temp, &mut edit) {
+            if !self.prepare_container_edit(table, bucket, &key, temp, &mut edit) {
                 continue;
             }
             if let Some(value) = self

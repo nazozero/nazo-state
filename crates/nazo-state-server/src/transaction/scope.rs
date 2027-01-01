@@ -576,13 +576,9 @@ impl Transaction {
                     if *role == super::RowUse::Vectors
                         && matches!(entry, ScopeEntry::Bytes(None))
                         && !read.expired(key)
+                        && let Some(empty) = read.vacant_vector()
                     {
-                        entry = ScopeEntry::Vector {
-                            base: None,
-                            expires_at: None,
-                            no_evict: false,
-                            access: None,
-                        };
+                        entry = empty;
                     }
                     if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
                         || (*role == super::RowUse::Sequences)

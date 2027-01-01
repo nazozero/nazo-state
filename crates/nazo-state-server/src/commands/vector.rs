@@ -164,7 +164,13 @@ fn search(
         }
     }
     opt.filter = filter.as_ref();
-    let Some(hits) = db.vsearch(a.at(1), query, &opt)? else {
+    // VCARD already counted this logical access. Keep parsing and FILTER
+    // compilation outside the shard guard, even for a large request.
+    let hits = {
+        let _peek = nazo_state::AccessNoTouch::enter();
+        db.vsearch(a.at(1), query, &opt)?
+    };
+    let Some(hits) = hits else {
         count(out, b'*', 0);
         return Ok(());
     };

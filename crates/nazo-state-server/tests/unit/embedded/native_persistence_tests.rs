@@ -288,3 +288,111 @@ end)";
         exercise(&EmbeddedCommands::sync(&sync), load);
     }
 }
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_reads_count_once_without_writes_or_watch_invalidation() -> io::Result<()> {
+    let exercise = |runtime: &EmbeddedCommands<'_>, wal: Option<PathBuf>| {
+        let mut reader = runtime.connect(RespVersion::Resp2);
+        let mut watcher = runtime.connect(RespVersion::Resp2);
+        let mut send = |args: &[&[u8]], expected: &[u8]| ask(&mut reader, args, expected);
+        send(
+            &[
+                b"CONFIG",
+                b"SET",
+                b"maxmemory-policy",
+                b"allkeys-lfu",
+                b"lfu-log-factor",
+                b"0",
+                b"lfu-decay-time",
+                b"0",
+            ],
+            b"+OK\r\n",
+        );
+        send(
+            &[b"VADD", b"v", b"VALUES", b"2", b"1", b"0", b"a"],
+            b":1\r\n",
+        );
+        send(&[b"SET", b"s", b"value"], b"+OK\r\n");
+        send(&[b"MULTI"], b"+OK\r\n");
+        send(&[b"VCARD", b"missing"], b"+QUEUED\r\n");
+        send(
+            &[b"VADD", b"new", b"VALUES", b"2", b"1", b"0", b"a"],
+            b"+QUEUED\r\n",
+        );
+        send(&[b"VSIM", b"new", b"ELE", b"a"], b"+QUEUED\r\n");
+        send(&[b"EXEC"], b"*3\r\n:0\r\n:1\r\n*1\r\n$1\r\na\r\n");
+        send(&[b"OBJECT", b"FREQ", b"new"], b":6\r\n");
+        #[cfg(feature = "search")]
+        {
+            // A catalog query promotes the batch to a dynamic command scope.
+            send(&[b"MULTI"], b"+OK\r\n");
+            send(&[b"FT._LIST"], b"+QUEUED\r\n");
+            send(
+                &[b"VADD", b"other", b"VALUES", b"2", b"1", b"0", b"a"],
+                b"+QUEUED\r\n",
+            );
+            send(&[b"VCARD", b"other"], b"+QUEUED\r\n");
+            send(&[b"EXEC"], b"*3\r\n*0\r\n:1\r\n:1\r\n");
+            send(&[b"OBJECT", b"FREQ", b"other"], b":6\r\n");
+        }
+        ask(&mut watcher, &[b"WATCH", b"v"], b"+OK\r\n");
+        let wal_len = || {
+            wal.as_ref()
+                .map(|path| std::fs::metadata(path).unwrap().len())
+        };
+        let before = wal_len();
+        #[cfg(feature = "replication")]
+        let offset = runtime.waiters.primary.offset();
+        let freq: &[&[u8]] = &[b"OBJECT", b"FREQ", b"v"];
+        let search: &[&[u8]] = &[b"VSIM", b"v", b"ELE", b"a"];
+        let malformed: &[&[u8]] = &[b"VSIM", b"v", b"ELE", b"a", b"FILTER", b"("];
+        send(freq, b":5\r\n");
+        send(
+            &[b"VSIM", b"missing", b"ELE", b"a", b"FILTER", b"("],
+            b"*0\r\n",
+        );
+        send(
+            &[b"VSIM", b"s", b"ELE", b"a", b"FILTER", b"("],
+            b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n",
+        );
+        send(&[b"OBJECT", b"FREQ", b"s"], b":6\r\n");
+        send(search, b"*1\r\n$1\r\na\r\n");
+        send(freq, b":6\r\n");
+        send(malformed, b"-ERR syntax error in FILTER expression\r\n");
+        send(freq, b":7\r\n");
+        send(&[b"MULTI"], b"+OK\r\n");
+        send(search, b"+QUEUED\r\n");
+        send(malformed, b"+QUEUED\r\n");
+        send(&[b"VCARD", b"v"], b"+QUEUED\r\n");
+        send(&[b"VDIM", b"v"], b"+QUEUED\r\n");
+        send(
+            &[b"EXEC"],
+            b"*4\r\n*1\r\n$1\r\na\r\n-ERR syntax error in FILTER expression\r\n:1\r\n:2\r\n",
+        );
+        send(freq, b":11\r\n");
+        send(&[b"CLIENT", b"NO-TOUCH", b"ON"], b"+OK\r\n");
+        send(&[b"MULTI"], b"+OK\r\n");
+        send(search, b"+QUEUED\r\n");
+        send(&[b"EXEC"], b"*1\r\n*1\r\n$1\r\na\r\n");
+        send(freq, b":11\r\n");
+        ask(&mut watcher, &[b"MULTI"], b"+OK\r\n");
+        ask(&mut watcher, &[b"PING"], b"+QUEUED\r\n");
+        ask(&mut watcher, &[b"EXEC"], b"*1\r\n+PONG\r\n");
+        assert_eq!(wal_len(), before);
+        #[cfg(feature = "replication")]
+        assert_eq!(runtime.waiters.primary.offset(), offset);
+    };
+    let store = ByteStore::new(4);
+    exercise(&EmbeddedCommands::memory(&store), None);
+    let directory = Directory::new();
+    let sync = DurableStore::open(&directory.0)?;
+    let runtime = EmbeddedCommands::sync(&sync);
+    #[cfg(feature = "replication")]
+    runtime
+        .waiters
+        .primary
+        .enable(&PersistedView::borrowed(&sync))?;
+    exercise(&runtime, Some(directory.0.join("state.wal")));
+    Ok(())
+}
