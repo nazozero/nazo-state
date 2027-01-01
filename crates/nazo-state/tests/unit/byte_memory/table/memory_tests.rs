@@ -131,7 +131,11 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     store.configure_access(config(AccessMode::Lru)).unwrap();
     store.restore(key, Some(b"abcd"), None, false);
     check(&store);
-    store.restore_no_evict(key, true).unwrap();
+    assert!(
+        store
+            .restore_renewal(key, 4, Some(None), now, true)
+            .unwrap()
+    );
     check(&store);
     store.restore_suffix(key, 4, 2, b"XYZ", None, now).unwrap();
     check(&store);
@@ -146,7 +150,11 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     );
     check(&store);
     let before = store.memory_usage();
-    assert!(store.restore_no_evict(b"missing", true).is_err());
+    assert!(
+        !store
+            .restore_renewal(b"missing", 4, Some(None), now, true)
+            .unwrap()
+    );
     assert!(store.restore_deadline(b"missing", deadline, now).is_err());
     assert!(store.restore_suffix(key, 99, 0, b"x", None, now).is_err());
     assert!(store.restore_field(key, 99, b"x", None, now).is_err());
@@ -172,6 +180,25 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
         .configure_access(config(AccessMode::Disabled))
         .unwrap();
     check(&store);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn renewing_a_resident_row_does_not_encode_a_second_copy() -> std::io::Result<()> {
+    use crate::native::Native;
+
+    let mut store = ByteStore::new(1);
+    let items = [&[7; 512][..]; 128];
+    Native::new(&store).rpush(b"reference", &items)?;
+    let len = store.read(b"reference", |raw| raw.unwrap().len());
+    for key in [b"s".as_slice(), b"packed-long-key-over-sixteen"] {
+        Native::new(&store).rpush(key, &items)?;
+        assert_eq!(store.key_memory(key).unwrap().encoding, "native-list");
+        let before = store.memory_usage();
+        assert!(store.restore_renewal(key, len, Some(None), Instant::now(), false)?);
+        assert_eq!(store.memory_usage(), before);
+    }
+    Ok(())
 }
 
 #[test]

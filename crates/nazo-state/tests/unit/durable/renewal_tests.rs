@@ -45,39 +45,49 @@ fn vector_checkpoint_can_already_contain_a_post_renewal_member() -> io::Result<(
 #[cfg(feature = "vector")]
 #[test]
 fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io::Result<()> {
-    use crate::native::Native;
+    use crate::native::{Native, RowUse, SetBackend, SetPlan, VectorAdd};
     let dir = &test_directory::Directory::new().0;
     let store = WriteStore::open_with_shards(dir, 2)?;
     let db = Native::new(&store);
     db.vadd(b"src", b"a", &[1.; 128])?;
     db.vadd(b"src", b"b", &[-1.; 128])?;
     let image = store.read(b"src", |v| v.unwrap().to_vec())?;
-    let key = Bytes(b"copy");
+    let key = b"copy".as_slice();
     store.put(
-        key.0,
+        key,
         &image,
         Some(Instant::now() + Duration::from_secs(3600)),
     )?;
-    assert!(db.persist(key.0)?);
-    // A staged renewal after promotion has no serialized predecessor length.
-    let payload = wire::vector_payload(&[2.; 128], 128, 16, 200, 1)?;
-    store.append(&[
-        Operation::Renew {
-            key,
-            value_len: 0,
-            expires_at: None,
-            no_evict: false,
-        },
-        Operation::VectorDelta {
-            key,
-            op: 1,
-            member: Bytes(b"c"),
-            vector: Bytes(&payload),
-            attr: None,
-            expires_at: None,
-            no_evict: false,
-        },
-    ])?;
+    // Persist the raw bytes first. Even without a fixed clock the transaction
+    // can now promote the copy and set a new deadline in the same commit.
+    assert!(db.persist(key)?);
+    let deadline = Instant::now() + Duration::from_secs(14400);
+    store
+        .stage_set(
+            SetPlan {
+                physical: &[key],
+                logical: &[key],
+                member_keys: &[RowUse::Vectors],
+                millis: &|| 0,
+                resident_only: false,
+                bound: 2,
+                changed: |_| {},
+                published: || {},
+            },
+            &mut |batch, _| {
+                let vectors = batch.vector_backend().unwrap();
+                assert_eq!(
+                    vectors.vec_vadd(key, b"c", &[2.; 128], VectorAdd::default())?,
+                    Some(true)
+                );
+                assert_eq!(
+                    batch.change_staged_deadline(key, Some(deadline), &mut |_| true),
+                    Some(true)
+                );
+                Ok(vec![Change::Keep.into()])
+            },
+        )
+        .expect("staged vector transaction")?;
     drop(store);
     for seconds in [0, 7200] {
         let store = WriteStore::open_at(
@@ -88,8 +98,8 @@ fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io
             #[cfg(feature = "fixed-clock")]
             None,
         )?;
-        assert_eq!(store.ttl(key.0)?, Some(None));
-        assert_eq!(Native::new(&store).vcard(key.0)?, 3);
+        assert!(matches!(store.ttl(key)?, Some(Some(_))));
+        assert_eq!(Native::new(&store).vcard(key)?, 3);
     }
     Ok(())
 }
@@ -840,158 +850,110 @@ fn renewed_expired_deltas_still_validate_the_physical_predecessor() -> io::Resul
 
 #[test]
 fn raw_vector_prefix_renewal_uses_physical_length_for_field_edits() -> io::Result<()> {
-    for legacy in [false, true] {
-        let fixture = test_directory::Directory::new();
-        let dir = &fixture.0;
-        let store = WriteStore::open_with_shards(dir, 2)?;
-        let mut body = [7; 512];
-        body[..2].copy_from_slice(&[crate::native::ESC, b'v']);
-        let key = Bytes(b"doc");
-        store.put(
-            key.0,
-            &body,
-            Some(Instant::now() + Duration::from_secs(3600)),
+    let fixture = test_directory::Directory::new();
+    let dir = &fixture.0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
+    let key = b"doc";
+    let mut body = [7; 512];
+    body[..2].copy_from_slice(&[crate::native::ESC, b'v']);
+    store.put(key, &body, Some(Instant::now() + Duration::from_secs(3600)))?;
+    assert!(store.set_expiration(key, None)?);
+    body[8] = 42;
+    assert!(store.edit_field::<1>(key, 8, |b| {
+        b[0] = 42;
+        Ok(())
+    })?);
+    store.sync()?;
+    drop(store);
+    for seconds in [0, 7200] {
+        let store = WriteStore::open_at(
+            dir,
+            2,
+            SystemTime::now() + Duration::from_secs(seconds),
+            Instant::now(),
+            #[cfg(feature = "fixed-clock")]
+            None,
         )?;
-        body[8] = 42;
-        if legacy {
-            store.append(&[
-                Operation::Renew {
-                    key,
-                    value_len: 0,
-                    expires_at: None,
-                    no_evict: false,
-                },
-                Operation::Field {
-                    key,
-                    offset: 8,
-                    bytes: Bytes(&[42]),
-                },
-            ])?;
-        } else {
-            assert!(store.set_expiration(key.0, None)?);
-            assert!(store.edit_field::<1>(key.0, 8, |b| {
-                b[0] = 42;
-                Ok(())
-            })?);
-        }
-        store.sync()?;
-        drop(store);
-        for seconds in [0, 7200] {
-            let store = WriteStore::open_at(
-                dir,
-                2,
-                SystemTime::now() + Duration::from_secs(seconds),
-                Instant::now(),
-                #[cfg(feature = "fixed-clock")]
-                None,
-            )?;
-            store.read(key.0, |v| assert_eq!(v, Some(body.as_slice())))?;
-        }
+        store.read(key, |v| assert_eq!(v, Some(body.as_slice())))?;
     }
     Ok(())
 }
 
 #[test]
-fn legacy_renewal_checks_the_edited_prefix_before_a_resize() -> io::Result<()> {
-    for (marker, replace) in [(b'v', false), (b'w', false), (b'v', true), (b'w', true)] {
-        let dir = &test_directory::Directory::new().0;
-        let mut journal = Journal::open(dir, |_| Ok(()))?;
-        let key = Bytes(b"raw");
-        let prefix = [crate::native::ESC, marker];
-        let stamp = SystemTime::UNIX_EPOCH;
-        let mut ops = vec![
-            Operation::Put {
-                key,
-                value: Bytes(b"abc"),
-                no_evict: false,
-                expires_at: Some(stamp),
-            },
-            Operation::TimedField {
-                key,
-                offset: 0,
-                bytes: Bytes(&prefix),
-                expires_at: stamp,
-            },
-            Operation::Renew {
-                key,
-                value_len: 0,
-                expires_at: None,
-                no_evict: false,
-            },
-            Operation::Suffix {
-                key,
-                old_len: 3,
-                prefix: 3,
-                bytes: Bytes(b"d"),
-                expires_at: None,
-            },
-        ];
-        if replace {
-            // A subsequent full image of the final size can be loaded on
-            // the second pass. It cannot validate the earlier renewal.
-            ops.extend([
-                Operation::Put {
-                    key,
-                    value: Bytes(b"next"),
-                    no_evict: false,
-                    expires_at: Some(stamp),
-                },
-                Operation::Renew {
-                    key,
-                    value_len: 4,
-                    expires_at: None,
-                    no_evict: false,
-                },
-            ]);
-        }
-        for op in ops {
-            journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
-        }
-        drop(journal);
-        let result = WriteStore::open(dir);
-        if marker == b'v' {
-            let expected = if replace { b"next" } else { b"\xffvcd" };
-            result?.read(key.0, |v| assert_eq!(v, Some(expected.as_slice())))?;
-        } else {
-            assert_eq!(result.err().unwrap().kind(), io::ErrorKind::InvalidData);
-        }
-    }
-    Ok(())
-}
-
-#[test]
-fn legacy_zero_length_rejects_unrelated_rows_and_out_of_bounds_edits() -> io::Result<()> {
-    for (marker, offset) in [(b'w', 1), (b'v', 3)] {
+fn a_vector_prefix_does_not_waive_the_renewal_length_check() -> io::Result<()> {
+    for expires_at in [None, Some(SystemTime::UNIX_EPOCH)] {
         let fixture = test_directory::Directory::new();
         let mut journal = Journal::open(&fixture.0, |_| Ok(()))?;
-        let key = Bytes(b"doc");
-        let bytes = [crate::native::ESC, marker, 1];
+        let key = Bytes(b"raw");
+        let mut body = [7; 512];
+        body[..2].copy_from_slice(&[crate::native::ESC, b'v']);
         let ops = [
             Operation::Put {
                 key,
-                value: Bytes(&bytes),
+                value: Bytes(&body),
+                expires_at,
                 no_evict: false,
-                expires_at: Some(SystemTime::UNIX_EPOCH),
             },
             Operation::Renew {
                 key,
                 value_len: 0,
                 expires_at: None,
                 no_evict: false,
-            },
-            Operation::Field {
-                key,
-                offset,
-                bytes: Bytes(&[42]),
             },
         ];
         journal.append(&postcard::to_stdvec(&ops[..]).unwrap())?;
         drop(journal);
-        assert_eq!(
-            WriteStore::open(&fixture.0).err().unwrap().kind(),
-            io::ErrorKind::InvalidData
-        );
+        let wal = fixture.0.join("state.wal");
+        let original = fs::read(&wal)?;
+        let error = WriteStore::open(&fixture.0).err().unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(wal)?, original);
     }
+    Ok(())
+}
+
+#[test]
+fn later_replacement_cannot_hide_an_invalid_renewal_after_a_field_edit() -> io::Result<()> {
+    let dir = &test_directory::Directory::new().0;
+    let mut journal = Journal::open(dir, |_| Ok(()))?;
+    let key = Bytes(b"raw");
+    let stamp = SystemTime::UNIX_EPOCH;
+    let ops = [
+        Operation::Put {
+            key,
+            value: Bytes(b"abc"),
+            expires_at: Some(stamp),
+            no_evict: false,
+        },
+        Operation::TimedField {
+            key,
+            offset: 0,
+            bytes: Bytes(b"\xffv"),
+            expires_at: stamp,
+        },
+        Operation::Renew {
+            key,
+            value_len: 0,
+            expires_at: None,
+            no_evict: false,
+        },
+        Operation::Put {
+            key,
+            value: Bytes(b"next"),
+            expires_at: Some(stamp),
+            no_evict: false,
+        },
+        Operation::Renew {
+            key,
+            value_len: 4,
+            expires_at: None,
+            no_evict: false,
+        },
+    ];
+    journal.append(&postcard::to_stdvec(&ops[..]).unwrap())?;
+    drop(journal);
+    let error = WriteStore::open(dir).err().unwrap();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     Ok(())
 }
 

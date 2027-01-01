@@ -806,16 +806,6 @@ impl ByteStore {
         });
     }
     #[cfg(feature = "persistence")]
-    pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
-        let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
-        let bucket = table.find(hash, key).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor")
-        })?;
-        table.set_no_evict(bucket, enabled);
-        Ok(())
-    }
-    #[cfg(feature = "persistence")]
     pub(crate) fn restore_deadline(
         &mut self,
         key: &[u8],
@@ -843,13 +833,6 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
-    // Legacy vector builds also wrote zero for arbitrary byte values with
-    // this prefix. Recognize the on-disk marker even without vector support.
-    #[cfg(feature = "persistence")]
-    pub(crate) fn legacy_vector_length(value: &[u8]) -> bool {
-        value.starts_with(&[crate::native::ESC, b'v'])
-    }
-
     /// A renewal may make any physically retained predecessor live again.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_renewal(
@@ -868,20 +851,19 @@ impl ByteStore {
         if table.bucket_deadline(bucket).is_some_and(|at| at <= mono) {
             return Ok(false);
         }
-        // A deferred vector checkpoint may already include later member edits.
-        // Its serialized length is not the predecessor of this metadata change.
+        // Promotion of a copied vector is not logged. Replay it through the
+        // same decoder as a staged write before accepting its logical length.
         #[cfg(feature = "vector")]
-        let check_len = table.resident_vector(bucket).is_none();
-        #[cfg(not(feature = "vector"))]
-        let check_len = true;
-        if check_len {
-            let value = table.physical_entry(bucket).value;
-            if value.len() != value_len && !(value_len == 0 && Self::legacy_vector_length(value)) {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "renewal length mismatch",
-                ));
-            }
+        if value_len == 0
+            && let Some(vector) = table.prepare_vector(bucket, key, &self.totals)?
+        {
+            table.install_directory(bucket, table::resident::Container::Vector(vector));
+        }
+        if !table.matches_renewal_len(bucket, value_len) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "renewal length mismatch",
+            ));
         }
         if let Some(at) = deadline {
             table.set_deadline(bucket, at);

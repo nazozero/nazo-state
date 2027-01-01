@@ -9,7 +9,7 @@ fn failed_full_delta_does_not_advance_rebuild_history() {
         value_len: NonZeroUsize::new(9),
         history: History::Present(5, None),
         materialized: false,
-        verify_prefix: false,
+        verify_vector: false,
         replay_from: 7,
     };
     let delta = Operation::SetDelta {

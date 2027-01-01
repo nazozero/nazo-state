@@ -22,13 +22,15 @@ their own persistent identifiers and revision numbers if they need stability
 across rebuilds. Two images with the same logical members can differ in these
 metadata fields.
 
-A raw byte value may begin with `FF 76` without being a vector. Deadline
-renewals record its byte length with either setting of the `vector` feature.
-Recovery also accepts the legacy zero length for a matching predecessor and
-checks field edits against the reconstructed bytes. Older vector-enabled
-readers that expect zero can reject a nonzero length for this prefix with
-`renewal length mismatch`. Avoid downgrading such a WAL in place. Replaying
-native vector operations still requires the `vector` feature.
+Deadline renewals for byte strings record their physical length, including
+values that start with `FF 76`. Recovery rejects a length mismatch. A staged
+vector renewal uses zero because it describes a logical collection. If the
+predecessor is a copied byte image, replay must decode it as a vector before
+accepting that marker. Native vector replay requires the `vector` feature.
+
+During development, a WAL written with the former prefix-based length rule
+may fail to open. Export affected data with the writer that created it before
+switching versions.
 
 ## Freedom of physical representation
 

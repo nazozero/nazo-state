@@ -23,7 +23,7 @@ struct Pending {
     value_len: Option<NonZeroUsize>,
     history: History,
     materialized: bool,
-    verify_prefix: bool,
+    verify_vector: bool,
     replay_from: u64,
 }
 
@@ -189,12 +189,11 @@ impl<'a> Recovery<'a> {
                 }
                 Ok(())
             })?;
-            // A skipped base may reach the final size through a resize, or
-            // need its edited bytes checked against a legacy renewal marker.
-            // Ordinary fixed-width renewal recovery stays two-pass.
+            // A skipped image may be resized or promoted to a vector after
+            // a field edit. Both cases need the actual body for replay.
             let mut missing: HashMap<_, _> = waiting
                 .iter_mut()
-                .filter(|(_, row)| !row.materialized || row.verify_prefix)
+                .filter(|(_, row)| !row.materialized || row.verify_vector)
                 .map(|(key, row)| (key.as_slice(), row))
                 .collect();
             if !missing.is_empty() {
@@ -503,7 +502,7 @@ fn first(
                     value_len,
                     history: History::Through(end),
                     materialized: false,
-                    verify_prefix: false,
+                    verify_vector: false,
                     replay_from: 0,
                 },
             );
@@ -638,7 +637,7 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
 impl Pending {
     fn record_base(&mut self, seq: u64, materialized: bool) {
         // A later replacement must not bypass an earlier deferred check.
-        if !self.verify_prefix {
+        if !self.verify_vector {
             self.replay_from = seq;
         }
         self.materialized = materialized;
@@ -691,9 +690,10 @@ fn rebuild(
             no_evict,
         } => {
             let len = value.len();
-            let keep = force
-                || row.value_len.is_none_or(|n| n.get() == len)
-                || ByteStore::legacy_vector_length(value);
+            let keep = force || row.value_len.is_none_or(|n| n.get() == len);
+            // A subsequent vector delta may depend on a copied image.
+            #[cfg(feature = "vector")]
+            let keep = keep || crate::native::vector::diskann_store::is_vector_image(value);
             if keep {
                 table.restore(key, Some(value), None, no_evict);
             } else if row.materialized {
@@ -725,25 +725,25 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let old = match &mut row.history {
-                History::Present(len, old) if *len != value_len => {
-                    // An intervening field edit may have created the prefix
-                    // after the full image. Check the bytes at renewal time.
-                    match (value_len, row.materialized) {
-                        (0, false) => row.verify_prefix = true,
-                        (0, true)
-                            if table
-                                .read(key, |v| v.is_some_and(ByteStore::legacy_vector_length)) => {}
-                        _ => return Err(invalid("renewal length mismatch")),
+            match &mut row.history {
+                History::Present(len, old) => {
+                    if *len != value_len {
+                        if value_len != 0 || !cfg!(feature = "vector") {
+                            return Err(invalid("renewal length mismatch"));
+                        }
+                        row.verify_vector |= !row.materialized;
                     }
-                    old
+                    *old = expires_at;
                 }
-                History::Present(_, old) | History::Vector(old) => old,
+                History::Vector(old) => *old = expires_at,
                 _ => return Err(invalid("renewal lacks a predecessor")),
-            };
-            *old = expires_at;
-            if row.materialized {
-                table.restore_no_evict(key, no_evict)?;
+            }
+            // Check the same predecessor as ordinary replay, but keep the
+            // restored row permanent until its final deadline is known.
+            if row.materialized
+                && !table.restore_renewal(key, value_len, Some(None), mono, no_evict)?
+            {
+                return Err(invalid("renewal lacks a predecessor"));
             }
         }
         Operation::Suffix {

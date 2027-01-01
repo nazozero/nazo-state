@@ -116,6 +116,20 @@ impl ResidentVector {
     }
 }
 
+#[cfg(feature = "persistence")]
+impl super::Table {
+    pub(in crate::byte_memory) fn matches_renewal_len(&self, b: super::Bucket, len: usize) -> bool {
+        match self.container(b) {
+            // A deferred vector checkpoint may already include later member edits.
+            #[cfg(feature = "vector")]
+            Some(Container::Vector(_)) => true,
+            // A length check must not serialize and cache a second copy.
+            Some(row) => row.len() - row.suffix().len() == len,
+            None => self.physical_entry(b).value.len() == len,
+        }
+    }
+}
+
 #[cfg(feature = "vector")]
 impl super::Table {
     pub(in crate::byte_memory) fn resident_vector(&self, b: Bucket) -> Option<&ResidentVector> {
@@ -148,7 +162,7 @@ impl super::Table {
         .map(|bytes| Payload::Raw(bytes.into_vec()))
     }
 
-    pub(super) fn prepare_vector(
+    pub(in crate::byte_memory) fn prepare_vector(
         &self,
         b: super::Bucket,
         key: &[u8],
