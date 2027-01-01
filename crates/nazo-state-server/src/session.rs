@@ -12,7 +12,7 @@ use crate::{
 };
 use nazo_state::pubsub::{PubSub, Subscription};
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::BTreeSet,
     io::{self, Read, Write},
     sync::{
         Arc, Mutex,
@@ -20,9 +20,46 @@ use std::{
     },
 };
 
+// Reactor slots are dense indices. The bitmap deduplicates a burst while
+// the list keeps draining proportional to the number of notified slots.
+#[derive(Default)]
+struct ReadySlots {
+    list: Vec<usize>,
+    bits: Vec<u64>,
+}
+
+impl ReadySlots {
+    fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    fn extend(&mut self, iter: impl IntoIterator<Item = usize>) {
+        for slot in iter {
+            let word = slot / 64;
+            if word >= self.bits.len() {
+                self.bits.resize(word + 1, 0);
+            }
+            let mask = 1u64 << (slot % 64);
+            if (self.bits[word] & mask) == 0 {
+                self.bits[word] |= mask;
+                self.list.push(slot);
+            }
+        }
+    }
+
+    fn take_into(&mut self, out: &mut Vec<usize>) {
+        // All queued slots move together under the wake lock.
+        for &slot in &self.list {
+            self.bits[slot / 64] = 0;
+        }
+        out.clear();
+        std::mem::swap(&mut self.list, out);
+    }
+}
+
 pub(super) struct Wake {
     writer: WakeStream,
-    slots: Mutex<HashSet<usize>>,
+    slots: Mutex<ReadySlots>,
 }
 
 impl Wake {
@@ -449,19 +486,29 @@ impl<'a> Delivery<'a> {
     pub(super) fn fd(&self) -> Option<RawSocket> {
         self.pipe.as_ref().map(|(r, _)| raw_socket(r))
     }
-    pub(super) fn take_ready(&self) -> io::Result<HashSet<usize>> {
+    pub(super) fn take_ready_into(&self, out: &mut Vec<usize>) -> io::Result<()> {
         let (r, w) = self.pipe.as_ref().unwrap();
         let mut slots = w.slots.lock().unwrap();
         loop {
             match (&*r).read(&mut [0; 16]) {
                 Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                // The first slot queues one byte under this lock. No producer
+                // can signal again until we transfer the slots below.
+                Ok(1) => break,
                 Ok(_) => continue,
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                 Err(e) => return Err(e),
             }
         }
-        Ok(std::mem::take(&mut *slots))
+        slots.take_into(out);
+        Ok(())
+    }
+
+    pub(super) fn take_ready(&self) -> io::Result<Vec<usize>> {
+        let mut out = Vec::new();
+        self.take_ready_into(&mut out)?;
+        Ok(out)
     }
 }
 
@@ -2012,3 +2059,7 @@ fn search_operation_args<'a>(args: Args<'a>) -> Args<'a> {
 #[cfg(test)]
 #[path = "../tests/unit/session/settings.rs"]
 mod settings_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/session/wake.rs"]
+mod wake_tests;

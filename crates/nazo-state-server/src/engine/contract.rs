@@ -393,6 +393,7 @@ pub trait Engine {
         _ticket: u64,
         _turns: usize,
         _peers: usize,
+        _pipelined: bool,
         _notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
         true

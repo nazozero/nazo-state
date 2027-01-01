@@ -11,10 +11,10 @@ use std::time::{Duration, Instant};
 
 static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
-struct Directory(PathBuf);
+pub(super) struct Directory(PathBuf);
 
 impl Directory {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let root = std::env::var_os("NAZO_TEST_DIRECTORY")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
@@ -25,7 +25,7 @@ impl Directory {
         )))
     }
 
-    fn committer(&self) -> Committer {
+    pub(super) fn committer(&self) -> Committer {
         Committer::new(Journal::open(&self.0, |_| Ok(())).unwrap())
     }
 

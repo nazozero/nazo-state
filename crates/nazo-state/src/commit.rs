@@ -22,6 +22,7 @@ pub(crate) struct Cut {
     pub checkpoint: bool,
     wait_for_write: bool,
     pub interleaved: bool,
+    pub backlogged: bool,
 }
 impl Cut {
     pub(crate) const EMPTY: Self = Self {
@@ -30,6 +31,7 @@ impl Cut {
         checkpoint: false,
         wait_for_write: false,
         interleaved: false,
+        backlogged: false,
     };
     #[inline]
     pub(crate) const fn for_ticket(ticket: u64) -> Self {
@@ -165,6 +167,7 @@ impl<const SYNC: bool> Committer<SYNC> {
             checkpoint: c.checkpoint || checkpoint,
             wait_for_write: true,
             interleaved: false,
+            backlogged: false,
         });
     }
 }

@@ -452,3 +452,94 @@ fn refuses_legacy_suffix_before_replaying_or_creating_the_root() {
     assert_refused();
     assert_eq!(fs::read(dir.wal()).unwrap(), MAGIC);
 }
+
+#[test]
+fn sync_gather_handles_2048b_boundary_and_mixed_small_large_frames() {
+    let dir = TestDirectory::new();
+    let boundary = 2048 - FRAME_HEADER_LEN;
+    let payloads = [64, boundary, boundary + 1, 128, 8192].map(|len| vec![b'x'; len]);
+    let frames = payloads.each_ref().map(|p| wrap_frame(p));
+    let mut journal = dir.open();
+    journal
+        .append_framed_gathered::<true>(frames.iter(), None)
+        .unwrap();
+    assert_eq!(journal.syncs, 1);
+    drop(journal);
+    assert_eq!(dir.replay().unwrap(), payloads);
+}
+
+#[test]
+fn wal_boundary_torn_tail_only_replays_the_complete_prefix() {
+    let dir = TestDirectory::new();
+    let mut j = dir.open();
+    let large = vec![17; 1024 * 1024];
+    j.append(&large).unwrap();
+    j.append(b"committed").unwrap();
+    let end = j.end().unwrap();
+    // Model an interrupted write, not a truncate: the storage past the
+    // interrupted frame must not turn its missing bytes into written bytes.
+    let frame = wrap_frame(b"interrupted");
+    j.file.write_all(&frame[..FRAME_HEADER_LEN + 1]).unwrap();
+    j.file.sync_all().unwrap();
+    drop(j);
+    assert_eq!(dir.replay().unwrap(), [large, b"committed".to_vec()]);
+    assert_eq!(fs::metadata(dir.wal()).unwrap().len(), end);
+}
+
+#[test]
+fn wal_boundary_growth_error_fences_all_later_io() {
+    let dir = TestDirectory::new();
+    let mut j = dir.open();
+    let large = vec![47; 1024 * 1024];
+    j.append(&large).unwrap();
+    j.fail_writes();
+    j.file.seek(SeekFrom::End(0)).unwrap();
+    assert!(j.append(b"next").is_err());
+    assert!(j.check_healthy().is_err());
+    assert!(j.sync().is_err());
+    assert!(j.append(b"later").is_err());
+    drop(j);
+    assert_eq!(dir.replay().unwrap(), [large]);
+}
+
+#[test]
+fn wal_boundary_zeroed_full_header_is_corruption() {
+    let dir = TestDirectory::new();
+    let mut j = dir.open();
+    j.append(b"before").unwrap();
+    j.file.write_all(&[0; FRAME_HEADER_LEN]).unwrap();
+    drop(j);
+    let before = fs::read(dir.wal()).unwrap();
+    assert_eq!(dir.replay().unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert_eq!(fs::read(dir.wal()).unwrap(), before);
+}
+
+#[test]
+fn grouped_writes_keep_exact_eof_across_growth_and_checkpoint() {
+    let dir = TestDirectory::new();
+    let mut journal = dir.open();
+    let frame = wrap_frame(&vec![0x5a; 128 * 1024]);
+    let mut end = MAGIC.len() as u64;
+    // Cross 1, 5 and 9 MiB. The physical end is also the recovery limit.
+    for _ in 0..3 {
+        journal
+            .append_framed_gathered::<true>(std::iter::repeat_n(&frame, 25), None)
+            .unwrap();
+        end += 25 * frame.len() as u64;
+        assert_eq!(journal.end().unwrap(), end);
+        assert_eq!(journal.file.metadata().unwrap().len(), end);
+    }
+    journal
+        .checkpoint(&mut snapshot_bytes(b"checkpoint"))
+        .unwrap();
+    journal.append(b"after").unwrap();
+    assert_eq!(
+        journal.file.metadata().unwrap().len(),
+        journal.end().unwrap()
+    );
+    drop(journal);
+    assert_eq!(
+        dir.replay().unwrap(),
+        [b"checkpoint".to_vec(), b"after".to_vec()]
+    );
+}
