@@ -248,6 +248,7 @@ impl TransactionEdit {
     ) -> Option<EntryRef<'a, [u8]>> {
         match self {
             Self::ContainerDelta(_)
+            | Self::Access(_)
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
@@ -393,6 +394,10 @@ impl ByteStore {
         }
         let mut protection = Vec::with_capacity(edits.len());
         for (key, edit) in edits {
+            if matches!(edit, TransactionEdit::Access(_)) {
+                protection.push(false);
+                continue;
+            }
             if let TransactionEdit::ContainerDelta(delta) = edit {
                 // A Set never enters the document index. A matching Hash
                 // must have staged its secondary records in this same scope.
@@ -424,8 +429,10 @@ impl ByteStore {
             // Reuse a validated directory on first access. Never install a
             // speculative base on failure, deletion or a byte replacement.
             let mut temp = None;
-            if matches!(edit, TransactionEdit::ContainerDelta(_))
-                && let Some(map) = peers.get_mut()
+            if matches!(
+                edit,
+                TransactionEdit::ContainerDelta(_) | TransactionEdit::Access(_)
+            ) && let Some(map) = peers.get_mut()
             {
                 if map.get(&key).is_some_and(|slot| match &**slot {
                     Container::Set(s) => s.should_promote(),

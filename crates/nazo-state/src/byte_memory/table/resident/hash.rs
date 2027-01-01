@@ -1224,7 +1224,6 @@ impl<'a> Pending<'a> {
                 len: self.base.canonical_len(),
                 count: self.base.count,
                 terms: 0,
-                changed,
                 access,
             })
         })

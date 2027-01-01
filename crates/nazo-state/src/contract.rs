@@ -67,6 +67,10 @@ impl<V> Change<V> {
 /// A byte transaction may replace a value or edit only its deadline.
 #[derive(Debug)]
 pub enum TransactionEdit {
+    /// Publish an updated volatile access word for an unchanged live row
+    /// without modifying its value, deadline, observers, or WAL.
+    #[doc(hidden)]
+    Access(u32),
     /// A scope-owned member effect. Only valid against a locked native predecessor.
     #[doc(hidden)]
     ContainerDelta(Box<crate::native::ContainerDelta>),
@@ -120,7 +124,7 @@ impl TransactionEdit {
     ) -> std::io::Result<()> {
         if edits.len() != rows.len()
             || edits.iter().zip(rows).any(|(edit, row)| match edit {
-                Self::ContainerDelta(_) => true,
+                Self::ContainerDelta(_) | Self::Access(_) => true,
                 Self::Expiration(_) | Self::Metadata { .. } => row.is_none(),
                 Self::Representation { expires_at, .. } => {
                     row.is_none_or(|entry| entry.expires_at != *expires_at)

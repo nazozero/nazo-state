@@ -1788,6 +1788,7 @@ impl<'a> AtomicRows<'a> {
             if !matches!(
                 self.changes[index],
                 TransactionEdit::Value(Change::Keep)
+                    | TransactionEdit::Access(_)
                     | TransactionEdit::Touch
                     | TransactionEdit::Representation { .. }
             ) {
@@ -1968,7 +1969,9 @@ impl Rows for AtomicRows<'_> {
         let edit = self.changes.get(index)?;
         let value = match edit {
             // Only take_edit produces final patches, after the last private read.
-            TransactionEdit::ContainerDelta(_) | TransactionEdit::Patch { .. } => {
+            TransactionEdit::ContainerDelta(_)
+            | TransactionEdit::Access(_)
+            | TransactionEdit::Patch { .. } => {
                 unreachable!("unmaterialized transaction row")
             }
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,

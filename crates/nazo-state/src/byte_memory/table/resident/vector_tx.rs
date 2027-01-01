@@ -571,7 +571,6 @@ impl<'a> RowPending<'a> {
                 len: 0,
                 count: st.count,
                 terms: 0,
-                changed,
                 access,
             })
         })

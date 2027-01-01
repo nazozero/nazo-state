@@ -90,6 +90,10 @@ pub(super) trait Rows {
             TransactionEdit::ContainerDelta(_) => {
                 return Err(io::Error::other("container effect requires storage scope"));
             }
+            TransactionEdit::Access(word) => {
+                self.set_access(index, nazo_state::AccessMetadata::Word(word))?;
+                false
+            }
             TransactionEdit::Value(change) => self.set(index, change),
             TransactionEdit::Patch { patch, access } => {
                 let changed = self.patch(index, patch)?;

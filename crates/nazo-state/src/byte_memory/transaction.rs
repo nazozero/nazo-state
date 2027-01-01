@@ -65,6 +65,7 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::ContainerDelta(d) => Self::ContainerDelta(d),
+            crate::TransactionEdit::Access(_) => Self::Value(crate::Change::Keep),
             crate::TransactionEdit::Value(change) => Self::Value(change),
             crate::TransactionEdit::Patch { patch, access } => Self::Patch { patch, access },
             crate::TransactionEdit::Put {

@@ -2167,6 +2167,11 @@ impl<L: LongStorage> Table<L> {
         (value, dated && value.is_none())
     }
 
+    #[cfg(any(
+        test,
+        feature = "search",
+        all(target_os = "linux", feature = "persistence")
+    ))]
     pub(crate) fn read_at(&self, h: u64, k: &[u8], now: impl FnMut() -> Instant) -> Option<&[u8]> {
         self.lookup_at::<true>(h, k, now)
     }

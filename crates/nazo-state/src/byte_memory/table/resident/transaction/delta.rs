@@ -157,17 +157,15 @@ impl ByteStore {
         temp: Option<&mut NativeSet>,
         edit: &mut crate::TransactionEdit,
     ) -> bool {
-        let crate::TransactionEdit::ContainerDelta(d) = &*edit else {
-            return true;
-        };
-        // An observation only changes the access word. Publish it without
-        // touching the value, its generation or any key observers.
-        if !d.changed {
-            if let Some(word) = d.access {
-                t.set_access_word(b.expect("live container"), word);
+        if let crate::TransactionEdit::Access(word) = *edit {
+            if let Some(bucket) = b {
+                t.set_access_word(bucket, word);
             }
             return false;
         }
+        let crate::TransactionEdit::ContainerDelta(d) = &*edit else {
+            return true;
+        };
         if let Some(small) = temp {
             if d.timed {
                 self.note_subexpiry(key);
@@ -290,13 +288,19 @@ impl Overlay<'_> {
         if v.replaced.get() {
             return Ok(None);
         }
+        if !v.changed.get() {
+            return Ok(if v.count.get() == 0 {
+                None
+            } else {
+                v.access
+                    .as_ref()
+                    .and_then(crate::AccessState::changed_word)
+                    .map(TransactionEdit::Access)
+            });
+        }
         let access = v.access.as_ref().map(|a| a.word());
-        let changed = v.changed.get();
         let deadline = v.deadline.get();
         let edits = v.edits.borrow();
-        if !changed && (access.is_none() || v.count.get() == 0) {
-            return Ok(None);
-        }
         if v.count.get() == 0 {
             Ok(Some(Change::Delete.into()))
         } else if v.reset.get().is_some() || v.base.count() == 0 {
@@ -338,7 +342,6 @@ impl Overlay<'_> {
                     len: base.canonical_len(),
                     count: base.count(),
                     terms: base.terms.as_ref().map_or(0, |t| t.items.len()),
-                    changed,
                     access,
                 },
             ))))

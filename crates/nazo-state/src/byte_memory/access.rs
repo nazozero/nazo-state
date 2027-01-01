@@ -125,13 +125,17 @@ pub trait MemoryIntrospection {
 }
 impl super::ByteStore {
     pub(super) fn local_access(&self, word: u32) -> Option<AccessState> {
-        (self.access_config().mode != AccessMode::Disabled).then(|| AccessState {
-            word: AtomicU32::new(if word == 0 {
+        (self.access_config().mode != AccessMode::Disabled).then(|| {
+            let initial = if word == 0 {
                 self.access.initial()
             } else {
                 word
-            }),
-            settings: self.access.clone(),
+            };
+            AccessState {
+                initial,
+                word: AtomicU32::new(initial),
+                settings: self.access.clone(),
+            }
         })
     }
 }
@@ -359,6 +363,7 @@ impl AccessRef<'_> {
 /// A new private transaction image only needs an owned counter if it is read
 /// again before publication. Ordinary new writes carry the inline Word variant.
 pub struct AccessState {
+    initial: u32,
     word: AtomicU32,
     settings: Arc<Settings>,
 }
@@ -374,6 +379,10 @@ impl AccessState {
     }
     pub fn word(&self) -> u32 {
         self.word.load(Ordering::Relaxed)
+    }
+    pub(super) fn changed_word(&self) -> Option<u32> {
+        let word = self.word();
+        (word != self.initial).then_some(word)
     }
 }
 impl std::fmt::Debug for AccessState {

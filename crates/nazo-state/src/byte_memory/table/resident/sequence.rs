@@ -416,18 +416,23 @@ impl<'a> Pending<'a> {
         Ok(())
     }
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let access = self.row.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
         let changed = !patch.log().is_empty();
         if !changed && matches!(&patch, Patch::List(p) if p.invalidate) {
             return Ok(Some(crate::TransactionEdit::Touch));
         }
-        if !changed && access.is_none() {
-            return Ok(None);
+        if !changed {
+            return Ok(self
+                .row
+                .access
+                .as_ref()
+                .and_then(crate::AccessState::changed_word)
+                .map(crate::TransactionEdit::Access));
         }
-        if changed && patch.len() == 0 {
+        if patch.len() == 0 {
             return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
         }
+        let access = self.row.access.as_ref().map(|a| a.word());
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Sequence(Box::new(patch)),
@@ -438,7 +443,6 @@ impl<'a> Pending<'a> {
                 len: self.base.canonical_len(),
                 count: self.base.count(),
                 terms: 0,
-                changed,
                 access,
             },
         ))))

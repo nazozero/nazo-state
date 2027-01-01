@@ -97,7 +97,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "vector")]
         let mut owned_vbytes = Vec::new();
         for ((key, row), edit) in input {
-            if matches!(edit, crate::TransactionEdit::ContainerDelta(d) if !d.changed) {
+            if matches!(edit, crate::TransactionEdit::Access(_)) {
                 continue;
             }
             if let crate::TransactionEdit::Patch { patch, .. } = edit {
@@ -238,6 +238,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     }
                     continue;
                 }
+                crate::TransactionEdit::Access(_) => continue,
                 crate::TransactionEdit::Patch { patch, .. } => {
                     let row = row.expect("validated live patch predecessor");
                     if images.peek().is_some_and(|(i, _)| *i == index) {

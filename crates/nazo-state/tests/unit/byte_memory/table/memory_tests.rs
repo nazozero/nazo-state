@@ -1437,3 +1437,68 @@ fn expired_vector_edits_respect_paused_reclamation() -> std::io::Result<()> {
     assert!(table.read().find(hash, key).is_none());
     Ok(())
 }
+
+#[cfg(feature = "vector")]
+#[test]
+fn scoped_vector_read_emits_inline_access_without_container_delta() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let db = crate::native::Native::new(&store);
+    let key = b"v";
+    db.vadd(key, b"a", &[1., 0.])?;
+    assert_eq!(store.key_memory(key).unwrap().frequency, 5);
+
+    // Read-only scoped VSIM emits inline TransactionEdit::Access (no Box<ContainerDelta>).
+    let mut emitted_access = false;
+    store.transaction_scope(|read| {
+        let entry = read.scope_entry(key);
+        let mut sets = crate::native::ScopedSets::new(|_| {});
+        assert!(sets.bind(key, entry, 0, 1));
+        let vec_db = sets.backend().unwrap().vector_backend().unwrap();
+        let hits = vec_db
+            .vec_vsearch(
+                key,
+                crate::native::VectorQuery::Element(b"a"),
+                &crate::native::VectorSearch::default(),
+            )?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| {
+            assert!(
+                matches!(edit, crate::TransactionEdit::Access(_)),
+                "expected inline Access edit, got {edit:?}"
+            );
+            emitted_access = true;
+            edits.push((key.to_vec(), edit));
+        })?;
+        Ok((edits, ()))
+    })?;
+    assert!(emitted_access);
+    assert_eq!(store.key_memory(key).unwrap().frequency, 6);
+
+    // Under NO-TOUCH, unchanged access emits no edit at all.
+    let mut emitted_any = false;
+    store.transaction_scope(|read| {
+        let _no_touch = crate::AccessNoTouch::enter();
+        let entry = read.scope_entry(key);
+        let mut sets = crate::native::ScopedSets::new(|_| {});
+        assert!(sets.bind(key, entry, 0, 1));
+        let vec_db = sets.backend().unwrap().vector_backend().unwrap();
+        let _ = vec_db.vec_vcard(key)?;
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| {
+            emitted_any = true;
+            edits.push((key.to_vec(), edit));
+        })?;
+        Ok((edits, ()))
+    })?;
+    assert!(!emitted_any);
+    assert_eq!(store.key_memory(key).unwrap().frequency, 6);
+    Ok(())
+}

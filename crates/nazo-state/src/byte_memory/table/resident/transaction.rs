@@ -41,7 +41,6 @@ pub struct ContainerDelta {
     pub(crate) len: usize,
     pub(super) count: usize,
     pub(super) terms: usize,
-    pub(crate) changed: bool,
     pub(super) access: Option<u32>,
 }
 #[derive(Debug)]
@@ -507,13 +506,20 @@ impl PendingRow<'_> {
         remaining: usize,
         build: impl FnOnce(Option<u32>) -> io::Result<ContainerDelta>,
     ) -> io::Result<Option<crate::TransactionEdit>> {
-        let access = self.access.as_ref().map(|a| a.word());
-        if !changed && (access.is_none() || remaining == 0) {
-            return Ok(None);
+        if !changed {
+            return Ok(if remaining == 0 {
+                None
+            } else {
+                self.access
+                    .as_ref()
+                    .and_then(crate::AccessState::changed_word)
+                    .map(crate::TransactionEdit::Access)
+            });
         }
         if remaining == 0 {
             return Ok(Some(crate::Change::Delete.into()));
         }
+        let access = self.access.as_ref().map(|a| a.word());
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             build(access)?,
         ))))
