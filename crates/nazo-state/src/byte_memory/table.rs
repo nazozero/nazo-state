@@ -1248,7 +1248,9 @@ impl Table {
         }
         self.short.insert_resident(hash, h, k, v)
     }
-    #[inline]
+    // Fold the batch writer's constant expiry arguments into the width dispatch.
+    // The non-inlined replace_bytes shares that code across all batch positions.
+    #[inline(always)]
     pub(super) fn overwrite_in_place(
         &mut self,
         h: u64,
