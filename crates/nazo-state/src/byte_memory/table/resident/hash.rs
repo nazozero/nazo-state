@@ -541,9 +541,6 @@ impl NativeHash {
         debug_assert_eq!(v.len(), self.len());
         v.into_boxed_slice()
     }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
-    }
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
     }
@@ -758,6 +755,7 @@ impl ByteStore {
         t.read_container(
             h,
             key,
+            Instant::now,
             |c| match c {
                 Container::Hash(base) => Some(HashSource::Resident(base)),
                 _ => None,
@@ -787,7 +785,7 @@ impl ByteStore {
             return None;
         }
         let b = guard.find(route.0, key)?;
-        let at = guard.set_deadline_at(b);
+        let at = guard.bucket_deadline(b);
         if at.is_some_and(|d| d <= Instant::now()) {
             return None;
         }
@@ -960,8 +958,6 @@ impl ByteStore {
             return None;
         }
         let (hash, id) = self.write_route(key);
-        let mut prior = None;
-        let mut retired = None;
         let mut prepared = None;
         let guard = self.shards[id].table.prepare();
         if self.set_needs_index(key) {
@@ -974,10 +970,7 @@ impl ByteStore {
             return None;
         }
         let b = guard.find(hash, key)?;
-        let at = guard.set_deadline_at(b);
-        if at.is_some_and(|d| !fixed || d <= Instant::now()) {
-            return None;
-        }
+        let at = guard.editable_deadline(b, fixed)?;
         let base = if let Some(h) = guard.resident_hash(b) {
             h
         } else {
@@ -996,27 +989,15 @@ impl ByteStore {
             Ok(n) => n,
             Err(e) => return Some(Err(e)),
         };
-        if !ops.is_empty()
-            && let Err(e) = submit(
-                &ops,
-                base.canonical_len(),
-                len,
-                at,
-                guard.bucket_protected(b),
-            )
-        {
-            return Some(Err(e));
-        }
-        let mut t = guard.track();
-        if len == 0 {
-            t.touch(key);
-            retired = t.remove(b);
-        } else {
-            if let Some(h) = prepared {
-                prior = Some(t.install_directory(b, Container::Hash(*h)))
-            }
-            if !ops.is_empty() {
-                retired = if let Some(location) = single {
+        let before = base.canonical_len();
+        Some(guard.publish_directory(
+            key,
+            b,
+            (!ops.is_empty()).then_some(len),
+            || prepared.map(|h| Container::Hash(*h)),
+            |protected| submit(&ops, before, len, at, protected),
+            |t| {
+                let retired = if let Some(location) = single {
                     let (field, state) = &ops[0];
                     t.mutate_hash(b, |h| match state {
                         FieldState::Expiration(at) => h.deadline(field, *at),
@@ -1029,15 +1010,9 @@ impl ByteStore {
                 if sets_deadline(&ops) {
                     self.note_subexpiry(key)
                 }
-                t.modified(b);
-                t.touch(key);
-            } else {
-                t.observe_set(b)
-            }
-        }
-        drop(t);
-        drop((prior, retired));
-        Some(Ok(()))
+                retired
+            },
+        ))
     }
 }
 
@@ -1249,7 +1224,6 @@ impl<'a> Pending<'a> {
                 len: self.base.canonical_len(),
                 count: self.base.count,
                 terms: 0,
-                changed,
                 access,
             })
         })

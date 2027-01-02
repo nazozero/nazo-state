@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser
 from matrix import reference, settle_reference_index
 from streams import server
 from wire import Connection
@@ -16,9 +17,9 @@ def reference_connection(stack, args, protocol):
 
 
 def candidate_connection(stack, args, directory, mode, protocol):
-    if not args.candidate:
+    if not args.nazo_server:
         return None
-    port = stack.enter_context(server(args.candidate, Path(directory), mode))
+    port = stack.enter_context(server(args.nazo_server, Path(directory), mode))
     return stack.enter_context(closing(Connection(port, protocol)))
 
 
@@ -61,18 +62,40 @@ def cached(description, exercise, keys, *, verify=False):
     raise SystemExit(bool(differences))
 
 
+def compare_cases(description, exercise):
+    args = module_parser(description, server_type=str).parse_args()
+    observations = differences = 0
+    with args.output.open('w') as output:
+        for protocol in (2, 3):
+            for mode in ((None, 'sync') if args.nazo_server else (None,)):
+                def record(expected, actual, equal, **context):
+                    nonlocal observations, differences
+                    observations += 1
+                    differences += not equal
+                    print(json.dumps(dict(protocol=protocol, mode=mode or 'memory', **context,
+                                          reference=expected, candidate=actual, equal=equal)),
+                          file=output, flush=True)
+
+                with TemporaryDirectory() as directory, ExitStack() as stack:
+                    oracle = reference_connection(stack, args, protocol)
+                    live = stack.enter_context(ExitStack())
+
+                    def reopen():
+                        live.close()
+                        return candidate_connection(live, args, directory, mode, protocol)
+
+                    exercise(oracle, reopen(), protocol, mode, reopen, record)
+    print(json.dumps(dict(observations=observations, differences=differences)), flush=True)
+    raise SystemExit(bool(differences))
+
+
 def repeat(description, cases, normalizers=None):
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
+    args = module_parser(description, server_type=str).parse_args()
     normalizers = normalizers or {}
     observations = differences = unstable = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.nazo_server else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     refs = [reference_connection(stack, args, protocol) for _ in range(2)]
                     candidate = candidate_connection(stack, args, directory, mode, protocol)

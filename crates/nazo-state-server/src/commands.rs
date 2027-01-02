@@ -19,8 +19,10 @@ pub(crate) mod bless;
 mod catalog;
 mod collections;
 
-pub(crate) use catalog::{acl_metadata, key_range};
-pub(super) use catalog::{key_arguments, replica_write, validate_family, validate_known_family};
+pub(crate) use catalog::{acl_metadata, key_range, visit_keys};
+#[cfg(feature = "replication")]
+pub(super) use catalog::{key_arguments, replica_write};
+pub(super) use catalog::{validate_family, validate_known_family};
 
 pub(crate) mod geo;
 pub(crate) mod groups;
@@ -410,6 +412,31 @@ impl<'a> Aggregate<'a> {
     }
 }
 
+/// All array commands operate on the first key and support staged execution.
+pub(crate) fn array_command(name: &[u8]) -> bool {
+    matches!(
+        name,
+        b"ARGET"
+            | b"ARSEEK"
+            | b"ARLEN"
+            | b"ARCOUNT"
+            | b"ARNEXT"
+            | b"ARGETRANGE"
+            | b"ARMGET"
+            | b"ARDEL"
+            | b"ARINSERT"
+            | b"ARLASTITEMS"
+            | b"ARSET"
+            | b"ARMSET"
+            | b"ARDELRANGE"
+            | b"ARSCAN"
+            | b"ARRING"
+            | b"AROP"
+            | b"ARGREP"
+            | b"ARINFO"
+    )
+}
+
 // The engine supplies the already ASCII-folded command word. Keep the original
 // arguments for command-specific parsing and protocol error text.
 pub(crate) fn execute(
@@ -419,7 +446,7 @@ pub(crate) fn execute(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
-    execute_dyn(&crate::engine::DynEngineRef(db), name, args, out, ver)
+    execute_dyn(&db.erased(), name, args, out, ver)
 }
 
 #[cold]
@@ -458,22 +485,22 @@ fn finish_reply<T>(
 
 pub(crate) fn native_error(out: &mut Vec<u8>, e: &io::Error) {
     let msg = e.to_string();
-    if msg.starts_with("WRONGTYPE ") {
+    if [
+        "WRONGTYPE ",
+        "ERR ",
+        "NOGROUP ",
+        "BUSYGROUP ",
+        "TSDB: ",
+        "INVALIDOBJ ",
+    ]
+    .iter()
+    .any(|prefix| msg.starts_with(prefix))
+    {
         out.push(b'-');
-        error(out, &msg);
     } else {
-        out.extend_from_slice(
-            if ["ERR ", "NOGROUP ", "BUSYGROUP ", "TSDB: ", "INVALIDOBJ "]
-                .iter()
-                .any(|prefix| msg.starts_with(prefix))
-            {
-                b"-"
-            } else {
-                b"-ERR "
-            },
-        );
-        error(out, &msg);
+        out.extend_from_slice(b"-ERR ");
     }
+    error(out, &msg);
 }
 
 #[derive(Clone, Copy, Default)]
@@ -756,7 +783,7 @@ fn dispatch<E: Engine>(
     let db = Native::new(&adapter);
     let n = a.len();
     let key = || a.at(1);
-    let tail = || a.tail(2).collect::<Vec<_>>();
+    let tail = || a.tail(2).collect::<smallvec::SmallVec<[_; 1]>>();
     // Route each owned verb once. A command in the native match below must not
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
@@ -768,9 +795,7 @@ fn dispatch<E: Engine>(
             return strings::run(adapter.0, name, a, out, v);
         }
         b"SORT" | b"SORT_RO" => return sort::run(adapter.0, name, a, out, v),
-        b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"
-        | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" | b"ARSET" | b"ARMSET" | b"ARDELRANGE"
-        | b"ARSCAN" | b"ARRING" | b"AROP" | b"ARGREP" | b"ARINFO" => {
+        _ if array_command(name) => {
             return array::run(&db, name, a, out, v);
         }
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" | b"HTTL"
@@ -831,7 +856,7 @@ fn dispatch<E: Engine>(
             use std::hash::BuildHasher;
             let random = std::hash::RandomState::new();
             let mut chosen = None::<(u64, Vec<u8>)>;
-            adapter.0.visit_live_rows(&mut |key, _| {
+            adapter.0.visit_live_keys(&mut |key| {
                 let rank = random.hash_one(key);
                 if chosen.as_ref().is_none_or(|(best, _)| rank < *best) {
                     chosen = Some((rank, key.to_vec()));
@@ -1221,5 +1246,3 @@ fn dispatch<E: Engine>(
 #[cfg(test)]
 #[path = "../tests/unit/commands.rs"]
 mod tests;
-#[cfg(feature = "lua")]
-pub(crate) use catalog::visit_keys;

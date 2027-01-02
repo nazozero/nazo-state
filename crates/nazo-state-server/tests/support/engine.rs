@@ -1,3 +1,10 @@
+// Count every access and prevent decay while measuring internal reads.
+pub(crate) const COUNT_ACCESSES: nazo_state::AccessConfig = nazo_state::AccessConfig {
+    mode: nazo_state::AccessMode::Lfu,
+    lfu_log_factor: 0,
+    lfu_decay_minutes: 0,
+};
+
 // Pure forwarding only. Observation, role changes, admission and failures
 // stay explicit in the individual test engines.
 macro_rules! forward_mutations_and_reads {

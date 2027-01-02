@@ -31,6 +31,12 @@ UNORDERED_CASES = (
 )
 
 
+def successful_reply(reply):
+    """Coverage requires a completed command, excluding simple and blob errors."""
+    return (reply is not None and reply[0] not in ("-", "!", "transport-error", "mode-unavailable")
+            and reply != ["+", "QUEUED"])
+
+
 def equivalent(case, expected, actual):
     from hybrid_cases import equivalent as hybrid_equivalent
     hybrid = hybrid_equivalent(case, expected, actual)
@@ -43,6 +49,17 @@ def equivalent(case, expected, actual):
                 and isinstance(actual[1], list)
                 and sorted(expected[1], key=repr) == sorted(actual[1], key=repr))
     return expected == actual
+
+
+def frame(args, request_hex=None):
+    """Encode a RESP command, optionally capturing the exact argument bytes sent."""
+    body = [b"*%d\r\n" % len(args)]
+    for arg in args:
+        value = arg if isinstance(arg, bytes) else str(arg).encode()
+        body.extend((b"$%d\r\n" % len(value), value, b"\r\n"))
+        if request_hex is not None:
+            request_hex.append(value.hex())
+    return b"".join(body)
 
 
 class Connection:
@@ -62,20 +79,17 @@ class Connection:
         self.sock.close()
 
     def request(self, *args):
-        args = [v if isinstance(v, bytes) else str(v).encode() for v in args]
-        body = [b"*%d\r\n" % len(args)]
-        for arg in args:
-            body.extend((b"$%d\r\n" % len(arg), arg, b"\r\n"))
-        self.sock.sendall(b"".join(body))
+        request_hex = [] if self.observations is not None else None
+        self.sock.sendall(frame(args, request_hex))
         try:
             reply = self.read()
         except (OSError, EOFError, ValueError) as error:
             if self.observations is not None:
-                self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+                self.observations.append({"port": self.port, "request_hex": request_hex,
                                           "transport_error": type(error).__name__})
             raise
         if self.observations is not None:
-            self.observations.append({"port": self.port, "request_hex": [v.hex() for v in args],
+            self.observations.append({"port": self.port, "request_hex": request_hex,
                                       "response": deepcopy(reply)})
         return reply
 
@@ -106,4 +120,4 @@ class Connection:
             return [tag, sorted(values, key=repr) if tag == "~" else values]
         if tag not in "+-:,(_#":
             raise ValueError(f"unexpected RESP marker {tag!r}")
-        return [tag, data.decode("utf8", errors="backslashreplace")]
+        return [tag, data.decode("utf8", errors="surrogateescape")]

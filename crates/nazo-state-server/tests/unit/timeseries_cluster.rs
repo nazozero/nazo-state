@@ -43,6 +43,25 @@ fn dispatch_distinguishes_local_and_embedded_queries_across_topology_changes() {
     let deadline = query_deadline();
     let _user = User::enter(b"caller", deadline);
     assert!(matches!(dispatch().unwrap(), Dispatch::Embedded(at) if at == deadline));
+    for command in [
+        &[b"TS.QUERYINDEX".as_slice(), b"LOCAL", b"site=x"][..],
+        &[b"TS.MGET", b"LOCAL", b"FILTER", b"site=x"],
+        &[b"ts.mrange", b"-", b"+", b"local", b"FILTER", b"site=x"],
+        &[b"TS.MREVRANGE", b"-", b"+", b"LOCAL", b"FILTER", b"site=x"],
+    ] {
+        assert!(matches!(
+            query
+                .dispatch(
+                    0,
+                    RespVersion::Resp2,
+                    Args::Borrowed(command),
+                    Auth::default(),
+                    &client
+                )
+                .unwrap(),
+            Dispatch::Local
+        ));
+    }
     *query.source.lock().unwrap() = Source::default();
     assert!(matches!(dispatch().unwrap(), Dispatch::Local));
 }

@@ -13,7 +13,19 @@ pub struct NativeSequence {
     image: OnceLock<Box<[u8]>>,
     totals: Arc<Totals>,
 }
+impl Drop for NativeSequence {
+    fn drop(&mut self) {
+        self.invalidate();
+    }
+}
 impl NativeSequence {
+    pub(super) fn memory(&self) -> (usize, &'static str, &'static str) {
+        let bytes = self.owner_bytes() + self.image.get().map_or(0, |b| b.len());
+        match self.pages {
+            Pages::List(_) => (bytes, "list", "native-list"),
+            Pages::Stream(_) => (bytes, "stream", "native-stream"),
+        }
+    }
     pub(in crate::byte_memory) fn has_subexpiry(&self) -> bool {
         matches!(&self.pages, Pages::Stream(stream) if stream.has_subexpiry())
     }
@@ -47,9 +59,6 @@ impl NativeSequence {
     }
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
-    }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
     }
 
     pub(crate) fn raw(&self) -> &[u8] {
@@ -166,7 +175,7 @@ impl ByteStore {
                 totals: self.totals.clone(),
             }));
             let mut t = guard.track();
-            let word = t.capture_access(None);
+            let word = t.capture_access(None, false);
             t.touch(key);
             if long {
                 let bytes = Payload::Native(owner);
@@ -183,10 +192,7 @@ impl ByteStore {
             t.finish_access(hash, key, word, true);
             return Some(Ok(()));
         };
-        let at = guard.set_deadline_at(b);
-        if at.is_some_and(|d| !fixed || d <= Instant::now()) {
-            return None;
-        }
+        let at = guard.editable_deadline(b, fixed)?;
         if let Some(healthy) = check
             && let Err(e) = healthy()
         {
@@ -201,7 +207,7 @@ impl ByteStore {
                     Err(e) => return Some(Err(e)),
                     Ok(DeletePlan::General) => {}
                     Ok(DeletePlan::Missing) => {
-                        guard.track().observe_set(b);
+                        guard.track().observe_bucket(b);
                         return Some(Ok(()));
                     }
                     Ok(DeletePlan::Mark(mark)) => {
@@ -286,7 +292,7 @@ impl ByteStore {
                 });
             }
             if !edit.promote(guard.physical_entry(b).value, check.is_none())? {
-                guard.track().observe_set(b);
+                guard.track().observe_bucket(b);
                 return Some(Ok(()));
             }
             prepared.insert(guard.prepare_sequence(b, key, &self.totals, false)?)
@@ -299,7 +305,7 @@ impl ByteStore {
         };
         if changed && patch.log().is_empty() {
             let mut t = guard.track();
-            t.observe_set(b);
+            t.observe_bucket(b);
             t.invalidate(key);
             return Some(Ok(()));
         }
@@ -326,7 +332,7 @@ impl ByteStore {
             t.modified(b);
             t.touch(key);
         } else {
-            t.observe_set(b)
+            t.observe_bucket(b)
         }
         drop(t);
         drop((prior, retired));
@@ -410,18 +416,23 @@ impl<'a> Pending<'a> {
         Ok(())
     }
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
-        let access = self.row.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
         let changed = !patch.log().is_empty();
         if !changed && matches!(&patch, Patch::List(p) if p.invalidate) {
             return Ok(Some(crate::TransactionEdit::Touch));
         }
-        if !changed && access.is_none() {
-            return Ok(None);
+        if !changed {
+            return Ok(self
+                .row
+                .access
+                .as_ref()
+                .and_then(crate::AccessState::changed_word)
+                .map(crate::TransactionEdit::Access));
         }
-        if changed && patch.len() == 0 {
+        if patch.len() == 0 {
             return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
         }
+        let access = self.row.access.as_ref().map(|a| a.word());
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
                 effects: Effects::Sequence(Box::new(patch)),
@@ -432,7 +443,6 @@ impl<'a> Pending<'a> {
                 len: self.base.canonical_len(),
                 count: self.base.count(),
                 terms: 0,
-                changed,
                 access,
             },
         ))))

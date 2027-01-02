@@ -27,9 +27,8 @@ fn first_poll_timeout_keeps_the_blocking_reply_type() -> io::Result<()> {
             };
             let mut block = Block::register(&waiters.lists, wake.clone(), 0, request)
                 .map_err(io::Error::other)?;
-            assert!(!block.attempted);
             let mut reply = Vec::new();
-            assert!(block.poll(&store, version, &mut reply)?);
+            assert!(block.poll(&store, version, &mut reply, None)?);
             assert_eq!(
                 reply,
                 if ready {
@@ -80,7 +79,7 @@ fn sorted_writers_only_signal_waiters_after_valid_execution() -> io::Result<()> 
         assert_eq!(delivery.take_ready()?.contains(&7), valid, "{args:?}");
     }
     reply.clear();
-    assert!(block.poll(&store, RespVersion::Resp2, &mut reply)?);
+    assert!(block.poll(&store, RespVersion::Resp2, &mut reply, None)?);
     assert_eq!(reply, b"*3\r\n$1\r\nz\r\n$1\r\nm\r\n$1\r\n1\r\n");
     Ok(())
 }

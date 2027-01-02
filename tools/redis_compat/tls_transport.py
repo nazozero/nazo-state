@@ -12,6 +12,9 @@ import time
 from topology import free_port, wait_for
 from wire import Connection
 
+if not __debug__:
+    raise SystemExit("TLS acceptance requires Python assertions")
+
 HOST = "127.0.0.1"
 OK = ["+", "OK"]
 
@@ -228,10 +231,10 @@ def run(binary, root, stack):
     wait_for(lambda: a.request("FT.SEARCH", "idx", "transport", "NOCONTENT") ==
              ["*", [[":", "1"], ["$", b"doc:{foo}".hex()]]])
     assert b.request("TS.ADD", "ts:{foo}", 1, 7, "LABELS", "site", "peer")[0] == ":"
-    # Native peers do not implement scripting. Their remote error must reach the caller.
+    # Native shards serve the query without requiring Lua.
     labels = a.request("TS.QUERYINDEX", "site=peer")
-    assert labels[0] == "-" and "unknown command 'EVAL_RO'" in labels[1], labels
-    print("Distributed search and remote time-series error propagation passed")
+    assert labels == ["*", [["$", b"ts:{foo}".hex()]]], labels
+    print("Distributed search and native time-series queries passed")
     if len(sys.argv) > 2 and sys.argv[2] != "--bundle":
         redis_port = free_port()
         redis = subprocess.Popen([sys.argv[2], "--bind", HOST, "--port", "0",

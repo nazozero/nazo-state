@@ -26,13 +26,15 @@ impl From<Change<Vec<u8>>> for ByteEdit {
 pub struct BytePatch {
     value_len: usize,
     spans: SmallVec<[(usize, usize, usize); 3]>,
-    bytes: SmallVec<[u8; 48]>,
+    bytes: SmallVec<[u8; BytePatch::INLINE_BYTES]>,
 }
 
 impl BytePatch {
+    pub(crate) const INLINE_BYTES: usize = 48;
+
     #[inline]
     pub(crate) fn single(value_len: usize, offset: usize, bytes: &[u8]) -> io::Result<Self> {
-        if bytes.len() > 48 {
+        if bytes.len() > Self::INLINE_BYTES {
             let mut patch = Self::new(value_len);
             patch.replace(offset, bytes)?;
             return Ok(patch);
@@ -92,7 +94,7 @@ impl BytePatch {
     /// gives the destination offset and byte count, in source order.
     pub(crate) fn from_buffer(
         value_len: usize,
-        bytes: impl Into<SmallVec<[u8; 48]>>,
+        bytes: impl Into<SmallVec<[u8; BytePatch::INLINE_BYTES]>>,
         spans: &[(usize, usize)],
     ) -> io::Result<Self> {
         let bytes = bytes.into();
@@ -200,6 +202,19 @@ impl BytePatch {
 }
 
 impl ByteEdit {
+    /// Run a byte edit in an update callback that requires a complete value.
+    /// Preparation and conversion failures must both leave the entry unchanged.
+    #[doc(hidden)]
+    pub fn prepare_change<R>(
+        entry: Option<EntryRef<'_, [u8]>>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(Self, R)>,
+    ) -> (Change<Vec<u8>>, io::Result<R>) {
+        match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
+            Ok((change, result)) => (change, Ok(result)),
+            Err(error) => (Change::Keep, Err(error)),
+        }
+    }
+
     /// Safe fallback for backends that stage private complete values. Ordinary
     /// ByteStore and PersistentStore publication use the patch directly.
     pub fn into_change(self, entry: Option<EntryRef<'_, [u8]>>) -> io::Result<Change<Vec<u8>>> {

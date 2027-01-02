@@ -124,14 +124,18 @@ impl Shape {
             out.extend_from_slice(b"+total_results\r\n");
             resp::int(out, total as i64);
             out.extend_from_slice(b"+warning\r\n");
-            array(out, usize::from(prefix_limited) + usize::from(timed_out));
-            if timed_out {
-                out.extend_from_slice(b"+Timeout limit was reached\r\n");
-            }
-            if prefix_limited {
-                out.extend_from_slice(b"+Max prefix expansions limit was reached\r\n");
-            }
+            emit_warnings(out, prefix_limited, timed_out);
         }
+    }
+}
+
+pub(crate) fn emit_warnings(out: &mut Vec<u8>, prefix_limited: bool, timed_out: bool) {
+    array(out, usize::from(prefix_limited) + usize::from(timed_out));
+    if timed_out {
+        out.extend_from_slice(b"+Timeout limit was reached\r\n");
+    }
+    if prefix_limited {
+        out.extend_from_slice(b"+Max prefix expansions limit was reached\r\n");
     }
 }
 
@@ -519,9 +523,9 @@ fn finish_batch(result: &mut Outcome, batch: &mut Batch) {
 }
 
 #[cfg(feature = "cluster")]
-enum Merge {
+enum Merge<'a> {
     Search(Plan),
-    Aggregate(Box<crate::search::distributed::Plan>),
+    Aggregate(Box<crate::search::distributed::Plan<'a>>),
 }
 #[cfg(feature = "cluster")]
 pub(crate) fn run(

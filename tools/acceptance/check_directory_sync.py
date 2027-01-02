@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify the directory-creation retry boundary using a real fsync EIO.
 
-Linux, Rust 1.100.0 and a C compiler are required. Hold the project's cooperative
+Linux, the pinned Rust release and a C compiler are required. Hold the project's cooperative
 timing lock while running this correctness gate. No latency claim is produced.
 """
 import argparse
@@ -25,18 +25,21 @@ def main():
     root = Path(__file__).resolve().parents[2]
     if sys.platform != "linux":
         parser.error("this real-syscall regression gate requires Linux")
+    sys.path.insert(0, str(root / "tools" / "capabilities"))
+    from run_capability_ci import rust_channel
+    channel = rust_channel(root)
     receipt = {
         "source_sha256": {
             name: hashlib.sha256((root / name).read_bytes()).hexdigest()
             for name in ("crates/nazo-state/src/journal.rs", "crates/nazo-state/tests/directory_sync_retry.rs",
-                         "tools/acceptance/directory_sync_probe.c", "Cargo.lock")
+                         "tools/acceptance/directory_sync_probe.c", "Cargo.lock", "rust-toolchain.toml")
         },
-        "rustc": run(["rustc", "+1.100.0", "--version", "--verbose"], cwd=root).stdout,
+        "rustc": run(["rustc", "+" + channel, "--version", "--verbose"], cwd=root).stdout,
         "claim": "parent-directory resync after failed open; not physical power-loss certification",
     }
     try:
-        if "\nrelease: 1.100.0\n" not in "\n" + receipt["rustc"] + "\n":
-            raise RuntimeError("exact Rust 1.100.0 is required")
+        if f"\nrelease: {channel}\n" not in "\n" + receipt["rustc"] + "\n":
+            raise RuntimeError(f"exact Rust {channel} is required")
         with tempfile.TemporaryDirectory(prefix="nazo-directory-sync-") as temporary:
             work = Path(temporary)
             library = work / "fsync_probe.so"
@@ -48,7 +51,7 @@ def main():
                                   "stderr": compiled.stderr}
             if compiled.returncode:
                 raise RuntimeError("fsync interposer compilation failed")
-            build_command = ["cargo", "+1.100.0", "test", "--locked", "--all-features", "--test",
+            build_command = ["cargo", "+" + channel, "test", "--locked", "--all-features", "--test",
                              "directory_sync_retry", "--no-run", "--message-format=json"]
             built = run(build_command, cwd=root)
             receipt["build"] = {"command": build_command, "code": built.returncode,

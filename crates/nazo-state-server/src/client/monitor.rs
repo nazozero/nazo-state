@@ -71,22 +71,25 @@ impl Hub {
             return;
         }
         let mut subscribers = self.subscribers.lock().unwrap();
+        let mut frame: Option<Arc<[u8]>> = None;
         subscribers.retain(|_, subscriber| {
-            subscriber.upgrade().is_some_and(|subscriber| {
-                subscriber.monitor.load(Ordering::Acquire)
-                    && !subscriber.closed.load(Ordering::Acquire)
-            })
+            let Some(subscriber) = subscriber.upgrade() else {
+                return false;
+            };
+            if !subscriber.monitor.load(Ordering::Acquire)
+                || subscriber.closed.load(Ordering::Acquire)
+            {
+                return false;
+            }
+            let frame = frame.get_or_insert_with(|| render(record, args, database).into());
+            subscriber.push(frame.clone());
+            true
         });
         if subscribers.is_empty() {
             if let Some(modes) = self.modes.get() {
                 modes.clear(crate::modes::MONITOR, Ordering::Release);
             }
             self.active.store(false, Ordering::Release);
-            return;
-        }
-        let frame: Arc<[u8]> = render(record, args, database).into();
-        for subscriber in subscribers.values().filter_map(Weak::upgrade) {
-            subscriber.push(frame.clone());
         }
     }
 }

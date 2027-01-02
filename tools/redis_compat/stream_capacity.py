@@ -10,21 +10,11 @@ import time
 
 from hash_expiry import reference
 from streams import server
-from wire import Connection
-
-
-def encoded(commands):
-    frames = []
-    for command in commands:
-        values = [value if isinstance(value, bytes) else str(value).encode() for value in command]
-        frames.append(b'*%d\r\n' % len(values))
-        for value in values:
-            frames.extend((b'$%d\r\n' % len(value), value, b'\r\n'))
-    return b''.join(frames)
+from wire import Connection, frame
 
 
 def transaction(client, commands):
-    client.sock.sendall(encoded([('MULTI',), *commands, ('EXEC',)]))
+    client.sock.sendall(b''.join(map(frame, [('MULTI',), *commands, ('EXEC',)])))
     assert client.read() == ['+', 'OK']
     for command in commands:
         assert client.read() == ['+', 'QUEUED'], command[:2]
@@ -99,11 +89,11 @@ def many_waiters(port, version, count):
     with ExitStack() as stack:
         writer = stack.enter_context(closing(Connection(port, version)))
         clients = []
-        frame = encoded([('XREAD', 'BLOCK', 0, 'STREAMS', key, 0)])
+        request = frame(('XREAD', 'BLOCK', 0, 'STREAMS', key, 0))
         for _ in range(count):
             client = stack.enter_context(closing(Connection(port, version)))
             client.sock.settimeout(30)
-            client.sock.sendall(frame)
+            client.sock.sendall(request)
             clients.append(client)
         time.sleep(.1)
         assert writer.request('XADD', key, 1, 'f', 'broadcast') == ['$', b'1-0'.hex()]

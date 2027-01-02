@@ -1,5 +1,7 @@
 //! Reconstruct offsets only for queries that need them. The committed column
 //! projection remains the sole stored copy of tokenizable document content.
+//! Redis Search applies field masks to postings, then checks offsets across
+//! the document. Filtering columns here would also renumber those offsets.
 use super::{Document, DocumentKind, FieldKind, SearchIndex, projection, text};
 use serde_json::Value;
 use std::{borrow::Cow, io};

@@ -112,7 +112,7 @@ fn partial_bulk_writes_preserve_the_queued_prefix_and_reply_order() {
     for n in 0..=expected.len() {
         let mut sink = Sink(n, Vec::new());
         let mut pending = b"+OK\r\n".to_vec();
-        send_large_bulk(&mut sink, &mut pending, b"a\0b").unwrap();
+        send_large_bulk(&mut sink, &mut pending, b"$3\r\n", b"a\0b").unwrap();
         assert_eq!(sink.1, expected[..n]);
         assert_eq!(pending, expected[n..]);
     }
@@ -148,7 +148,13 @@ fn blocked_bulk_writes_preserve_the_idle_buffer_release_boundary() {
             for part in [header, &value, b"\r\n".as_slice()] {
                 previous.extend_from_slice(part);
             }
-            send_large_bulk(Blocked, &mut pending, &value).unwrap();
+            send_large_bulk(
+                Blocked,
+                &mut pending,
+                resp::numeric_line(&mut [0; 24], b'$', value.len() as i64),
+                &value,
+            )
+            .unwrap();
             assert_eq!(pending, previous);
             assert_eq!(
                 pending.capacity() > RETAIN_BUFFER,

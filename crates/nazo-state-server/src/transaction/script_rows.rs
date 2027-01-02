@@ -14,6 +14,9 @@ pub(crate) fn script_rows(
 ) -> io::Result<Vec<u8>> {
     use crate::scripting::KeyRejection;
 
+    // Declared keys reserve rows. Only commands executed by the VM should
+    // count as accesses, just as they do inside EXEC.
+    let _capture = nazo_state::AccessSnapshot::enter();
     let mut run = Some(run);
     let publications = crate::pubsub::Pending::script(waiters);
     let at = db.command_time();

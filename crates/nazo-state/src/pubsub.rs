@@ -41,7 +41,7 @@ struct Routes {
 }
 #[derive(Default)]
 struct Deferred {
-    depth: usize,
+    checkpoints: smallvec::SmallVec<[Option<usize>; 4]>,
     events: Vec<(Arc<Inbox>, Option<Message>)>,
     pending: HashMap<usize, (usize, bool)>,
 }
@@ -62,7 +62,7 @@ pub struct PubSub(Arc<Broker>);
 pub struct PublicationBatch<'a> {
     broker: &'a Broker,
     gate: Option<parking_lot::ReentrantMutexGuard<'a, ()>>,
-    checkpoint: usize,
+    slot: usize,
     committed: bool,
 }
 type Names = Vec<Arc<[u8]>>;
@@ -85,11 +85,19 @@ impl PubSub {
         let gate = self.0.gate.lock();
         let mut routes = self.0.routes.lock().unwrap();
         let pending = routes.deferred.get_or_insert_with(Default::default);
-        pending.depth += 1;
+        let slot = pending
+            .checkpoints
+            .iter()
+            .position(Option::is_none)
+            .unwrap_or_else(|| {
+                pending.checkpoints.push(None);
+                pending.checkpoints.len() - 1
+            });
+        pending.checkpoints[slot] = Some(pending.events.len());
         PublicationBatch {
             broker: &self.0,
             gate: Some(gate),
-            checkpoint: pending.events.len(),
+            slot,
             committed: false,
         }
     }
@@ -279,9 +287,20 @@ impl Deferred {
             .push((inbox.clone(), accepted.then(|| message.clone())));
         accepted
     }
-    fn truncate(&mut self, checkpoint: usize) {
-        self.events.truncate(checkpoint);
+    fn truncate(&mut self, checkpoint: usize) -> Vec<(Arc<Inbox>, Option<Message>)> {
+        if self.events.len() == checkpoint {
+            return Vec::new();
+        }
+        // Guards can be dropped in any order. A rollback discarding a younger
+        // batch's prefix must move its boundary before more publications arrive.
+        for at in self.checkpoints.iter_mut().flatten() {
+            *at = (*at).min(checkpoint);
+        }
         self.pending.clear();
+        if checkpoint == 0 {
+            return std::mem::take(&mut self.events);
+        }
+        let discarded = self.events.split_off(checkpoint);
         for (inbox, message) in &self.events {
             let (bytes, closed) = self.pending.entry(Arc::as_ptr(inbox) as usize).or_default();
             if let Some(message) = message {
@@ -290,6 +309,7 @@ impl Deferred {
                 *closed = true;
             }
         }
+        discarded
     }
 }
 
@@ -302,20 +322,20 @@ impl Drop for PublicationBatch<'_> {
     fn drop(&mut self) {
         let mut routes = self.broker.routes.lock().unwrap();
         let pending = routes.deferred.as_mut().expect("active publication batch");
-        if !self.committed {
-            pending.truncate(self.checkpoint);
-        }
-        pending.depth -= 1;
-        let events = if pending.depth == 0 {
+        let checkpoint = pending.checkpoints[self.slot].take().unwrap();
+        // The last inbox can own a callback whose captured subscriptions
+        // reenter this broker on drop. Retain both event lists past unlock.
+        let _discarded = (!self.committed).then(|| pending.truncate(checkpoint));
+        let mut events = if pending.checkpoints.iter().all(Option::is_none) {
             routes.deferred.take().unwrap().events
         } else {
             Vec::new()
         };
-        let mut notifications = Vec::new();
-        for (inbox, message) in events {
-            enqueue(&inbox, message, &mut notifications);
-        }
         drop(routes);
+        let mut notifications = Vec::new();
+        for (inbox, message) in &mut events {
+            enqueue(inbox, message.take(), &mut notifications);
+        }
         drop(self.gate.take());
         for inbox in notifications {
             (inbox.notify)();

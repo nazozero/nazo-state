@@ -95,6 +95,15 @@ pub(super) fn stage<R>(
     Some(result.map(|_| out.unwrap()))
 }
 
+/// Stored member count, including members awaiting active expiration.
+pub fn set_len(raw: Option<&[u8]>) -> io::Result<usize> {
+    Ok(
+        Ordered::open(raw, if expiry::timed(raw) { b'u' } else { SET })?
+            .pack
+            .count,
+    )
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn sadd(&self, key: &[u8], members: &[&[u8]]) -> io::Result<usize> {
         self.change_set(key, members, true)
@@ -179,15 +188,10 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn scard(&self, key: &[u8]) -> io::Result<usize> {
-        self.read_members(key, |view| {
-            let v = match view {
-                MemberView::Overlay(_, _, n) => return Ok(n),
-                MemberView::Resident(s) => return Ok(s.count()),
-                MemberView::Bytes(v) => v,
-            };
-            Ok(Ordered::open(v, if expiry::timed(v) { b'u' } else { SET })?
-                .pack
-                .count)
+        self.read_members(key, |view| match view {
+            MemberView::Overlay(_, _, n) => Ok(n),
+            MemberView::Resident(s) => Ok(s.count()),
+            MemberView::Bytes(v) => set_len(v),
         })
     }
     fn member_visible(&self, state: MemberState) -> Option<bool> {
@@ -245,6 +249,61 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<usize> {
         self.read_members(key, |view| self.visit_view(view, &mut visit))
     }
+    /// Visit the half-open range of visible member ranks and report whether
+    /// another member exists. Expiring and staged members need a live cursor.
+    pub fn visit_smembers_page(
+        &self,
+        key: &[u8],
+        start: usize,
+        stop: usize,
+        mut visit: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.read_members(key, |view| match view {
+            MemberView::Bytes(raw) if !expiry::timed(raw) => {
+                let ordered = Ordered::open(raw, SET)?;
+                let total = ordered.pack.count;
+                let end = stop.min(total);
+                if start < end {
+                    let mut data = ordered.set_at(start)?;
+                    for _ in start..end {
+                        visit(data.one()?)?;
+                    }
+                    if end == total {
+                        data.done()?;
+                    }
+                }
+                Ok(total > stop)
+            }
+            MemberView::Resident(set) if !set.has_terms() => {
+                for member in set.sorted().skip(start).take(stop.saturating_sub(start)) {
+                    visit(member)?;
+                }
+                Ok(set.count() > stop)
+            }
+            view => {
+                let mut rank = 0;
+                let mut more = false;
+                // The shared live visitor is fallible. Distinguish our early
+                // stop at the first extra live row from any visitor error.
+                let result = self.visit_view(view, |member| {
+                    if rank == stop {
+                        more = true;
+                        return Err(io::ErrorKind::Interrupted.into());
+                    }
+                    if rank >= start {
+                        visit(member)?;
+                    }
+                    rank += 1;
+                    Ok(())
+                });
+                if !more {
+                    result?;
+                }
+                Ok(more)
+            }
+        })
+    }
+
     fn visit_view(
         &self,
         view: MemberView<'_>,

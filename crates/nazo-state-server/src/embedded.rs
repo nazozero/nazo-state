@@ -133,20 +133,17 @@ impl EmbeddedConnection<'_, '_> {
         let parsed = match decoder.parse_slow(frame) {
             Ok(parsed) => parsed,
             Err(_) if self.client.session.version == RespVersion::Resp3 => {
-                let Some((wire, len)) = crate::resp_codec::Decoder::default()
-                    .normalize_request(frame, self.client.session.version)
+                let Some((args, len)) = crate::resp_codec::Decoder::default()
+                    .request_args(frame, self.client.session.version)
                     .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?
                 else {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 };
-                let mut normalized = Decoder::default();
-                if len == frame.len()
-                    && let Ok(Some(Frame::Command(end))) = normalized.parse(&wire)
-                    && end == wire.len()
-                {
-                    return self.execute(normalized.command(&wire));
+                if len != frame.len() {
+                    return Err(io::ErrorKind::InvalidInput.into());
                 }
-                return Err(io::ErrorKind::InvalidInput.into());
+                let parts = args.parts();
+                return self.execute(Args::Borrowed(&parts));
             }
             Err(msg) => return Err(io::Error::new(io::ErrorKind::InvalidInput, msg)),
         };
@@ -270,6 +267,10 @@ impl Client<'_> {
     fn dispatch(&mut self, db: &impl Engine, args: Args<'_>) -> io::Result<Vec<u8>> {
         self.delivery.waiters.memory.initialize(db)?;
         let mut result = self.dispatch_inner(db, args);
+        // An embedded client can be reused after a registration or I/O error.
+        if result.is_err() && self.session.wait.take().is_some() {
+            self.session.record.finish_wait();
+        }
         self.session
             .finish_command(result.as_mut().unwrap_or(&mut Vec::new()), 0);
         result
@@ -295,15 +296,9 @@ impl Client<'_> {
         let admission = loop {
             match session.admit(waiters, record, args) {
                 crate::client::pause::Admission::Blocked(pause) => {
-                    session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                    session.wait = Some(crate::session::Blocked::ClientPause(pause).into_wait());
                     session.register_wait(delivery, 0)?;
-                    while !session.poll_wait(db, waiters, &mut out)? {
-                        delivery.wait_in_process(session.wait_deadline())?;
-                        if record.closed.load(std::sync::atomic::Ordering::Acquire) {
-                            return Err(io::ErrorKind::NotConnected.into());
-                        }
-                    }
-                    session.wait = None;
+                    session.wait_in_process(db, delivery, &mut out)?;
                 }
 
                 admitted => break admitted,
@@ -320,9 +315,6 @@ impl Client<'_> {
         let Some(_pressure) = session.memory_permits(db, waiters, args, &mut out)? else {
             return Ok(out);
         };
-        let _access = nazo_state::AccessNoTouch::client(
-            record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
-        );
         let _authority = session.authority_scope();
         #[cfg(feature = "replication")]
         let history = waiters.history(db, args);
@@ -342,10 +334,7 @@ impl Client<'_> {
         *closed |= quit;
         if session.wait.is_some() {
             drop(admission);
-            while !session.poll_wait(db, waiters, &mut out)? {
-                delivery.wait_in_process(session.wait_deadline())?;
-            }
-            session.wait = None;
+            session.wait_in_process(db, delivery, &mut out)?;
         }
         Ok(out)
     }

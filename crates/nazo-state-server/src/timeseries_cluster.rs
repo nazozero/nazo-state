@@ -168,13 +168,14 @@ impl Row {
         bytes
     }
 }
-pub(crate) struct Request {
+pub(crate) struct Request<'a> {
+    pub(crate) database: u64,
     pub(crate) mode: u8,
     pub(crate) multi: bool,
     pub(crate) labels: bool,
     pub(crate) skip_denied: bool,
-    pub(crate) filters: Vec<(Vec<u8>, bool, Vec<Vec<u8>>)>,
-    pub(crate) command: Vec<Vec<u8>>,
+    pub(crate) filters: &'a [crate::commands::timeseries::Matcher<'a>],
+    pub(crate) command: Vec<&'a [u8]>,
 }
 #[derive(Debug)]
 struct ReplyError(String);
@@ -336,7 +337,10 @@ impl Coordinator {
         auth: Auth,
         client: &Arc<Record>,
     ) -> io::Result<Dispatch> {
-        if !query(args.at(0)) || !self.topology()?.distributed() {
+        if !query(args.at(0))
+            || crate::commands::timeseries::shard_local(args)
+            || !self.topology()?.distributed()
+        {
             return Ok(Dispatch::Local);
         }
         let deadline = query_deadline();
@@ -381,7 +385,7 @@ impl Coordinator {
     pub(crate) fn collect(
         &self,
         topology: &Topology,
-        request: &Request,
+        request: &Request<'_>,
         budget: &mut QueryBudget,
     ) -> io::Result<Vec<Row>> {
         if !topology.distributed() {
@@ -617,37 +621,97 @@ fn remote_error(message: &[u8]) -> io::Error {
         ))
     }
 }
-fn collect(peer: &Shard, query: &Request, deadline: Instant, user: &[u8]) -> io::Result<Vec<Row>> {
+fn collect(
+    peer: &Shard,
+    query: &Request<'_>,
+    deadline: Instant,
+    user: &[u8],
+) -> io::Result<Vec<Row>> {
     let run = || -> io::Result<Vec<Row>> {
         let mut socket = TcpStream::connect_timeout(&peer.address, remaining(deadline)?)?;
         socket.set_nodelay(true)?;
-        if !peer.password.is_empty() {
-            exchange(
-                &mut socket,
-                &[&[b"AUTH", &peer.password]],
-                deadline,
-                None,
-                || error(LIMIT_ERROR),
-                accepted,
-                |frame, _| accepted(frame),
-            )?;
+        // Each shard connection is fresh. Restore the selected DB before
+        // querying it, and negotiate the native path in the same exchange.
+        let auth: &[&[u8]] = &[b"AUTH", &peer.password];
+        let db = match query.database {
+            0 => String::new(),
+            id => id.to_string(),
+        };
+        let select: &[&[u8]] = &[b"SELECT", db.as_bytes()];
+        let hello: &[&[u8]] = &[b"HELLO", b"2"];
+        let handshake: &[&[&[u8]]] = match (peer.password.is_empty(), query.database) {
+            (true, 0) => &[hello],
+            (false, 0) => &[auth, hello],
+            (true, _) => &[select, hello],
+            (false, _) => &[auth, select, hello],
+        };
+        let native = exchange(
+            &mut socket,
+            handshake,
+            deadline,
+            None,
+            || error(LIMIT_ERROR),
+            accepted,
+            |frame, _| {
+                if let Frame::Error(message) = frame {
+                    return Err(remote_error(message));
+                }
+                Ok(array(frame)?.as_chunks::<2>().0.iter().any(|pair| {
+                    matches!(pair, [Frame::Bulk(b"server"), Frame::Bulk(b"nazo-state")])
+                }))
+            },
+        )?;
+        let mode;
+        let filters;
+        let counts: Vec<String>;
+        let mut words: Vec<&[u8]>;
+        if native {
+            words = match query.mode {
+                0 => vec![b"TS.QUERYINDEX"],
+                1 => vec![b"TS.MGET"],
+                _ => vec![
+                    if query.command[0] == b"TS.REVRANGE" {
+                        b"TS.MREVRANGE"
+                    } else {
+                        b"TS.MRANGE"
+                    },
+                    query.command[1],
+                    query.command[2],
+                ],
+            };
+            words.push(b"LOCAL");
+            if query.labels {
+                words.push(b"WITHLABELS");
+            }
+            if query.mode != 0 {
+                words.extend_from_slice(&query.command[if query.mode == 1 { 1 } else { 3 }..]);
+                words.push(b"FILTER");
+            }
+            words.extend(query.filters.iter().map(|f| f.original));
+        } else {
+            mode = query.mode.to_string();
+            filters = query.filters.len().to_string();
+            counts = query
+                .filters
+                .iter()
+                .map(|f| f.values.len().to_string())
+                .collect();
+            words = vec![
+                b"EVAL_RO",
+                QUERY,
+                b"0",
+                mode.as_bytes(),
+                filters.as_bytes(),
+                if query.labels { b"1" } else { b"0" },
+            ];
+            for (filter, count) in query.filters.iter().zip(&counts) {
+                words.push(filter.label);
+                words.push(if filter.negative { b"1" } else { b"0" });
+                words.push(count.as_bytes());
+                words.extend_from_slice(&filter.values);
+            }
+            words.extend_from_slice(&query.command);
         }
-        let mut owned = vec![
-            query.mode.to_string().into_bytes(),
-            query.filters.len().to_string().into_bytes(),
-            u8::from(query.labels).to_string().into_bytes(),
-        ];
-        for (name, negative, values) in &query.filters {
-            owned.extend([
-                name.clone(),
-                u8::from(*negative).to_string().into_bytes(),
-                values.len().to_string().into_bytes(),
-            ]);
-            owned.extend(values.iter().cloned());
-        }
-        owned.extend(query.command.iter().cloned());
-        let mut words = vec![b"EVAL_RO".as_slice(), QUERY, b"0"];
-        words.extend(owned.iter().map(Vec::as_slice));
         let check_access = query.mode != 0 || query.skip_denied;
         // Module callbacks validate the named caller's shard-local key grants.
         // Read those grants and the matching data at one remote transaction
@@ -786,13 +850,28 @@ fn pair(frame: Frame<'_>) -> io::Result<(u64, Frame<'_>)> {
 }
 fn sample(frame: Frame<'_>) -> io::Result<Sample> {
     let (timestamp, value) = pair(frame)?;
-    Ok((timestamp, nazo_state::native::parse_float(bytes(value)?)?))
+    Ok((timestamp, crate::commands::timeseries::num(bytes(value)?)?))
 }
-fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
+fn parse_rows(frame: Frame<'_>, query: &Request<'_>) -> io::Result<Vec<Row>> {
     let mut rows = Vec::new();
     let mut budget = QueryBudget::default();
     for value in array(frame)? {
         budget.charge(2 * std::mem::size_of::<Row>())?;
+        if query.mode == 0
+            && !query.labels
+            && let Frame::Bulk(key) = value
+        {
+            budget.charge(key.len())?;
+            rows.push(Row {
+                hit: Hit {
+                    key: key.to_vec(),
+                    ..Default::default()
+                },
+                encoded: None,
+                source: None,
+            });
+            continue;
+        }
         let mut values = array(value)?.into_iter();
         let key = bytes(
             values
@@ -892,7 +971,7 @@ fn parse_rows(frame: Frame<'_>, query: &Request) -> io::Result<Vec<Row>> {
                     for (column, value) in columns.iter_mut().zip(values) {
                         if !matches!(value, Frame::NullBulk | Frame::NullArray | Frame::Null) {
                             budget.charge(2 * std::mem::size_of::<Sample>())?;
-                            column.push((time, nazo_state::native::parse_float(bytes(value)?)?));
+                            column.push((time, crate::commands::timeseries::num(bytes(value)?)?));
                         }
                     }
                 } else {

@@ -41,6 +41,26 @@ impl std::ops::Deref for JsonSelection<'_> {
     }
 }
 
+struct Size(usize);
+impl Size {
+    fn add(&mut self, bytes: usize) -> io::Result<()> {
+        self.0 = self
+            .0
+            .checked_add(bytes)
+            .ok_or_else(|| invalid("JSON size overflow"))?;
+        Ok(())
+    }
+}
+impl io::Write for Size {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.add(bytes.len())?;
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 impl JsonSelection<'_> {
     /// Serialize this value without widening a typed array through another JSON tree.
     pub fn render(&self, indent: &[u8], newline: &[u8], space: &[u8]) -> io::Result<Vec<u8>> {
@@ -62,44 +82,39 @@ impl JsonSelection<'_> {
     /// entry and allocator overhead. Count the stream without allocating a
     /// second document, including numeric-array metadata and precision data.
     pub fn storage_size(&self) -> io::Result<usize> {
-        struct Size(usize);
-        impl io::Write for Size {
-            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-                self.0 = self
-                    .0
-                    .checked_add(bytes.len())
-                    .ok_or_else(|| invalid("JSON size overflow"))?;
-                Ok(bytes.len())
-            }
-            fn flush(&mut self) -> io::Result<()> {
-                Ok(())
-            }
-        }
         fn arrays(
             value: &Value,
             path: &str,
             types: &std::collections::HashMap<usize, typed::Kind>,
             found: &mut bool,
-            size: &mut usize,
-        ) {
+            size: &mut Size,
+        ) -> io::Result<()> {
             match value {
                 Value::Array(values) => {
                     *found = true;
                     if let Some(kind) = types.get(&(value as *const Value as usize)) {
-                        *size += 9 + path.len() + kind.metadata_width() * values.len();
-                    }
-                    for (index, value) in values.iter().enumerate() {
-                        arrays(value, &format!("{path}/{index}"), types, found, size);
+                        let precision = kind.write_header(size, path, values.len())?;
+                        size.add(precision)?;
+                    } else {
+                        for (index, value) in values.iter().enumerate() {
+                            arrays(
+                                value,
+                                &typed::child(path, &index.to_string()),
+                                types,
+                                found,
+                                size,
+                            )?;
+                        }
                     }
                 }
                 Value::Object(values) => {
                     for (key, value) in values {
-                        let escaped = key.replace('~', "~0").replace('/', "~1");
-                        arrays(value, &format!("{path}/{escaped}"), types, found, size);
+                        arrays(value, &typed::child(path, key), types, found, size)?;
                     }
                 }
                 _ => (),
             }
+            Ok(())
         }
         let mut size = Size(HEADER.len());
         json_write(
@@ -110,8 +125,11 @@ impl JsonSelection<'_> {
             },
         )?;
         let mut found = false;
-        arrays(self.value, "", self.types, &mut found, &mut size.0);
-        Ok(size.0 + if found { 10 } else { 0 })
+        arrays(self.value, "", self.types, &mut found, &mut size)?;
+        if found {
+            size.add(typed::ARRAY_FRAMING)?;
+        }
+        Ok(size.0)
     }
 }
 
@@ -641,30 +659,6 @@ impl DocumentPath {
 }
 
 impl<B: NativeBackend> Native<B> {
-    /// A RedisJSON write-open invalidates observers even when validation fails
-    /// or the edit keeps its bytes. Publish that event in the same locked
-    /// transaction as validation, preserving both WAL ordering and the value.
-    fn modify_json<R>(
-        &self,
-        key: &[u8],
-        run: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
-    ) -> io::Result<R> {
-        self.0.native_indexed_transaction(&[key], |entries| {
-            let original = entries[0];
-            let (edit, result) = match run(original.map(|entry| entry.value)) {
-                Ok((Change::Keep, result)) => (crate::TransactionEdit::Touch, Ok(result)),
-                Ok((mut change, result)) => {
-                    if let Change::Put { expires_at, .. } = &mut change {
-                        *expires_at = original.and_then(|entry| entry.expires_at);
-                    }
-                    (change.into(), Ok(result))
-                }
-                Err(error) => (crate::TransactionEdit::Touch, Err(error)),
-            };
-            Ok((vec![edit], result))
-        })?
-    }
-
     /// Borrow the compact JSON document without reparsing the root.
     pub fn json_read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.0
@@ -757,7 +751,7 @@ impl<B: NativeBackend> Native<B> {
         merge: bool,
         options: (JsonFormat, Option<JsonFloatHint>),
     ) -> io::Result<bool> {
-        self.modify_json(key, |raw| {
+        self.edit_module(key, |raw| {
             let bytes = raw.map(contents).transpose()?;
             let converted;
             let input = if options.0 == JsonFormat::Bson {
@@ -792,7 +786,7 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn json_del(&self, key: &[u8], path: &DocumentPath) -> io::Result<usize> {
-        self.modify_json(key, |raw| {
+        self.edit_module(key, |raw| {
             let Some(raw) = raw.map(contents).transpose()? else {
                 return Ok((Change::Keep, 0));
             };
@@ -1067,132 +1061,13 @@ fn relative(index: i64, len: usize) -> i64 {
 }
 
 impl JsonEdit {
-    fn apply(&self, node: &mut Value) -> io::Result<Option<Value>> {
-        let result = match self {
-            Self::Clear => {
-                let changed = match node {
-                    Value::Number(n) if n.as_f64() != Some(0.0) => {
-                        *node = Value::from(0);
-                        true
-                    }
-                    Value::Array(a) if !a.is_empty() => {
-                        a.clear();
-                        true
-                    }
-                    Value::Object(o) if !o.is_empty() => {
-                        o.clear();
-                        true
-                    }
-                    _ => false,
-                };
-                if !changed {
-                    return Ok(None);
-                }
-                Value::from(1)
-            }
-            Self::Toggle => {
-                let Value::Bool(b) = node else {
-                    return Ok(None);
-                };
-                *b = !*b;
-                Value::from(i64::from(*b))
-            }
-            Self::AppendString(extra) => {
-                let Value::String(s) = node else {
-                    return Ok(None);
-                };
-                s.push_str(extra);
-                Value::from(s.len())
-            }
-            Self::Append(more) | Self::Insert(_, more) => {
-                let Some(items) = node.as_array_mut() else {
-                    return Ok(None);
-                };
-                let index = if let Self::Insert(i, _) = self {
-                    let i = relative(*i, items.len());
-                    if !(0..=items.len() as i64).contains(&i) {
-                        return Err(invalid("ERR index out of bounds"));
-                    }
-                    i as usize
-                } else {
-                    items.len()
-                };
-                items.splice(index..index, more.iter().cloned());
-                Value::from(items.len())
-            }
-            Self::Pop(index) | Self::PopExpanded(index) | Self::PopShallow(index) => {
-                let Some(items) = node.as_array_mut() else {
-                    return Ok(None);
-                };
-                if items.is_empty() {
-                    return Ok(Some(Value::Null));
-                }
-                let index = relative(*index, items.len()).clamp(0, items.len() as i64 - 1) as usize;
-                let value = items.remove(index);
-                if matches!(self, Self::PopExpanded(_))
-                    || matches!(self, Self::PopShallow(_))
-                        && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
-                {
-                    value
-                } else {
-                    Value::String(String::from_utf8(to_bytes(&value)?).map_err(json_error)?)
-                }
-            }
-            Self::Trim(first, last) => {
-                let Some(items) = node.as_array_mut() else {
-                    return Ok(None);
-                };
-                let len = items.len() as i64;
-                let first = relative(*first, items.len()).clamp(0, len) as usize;
-                let end = relative(*last, items.len()).saturating_add(1).clamp(0, len) as usize;
-                items.truncate(end);
-                items.drain(..first.min(items.len()));
-                Value::from(items.len())
-            }
-            Self::Add(arg) | Self::Multiply(arg) | Self::Power(arg) => {
-                let Value::Number(old) = node else {
-                    return Ok(None);
-                };
-                let multiply = matches!(self, Self::Multiply(_));
-                let integer = old.as_i64().zip(arg.as_i64()).and_then(|(a, b)| {
-                    if matches!(self, Self::Power(_)) {
-                        u32::try_from(b).ok().and_then(|b| a.checked_pow(b))
-                    } else if multiply {
-                        a.checked_mul(b)
-                    } else {
-                        a.checked_add(b)
-                    }
-                });
-                let result = if let Some(n) = integer {
-                    n.into()
-                } else {
-                    let a = old
-                        .as_f64()
-                        .ok_or_else(|| invalid("ERR result is not a number"))?;
-                    let b = arg
-                        .as_f64()
-                        .ok_or_else(|| invalid("ERR result is not a number"))?;
-                    serde_json::Number::from_f64(if matches!(self, Self::Power(_)) {
-                        a.powf(b)
-                    } else if multiply {
-                        a * b
-                    } else {
-                        a + b
-                    })
-                    .ok_or_else(|| invalid("ERR result is not a number"))?
-                };
-                *node = Value::Number(result);
-                node.clone()
-            }
-        };
-        Ok(Some(result))
-    }
-
     fn inserted_bytes(&self) -> io::Result<usize> {
         match self {
             Self::AppendString(text) => Ok(text.len()),
             Self::Append(values) | Self::Insert(_, values) => {
-                Ok(serde_json::to_vec(values).map_err(json_error)?.len())
+                let mut size = Size(0);
+                serde_json::to_writer(&mut size, values).map_err(json_error)?;
+                Ok(size.0)
             }
             _ => Ok(0),
         }
@@ -1222,7 +1097,7 @@ impl<B: NativeBackend> Native<B> {
         accepts: impl Fn(&Value) -> bool,
         make: impl FnOnce() -> io::Result<E>,
     ) -> io::Result<Vec<Option<Value>>> {
-        self.modify_json(key, |raw| edit_document(raw, path, accepts, make))
+        self.edit_module(key, |raw| edit_document(raw, path, accepts, make))
     }
 
     /// Resolve command options after opening the key for writing, before
@@ -1232,7 +1107,7 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         resolve: impl FnOnce() -> io::Result<(DocumentPath, JsonEdit)>,
     ) -> io::Result<(DocumentPath, Vec<Option<Value>>)> {
-        self.modify_json(key, |raw| {
+        self.edit_module(key, |raw| {
             let (path, edit) = resolve()?;
             let (change, result) = edit_document(raw, &path, |_| true, || Ok(&edit))?;
             Ok((change, (path, result)))
@@ -1258,7 +1133,16 @@ fn edit_document<E: Borrow<JsonEdit>>(
     }
     let edit = make()?;
     let edit = edit.borrow();
-    if edit.inserted_bytes()?.saturating_mul(targets.len()) > MAX_JSON_BYTES {
+    let changed_targets = match edit {
+        JsonEdit::AppendString(_) => targets.iter().filter(|(_, node)| node.is_string()).count(),
+        JsonEdit::Append(_) | JsonEdit::Insert(..) => {
+            targets.iter().filter(|(_, node)| node.is_array()).count()
+        }
+        _ => 0,
+    };
+    if changed_targets != 0
+        && edit.inserted_bytes()?.saturating_mul(changed_targets) > MAX_JSON_BYTES
+    {
         return Err(invalid("ERR JSON document exceeds limit"));
     }
     let mut targets: Vec<_> = targets

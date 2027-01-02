@@ -51,7 +51,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut publish_gate = None;
         let result = (|| -> io::Result<()> {
             let (mut plan, input, mut output) = wal.fixed_plan()?;
-            let plan_dir = plan.dir().join(".nazo-fixed");
+            let plan_dir = plan.dir().join(journal::fixed::DIR);
             let snapshot_id = plan.snapshot_id();
             let (end, sealed_ticket, first_expiry) = self.project(
                 input,
@@ -148,12 +148,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
                         }
                         #[cfg(feature = "vector")]
-                        if let crate::byte_memory::SnapshotValue::Vector(nv) = value {
+                        if let crate::byte_memory::SnapshotValue::Vector(nv) = value
+                            && !nv.inner.needs_logical_checkpoint()
+                        {
                             // Clone only the Arc handle under the shard read lock; stream
                             // logical chunks + .nzgr sidecar outside the lock.
                             // Wait for shared-guard writers that published before the WAL cut.
-                            drop(nv.writers());
-                            deferred_vectors.push((key.to_vec(), nv.clone(), at, flag));
+                            drop(nv.inner.writers());
+                            deferred_vectors.push((key.to_vec(), nv.inner.clone(), at, flag));
                             return Ok(());
                         }
                         out.row(key, value, at, flag, (wall, mono), |buffer, size| {
@@ -250,36 +252,31 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             frame += 1;
             body.clear();
             let mut count = 0;
-            let after_cut = |key: &[u8]| {
-                let (hash, shard) = self.inner.write_route(key);
-                frame > cuts[shard][hash as usize & (STRIPES - 1)]
+            let mut after_cut = |op: &super::Operation<&[u8], &[u8]>| -> io::Result<bool> {
+                let (hash, shard) = self.inner.write_route(op.key());
+                if frame <= cuts[shard][hash as usize & (STRIPES - 1)] {
+                    return Ok(false);
+                }
+                if let Some(stamp) = op.expires_at() {
+                    let deadline =
+                        crate::durable::recovered_deadline(stamp, wall, mono)?.unwrap_or(mono);
+                    first_expiry = Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
+                }
+                count += 1;
+                Ok(true)
             };
             if n <= r.buffer().len() {
                 byte_recovery::visit_encoded(&r.buffer()[..n], crc, |op, bytes| {
-                    if after_cut(op.key()) {
-                        if let Some(stamp) = op.expires_at() {
-                            let deadline = crate::durable::recovered_deadline(stamp, wall, mono)?
-                                .unwrap_or(mono);
-                            first_expiry =
-                                Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
-                        }
+                    if after_cut(&op)? {
                         body.extend_from_slice(bytes);
-                        count += 1;
                     }
                     Ok(())
                 })?;
                 r.consume(n);
             } else {
                 byte_recovery::visit_input(r, n, crc, &mut window, |op| {
-                    if after_cut(op.key()) {
-                        if let Some(stamp) = op.expires_at() {
-                            let deadline = crate::durable::recovered_deadline(stamp, wall, mono)?
-                                .unwrap_or(mono);
-                            first_expiry =
-                                Some(first_expiry.map_or(deadline, |old| old.min(deadline)));
-                        }
+                    if after_cut(&op)? {
                         postcard::to_io(&op, &mut body).map_err(codec_error)?;
-                        count += 1;
                     }
                     Ok(())
                 })?;

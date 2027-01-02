@@ -20,7 +20,8 @@
 
 候选以 #42 最终检查点/PR 中的**不可变 commit SHA**为入口。
 先 detached checkout 该 SHA，再运行 `python3 tools/source_manifest.py check`。
-`source-manifest.json` 覆盖活动代码、工具、测试、文档和紧凑证据；
+`source-manifest.json` 覆盖活动代码、工具、测试、文档和紧凑证据。
+可执行文件按 Git 索引记录执行位，新增脚本或修改模式后先暂存再冻结。
 `production-inputs.json` 单列相对 F9 八输入的精确差异。
 
 这不是把 F9/F10/F11 历史 ELF 重新命名。新候选包含一个 open 冷路径正确性修复、

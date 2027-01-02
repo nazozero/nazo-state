@@ -145,12 +145,6 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
         let native = NativeSet::promote(image, suffix, totals, minimum)?;
         Some(self.install_container(Container::Set(*native)))
     }
-    fn install_container(&mut self, native: Container) -> Vec<u8> {
-        let Self::Raw(old) = std::mem::replace(self, Self::Native(Box::new(native))) else {
-            unreachable!()
-        };
-        old.into()
-    }
     fn edit(
         &mut self,
         suffix: &[u8],
@@ -216,6 +210,32 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     }
 }
 impl Table {
+    #[inline]
+    fn set_view(
+        &self,
+        h: u64,
+        key: &[u8],
+        now: impl FnMut() -> Instant,
+    ) -> Option<crate::native::SetView<'_>> {
+        use crate::native::SetView;
+        self.read_container(
+            h,
+            key,
+            now,
+            |c| {
+                Some(match c {
+                    Container::Set(s) => SetView::Resident(s),
+                    Container::Sequence(z) => z.pages.view(None),
+                    Container::ZSet(z) => SetView::Scores(z),
+                    Container::Hash(h) => SetView::Hash(h),
+                    #[cfg(feature = "vector")]
+                    Container::Vector(v) => SetView::Vector(Some(v)),
+                })
+            },
+            |raw| SetView::Bytes(Some(raw)),
+        )
+    }
+
     pub(in crate::byte_memory) fn release_images(&mut self) -> Vec<Box<[u8]>> {
         let mut old = Vec::new();
         for row in self.heap.rows.iter_mut() {
@@ -287,75 +307,10 @@ impl Table {
     pub(in crate::byte_memory) fn install_set(&mut self, b: Bucket, base: NativeSet) -> Vec<u8> {
         self.install_directory(b, Container::Set(base))
     }
-    pub(in crate::byte_memory) fn install_directory(
-        &mut self,
-        b: Bucket,
-        base: Container,
-    ) -> Vec<u8> {
-        match b {
-            Bucket::Heap(row) => {
-                let bank = &mut self.heap;
-                let body = &mut bank
-                    .rows
-                    .get_bucket_mut(row)
-                    .expect("validated set predecessor")
-                    .body;
-                let before = body.footprint();
-                let prior = body.data.install_container(base);
-                bank.allocated = bank.allocated - before + body.footprint();
-                prior
-            }
-            Bucket::Long(row) => {
-                let bank = &mut self.long;
-                let body = &mut bank
-                    .rows
-                    .get_bucket_mut(row)
-                    .expect("validated set predecessor")
-                    .body;
-                let before = body.footprint();
-                let key_len = body.key().len();
-                let prior = body.bytes.install_container(base);
-                body.value_len = (body.value_len & PACKED_NO_EVICT) | (body.bytes.len() - key_len);
-                bank.allocated = bank.allocated - before + body.footprint();
-                prior
-            }
-            Bucket::Short(_) => unreachable!("indexed set exceeds inline capacity"),
-        }
-    }
-    pub(in crate::byte_memory) fn bucket_protected(&self, b: Bucket) -> bool {
-        match b {
-            Bucket::Heap(j) => self.heap.rows.get_bucket(j).unwrap().body.no_evict(),
-            Bucket::Long(j) => self.long.rows.get_bucket(j).unwrap().body.no_evict(),
-            Bucket::Short(j) => self.short.physical_entry(j).no_evict,
-        }
-    }
-    pub(in crate::byte_memory) fn set_deadline_at(&self, b: Bucket) -> Option<Instant> {
-        match b {
-            Bucket::Heap(i) => self.heap_bucket_expiry(i),
-            Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at,
-            Bucket::Short(i) => self.short.physical_entry(i).expires_at,
-        }
-    }
     pub(in crate::byte_memory) fn resident(&self, b: Bucket) -> Option<&NativeSet> {
         match self.container(b)? {
             Container::Set(base) => Some(base),
             _ => None,
-        }
-    }
-    pub(in crate::byte_memory) fn observe_set(&self, b: Bucket) {
-        match b {
-            Bucket::Heap(i) => {
-                if let Some(a) = &self.heap.access {
-                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
-                        .read_touch();
-                }
-            }
-            Bucket::Long(i) => {
-                if let Some(a) = &self.long.access {
-                    a.observe(i)
-                }
-            }
-            _ => {}
         }
     }
 }
@@ -433,7 +388,7 @@ impl ByteStore {
                 any_empty = true;
                 continue;
             };
-            if t.set_deadline_at(b).is_some_and(|at| at <= now) {
+            if t.bucket_deadline(b).is_some_and(|at| at <= now) {
                 any_empty = true;
                 continue;
             }
@@ -472,7 +427,10 @@ impl ByteStore {
             }
         }
         for (slot, b) in observed {
-            tables[usize::from(slot)].as_ref().unwrap().observe_set(b);
+            tables[usize::from(slot)]
+                .as_ref()
+                .unwrap()
+                .observe_bucket(b);
         }
         if any_empty || cursors.is_empty() {
             return Ok(Some(0));
@@ -496,25 +454,36 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(crate::native::SetView) -> R,
     ) -> Option<R> {
+        let (hash, shard) = self.write_route(key);
+        self.shards[shard]
+            .table
+            .read()
+            .set_view(hash, key, Instant::now)
+            .map(f)
+    }
+
+    // A public read owns lazy expiry. A resident visitor above only probes
+    // the current view and leaves fallback and expiry to its caller.
+    #[inline]
+    pub(crate) fn read_set_view<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(crate::native::SetView) -> R,
+    ) -> R {
         use crate::native::SetView;
-        let h = self.hash.hash_bytes(key);
-        let t = self.shards[self.shard_id(h)].table.read();
-        t.read_container(
-            h,
-            key,
-            |c| {
-                Some(match c {
-                    Container::Set(s) => SetView::Resident(s),
-                    Container::Sequence(z) => z.pages.view(None),
-                    Container::ZSet(z) => SetView::Scores(z),
-                    Container::Hash(h) => SetView::Hash(h),
-                    #[cfg(feature = "vector")]
-                    Container::Vector(v) => SetView::Vector(Some(v)),
-                })
-            },
-            |raw| SetView::Bytes(Some(raw)),
-        )
-        .map(f)
+        let (hash, shard) = self.write_route(key);
+        let table = self.shards[shard].table.read();
+        let mut at = None;
+        if let Some(view) = table.set_view(hash, key, crate::byte_memory::clock::cached(&mut at)) {
+            return f(view);
+        }
+        if at.is_none() || !self.lazy_expiry_enabled() {
+            return f(SetView::Bytes(None));
+        }
+        drop(table);
+        self.reclaimed_entry(hash, key, None, |entry, _| {
+            f(SetView::Bytes(entry.map(|row| row.value)))
+        })
     }
     // Only a search-enabled build can prove a key is unrelated to a catalog.
     // Call under the target lock, including for keys moved between namespaces.
@@ -542,7 +511,7 @@ impl ByteStore {
         if t.deadline(h, key)?.is_some_and(|at| at <= Instant::now()) {
             return None;
         }
-        t.observe_set(b);
+        t.observe_bucket(b);
         Some(f(s))
     }
     pub(in crate::byte_memory) fn set_delta_blocked(&self, key: &[u8]) -> bool {
@@ -618,7 +587,7 @@ impl ByteStore {
         if guard.resident(b).is_some_and(|s| s.terms.is_some()) {
             return None;
         }
-        let deadline = guard.set_deadline_at(b);
+        let deadline = guard.bucket_deadline(b);
         if deadline.is_some_and(|at| {
             submit.as_ref().is_some_and(|(fixed, _)| !*fixed) || at <= Instant::now()
         }) {
@@ -774,7 +743,7 @@ impl ByteStore {
             Ok(changed) => changed,
             Err(error) => return Some(Err(error)),
         };
-        t.observe_set(b);
+        t.observe_bucket(b);
         if changed > 0 {
             t.modified(b);
             t.touch(key);

@@ -11,33 +11,6 @@ type FieldsetMap = BTreeMap<Vec<u8>, Arc<HashFieldset>>;
 #[derive(Clone, Default)]
 pub(super) struct Fieldsets(Option<Box<FieldsetMap>>);
 
-pub(super) fn validate(args: Args<'_>, out: &mut Vec<u8>) -> bool {
-    if args.len() < 2 {
-        resp::wrong_arity(out, b"himport");
-        return false;
-    }
-    let sub = args.at(1);
-    let (name, arity) = if sub.eq_ignore_ascii_case(b"PREPARE") {
-        (b"himport|prepare".as_slice(), -4)
-    } else if sub.eq_ignore_ascii_case(b"SET") {
-        (b"himport|set".as_slice(), -5)
-    } else if sub.eq_ignore_ascii_case(b"DISCARD") {
-        (b"himport|discard".as_slice(), 3)
-    } else if sub.eq_ignore_ascii_case(b"DISCARDALL") {
-        (b"himport|discardall".as_slice(), 2)
-    } else {
-        resp::unknown_command(out, args);
-        return false;
-    };
-    if (arity < 0 && args.len() < (-arity) as usize) || (arity > 0 && args.len() != arity as usize)
-    {
-        resp::wrong_arity(out, name);
-        false
-    } else {
-        true
-    }
-}
-
 impl Fieldsets {
     pub(super) fn execute(
         &mut self,
@@ -48,7 +21,7 @@ impl Fieldsets {
         if !args.at(0).eq_ignore_ascii_case(b"HIMPORT") {
             return Ok(false);
         }
-        if !validate(args, out) {
+        if !crate::commands::validate_family(args, out) {
             return Ok(true);
         }
         #[cfg(feature = "replication")]
@@ -91,8 +64,10 @@ impl Fieldsets {
                 self.0 = None;
             }
             resp::int(out, i64::from(removed));
-        } else {
+        } else if sub.eq_ignore_ascii_case(b"DISCARDALL") {
             resp::int(out, self.0.take().map_or(0, |sets| sets.len()) as i64);
+        } else {
+            resp::unknown_command(out, args);
         }
         #[cfg(feature = "replication")]
         effects.finish(db, db.replication_database(), args, &out[reply_start..]);

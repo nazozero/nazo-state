@@ -3,6 +3,23 @@ use super::{
     can_shorten_deadline, detached_value, encode_put, encode_put_many, io, operation, wire,
 };
 
+// The rejected value and result belong to the caller's outer stack frame
+// until the shard guard is released. No user destructor runs on append failure.
+fn appended<V, R>(
+    change: Change<V>,
+    result: R,
+    append: io::Result<()>,
+    rejected: &mut Option<(Change<V>, R)>,
+) -> (Change<V>, io::Result<R>) {
+    match append {
+        Ok(()) => (change, Ok(result)),
+        Err(error) => {
+            *rejected = Some((change, result));
+            (Change::Keep, Err(error))
+        }
+    }
+}
+
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn insert(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {
         self.exchange(&key, Change::set(value))
@@ -169,13 +186,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             let append = self
                 .update_operation(key, entry, &change, || self.times())
                 .and_then(|op| op.map_or(Ok(()), |op| self.append(&[op])));
-            match append {
-                Ok(()) => (change, Ok(result)),
-                Err(e) => {
-                    rejected = Some((change, result));
-                    (Change::Keep, Err(e))
-                }
-            }
+            appended(change, result, append, &mut rejected)
         })??;
         self.healthy()?;
         Ok(result)
@@ -361,17 +372,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     return (Change::Keep, Err(e));
                 }
                 let (change, result) = pending.take().unwrap()(entry, expired);
-                match self.append_change_with_metadata(
+                let append = self.append_change_with_metadata(
                     key,
                     &change,
                     entry.is_some_and(|row| row.no_evict),
-                ) {
-                    Ok(()) => (change, Ok(result)),
-                    Err(e) => {
-                        rejected = Some((change, result));
-                        (Change::Keep, Err(e))
-                    }
-                }
+                );
+                appended(change, result, append, &mut rejected)
             })??;
         self.healthy()?;
         Ok(result)
@@ -401,8 +407,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
+        let mut pending = Some(accept);
         self.inspect_and_set_expiration(key, at, |entry| {
-            entry.is_some_and(|e| accept(e.expires_at))
+            entry.is_some_and(|e| pending.take().unwrap()(e.expires_at))
         })
     }
 
@@ -426,6 +433,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 return Err(None);
             }
             let Some(e) = entry else { return Err(None) };
+            if e.expires_at == at && at.is_none_or(|expiry| expiry > Instant::now()) {
+                return Ok((at, ()));
+            }
             let change = Change::Put {
                 value: e.value,
                 expires_at: at,
@@ -555,6 +565,15 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         keys.sort_unstable();
         keys.dedup();
         Ok(())
+    }
+
+    pub(crate) fn delete_live(&self, key: &[u8]) -> io::Result<bool> {
+        self.healthy()?;
+        let removed = self.inner.delete_committed(key, || {
+            self.append(&[Operation::Delete { key: Bytes(key) }])
+        })?;
+        self.healthy()?;
+        Ok(removed)
     }
 
     fn remove_distinct(&self, distinct: &[&[u8]]) -> io::Result<usize> {

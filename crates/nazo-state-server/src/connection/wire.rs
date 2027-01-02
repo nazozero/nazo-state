@@ -40,10 +40,10 @@ pub(super) fn emit_wire_reply(
                 && (bytes.len() >= DIRECT_BULK
                     || (detached && out.len() + bytes.len() >= DIRECT_BULK))
             {
-                direct_reply_bytes = bytes.len()
-                    + 2
-                    + resp::numeric_line(&mut [0; 24], b'$', bytes.len() as i64).len();
-                *direct = Some(send_large_bulk(socket, out, bytes));
+                let mut header = [0; 24];
+                let header = resp::numeric_line(&mut header, b'$', bytes.len() as i64);
+                direct_reply_bytes = header.len() + bytes.len() + 2;
+                *direct = Some(send_large_bulk(socket, out, header, bytes));
             } else {
                 resp::bulk(out, value);
             }
@@ -95,13 +95,31 @@ where
     }
 }
 
+fn try_send(socket: &mut impl Write, parts: &[io::IoSlice<'_>]) -> io::Result<usize> {
+    match socket.write_vectored(parts) {
+        Ok(0) => Err(io::ErrorKind::WriteZero.into()),
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+            ) =>
+        {
+            Ok(0)
+        }
+        result => result,
+    }
+}
+
 /// Try one nonblocking scatter/gather send while the read guard pins the value.
 /// Pending bytes become connection-owned before the guard is released.
 #[cold]
 #[inline(never)]
-fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
-    let mut header = [0; 24];
-    let header = resp::numeric_line(&mut header, b'$', value.len() as i64);
+fn send_large_bulk(
+    mut socket: impl Write,
+    pending: &mut Vec<u8>,
+    header: &[u8],
+    value: &[u8],
+) -> io::Result<()> {
     let prefix = pending.len();
     let chunks = [
         io::IoSlice::new(pending),
@@ -109,19 +127,7 @@ fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) 
         io::IoSlice::new(value),
         io::IoSlice::new(b"\r\n"),
     ];
-    let mut sent = match socket.write_vectored(&chunks) {
-        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-        Ok(sent) => sent,
-        Err(e)
-            if matches!(
-                e.kind(),
-                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-            ) =>
-        {
-            0
-        }
-        Err(e) => return Err(e),
-    };
+    let mut sent = try_send(&mut socket, &chunks)?;
     let consumed = sent.min(prefix);
     if consumed == prefix {
         pending.clear();
@@ -182,19 +188,7 @@ fn send_large_array<V: AsRef<[u8]> + ?Sized>(
             parts.push(IoSlice::new(resp::nil(version)));
         }
     }
-    let sent = match socket.write_vectored(&parts) {
-        Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-        Ok(n) => n,
-        Err(e)
-            if matches!(
-                e.kind(),
-                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-            ) =>
-        {
-            0
-        }
-        Err(e) => return Err(e),
-    };
+    let sent = try_send(&mut socket, &parts)?;
     if sent < size {
         pending.reserve(size - sent);
         let mut rest = parts.as_mut_slice();

@@ -36,8 +36,11 @@ fn lon(a: f64, b: f64) -> f64 {
 fn leq(a: f64, b: f64) -> bool {
     eq(lon(a, b), 0.0)
 }
+pub(super) fn at_pole(p: P) -> bool {
+    eq(p.y.abs(), 90.)
+}
 pub fn equal(a: P, b: P) -> bool {
-    eq(a.y, b.y) && (eq(a.y.abs(), 90.0) || leq(a.x, b.x))
+    eq(a.y, b.y) && (at_pole(a) || leq(a.x, b.x))
 }
 pub fn azimuth(p: P, q: P) -> f64 {
     let (l1, l2) = (p.y.to_radians(), q.y.to_radians());

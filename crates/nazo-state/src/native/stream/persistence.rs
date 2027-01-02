@@ -357,7 +357,7 @@ impl PackedNodes {
             added: image.entries_added,
         };
         out[..HEADER].copy_from_slice(&stream_header(length, meta, 0)?);
-        let expired_before = now.saturating_sub(image.duration * 1000);
+        let expired_before = now.checked_sub(image.duration * 1000);
         let mut registry = idempotency::Registry {
             duration: image.duration,
             max_size: image.max_size,
@@ -375,7 +375,7 @@ impl PackedNodes {
                 if iid.is_empty() {
                     return Err(corrupt());
                 }
-                if id.0 > expired_before && seen.insert(iid.as_ref()) {
+                if expired_before.is_none_or(|at| id.0 > at) && seen.insert(iid.as_ref()) {
                     entries.push_back((iid.as_ref(), *id));
                 }
             }

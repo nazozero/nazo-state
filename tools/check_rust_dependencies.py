@@ -7,6 +7,7 @@ system interfaces are allowed. Standalone test probes are outside the product
 graph and are deliberately excluded from the workspace source scan.
 """
 import argparse
+from functools import cache
 from collections import deque
 import hashlib
 import json
@@ -23,10 +24,13 @@ OS_LINKS = {"c", "m", "dl", "rt", "pthread", "resolv", "System"}
 # packages subject to the ordinary link check.
 RUST_METADATA_IDENTITIES = {("wasm-bindgen-shared", "0.2.130", "wasm_bindgen")}
 NATIVE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".m", ".mm", ".a", ".lib", ".so"}
-SUPPORTED_TARGETS = ("x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin", "x86_64-pc-windows-msvc")
+SUPPORTED_TARGETS = tuple(row["target"] for row in json.loads(
+    (Path(__file__).parent / "pgo/platforms.json").read_text()
+))
 TEST_DIRECTORIES = {"tests", "test", "benches", "examples"}
 
 
+@cache
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -35,6 +39,28 @@ def sha256(path):
 # separately so a third consumer cannot inherit either exception.
 JEMALLOC_SYS = "tikv-jemalloc-sys@0.8.0+5.4.0-1-g27ab18cd0c6e61b78bd38b900d106509f257fd72"
 TLS_NATIVE = {"aws-lc-rs@1.20.0", "aws-lc-sys@0.48.0", "cc@1.15.0", "cmake@0.1.58"}
+
+
+@cache
+def native_sources(package_root):
+    result = []
+    # These are implementation source directories, not the independent
+    # reference checkouts installed in the repository root by behavior CI.
+    sources = [path for path in package_root.iterdir() if path.is_file()]
+    for directory in ("src", "vendor", "native", "include"):
+        for current, children, files in os.walk(package_root / directory):
+            children[:] = [name for name in children if name not in TEST_DIRECTORIES
+                           and name not in {"target", ".git"}]
+            sources.extend(Path(current) / name for name in files)
+    for source in sorted(sources):
+        if source.suffix not in NATIVE_SUFFIXES or not source.is_file():
+            continue
+        relative = source.relative_to(package_root)
+        if any(part in TEST_DIRECTORIES or part in {"target", ".git", "research", "tools"}
+               for part in relative.parts[:-1]):
+            continue
+        result.append((str(relative), sha256(source)))
+    return result
 
 
 def audit(metadata, target_triple, active, plain):
@@ -85,24 +111,9 @@ def audit(metadata, target_triple, active, plain):
                 build_scripts.append({"package": label(package_id), "file": source.name,
                                       "sha256": sha256(source)})
         package_root = Path(package["manifest_path"]).parent
-        # These are implementation source directories, not the independent
-        # reference checkouts installed in the repository root by behavior CI.
-        sources = [path for path in package_root.iterdir() if path.is_file()]
-        for directory in ("src", "vendor", "native", "include"):
-            for current, children, files in os.walk(package_root / directory):
-                children[:] = [name for name in children if name not in TEST_DIRECTORIES
-                               and name not in {"target", ".git"}]
-                sources.extend(Path(current) / name for name in files)
-        for source in sorted(sources):
-            if source.suffix not in NATIVE_SUFFIXES or not source.is_file():
-                continue
-            relative = source.relative_to(package_root)
-            if any(part in TEST_DIRECTORIES or part in {"target", ".git", "research", "tools"}
-                   for part in relative.parts[:-1]):
-                continue
+        for relative, digest in native_sources(package_root):
             violations.append({"kind": "native implementation source or precompiled library",
-                               "path": dependency_path, "file": str(relative),
-                               "sha256": sha256(source)})
+                               "path": dependency_path, "file": relative, "sha256": digest})
     lock = workspace / "Cargo.lock"
     exceptions = []
     allocator = []
@@ -115,7 +126,7 @@ def audit(metadata, target_triple, active, plain):
         elif (path[-1] in {JEMALLOC_SYS, "cc@1.15.0"} and path[-1] not in plain
               and path[0].startswith("nazo-state-server@")
               and path[1:3] == ["tikv-jemallocator@0.8.0", JEMALLOC_SYS]
-              and target_triple.endswith("-linux-gnu")):
+              and target_triple.endswith(("-linux-gnu", "-linux-gnueabihf"))):
             allocator.append(finding)
     violations = [v for v in violations if v not in exceptions and v not in allocator]
     return {"passed": not violations, "tls_native": exceptions, "allocator_native": allocator,
@@ -136,19 +147,19 @@ def main():
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
     results = []
+    command = ["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"]
+    if args.offline:
+        command.append("--offline")
+    # cargo tree resolves target and host build dependencies separately.
+    # Filtering metadata by the target would drop host tools on cross builds.
+    metadata = json.loads(subprocess.check_output(command, text=True))
+    features = [
+        f"{p['name']}/{feature}"
+        for p in metadata["packages"] if p["id"] in metadata["workspace_members"]
+        for feature in p["features"] if feature != "default"
+        if not (p["name"] == "nazo-state-server" and feature in {"tls", "server-jemalloc"})
+    ]
     for target in args.target or SUPPORTED_TARGETS:
-        command = ["cargo", "metadata", "--format-version", "1", "--locked", "--all-features"]
-        if args.offline:
-            command.append("--offline")
-        # cargo tree resolves target and host build dependencies separately.
-        # Filtering metadata by the target would drop host tools on cross builds.
-        metadata = json.loads(subprocess.check_output(command, text=True))
-        features = [
-            f"{p['name']}/{feature}"
-            for p in metadata["packages"] if p["id"] in metadata["workspace_members"]
-            for feature in p["features"] if feature != "default"
-            if not (p["name"] == "nazo-state-server" and feature in {"tls", "server-jemalloc"})
-        ]
         tree = ["cargo", "tree", "--workspace", "--locked",
                 "--target", target, "--edges", "normal,build", "--prefix", "none", "--format", "{p}"]
         if args.offline:

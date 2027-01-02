@@ -85,7 +85,7 @@ macro_rules! define_dyn_engine {
             ) -> io::Result<()>;
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 visit: &mut ScanVisitor<'_>,
@@ -139,12 +139,12 @@ macro_rules! define_dyn_engine {
             }
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 visit: &mut ScanVisitor<'_>,
             ) -> io::Result<u64> {
-                <E as Engine>::scan_keys(self, id, cursor, count, visit)
+                <E as Engine>::scan_keys(self, with_values, cursor, count, visit)
             }
             fn remove_many(&self, keys: &[&[u8]]) -> io::Result<usize> {
                 <E as Engine>::remove_many(self, keys.iter().copied())
@@ -171,6 +171,9 @@ macro_rules! define_dyn_engine {
         pub(crate) struct DynEngineRef<'a>(pub(crate) &'a dyn DynEngine);
 
         impl Engine for DynEngineRef<'_> {
+            fn erased(&self) -> DynEngineRef<'_> {
+                DynEngineRef(self.0)
+            }
             $(
                 $(#[$d_meta])*
                 fn $d_name(&self $(, $d_arg: $d_ty)*) $(-> $d_ret)? {
@@ -234,12 +237,12 @@ macro_rules! define_dyn_engine {
             }
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
             ) -> io::Result<u64> {
-                self.0.scan_keys(id, cursor, count, &mut visit)
+                self.0.scan_keys(with_values, cursor, count, &mut visit)
             }
             fn remove_many<'a>(
                 &self,
@@ -313,6 +316,7 @@ define_dyn_engine! {
         fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache>;
         #[cfg(feature = "search")]
         fn search_indexing_options(&self) -> nazo_state::native::search::IndexingOptions;
+        fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()>;
         fn visit_live_rows(&self, visit: &mut LiveRowVisitor<'_>) -> io::Result<()>;
         #[cfg(feature = "search")]
         fn index_snapshot(&self, previous: &[nazo_state::native::search::ShardStamp], visit: &mut nazo_state::native::search::ShardVisit<'_>) -> io::Result<Vec<nazo_state::native::search::ShardStamp>>;

@@ -8,12 +8,7 @@ fn byte_patterns_and_reference_repetition() {
         (b"[[:alpha:]]+", b"HELLO"),
         (br"\Q[.*\E", b"x[.*x"),
     ] {
-        assert!(
-            Expression::compile(pattern, true)
-                .unwrap()
-                .is_match(text)
-                .unwrap()
-        );
+        assert!(Expression::compile(pattern, true).unwrap().is_match(text));
     }
     assert!(
         Expression::compile(br"(a)\1", false)
@@ -41,12 +36,25 @@ fn binary_assertions_and_ascii_classes() {
         (br"(?n)^b$", b"a\nb\nc", false),
     ] {
         assert_eq!(
-            Expression::compile(pattern, false)
-                .unwrap()
-                .is_match(text)
-                .unwrap(),
+            Expression::compile(pattern, false).unwrap().is_match(text),
             expected,
             "{pattern:?}"
         );
     }
+}
+
+#[test]
+fn named_classes_keep_the_supported_set() {
+    for name in ["ascii", "blank", "other"] {
+        let pattern = format!("[[:{name}:]]");
+        assert!(
+            Expression::compile(pattern.as_bytes(), false)
+                .unwrap_err()
+                .to_string()
+                .ends_with("Unknown character class name")
+        );
+    }
+    let hex = Expression::compile(b"[[:xdigit:]]", false).unwrap();
+    assert!(hex.is_match(b"F"));
+    assert!(!hex.is_match(b"G"));
 }

@@ -471,7 +471,9 @@ fn execute<E: Engine>(
                 .indices
                 .entry(name.to_vec())
                 .or_insert(index)
-                .refresh_in(db.search_cache(), |s, visit| db.index_snapshot(s, visit))?;
+                .refresh_at(db.search_cache(), loader::at(db), |s, visit| {
+                    db.index_snapshot(s, visit)
+                })?;
             out.extend_from_slice(resp::OK);
         } else if verb.eq_ignore_ascii_case(b"FT.DROPINDEX")
             || verb.eq_ignore_ascii_case(b"FT.DROP")
@@ -699,7 +701,9 @@ fn execute<E: Engine>(
                 out.extend_from_slice(resp::OK);
                 return Ok(());
             }
-            index.refresh_in(db.search_cache(), |s, visit| db.index_snapshot(s, visit))?;
+            index.refresh_at(db.search_cache(), loader::at(db), |s, visit| {
+                db.index_snapshot(s, visit)
+            })?;
             let garbage = index.take_stale_sources();
             if !garbage.is_empty() {
                 db.index_projection_scope(|read| {

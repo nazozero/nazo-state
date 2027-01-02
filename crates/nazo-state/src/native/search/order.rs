@@ -107,12 +107,14 @@ pub fn flush_changes(read: &dyn TransactionRead) -> io::Result<Vec<(Vec<u8>, Tra
     Ok(changes)
 }
 
-#[derive(Deserialize)]
-struct Stored(
-    Vec<(Vec<u8>, Schema)>,
-    serde::de::IgnoredAny,
-    serde::de::IgnoredAny,
-    u64,
+/// Persisted catalog order. Core indexing can skip aliases and dictionaries
+/// without allocating them, while catalog owners deserialize the complete image.
+#[derive(Default, Deserialize, serde::Serialize)]
+pub struct Stored<A = Vec<(Vec<u8>, Vec<u8>)>, D = Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>>(
+    pub Vec<(Vec<u8>, Schema)>,
+    pub A,
+    pub D,
+    pub u64,
 );
 
 struct Registry {
@@ -153,7 +155,8 @@ impl Registry {
         }
     }
     fn parse(raw: &[u8], generation: u64) -> io::Result<Self> {
-        let Stored(indices, _, _, epoch) = serde_json::from_slice(raw).map_err(io::Error::other)?;
+        let Stored(indices, _, _, epoch): Stored<serde::de::IgnoredAny, serde::de::IgnoredAny> =
+            serde_json::from_slice(raw).map_err(io::Error::other)?;
         Ok(Self {
             image: raw.to_vec(),
             epoch,
@@ -1017,6 +1020,7 @@ fn catalog_changes_inner(
     if let Some(new) = &new
         && scan
     {
+        let now = wall_millis();
         for (name, schema) in &new.indices {
             if force.is_some_and(|indices| !indices.contains(name)) {
                 continue;
@@ -1067,7 +1071,7 @@ fn catalog_changes_inner(
                         schema,
                         key,
                         projection::Source::Encoded(entry.value),
-                        wall_millis(),
+                        now,
                         indexing,
                     )?,
                     sequence,
@@ -1146,6 +1150,7 @@ pub fn drop_index_changes(
                                 record.source,
                                 record.display,
                                 Arc::from(record.projection),
+                                now,
                             )
                             .or_else(|error| {
                                 if super::statistics::rejection(&error) {
@@ -1512,7 +1517,9 @@ impl BatchPlan {
                 .map(|key| {
                     let i = position(key);
                     match &changes[i] {
-                        TransactionEdit::ContainerDelta(_) => unreachable!("validated byte edits"),
+                        TransactionEdit::ContainerDelta(_) | TransactionEdit::Access(_) => {
+                            unreachable!("validated byte edits")
+                        }
                         TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Patch { access, .. } => entries[i].map(|entry| EntryRef {
@@ -1648,7 +1655,8 @@ pub fn transaction<B: NativeBackend + ?Sized, R>(
 
 /// Extend an already-computed, distinct-key scope edit with its index writes.
 /// The caller supplies the same borrowed snapshot used to produce `changes`.
-/// Keys outside `written_keys` contain passive field-expiration cleanup. Their
+/// Deletes remove the document before field selection and can omit the key.
+/// Other keys outside `written_keys` contain passive field-expiration cleanup. Their
 /// ordinary value edits still notify watchers, while live documents keep IDs.
 pub fn scope_changes(
     read: &dyn TransactionRead,

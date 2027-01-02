@@ -344,7 +344,7 @@ impl<'a> View<'a> {
     pub(crate) fn count(self) -> usize {
         self.patch.map_or(self.base.count, |p| p.count)
     }
-    fn at(self, i: usize) -> &'a [u8] {
+    pub(super) fn at(self, i: usize) -> &'a [u8] {
         let Some(p) = self.patch else {
             return self.base.at(i);
         };
@@ -791,8 +791,14 @@ impl<B: super::NativeBackend> super::Native<B> {
         count: usize,
         max: usize,
         budget: usize,
-    ) -> Option<io::Result<Vec<Vec<u8>>>> {
+    ) -> Option<io::Result<Option<Vec<Vec<u8>>>>> {
         self.list_change(key, |p, b| {
+            if p.count == 0 {
+                return Ok(None);
+            }
+            if count == 0 {
+                return Ok(Some(Vec::new()));
+            }
             let n = count.min(p.count);
             let mut bytes = budget;
             let v = b.view(Some(p));
@@ -806,7 +812,7 @@ impl<B: super::NativeBackend> super::Native<B> {
                 out.push(value.to_vec())
             }
             p.splice(b, if left { 0 } else { p.count - n }, n, None)?;
-            Ok(out)
+            Ok(Some(out))
         })
     }
     pub(super) fn trim_pages(&self, key: &[u8], first: i64, last: i64) -> Option<io::Result<()>> {

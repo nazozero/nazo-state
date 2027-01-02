@@ -125,13 +125,17 @@ pub trait MemoryIntrospection {
 }
 impl super::ByteStore {
     pub(super) fn local_access(&self, word: u32) -> Option<AccessState> {
-        (self.access_config().mode != AccessMode::Disabled).then(|| AccessState {
-            word: AtomicU32::new(if word == 0 {
+        (self.access_config().mode != AccessMode::Disabled).then(|| {
+            let initial = if word == 0 {
                 self.access.initial()
             } else {
                 word
-            }),
-            settings: self.access.clone(),
+            };
+            AccessState {
+                initial,
+                word: AtomicU32::new(initial),
+                settings: self.access.clone(),
+            }
         })
     }
 }
@@ -291,6 +295,10 @@ thread_local! {
 /// access handles still record each command against its guarded live counter.
 pub struct AccessSnapshot(PhantomData<Rc<()>>);
 impl AccessSnapshot {
+    #[inline]
+    pub(super) fn is_active() -> bool {
+        CAPTURE.get() != 0
+    }
     pub fn enter() -> Self {
         CAPTURE.set(
             CAPTURE
@@ -320,7 +328,7 @@ impl AccessRef<'_> {
     }
     #[inline]
     pub(super) fn read_touch(self) {
-        if CAPTURE.get() == 0 {
+        if !AccessSnapshot::is_active() {
             self.settings.touch(self.word, false);
         }
     }
@@ -355,6 +363,7 @@ impl AccessRef<'_> {
 /// A new private transaction image only needs an owned counter if it is read
 /// again before publication. Ordinary new writes carry the inline Word variant.
 pub struct AccessState {
+    initial: u32,
     word: AtomicU32,
     settings: Arc<Settings>,
 }
@@ -370,6 +379,10 @@ impl AccessState {
     }
     pub fn word(&self) -> u32 {
         self.word.load(Ordering::Relaxed)
+    }
+    pub(super) fn changed_word(&self) -> Option<u32> {
+        let word = self.word();
+        (word != self.initial).then_some(word)
     }
 }
 impl std::fmt::Debug for AccessState {
@@ -529,10 +542,6 @@ impl Access {
     pub(super) fn on_overwrite(&self, index: usize) {
         self.reference(index).on_overwrite();
     }
-    #[inline]
-    pub(super) fn modified(&self, index: usize) {
-        self.reference(index).modified();
-    }
     pub(super) fn reference(&self, index: usize) -> AccessRef<'_> {
         self.inline(&self.words[index])
     }
@@ -627,6 +636,7 @@ impl Drop for ReclaimOnExit<'_> {
 }
 
 impl Settings {
+    #[inline]
     fn touch(&self, slot: &AtomicU32, write: bool) {
         if !write && AccessNoTouch::is_active() {
             return;
@@ -644,19 +654,29 @@ impl Settings {
             });
             return;
         }
-        let draw = random();
-        let factor = self.factor.load(Ordering::Relaxed);
+        self.touch_lfu(slot);
+    }
+
+    fn touch_lfu(&self, slot: &AtomicU32) {
+        // Draw at most once per access, even when another reader wins the CAS.
+        let mut draw = None;
         let _ = slot.try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
             // Sample after loading the observed word, including on retries.
             let now = live_seconds();
-            let (_, mut frequency) = summary_at(old, now, self.decay.load(Ordering::Relaxed));
-            if frequency != 255 {
+            let mut frequency = if now == old >> 8 {
+                old as u8
+            } else {
+                summary_at(old, now, self.decay.load(Ordering::Relaxed)).1
+            };
+            if frequency != u8::MAX {
+                let factor = self.factor.load(Ordering::Relaxed);
                 let denominator = u64::from(frequency.saturating_sub(5)) * u64::from(factor) + 1;
-                if draw.is_multiple_of(denominator) {
+                if draw.get_or_insert_with(random).is_multiple_of(denominator) {
                     frequency += 1;
                 }
             }
-            Some((now << 8) | u32::from(frequency))
+            let new = (now << 8) | u32::from(frequency);
+            (new != old).then_some(new)
         });
     }
 }

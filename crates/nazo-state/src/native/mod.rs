@@ -34,13 +34,13 @@ mod geo;
 pub use field_expiry::{has_subexpiry, note_subexpiry_edit};
 pub use geo::GeoPoint;
 pub(crate) mod hash;
-pub use hash::HashFieldset;
 pub use hash::expiry::{
     HashCondition, HashDeadline, HashExpireCondition, encode_hash_expirations, expire_hash_fields,
     hash_field_deadline, hash_next_expiration, hash_value_alive, visit_hash_fields,
 };
 #[doc(hidden)]
 pub use hash::{FieldEdits, FieldState, HashEdit, HashSource, HashView};
+pub use hash::{HashFieldset, hash_len};
 mod hyperloglog;
 pub use hyperloglog::HyperLogLog;
 #[cfg(feature = "json")]
@@ -53,9 +53,9 @@ pub use json::{
 };
 mod list;
 pub(crate) mod sequence;
-#[doc(hidden)]
-pub use list::encode_new_list;
 pub use list::pages::View as ListPages;
+#[doc(hidden)]
+pub use list::{encode_new_list, list_len, visit_list};
 pub use sequence::SequenceEdit;
 #[cfg(any(feature = "search", feature = "vector"))]
 mod ann;
@@ -82,9 +82,11 @@ pub(crate) use set::{Insertion, edit_set_member};
 pub use set::{
     MemberState, RowUse, SetBackend, SetMemberVisit, SetPlan, SetRun, SetView, StagedMembers,
 };
-pub use set::{encode_set, set_members};
+pub use set::{encode_set, set_len, set_members};
 mod suggest;
-pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
+pub use suggest::{
+    Suggestion, SuggestionQuery, encode_suggestions, suggestion_len, visit_suggestions,
+};
 mod snapshot;
 mod sort;
 pub(crate) mod sorted_set;
@@ -450,12 +452,7 @@ pub trait NativeBackend {
                 }
             }
             self.native_indexed_update(key, intent, |entry| {
-                match prepare.take().unwrap()(entry)
-                    .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
-                {
-                    Ok((change, result)) => (change, Ok(result)),
-                    Err(error) => (Change::Keep, Err(error)),
-                }
+                crate::ByteEdit::prepare_change(entry, prepare.unwrap())
             })?
         }
         #[cfg(not(feature = "search"))]
@@ -469,12 +466,7 @@ pub trait NativeBackend {
         _intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
-        self.native_update(key, |entry| {
-            match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
-                Ok((change, result)) => (change, Ok(result)),
-                Err(error) => (Change::Keep, Err(error)),
-            }
-        })?
+        self.native_update(key, |entry| crate::ByteEdit::prepare_change(entry, prepare))?
     }
     /// Validate a string and return its previous value atomically with deletion.
     fn native_getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
@@ -988,10 +980,9 @@ impl NativeBackend for ByteStore {
     fn native_set_read<R>(
         &self,
         key: &[u8],
-        mut read: impl FnMut(SetView) -> io::Result<R>,
+        read: impl FnMut(SetView) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.visit_set_index(key, &mut read)
-            .unwrap_or_else(|| self.read(key, |v| read(SetView::Bytes(v))))
+        self.read_set_view(key, read)
     }
 
     fn native_note_subexpiry(&self, key: &[u8]) {
@@ -1463,6 +1454,30 @@ pub fn value_type(value: &[u8]) -> io::Result<&'static str> {
 }
 
 impl<B: NativeBackend> Native<B> {
+    /// A module write-open invalidates observers even when validation fails
+    /// or the edit keeps its bytes. Publish that event in the same locked
+    /// transaction as validation, preserving both WAL ordering and the value.
+    fn edit_module<R>(
+        &self,
+        key: &[u8],
+        run: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_transaction(&[key], |entries| {
+            let original = entries[0];
+            let (edit, result) = match run(original.map(|entry| entry.value)) {
+                Ok((Change::Keep, result)) => (crate::TransactionEdit::Touch, Ok(result)),
+                Ok((mut change, result)) => {
+                    if let Change::Put { expires_at, .. } = &mut change {
+                        *expires_at = original.and_then(|entry| entry.expires_at);
+                    }
+                    (change.into(), Ok(result))
+                }
+                Err(error) => (crate::TransactionEdit::Touch, Err(error)),
+            };
+            Ok((vec![edit], result))
+        })?
+    }
+
     /// Publish an observer invalidation without copying or rewriting a value.
     /// A staged backend retains this event until its outer transaction commits.
     #[doc(hidden)]

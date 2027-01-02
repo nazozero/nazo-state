@@ -75,7 +75,7 @@ fn wake_in_process_consecutive_independent_wakeups() {
         tx.send(round).unwrap();
         let start = Instant::now();
         delivery
-            .wait_in_process(Some(start + Duration::from_secs(2)))
+            .wait_for_notification(Some(start + Duration::from_secs(2)))
             .unwrap();
         assert!(
             start.elapsed() < Duration::from_secs(1),

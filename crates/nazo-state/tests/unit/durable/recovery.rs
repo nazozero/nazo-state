@@ -6,11 +6,11 @@ fn failed_full_delta_does_not_advance_rebuild_history() {
     let mut recovery = Recovery::new(&mut table, None, SystemTime::now(), Instant::now());
     let mut row = Pending {
         final_stamp: None,
-        value_len: 9,
+        value_len: NonZeroUsize::new(9),
         history: History::Present(5, None),
         materialized: false,
-        vector_edits: false,
-        last_put: 7,
+        verify_vector: false,
+        replay_from: 7,
     };
     let delta = Operation::SetDelta {
         key: b"k".as_slice(),
@@ -33,5 +33,5 @@ fn failed_full_delta_does_not_advance_rebuild_history() {
     assert_eq!(error.to_string(), "set delta length mismatch");
     assert!(row.history == History::Present(5, None));
     assert!(!row.materialized);
-    assert_eq!(row.last_put, 7);
+    assert_eq!(row.replay_from, 7);
 }

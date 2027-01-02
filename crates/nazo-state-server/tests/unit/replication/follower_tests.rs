@@ -531,7 +531,10 @@ fn ordinary_reads_keep_nonexclusive_replication_admission() {
 #[test]
 fn catalog_replay_requires_internal_names_and_replay_context() {
     fn rewrite(verb: &[u8]) -> Option<Vec<u8>> {
-        replay_search(Args::Borrowed(&[verb, b"idx"]))
+        let words: &[&[u8]] = &[verb, b"idx"];
+        let public = replay_search(Args::Borrowed(words))?;
+        assert_eq!(public[1..], words[1..]);
+        Some(public[0].to_vec())
     }
     assert_eq!(rewrite(b"_FT.CREATE"), None);
     {
@@ -544,7 +547,7 @@ fn catalog_replay_requires_internal_names_and_replay_context() {
                 b""
             ]))
             .unwrap(),
-            b"*4\r\n$10\r\nFT.DICTADD\r\n$4\r\n\0idx\r\n$3\r\n\xff\r\n\r\n$0\r\n\r\n"
+            [b"FT.DICTADD".as_slice(), b"\0idx", b"\xff\r\n", b""]
         );
         for verb in [
             "CREATE",
@@ -567,9 +570,7 @@ fn catalog_replay_requires_internal_names_and_replay_context() {
             let public = format!("Ft.{}", verb.to_ascii_lowercase());
             assert_eq!(rewrite(public.as_bytes()), None);
             let internal = format!("_{public}");
-            let len = public.len();
-            let expected = format!("*2\r\n${len}\r\n{public}\r\n$3\r\nidx\r\n");
-            assert_eq!(rewrite(internal.as_bytes()).unwrap(), expected.as_bytes());
+            assert_eq!(rewrite(internal.as_bytes()).unwrap(), public.as_bytes());
             if let Some(out) = crate::replication::effects::catalog_replay_name(public.as_bytes()) {
                 assert!(rewrite(out).is_some());
             }

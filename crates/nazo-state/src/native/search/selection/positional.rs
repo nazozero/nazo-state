@@ -67,6 +67,7 @@ pub(super) fn matches(
     slop: usize,
 ) -> io::Result<bool> {
     let options = evaluation.options;
+    options.check_deadline()?;
     let used = &mut evaluation.positional_work;
     let mut tokens = Vec::new();
     positions::visit(

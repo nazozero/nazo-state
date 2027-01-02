@@ -1,4 +1,4 @@
-use super::{Args, Native, NativeBackend, count, hfield, int, invalid, io, resp};
+use super::{Args, Native, NativeBackend, count, hfield, int, io, resp};
 use nazo_state::native::SetExpireCondition;
 
 pub(super) fn run(
@@ -12,14 +12,11 @@ pub(super) fn run(
         return Ok(true);
     }
     let key = a.at(1);
-    if name != b"SADDEX" && !matches!(db.key_type(key)?, "none" | "set") {
-        return Err(invalid(
-            "WRONGTYPE Operation against a key holding the wrong kind of value",
-        ));
-    }
+    let type_first = |error| hfield::parse_error(db, key, "set", error);
     let results = match name {
         b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => {
-            let args = hfield::expire_args::<true>(name, a, db.backend().native_time_millis())?;
+            let args = hfield::expire_args::<true>(name, a, db.backend().native_time_millis())
+                .map_err(type_first)?;
             let members: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             let results = db.smember_expire(key, &members, Some(args.deadline), args.condition)?;
             #[cfg(feature = "replication")]
@@ -38,7 +35,7 @@ pub(super) fn run(
             return Ok(true);
         }
         _ => {
-            let members = hfield::fixed_fields::<true>(a)?;
+            let members = hfield::fixed_fields::<true>(a).map_err(type_first)?;
             if name == b"SPERSIST" {
                 db.smember_expire(key, &members, None, SetExpireCondition::Always)?
             } else {

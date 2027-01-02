@@ -5,44 +5,15 @@ use std::io::{BufRead, BufReader, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Barrier, atomic::AtomicU64, mpsc};
+use std::sync::{Arc, Barrier, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
-
-pub(super) struct Directory(PathBuf);
+use crate::test_directory::Directory;
 
 impl Directory {
-    pub(super) fn new() -> Self {
-        let root = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        Self(root.join(format!(
-            "nazo-commit-{}-{}",
-            std::process::id(),
-            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-
     pub(super) fn committer(&self) -> Committer {
         Committer::new(Journal::open(&self.0, |_| Ok(())).unwrap())
-    }
-
-    fn replay(&self) -> Vec<Vec<u8>> {
-        let mut frames = Vec::new();
-        let _journal = Journal::open(&self.0, |payload| {
-            frames.push(payload.to_vec());
-            Ok(())
-        })
-        .unwrap();
-        frames
-    }
-}
-
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 
@@ -54,6 +25,43 @@ impl Committer<false> {
 }
 
 impl<const SYNC: bool> Committer<SYNC> {
+    /// The caller excludes competing checkpoints and holds writers through snapshot capture.
+    pub(crate) fn checkpoint(
+        &self,
+        payload: &mut crate::journal::SnapshotPayload<'_>,
+    ) -> io::Result<()> {
+        let _gate = self.lock_sync_gate();
+        // Own the append cursor before snapshot serialization. Once the
+        // encoder releases the shard guards, later tickets may queue, but
+        // cannot reach the old inode or advance the checkpoint's prefix.
+        let mut leader = Leadership {
+            owner: self,
+            journal: self.checkpoint_state()?.journal.take(),
+        };
+        let journal = leader.journal.as_mut().unwrap();
+        let result = journal.checkpoint(payload);
+        leader.finish(result, None)
+    }
+
+    fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
+        let mut state = self.state.lock();
+        self.healthy()?;
+        while state.journal.is_none() && state.pending.is_empty() {
+            self.ready.wait(&mut state);
+            self.healthy()?;
+        }
+        if state.journal.is_none()
+            || !state.pending.is_empty()
+            || state.next_ticket != self.issued()
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "checkpoint requires all store writers to be excluded",
+            ));
+        }
+        Ok(state)
+    }
+
     // Observe the live owner's progress without issuing another request or
     // letting service teardown flush a stranded ticket.
     pub(crate) fn wait_until_written(&self, ticket: u64) {
@@ -181,7 +189,7 @@ fn stalled_producer(fail: bool) {
     drop(journal);
     let expected = if fail { 1 } else { 4 };
     assert_eq!(
-        dir.replay(),
+        dir.replay().unwrap(),
         (1..=expected).map(|i| vec![i]).collect::<Vec<_>>()
     );
 }
@@ -221,7 +229,7 @@ fn targeted_try_waits_for_its_ticket_but_local_drain_writes_the_ready_prefix() {
         assert_eq!(j.completed_ticket(), 2);
     });
     drop(journal);
-    assert_eq!(dir.replay(), vec![vec![1], vec![2]]);
+    assert_eq!(dir.replay().unwrap(), vec![vec![1], vec![2]]);
 }
 
 #[test]
@@ -246,7 +254,7 @@ fn large_frame_returns_survive_interleaved_registration() {
     });
     capture(j.identity(), || assert_eq!(lanes::retained(), 0));
     drop(j);
-    let values = dir.replay();
+    let values = dir.replay().unwrap();
     assert_eq!(values.len(), 5);
     for (i, bytes) in values.iter().enumerate() {
         assert!(bytes.iter().all(|b| usize::from(*b) == i));
@@ -277,7 +285,7 @@ fn byte_pressure_survives_rollover_and_resets_after_drain() {
     });
     j.append(vec![4]).unwrap();
     drop(j);
-    let values = dir.replay();
+    let values = dir.replay().unwrap();
     assert_eq!(values.len(), 1026);
     assert_eq!(&values[1024..], &[vec![3], vec![4]]);
 }
@@ -307,7 +315,7 @@ fn local_write_publishes_the_whole_reserved_prefix_without_syncing() {
     journal.sync_through(2).unwrap();
     assert_eq!(journal.state.lock().durable, 2);
     drop(journal);
-    assert_eq!(dir.replay(), vec![vec![1], vec![2]]);
+    assert_eq!(dir.replay().unwrap(), vec![vec![1], vec![2]]);
 }
 
 #[test]
@@ -356,7 +364,7 @@ fn write_queue_completes_frames_without_sync_and_barrier_keeps_ticket_fixed() {
         1
     );
     drop(committer);
-    assert_eq!(directory.replay(), vec![vec![1], vec![2]]);
+    assert_eq!(directory.replay().unwrap(), vec![vec![1], vec![2]]);
 }
 
 #[test]
@@ -376,7 +384,7 @@ fn write_leader_drains_older_tickets_before_its_own() {
     committer.append(vec![2]).unwrap();
     assert_eq!(committer.written_prefix().unwrap(), 2);
     drop(committer);
-    assert_eq!(directory.replay(), [vec![1], vec![2]]);
+    assert_eq!(directory.replay().unwrap(), [vec![1], vec![2]]);
 }
 
 #[test]
@@ -395,7 +403,7 @@ fn unwinding_during_unpublished_preparation_fences_the_store() {
         assert!(committer.sync_prefix().is_err());
         assert!(committer.append(vec![3]).is_err());
         drop(committer);
-        assert_eq!(directory.replay(), [vec![1]]);
+        assert_eq!(directory.replay().unwrap(), [vec![1]]);
     }
     check::<false>();
     check::<true>();
@@ -422,7 +430,7 @@ fn write_checkpoint_waits_for_journal_only_barrier() {
     recv.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
     worker.join().unwrap();
     drop(committer);
-    assert_eq!(directory.replay(), vec![vec![2]]);
+    assert_eq!(directory.replay().unwrap(), vec![vec![2]]);
 }
 
 #[test]
@@ -472,7 +480,7 @@ fn queued_callers_share_one_real_sync() {
     );
     assert_eq!(committer.state.lock().completed, 8);
     drop(committer);
-    let frames = directory.replay();
+    let frames = directory.replay().unwrap();
     assert_eq!(frames.len(), 8);
     assert_eq!(frames.into_iter().collect::<HashSet<_>>().len(), 8);
 }
@@ -501,7 +509,7 @@ fn concurrent_successes_replay_once_each() {
     }
     assert_eq!(committer.state.lock().completed, 256);
     drop(committer);
-    let frames = directory.replay();
+    let frames = directory.replay().unwrap();
     assert_eq!(frames.len(), 256);
     let actual: HashSet<_> = frames
         .into_iter()
@@ -551,7 +559,7 @@ fn failed_batch_wakes_every_follower_and_stops_future_writes() {
     );
     assert_eq!(committer.state.lock().completed, 0);
     drop(committer);
-    assert!(directory.replay().is_empty());
+    assert!(directory.replay().unwrap().is_empty());
 }
 
 #[test]
@@ -583,7 +591,7 @@ fn leader_unwind_returns_ownership_and_wakes_followers() {
     assert!(committer.is_failed());
     assert!(committer.state.lock().journal.is_some());
     drop(committer);
-    assert!(directory.replay().is_empty());
+    assert!(directory.replay().unwrap().is_empty());
 }
 
 #[test]
@@ -610,10 +618,10 @@ fn checkpoint_queues_later_tickets_on_the_replacement_only() {
         assert_eq!(wal.is_failed(), fail);
         drop(wal);
         if fail {
-            assert_eq!(directory.replay(), [b"old".to_vec()]);
+            assert_eq!(directory.replay().unwrap(), [b"old".to_vec()]);
         } else {
             assert_eq!(
-                directory.replay(),
+                directory.replay().unwrap(),
                 [b"snapshot".to_vec(), b"later".to_vec()]
             );
         }
@@ -659,7 +667,7 @@ fn online_checkpoint_preserves_a_concurrent_synced_suffix() {
         wal.append(b"after".to_vec()).unwrap();
         drop(wal);
         assert_eq!(
-            directory.replay(),
+            directory.replay().unwrap(),
             [b"snapshot".to_vec(), b"later".to_vec(), b"after".to_vec()]
         );
     }
@@ -678,7 +686,10 @@ fn checkpoint_and_subsequent_commit_preserve_progress() {
     committer.append(b"new".to_vec()).unwrap();
     assert_eq!(committer.state.lock().completed, 2);
     drop(committer);
-    assert_eq!(directory.replay(), [b"snapshot".to_vec(), b"new".to_vec()]);
+    assert_eq!(
+        directory.replay().unwrap(),
+        [b"snapshot".to_vec(), b"new".to_vec()]
+    );
 }
 
 #[test]
@@ -696,7 +707,7 @@ fn exhausted_tickets_never_wrap_or_touch_the_wal() {
     assert!(committer.state.lock().pending.is_empty());
     assert!(!committer.is_failed());
     drop(committer);
-    assert!(directory.replay().is_empty());
+    assert!(directory.replay().unwrap().is_empty());
 }
 
 struct ChildGuard(Child);
@@ -775,7 +786,7 @@ fn concurrent_acknowledgements_survive_process_kill() {
     for id in receiver.try_iter() {
         assert!(acknowledged.insert(id));
     }
-    let frames = directory.replay();
+    let frames = directory.replay().unwrap();
     let recovered: HashSet<_> = frames
         .iter()
         .map(|bytes| u64::from_le_bytes(bytes.as_slice().try_into().unwrap()))
@@ -827,10 +838,10 @@ fn fixed_cut_counts_each_grouped_frame_and_retries_without_a_third_log() -> std:
     drop(state);
     wal.sync_dirty()?;
     drop((input, wal));
-    assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
+    assert_eq!(dir.replay().unwrap(), vec![image.to_vec(), vec![5]]);
     assert!(crate::journal::fixed::wal(&dir.0, 2).exists());
     assert!(!crate::journal::fixed::wal(&dir.0, 1).exists());
-    assert_eq!(dir.replay(), vec![image.to_vec(), vec![5]]);
+    assert_eq!(dir.replay().unwrap(), vec![image.to_vec(), vec![5]]);
     drop(std::mem::ManuallyDrop::into_inner(dir));
     Ok(())
 }
@@ -883,7 +894,10 @@ fn pipelined_sync_overlaps_large_writes_and_preserves_contiguous_durable_prefix(
     assert_eq!(committer.written_prefix().unwrap(), 2);
     assert_eq!(committer.state.lock().durable, 2);
     drop(committer);
-    assert_eq!(dir.replay(), vec![vec![1; 64], vec![0xAB; 260 * 1024]]);
+    assert_eq!(
+        dir.replay().unwrap(),
+        vec![vec![1; 64], vec![0xAB; 260 * 1024]]
+    );
 }
 
 #[test]
@@ -929,7 +943,7 @@ fn pipelined_sync_fences_all_waiters_on_eio_and_enospc() {
         assert!(committer.append(b"after-fence".to_vec()).is_err());
         drop(committer);
         // Previously durable prefix must still recover cleanly.
-        let replayed = dir.replay();
+        let replayed = dir.replay().unwrap();
         assert_eq!(replayed[0], b"durable-prefix");
     }
 }
@@ -979,7 +993,7 @@ fn pipelined_sync_seal_flushes_in_flight_writes_across_generation_cut() -> io::R
     plan.publish(end, output)?;
     drop(wal);
     assert_eq!(
-        dir.replay(),
+        dir.replay().unwrap(),
         vec![b"snapshot-gen1".to_vec(), b"gen2-after".to_vec()]
     );
     Ok(())
@@ -1142,7 +1156,7 @@ fn seal_returns_exact_pre_cut_ticket_even_when_post_cut_writes_commit() -> io::R
         plan.publish(end, output)?;
         drop(wal);
         assert_eq!(
-            dir.replay(),
+            dir.replay().unwrap(),
             vec![b"snap-1".to_vec(), b"after-cut".to_vec()]
         );
         Ok(())
@@ -1197,7 +1211,7 @@ fn idle_producers_do_not_count_toward_backpressure() {
     });
     assert_eq!(j.ingress.bytes.load(Ordering::Relaxed), 0);
     drop(j);
-    assert_eq!(dir.replay().len(), 16 + 1 + 1100);
+    assert_eq!(dir.replay().unwrap().len(), 16 + 1 + 1100);
 }
 
 #[test]

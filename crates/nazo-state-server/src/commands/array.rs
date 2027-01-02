@@ -332,17 +332,34 @@ fn aggregate(
     ver: RespVersion,
 ) -> io::Result<()> {
     let (start, end) = range(a)?;
-    let operation = a.at(4).to_ascii_uppercase();
-    if !matches!(
-        operation.as_slice(),
-        b"SUM" | b"MIN" | b"MAX" | b"AND" | b"OR" | b"XOR" | b"MATCH" | b"USED"
-    ) {
-        return Err(invalid("ERR unknown operation"));
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Operation {
+        Sum,
+        Min,
+        Max,
+        And,
+        Or,
+        Xor,
+        Match,
+        Used,
     }
-    if operation == b"MATCH" && a.len() != 6 {
+    use Operation::*;
+    let mut scratch = [0; 32];
+    let operation = match crate::engine::command_word(a.at(4), &mut scratch).unwrap_or_default() {
+        b"SUM" => Sum,
+        b"MIN" => Min,
+        b"MAX" => Max,
+        b"AND" => And,
+        b"OR" => Or,
+        b"XOR" => Xor,
+        b"MATCH" => Match,
+        b"USED" => Used,
+        _ => return Err(invalid("ERR unknown operation")),
+    };
+    if operation == Match && a.len() != 6 {
         return Err(invalid("ERR MATCH requires a value argument"));
     }
-    if operation != b"MATCH" && a.len() != 5 {
+    if operation != Match && a.len() != 5 {
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }
@@ -352,22 +369,22 @@ fn aggregate(
         let mut bits: Option<i64> = None;
         for item in array.range(start, end)? {
             let (_, value) = item?;
-            if operation == b"USED" || operation == b"MATCH" && value == a.at(5) {
+            if operation == Used || operation == Match && value == a.at(5) {
                 matches += 1;
             }
-            if operation == b"USED" || operation == b"MATCH" {
+            if operation == Used || operation == Match {
                 continue;
             }
             let Ok(value) = array_number(value) else {
                 continue;
             };
-            if matches!(operation.as_slice(), b"AND" | b"OR" | b"XOR") {
+            if matches!(operation, And | Or | Xor) {
                 if let Some(value) = value.integer() {
                     bits = Some(match bits {
                         None => value,
-                        Some(old) => match operation.as_slice() {
-                            b"AND" => old & value,
-                            b"OR" => old | value,
+                        Some(old) => match operation {
+                            And => old & value,
+                            Or => old | value,
                             _ => old ^ value,
                         },
                     });
@@ -375,16 +392,16 @@ fn aggregate(
             } else {
                 number = Some(match number {
                     None => value,
-                    Some(old) => match operation.as_slice() {
-                        b"SUM" => old.plus(value),
-                        b"MIN" if value < old => value,
-                        b"MAX" if value > old => value,
+                    Some(old) => match operation {
+                        Sum => old.plus(value),
+                        Min if value < old => value,
+                        Max if value > old => value,
                         _ => old,
                     },
                 });
             }
         }
-        if operation == b"USED" || operation == b"MATCH" {
+        if operation == Used || operation == Match {
             int(out, matches);
         } else if let Some(value) = bits {
             int(out, value);

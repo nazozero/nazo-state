@@ -1,14 +1,13 @@
-"""Legacy document mutations and temporary-index lifecycle against the distribution."""
-import argparse
-from contextlib import ExitStack, closing
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
+"""Legacy document mutations and temporary-index lifecycle against the distribution.
+
+Uses the shared search report schema. The former comparisons and same
+fields are now observations and equal. In-memory mode is "memory" instead
+of null. A difference returns status 1.
+"""
 import time
 
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
+from matrix import settle_reference_index
+from search_diff import compare_cases
 
 
 def cases():
@@ -57,50 +56,29 @@ def contract(command, reply):
     return reply
 
 
+def exercise(oracle, candidate, protocol, mode, reopen, record):
+    def check(command, settle=False):
+        expected = oracle.request(*command)
+        if settle:
+            settle_reference_index(oracle, command, expected)
+        actual = candidate.request(*command) if candidate else expected
+        record(expected, actual, contract(command, expected) == contract(command, actual), request=command)
+    for command in cases():
+        check(command, settle=True)
+    for action in [['PING'], ['HSET', 'd:new', 't', 'hello'], ['HSET', 'd:old', 't', 'world'],
+                   ['FT.INFO', 'idx'], ['FT.SEARCH', 'idx', '*', 'NOCONTENT'], ['FT._LIST']]:
+        for command in [['FLUSHALL'], ['HSET', 'd:old', 't', 'hello'],
+                        ['FT.CREATE', 'idx', 'TEMPORARY', 1, 'PREFIX', 1, 'd:', 'SCHEMA', 't', 'TEXT']]:
+            check(command)
+        time.sleep(.7)
+        check(action)
+        time.sleep(.6)
+        for command in [['FT._LIST'], ['EXISTS', 'd:old'], ['EXISTS', 'd:new']]:
+            check(command)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    total = differences = 0
-    with args.output.open('w') as output:
-        def record(protocol, mode, command, expected, actual):
-            nonlocal total, differences
-            same = contract(command, expected) == contract(command, actual)
-            total += 1
-            differences += not same
-            output.write(json.dumps(dict(protocol=protocol, mode=mode, request=command,
-                reference=expected, candidate=actual, same=same)) + '\n')
-            output.flush()
-        for protocol in [2, 3]:
-            for mode in ([None, 'sync'] if args.candidate else [None]):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
-                    candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol))) if args.candidate else None
-                    for command in cases():
-                        expected = oracle.request(*command)
-                        settle_reference_index(oracle, command, expected)
-                        actual = candidate.request(*command) if candidate else expected
-                        record(protocol, mode, command, expected, actual)
-                    for action in [['PING'], ['HSET', 'd:new', 't', 'hello'], ['HSET', 'd:old', 't', 'world'],
-                                   ['FT.INFO', 'idx'], ['FT.SEARCH', 'idx', '*', 'NOCONTENT'], ['FT._LIST']]:
-                        for command in [['FLUSHALL'], ['HSET', 'd:old', 't', 'hello'],
-                                        ['FT.CREATE', 'idx', 'TEMPORARY', 1, 'PREFIX', 1, 'd:', 'SCHEMA', 't', 'TEXT']]:
-                            expected = oracle.request(*command)
-                            actual = candidate.request(*command) if candidate else expected
-                            record(protocol, mode, command, expected, actual)
-                        time.sleep(.7)
-                        expected = oracle.request(*action)
-                        actual = candidate.request(*action) if candidate else expected
-                        record(protocol, mode, action, expected, actual)
-                        time.sleep(.6)
-                        for command in [['FT._LIST'], ['EXISTS', 'd:old'], ['EXISTS', 'd:new']]:
-                            expected = oracle.request(*command)
-                            actual = candidate.request(*command) if candidate else expected
-                            record(protocol, mode, command, expected, actual)
-    print(json.dumps(dict(comparisons=total, differences=differences)))
+    compare_cases(__doc__, exercise)
 
 
 if __name__ == '__main__':

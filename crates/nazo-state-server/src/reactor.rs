@@ -428,7 +428,7 @@ where
                           pending: &mut [i16],
                           queued: &mut [bool]|
          -> io::Result<bool> {
-            let interests = peer.interests();
+            let (interests, runnable) = peer.readiness(true);
             if interests != before
                 && let Err(e) =
                     poller.modify(raw_socket(peer.socket.tcp()), index, before, interests)
@@ -438,7 +438,7 @@ where
                 }
                 return Err(e);
             }
-            if peer.ready_work() {
+            if runnable {
                 owned_replies += usize::from(peer.coalescing);
                 schedule(index, 0, pending, queued, &mut ready);
             }

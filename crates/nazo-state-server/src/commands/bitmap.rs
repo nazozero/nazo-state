@@ -224,11 +224,10 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        let op = a.at(1).to_ascii_uppercase();
-        nazo_state::native::validate_bitmap_operation(&op, n - 3)?;
-        let source: Vec<_> = a.tail(3).collect();
-        let mut keys = source.clone();
-        keys.push(a.at(2));
+        let mut scratch = [0; 32];
+        let op = crate::engine::command_word(a.at(1), &mut scratch).unwrap_or(a.at(1));
+        nazo_state::native::validate_bitmap_operation(op, n - 3)?;
+        let mut keys: Vec<_> = a.tail(2).collect();
         keys.sort_unstable();
         keys.dedup();
         if keys.len() > nazo_state::MAX_WRITE_KEYS || !engine.atomic_commands() {
@@ -237,13 +236,13 @@ pub(super) fn run<E: Engine>(
             ));
         }
         let length = engine.indexed_commit(&keys, |original| {
-            let inputs = source
-                .iter()
-                .map(|key| original[keys.binary_search(key).unwrap()].map(|entry| entry.value))
+            let inputs = a
+                .tail(3)
+                .map(|key| original[keys.binary_search(&key).unwrap()].map(|entry| entry.value))
                 .collect::<Vec<_>>();
             let result = bitmap_operation(
                 &inputs,
-                &op,
+                op,
                 name == b"BITROAROP" || engine.bitmap_roaring() && !crate::replay::replaying(),
                 engine.bitmap_max_bytes(),
             )?;

@@ -1,5 +1,5 @@
 import { open as local } from "./browser.js";
-import { codecFor, utf8 } from "./values.js";
+import { codecFor, utf8, stringKey } from "./values.js";
 import { busy, maxPending, methods } from "./wire.js";
 
 export async function open(name, options = {}) {
@@ -8,8 +8,7 @@ export async function open(name, options = {}) {
     const codec = codecFor(options.encoding);
     function key(value) {
         if (!codec) return value;
-        if (typeof value !== "string") throw TypeError("Expected a string key");
-        return utf8.encode(value);
+        return utf8.encode(stringKey(value));
     }
     const encode = value => codec ? codec.encode(value) : value;
     const decode = value => codec && value !== undefined ? codec.decode(value) : value;

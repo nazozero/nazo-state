@@ -65,6 +65,7 @@ impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
             crate::TransactionEdit::ContainerDelta(d) => Self::ContainerDelta(d),
+            crate::TransactionEdit::Access(_) => Self::Value(crate::Change::Keep),
             crate::TransactionEdit::Value(change) => Self::Value(change),
             crate::TransactionEdit::Patch { patch, access } => Self::Patch { patch, access },
             crate::TransactionEdit::Put {
@@ -547,7 +548,7 @@ impl ByteStore {
             } => {
                 let bucket = bucket.expect("metadata edit has a live predecessor");
                 table.touch(key);
-                if table.physical_entry(bucket).expires_at != expires_at {
+                if table.bucket_deadline(bucket) != expires_at {
                     table.set_deadline(bucket, expires_at);
                     self.note(&self.shards[shard], key, expires_at);
                 }
@@ -582,12 +583,12 @@ impl ByteStore {
                 expires_at,
             )),
             RowChange::Expiration(at) => {
-                table.touch(key);
-                table.set_deadline(
-                    bucket.expect("deadline change was staged for a locked live row"),
-                    at,
-                );
-                self.note(&self.shards[shard], key, at);
+                let bucket = bucket.expect("deadline change was staged for a locked live row");
+                if table.bucket_deadline(bucket) != at {
+                    table.touch(key);
+                    table.set_deadline(bucket, at);
+                    self.note(&self.shards[shard], key, at);
+                }
                 Ok(None)
             }
             RowChange::Value(Change::Keep) => Ok(None),
@@ -598,6 +599,9 @@ impl ByteStore {
                 Ok(old)
             }
             RowChange::Value(Change::Delete) => {
+                // A transaction may create and delete a key in its private
+                // view. Its final tombstone must invalidate WATCH even when
+                // the key was absent at admission.
                 table.touch(key);
                 Ok(bucket.and_then(|b| table.remove(b)))
             }
@@ -623,19 +627,7 @@ impl ByteStore {
             let _reclaim = super::access::ReclaimOnExit(self);
             return self.try_pair([a, b], |rows, _| f(rows), || {});
         }
-        self.try_transaction_with_publish(keys, f, || {})
-    }
-
-    pub(crate) fn try_transaction_with_publish<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
-        &self,
-        keys: &[&[u8]],
-        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(C, R)>,
-        published: impl FnOnce(),
-    ) -> io::Result<R>
-    where
-        C: AsRef<[T]> + IntoIterator<Item = T>,
-    {
-        self.try_transaction_observed_with_publish(keys, |entries, _| f(entries), published)
+        self.try_transaction_observed_with_publish(keys, |entries, _| f(entries), || {})
     }
 
     #[inline]
@@ -826,7 +818,11 @@ impl ByteStore {
                     table.touch(key);
                     Some(table.take_live_at(b))
                 }
-                Some(b) => table.remove(b),
+                Some(b) if self.lazy_expiry_enabled() => {
+                    table.touch(key);
+                    table.remove(b)
+                }
+                Some(_) => None,
                 None => None,
             },
             Change::Put { value, expires_at } => {

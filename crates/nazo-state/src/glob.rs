@@ -112,7 +112,17 @@ impl ByteGlob {
 
     /// Match an already lowercased pattern against ASCII-folded input.
     pub fn matches_ascii_lowercase(&self, key: &[u8], mut budget: usize) -> bool {
-        self.run(key, true, Some(&mut budget)).unwrap_or(false)
+        self.matches_ascii_lowercase_with_budget(key, &mut budget)
+            .unwrap_or(false)
+    }
+
+    /// As in `matches_with_budget`, exhaustion is distinct from a non-match.
+    pub fn matches_ascii_lowercase_with_budget(
+        &self,
+        key: &[u8],
+        budget: &mut usize,
+    ) -> Option<bool> {
+        self.run(key, true, Some(budget))
     }
 
     #[inline]

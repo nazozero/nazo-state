@@ -116,14 +116,21 @@ impl Engine for Memory {
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         Memory::visit_live_rows(self, visit)
     }
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        Memory::visit_live_keys(self, visit)
+    }
     fn scan_keys(
         &self,
-        _id: u64,
+        with_values: bool,
         cursor: u64,
         count: usize,
-        visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
+        mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
-        Memory::scan_keys(self, cursor, count, visit)
+        if with_values {
+            Memory::scan_keys(self, cursor, count, visit)
+        } else {
+            Memory::scan_keys_only(self, cursor, count, |key| visit(key, &[]))
+        }
     }
 
     crate::engine::store_transactions!(self => self);

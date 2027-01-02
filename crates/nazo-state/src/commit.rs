@@ -629,45 +629,6 @@ impl<const SYNC: bool> Committer<SYNC> {
         leader.finish(result, Some(completed))
     }
 
-    /// The caller excludes competing checkpoints and holds writers through snapshot capture.
-    #[cfg(test)]
-    pub(crate) fn checkpoint(
-        &self,
-        payload: &mut crate::journal::SnapshotPayload<'_>,
-    ) -> io::Result<()> {
-        let _gate = self.lock_sync_gate();
-        // Own the append cursor before snapshot serialization. Once the
-        // encoder releases the shard guards, later tickets may queue, but
-        // cannot reach the old inode or advance the checkpoint's prefix.
-        let mut leader = Leadership {
-            owner: self,
-            journal: self.checkpoint_state()?.journal.take(),
-        };
-        let journal = leader.journal.as_mut().unwrap();
-        let result = journal.checkpoint(payload);
-        leader.finish(result, None)
-    }
-
-    #[cfg(test)]
-    fn checkpoint_state(&self) -> io::Result<parking_lot::MutexGuard<'_, State>> {
-        let mut state = self.state.lock();
-        self.healthy()?;
-        while state.journal.is_none() && state.pending.is_empty() {
-            self.ready.wait(&mut state);
-            self.healthy()?;
-        }
-        if state.journal.is_none()
-            || !state.pending.is_empty()
-            || state.next_ticket != self.issued()
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "checkpoint requires all store writers to be excluded",
-            ));
-        }
-        Ok(state)
-    }
-
     pub(crate) fn written_prefix(&self) -> io::Result<u64> {
         let state = self.state.lock();
         self.healthy()?;

@@ -84,6 +84,7 @@ pub(super) struct Block {
     db: DatabaseId,
     // Ordered, including duplicates for Redis-compatible response order.
     keys: Vec<(Vec<u8>, Vec<u8>)>,
+    unique: Vec<usize>,
     group: Vec<u8>,
     plain: Option<Vec<Vec<u8>>>,
     #[cfg(feature = "timeseries")]
@@ -102,7 +103,7 @@ impl Block {
     pub(super) fn writes(&self) -> bool {
         self.plain.is_none() && !self.is_series()
     }
-    fn is_series(&self) -> bool {
+    pub(super) fn is_series(&self) -> bool {
         #[cfg(feature = "timeseries")]
         {
             self.series.is_some()
@@ -222,13 +223,16 @@ impl Block {
         let keys: Vec<_> = stream_keys
             .map(|key| (key.to_vec(), db.with_key(key, <[u8]>::to_vec)))
             .collect();
+        // Preserve duplicate stream IDs for replies while subscribing to each
+        // physical key once. Watches require keys in physical sort order.
+        let mut unique: Vec<_> = (0..keys.len()).collect();
+        unique.sort_unstable_by(|&i, &j| keys[i].1.cmp(&keys[j].1));
+        unique.dedup_by(|i, j| keys[*i].1 == keys[*j].1);
         let mut state = broker.state.lock().unwrap();
         let id = state.next;
         state.next = state.next.wrapping_add(1);
-        for (i, (_, key)) in keys.iter().enumerate() {
-            if keys[..i].iter().any(|(_, prev)| prev == key) {
-                continue;
-            }
+        for &i in &unique {
+            let key = &keys[i].1;
             let lists = state
                 .keys
                 .entry(key.clone())
@@ -253,6 +257,7 @@ impl Block {
             id,
             db,
             keys,
+            unique,
             group: spec.group.to_vec(),
             plain,
             #[cfg(feature = "timeseries")]
@@ -280,9 +285,11 @@ impl Block {
         if !self.watches.is_empty() && self.watches.iter().all(|w| w.unchanged_at(now)) {
             return Ok(());
         }
-        let mut keys: Vec<_> = self.keys.iter().map(|(_, key)| key.as_slice()).collect();
-        keys.sort_unstable();
-        keys.dedup();
+        let keys: Vec<_> = self
+            .unique
+            .iter()
+            .map(|&i| self.keys[i].1.as_slice())
+            .collect();
         let pulses: Vec<_> = {
             let state = self.broker.state.lock().unwrap();
             keys.iter()
@@ -295,31 +302,25 @@ impl Block {
         Ok(())
     }
 
+    pub(super) fn timeout(
+        &mut self,
+        db: &impl Engine,
+        version: RespVersion,
+        out: &mut Vec<u8>,
+        client: &crate::client::Record,
+    ) -> io::Result<bool> {
+        self.request_deadline = Some(Instant::now());
+        self.poll(db, version, out, Some(client))
+    }
+
     pub(super) fn poll(
         &mut self,
         db: &impl Engine,
         version: RespVersion,
         out: &mut Vec<u8>,
+        resumed: Option<&crate::client::Record>,
     ) -> io::Result<bool> {
-        self.poll_inner(db, version, out, true)
-    }
-
-    pub(super) fn initial(
-        &mut self,
-        db: &impl Engine,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        self.poll_inner(db, version, out, false)
-    }
-
-    fn poll_inner(
-        &mut self,
-        db: &impl Engine,
-        version: RespVersion,
-        out: &mut Vec<u8>,
-        timed: bool,
-    ) -> io::Result<bool> {
+        let timed = resumed.is_some();
         let now = Instant::now();
         if !self.is_series() && timed && self.request_deadline.is_some_and(|t| t <= now) {
             out.extend_from_slice(crate::resp::nil_array(version));
@@ -334,7 +335,7 @@ impl Block {
             };
         }
         #[cfg(feature = "timeseries")]
-        if let Some(request) = self.series {
+        if let Some(request) = self.series.as_mut() {
             let store = Database::new(db, self.db.0);
             let at = out.len();
             return match request.render(
@@ -405,7 +406,7 @@ impl Block {
                 .iter()
                 .zip(eligible)
                 .map(|((key, _), yes)| (key.as_slice(), b">".as_slice(), yes)),
-            !timed,
+            resumed,
             out,
             version,
         );
@@ -433,7 +434,8 @@ impl Block {
 impl Drop for Block {
     fn drop(&mut self) {
         let mut state = self.broker.state.lock().unwrap();
-        for (_, key) in &self.keys {
+        for &i in &self.unique {
+            let key = &self.keys[i].1;
             if let Some(waiters) = state.keys.get_mut(key) {
                 let groups = &mut waiters.queues;
                 if self.plain.is_some() {

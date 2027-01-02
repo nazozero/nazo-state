@@ -52,7 +52,7 @@ fn expired_vector_consumes_its_chunks_before_the_next_snapshot_row() -> io::Resu
     let mono = Instant::now();
     let ttl = Duration::from_secs(1);
     let mut table = ByteStore::new(1);
-    table.restore(b"v", Some(b"old"), None);
+    table.restore(b"v", Some(b"old"), None, false);
     let mut reader = recovery::SnapshotReader {
         _dir: None,
         pending: None,
@@ -160,9 +160,14 @@ fn compact_field_rejects_missing_timed_and_out_of_range_bases() {
         apply(&mut inner, 0).unwrap_err().kind(),
         io::ErrorKind::InvalidData
     );
-    inner.restore(b"k", Some(b"1234"), Some(mono + Duration::from_secs(60)));
+    inner.restore(
+        b"k",
+        Some(b"1234"),
+        Some(mono + Duration::from_secs(60)),
+        false,
+    );
     assert!(apply(&mut inner, 1).is_err());
-    inner.restore(b"k", Some(b"1234"), None);
+    inner.restore(b"k", Some(b"1234"), None, false);
     assert!(apply(&mut inner, usize::MAX).is_err());
     assert!(apply(&mut inner, 3).is_err());
     apply(&mut inner, 2).unwrap();
@@ -220,15 +225,16 @@ fn live_timed_field_requires_its_exact_predecessor_deadline() {
         .replay(inner, wall, mono, None)
     };
     assert!(apply(&mut inner).is_err());
-    inner.restore(b"k", Some(b"ABC"), None);
+    inner.restore(b"k", Some(b"ABC"), None, false);
     assert!(apply(&mut inner).is_err());
     inner.restore(
         b"k",
         Some(b"ABC"),
         Some(mono + delta + Duration::from_nanos(1)),
+        false,
     );
     assert!(apply(&mut inner).is_err());
-    inner.restore(b"k", Some(b"ABC"), Some(mono + delta));
+    inner.restore(b"k", Some(b"ABC"), Some(mono + delta), false);
     apply(&mut inner).unwrap();
     assert_eq!(inner.get_owned(b"k").as_deref(), Some(&b"AXC"[..]));
 }
@@ -238,7 +244,12 @@ fn deadline_redo_rejects_a_live_extension_without_a_body() {
     let epoch = SystemTime::UNIX_EPOCH;
     let mono = Instant::now();
     let mut table = ByteStore::new(1);
-    table.restore(b"k", Some(b"current"), Some(mono + Duration::from_secs(20)));
+    table.restore(
+        b"k",
+        Some(b"current"),
+        Some(mono + Duration::from_secs(20)),
+        false,
+    );
     let op = Operation::Deadline {
         key: &b"k"[..],
         expires_at: absolute_deadline(Some(mono + Duration::from_secs(21)), epoch, mono)

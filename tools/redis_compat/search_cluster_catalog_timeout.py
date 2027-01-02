@@ -25,7 +25,7 @@ from persistence import plain, redis_server
 from replication_offsets import info
 from streams import server
 from topology import wait_for
-from wire import Connection
+from wire import Connection, frame
 
 
 def exercise(args, output):
@@ -76,20 +76,13 @@ def exercise(args, output):
             assert q('pause remote commands', clients[1], 'CLIENT', 'PAUSE', 7000, 'ALL') == ['+', 'OK']
             primary.sock.settimeout(10)
 
-            def send(command):
-                values = [str(value).encode() for value in command]
-                frame = [b'*%d\r\n' % len(values)]
-                for value in values:
-                    frame.extend((b'$%d\r\n' % len(value), value, b'\r\n'))
-                primary.sock.sendall(b''.join(frame))
-
             alter = ['FT.ALTER', 'idx', 'SCHEMA', 'ADD', 'late', 'TEXT']
             before = time.monotonic()
-            send(alter)
+            primary.sock.sendall(frame(alter))
             wait_for(lambda: observer.request('FT.EXPLAIN', 'idx', '@late:value', 'DIALECT', 2)[0] != '-', timeout=2)
             local = q('own commit before pipelined WAIT', observer, 'FT.EXPLAIN', 'idx', '@late:value', 'DIALECT', 2)
             assert time.monotonic() - before < 2, 'local commit must precede the response deadline'
-            send(['WAIT', 1, 1])
+            primary.sock.sendall(frame(('WAIT', 1, 1)))
             result = received('catalog completion', alter, primary.read(), before)
             expected = ['-', 'SEARCH_TIMEOUT Timeout limit was reached'] if args.nazo_server else ['+', 'OK']
             check('explicit service completion', expected, result)

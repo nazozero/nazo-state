@@ -449,6 +449,26 @@ pub(super) struct Results {
     pub page: Option<PageOptions>,
     pub continuation: Option<Continuation>,
     pub prefix_expansions_limited: bool,
+    pub timed_out: bool,
+}
+
+impl Results {
+    // Incomplete groups and fused rankings are not valid result rows. Signal
+    // a partial empty page and close any requested cursor without installing it.
+    pub(super) fn timeout(
+        settings: &super::config::Settings,
+        page: Option<PageOptions>,
+    ) -> io::Result<Self> {
+        settings.on_timeout.exhausted()?;
+        Ok(Self {
+            rows: Vec::new(),
+            total: 0,
+            page,
+            continuation: None,
+            prefix_expansions_limited: false,
+            timed_out: true,
+        })
+    }
 }
 pub(super) struct Seed<'a> {
     pub hit: &'a SearchMatch<'a>,
@@ -470,6 +490,7 @@ pub(super) struct Evaluation<'a> {
     pub query_fields: &'a [&'a [u8]],
     pub expose_implicit: bool,
     pub input: Input,
+    pub deadline: Option<std::time::Instant>,
     pub prefix_expansions_limited: bool,
     pub settings: &'a super::config::Settings,
     pub dialect: u8,
@@ -492,7 +513,8 @@ pub(super) fn execute_profile(
     mut profile: Option<&mut super::profile::Trace>,
 ) -> io::Result<Results> {
     let expression = c.get()?;
-    let ((steps, params, page, dialect), options) = parse(&mut c, settings)?;
+    let ((steps, params, page, dialect), mut options) = parse(&mut c, settings)?;
+    options.deadline = settings.deadline(std::time::Instant::now(), None);
     if profile.is_some() && page.is_some() {
         return Err(invalid("FT.PROFILE does not support cursor"));
     }
@@ -503,7 +525,13 @@ pub(super) fn execute_profile(
     if let Some(trace) = profile.as_deref_mut() {
         trace.mark("Parse arguments", 0);
     }
-    let report = index.query_with_parameters(&filter, knn, options, &[], Some(&params))?;
+    let report = match index.query_with_parameters(&filter, knn, options, &[], Some(&params)) {
+        Ok(report) => report,
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+            return Results::timeout(settings, page);
+        }
+        Err(error) => return Err(error),
+    };
     if let Some(trace) = profile.as_deref_mut() {
         trace.index(report.postings_read, report.prefix_expansions_limited);
         trace.mark("Filter and score", report.matches.len());
@@ -535,6 +563,7 @@ pub(super) fn execute_profile(
             query_fields: &names,
             expose_implicit: true,
             input: Input::Documents,
+            deadline: options.deadline,
             prefix_expansions_limited: report.prefix_expansions_limited,
             settings,
             dialect,
@@ -557,36 +586,53 @@ pub(super) fn evaluate(
 ) -> io::Result<Results> {
     let schema = index.schema();
     let dialect = options.dialect;
+    let (names, all) = distributed::inputs(schema, &steps);
+    let columns: Vec<_> = schema
+        .fields
+        .iter()
+        .filter(|field| all || names.contains(&field.name))
+        .map(|field| field.name.as_slice())
+        .collect();
     let mut charged = 0usize;
-    let rows = seeds
-        .into_iter()
-        .map(|seed| {
-            let hit = seed.hit;
-            charge(&mut charged, 128)?;
-            let mut row = Row {
-                values: Vec::new(),
-                visible: Vec::new(),
-                source: Source::Local(hit),
-            };
-            if hit.needs_content() {
-                super::loader::project_schema(db, schema, hit.identity, dialect, |name, value| {
-                    row.push_schema_field(&mut charged, name, value)
-                })?;
-            } else {
-                for field in &schema.fields {
-                    if let Some(value) = projected(hit, schema, &field.name, dialect, true)? {
-                        row.push_schema_field(&mut charged, &field.name, value)?;
-                    }
+    let mut rows = Vec::with_capacity(seeds.len());
+    for seed in seeds {
+        if rows.len().is_multiple_of(256)
+            && options
+                .deadline
+                .is_some_and(|d| std::time::Instant::now() >= d)
+        {
+            return Results::timeout(options.settings, options.page);
+        }
+        let hit = seed.hit;
+        charge(&mut charged, 128)?;
+        let mut row = Row {
+            values: Vec::new(),
+            visible: Vec::new(),
+            source: Source::Local(hit),
+        };
+        if hit.needs_content() && !columns.is_empty() {
+            super::loader::project_schema(
+                db,
+                schema,
+                hit.identity,
+                dialect,
+                &columns,
+                |name, value| row.push_schema_field(&mut charged, name, value),
+            )?;
+        } else {
+            for &name in &columns {
+                if let Some(value) = projected(hit, schema, name, dialect, true)? {
+                    row.push_schema_field(&mut charged, name, value)?;
                 }
             }
-            for (name, value) in seed.values {
-                charge(&mut charged, name.len() + value.size() + 64)?;
-                row.insert(&name, value, false);
-            }
-            row.visible = seed.visible;
-            Ok(row)
-        })
-        .collect::<io::Result<Vec<_>>>()?;
+        }
+        for (name, value) in seed.values {
+            charge(&mut charged, name.len() + value.size() + 64)?;
+            row.insert(&name, value, false);
+        }
+        row.visible = seed.visible;
+        rows.push(row);
+    }
     pipeline(db, id, schema, rows, steps, options, charged)
 }
 
@@ -656,7 +702,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         for mut row in rows {
             if let Some(source) = row.source.hit() {
                 let Some(fields) =
-                    super::loader::load(self.db, self.id, self.schema.source, source)?
+                    super::loader::load(self.db, self.id, self.schema.source, source, None)?
                 else {
                     continue;
                 };
@@ -723,7 +769,7 @@ impl<E: crate::engine::Engine> PipelineStages<'_, E> {
         for mut row in rows {
             let current_fields = if needs_document && let Some(source) = row.source.hit() {
                 let Some(content) =
-                    super::loader::load(self.db, self.id, self.schema.source, source)?
+                    super::loader::load(self.db, self.id, self.schema.source, source, None)?
                 else {
                     continue;
                 };
@@ -864,6 +910,7 @@ fn pipeline(
         query_fields: names,
         expose_implicit,
         input,
+        deadline,
         prefix_expansions_limited,
         settings,
         dialect,
@@ -931,6 +978,9 @@ fn pipeline(
     }
     let mut steps = steps.into_iter().peekable();
     while let Some(step) = steps.next() {
+        if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+            return Results::timeout(settings, page);
+        }
         match step {
             Step::LoadAll => {
                 rows = stages.load_all(rows)?;
@@ -988,6 +1038,9 @@ fn pipeline(
             }
         }
     }
+    if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+        return Results::timeout(settings, page);
+    }
     let total = count_total.unwrap_or(total);
     if let Some(steps) = deferred {
         if distributed {
@@ -1009,6 +1062,7 @@ fn pipeline(
             total: 0,
             page,
             continuation: Some(continuation),
+            timed_out: false,
             prefix_expansions_limited,
         });
     }
@@ -1025,6 +1079,7 @@ fn pipeline(
         total,
         page,
         continuation: None,
+        timed_out: false,
         prefix_expansions_limited,
     })
 }
@@ -1038,6 +1093,7 @@ pub(super) fn emit(
     rows: &[Values],
     total: usize,
     prefix_expansions_limited: bool,
+    timed_out: bool,
     v: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
@@ -1076,7 +1132,7 @@ pub(super) fn emit(
         out.extend_from_slice(b"+total_results\r\n");
         int(out, total as i64);
         out.extend_from_slice(b"+warning\r\n");
-        query::emit_warnings(out, prefix_expansions_limited);
+        crate::search_cluster::query::emit_warnings(out, prefix_expansions_limited, timed_out);
     }
     Ok(())
 }

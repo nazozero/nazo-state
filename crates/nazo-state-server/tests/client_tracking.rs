@@ -143,6 +143,30 @@ fn embedded_tracking_replays_atomic_order_and_observes_native_host_writes() {
 }
 
 #[test]
+fn tracked_core_and_native_reads_keep_the_binary_key_after_frame_reuse() -> std::io::Result<()> {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut reader = runtime.connect(RespVersion::Resp3);
+    let mut writer = runtime.connect(RespVersion::Resp2);
+    reader.command(&[b"CLIENT", b"TRACKING", b"ON"])?;
+    writer.command(&[b"SET", b"k\0", b"one"])?;
+    writer.command(&[b"HSET", b"h\0", b"f", b"two"])?;
+
+    let mut frame = b"*3\r\n$4\r\nHGET\r\n$2\r\nh\0\r\n$1\r\nf\r\n".to_vec();
+    assert_eq!(reader.request(&frame)?, b"$3\r\ntwo\r\n");
+    frame.clear();
+    frame.extend_from_slice(b"*2\r\n$3\r\nGET\r\n$2\r\nk\0\r\n");
+    assert_eq!(reader.request(&frame)?, b"$3\r\none\r\n");
+    frame.fill(0);
+
+    writer.command(&[b"HSET", b"h\0", b"f", b"new"])?;
+    assert_eq!(reader.drain_pushes()?, invalidate(b"h\0"));
+    writer.command(&[b"SET", b"k\0", b"new"])?;
+    assert_eq!(reader.drain_pushes()?, invalidate(b"k\0"));
+    Ok(())
+}
+
+#[test]
 fn fixed_and_scoped_exec_only_invalidate_written_rows() {
     for scoped in [false, true] {
         let store = ByteStore::new(4);

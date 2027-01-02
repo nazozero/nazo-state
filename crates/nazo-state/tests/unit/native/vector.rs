@@ -531,3 +531,108 @@ fn staged_bin_window_keeps_base_then_member_order_before_reranking() -> io::Resu
         Ok((Vec::new(), ()))
     })
 }
+
+#[test]
+fn logical_q8_selection_and_ranges_match_resident_sets() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let native = Native::new(&store);
+    let bytes = Native::new(crate::native::bytes_only::BytesOnly {
+        raw: &store,
+        fail: false.into(),
+    });
+    let filter = VectorFilter::parse(b".price == 1")?;
+    for dim in [2, 128] {
+        let key = [dim as u8];
+        let mut q = vec![0.; dim];
+        q[..2].copy_from_slice(&[1., 0.48]);
+        for (name, y) in [(b"b", 0.485), (b"a", 0.484), (b"c", -1.)] {
+            let mut row = q.clone();
+            row[1] = y;
+            native.vadd_with(
+                &key,
+                name,
+                &row,
+                VectorAdd {
+                    quantization: Quantization::Q8,
+                    attr: Some(br#"{"price":1}"#),
+                    ..Default::default()
+                },
+            )?;
+        }
+        for (count, truth, epsilon, filter) in [
+            (1, false, 2., None),
+            (2, false, 2., None),
+            (3, false, 2., None),
+            (1, true, 2., None),
+            (1, false, 0.0005, None),
+            (1, false, 2., Some(&filter)),
+        ] {
+            let opt = VectorSearch {
+                count,
+                truth,
+                epsilon,
+                filter,
+                ..Default::default()
+            };
+            let live = native
+                .vsearch(&key, VectorQuery::Values(&q), &opt)?
+                .unwrap();
+            let flat = bytes.vsearch(&key, VectorQuery::Values(&q), &opt)?.unwrap();
+            assert_eq!(live.len(), flat.len());
+            for (a, b) in live.iter().zip(flat) {
+                assert_eq!(a.member, b.member);
+                assert_eq!(a.score, b.score);
+            }
+        }
+        for start in [b"-".as_slice(), b"[b", b"(b", b"[ba", b"(z"] {
+            for end in [b"+".as_slice(), b"[c", b"(c"] {
+                for count in [1, -1] {
+                    assert_eq!(
+                        native.vrange(&key, start, end, count)?,
+                        bytes.vrange(&key, start, end, count)?
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn logical_serial_wraps_independently_of_member_ids() -> io::Result<()> {
+    let image = encode_vector_snapshot(
+        VectorSnapshotConfig {
+            encoding: Quantization::Q8,
+            dimensions: 2,
+            input_dimensions: 0,
+            m: 4,
+            projection: None,
+        },
+        &[VectorSnapshotNode {
+            id: u64::MAX - 1,
+            member: b"a",
+            attributes: None,
+            vector: &[127, 0],
+            norm: 1.,
+            range: 1.,
+        }],
+    )?;
+    let store = ByteStore::new(2);
+    let native = Native::new(&store);
+    let bytes = Native::new(crate::native::bytes_only::BytesOnly {
+        raw: &store,
+        fail: false.into(),
+    });
+    store.insert(b"x", &image);
+    store.insert(b"y", &image);
+    for attr in [br#"{"a":1}"#, br#"{"a":2}"#] {
+        assert!(bytes.vsetattr(b"x", b"a", attr)?);
+        assert!(native.vsetattr(b"y", b"a", attr)?);
+        assert_eq!(
+            bytes.vinfo(b"x")?.unwrap().serial,
+            native.vinfo(b"y")?.unwrap().serial
+        );
+    }
+    assert_eq!(bytes.vinfo(b"x")?.unwrap().serial, 0);
+    Ok(())
+}

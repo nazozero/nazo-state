@@ -54,7 +54,7 @@ fn json_numeric_columns_and_loads_preserve_stored_float_bits() {
         )
         .unwrap();
         let (restored, _) = index
-            .parse_document(0, b"doc", b"doc", captured.into())
+            .parse_document(0, b"doc", b"doc", captured.into(), 0)
             .unwrap();
         let doc = restored.unwrap().doc;
         assert_eq!(
@@ -106,7 +106,7 @@ fn retained_path_and_current_alias_have_distinct_lookup_rules() {
     .unwrap();
     let idx = SearchIndex::new(schema.clone()).unwrap();
     let (parsed, _) = idx
-        .parse_document(0, b"doc", b"doc", captured.clone().into())
+        .parse_document(0, b"doc", b"doc", captured.clone().into(), 0)
         .unwrap();
     let doc = parsed.unwrap().doc;
     let cached = doc.hit(b"doc", 1, 1., None, None);
@@ -136,7 +136,7 @@ fn retained_path_and_current_alias_have_distinct_lookup_rules() {
     assert!(column_value(truncated, 1).is_err());
     assert!(admitted(truncated).is_err());
     assert!(
-        idx.parse_document(0, b"doc", b"doc", truncated.into())
+        idx.parse_document(0, b"doc", b"doc", truncated.into(), 0)
             .is_err()
     );
 }
@@ -196,4 +196,48 @@ fn hash_vector_reference_respects_capture_size_deadline_filter_and_metadata() {
     assert!(!admitted(&rejected).unwrap());
     let (recaptured, _) = observe_hash(&rejected, &schema, b"other", &raw, 1).unwrap();
     assert_eq!(recaptured.unwrap(), compact);
+}
+
+#[test]
+fn hash_projections_use_the_supplied_clock_and_preserve_empty_live_selections() -> io::Result<()> {
+    use crate::{
+        Change,
+        native::{encode_hash_expirations, search::document_fields_where},
+    };
+    let Change::Put { value: raw, .. } = encode_hash_expirations([
+        (b"n".as_slice(), b"42".as_slice(), Some(100)),
+        (b"m", b"5", Some(200)),
+    ])?
+    else {
+        panic!()
+    };
+    let schema = schema(
+        DocumentKind::Hash,
+        vec![numeric(b"n", b"n"), numeric(b"m", b"m")],
+    );
+    let index = SearchIndex::new(schema.clone())?;
+    let captured = posting(
+        &schema,
+        b"doc",
+        Source::Encoded(&raw),
+        0,
+        IndexingOptions::default(),
+    )?;
+    for (now, visible) in [(100, true), (101, false)] {
+        let (restored, _) =
+            index.parse_document(0, b"doc", b"doc", captured.clone().into(), now)?;
+        let doc = restored.unwrap().doc;
+        assert_eq!(
+            doc.extras.as_ref().unwrap().numbers.contains_key(&0),
+            visible
+        );
+        let Some(DocumentFields::Hash(fields)) =
+            document_fields_where(DocumentKind::Hash, &raw, now, |name| name == b"n")?
+        else {
+            panic!()
+        };
+        assert_eq!(fields.len(), usize::from(visible));
+    }
+    assert!(document_fields_where(DocumentKind::Hash, &raw, 201, |_| false)?.is_none());
+    Ok(())
 }

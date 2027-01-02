@@ -83,8 +83,8 @@ pub(crate) enum SnapshotValue<'a> {
     Hash(&'a table::resident::NativeHash),
     Sequence(&'a table::resident::NativeSequence),
     ZSet(&'a table::resident::NativeZSet),
-    #[cfg(all(feature = "vector", feature = "persistence"))]
-    Vector(&'a std::sync::Arc<crate::native::vector::diskann_store::NativeVector>),
+    #[cfg(feature = "vector")]
+    Vector(&'a ResidentVector),
 }
 impl<'a> SnapshotValue<'a> {
     pub(crate) fn has_subexpiry(&self) -> bool {
@@ -94,7 +94,7 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(h) => h.has_terms(),
             Self::Sequence(s) => s.has_subexpiry(),
             Self::ZSet(_) => false,
-            #[cfg(all(feature = "vector", feature = "persistence"))]
+            #[cfg(feature = "vector")]
             Self::Vector(_) => false,
         }
     }
@@ -106,8 +106,8 @@ impl<'a> SnapshotValue<'a> {
             Self::Hash(s) => s.borrow_fields(),
             Self::Sequence(s) => s.raw(),
             Self::ZSet(s) => s.borrow_zset(),
-            #[cfg(all(feature = "vector", feature = "persistence"))]
-            Self::Vector(_) => &[],
+            #[cfg(feature = "vector")]
+            Self::Vector(v) => v.borrow_vector(),
         }
     }
 }
@@ -286,11 +286,13 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         let table = self.shards[shard].table.read();
         let bucket = table.find(hash, key)?;
-        let row = table.key_memory(bucket);
-        if row.expires_at.is_some_and(|at| at <= Instant::now()) {
+        if table
+            .bucket_deadline(bucket)
+            .is_some_and(|at| at <= Instant::now())
+        {
             return None;
         }
-        Some(row)
+        Some(table.key_memory(bucket))
     }
     pub fn eviction_candidates(
         &self,
@@ -412,10 +414,7 @@ impl ByteStore {
     #[inline]
     /// Read a live value under shared protection. To obtain independent bytes, copy inside the callback.
     pub fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
-        Ok(self.with_value(key, f))
-    }
-    fn with_value<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
-        self.read_routed(self.hash.hash_bytes(key), key, f)
+        Ok(self.read(key, f))
     }
     /// Insert or replace a permanent value, returning the previous live bytes.
     #[inline]
@@ -481,14 +480,13 @@ impl ByteStore {
             return true;
         }
         let mut table = guard.track();
-        let metadata = Self::search_metadata_key(key);
-        let retained = metadata && table.find(h, key).is_some();
-        let (changed, retired) =
-            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled());
-        if metadata && changed {
-            self.note_search_catalog(key, Some(value));
-        } else if retained && table.find(h, key).is_none() {
-            self.note_search_catalog(key, None);
+        let Some((changed, retired)) =
+            table.replace_if_present(&self.hash, h, key, value, || self.lazy_expiry_enabled())
+        else {
+            return false;
+        };
+        if Self::search_metadata_key(key) {
+            self.note_search_catalog(key, changed.then_some(value));
         }
         drop(table);
         drop(retired);
@@ -500,17 +498,19 @@ impl ByteStore {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
-        let permanent = shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER;
-        let present = table.contains(hash, key, permanent);
-        if present || !self.reclaim_miss(&table, hash, key, permanent) {
-            return present;
+        if shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER {
+            return table.contains_permanent(hash, key);
+        }
+        let (value, expired) = table.lookup_observed::<false>(hash, key, Instant::now);
+        if !expired || !self.lazy_expiry_enabled() {
+            return value.is_some();
         }
         drop(table);
         self.reclaimed_entry(hash, key, None, |entry, _| entry.is_some())
     }
     /// Borrow the live value for the duration of the callback.
     pub fn read<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> R {
-        self.with_value(key, f)
+        self.read_routed(self.hash.hash_bytes(key), key, f)
     }
     /// Borrow the live value and its absolute deadline under one read guard.
     pub fn read_entry<R>(
@@ -577,7 +577,7 @@ impl ByteStore {
     #[inline]
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
         // An owned read does not need a second, pinned canonical image.
-        self.visit_set_index(key, |view| match view {
+        self.read_set_view(key, |view| match view {
             crate::native::SetView::Resident(set) => Some(set.owned_value()),
             crate::native::SetView::List(z) => Some(z.owned()),
             crate::native::SetView::Stream(z) => Some(z.owned()),
@@ -595,7 +595,6 @@ impl ByteStore {
             }
             crate::native::SetView::Overlay(..) => unreachable!(),
         })
-        .unwrap_or_else(|| self.with_value(key, |v| v.map(<[u8]>::to_vec)))
     }
     /// Remove and return a live value. Suitable heap-backed values transfer their
     /// allocation. A disproportionately large packed key is released separately
@@ -616,7 +615,10 @@ impl ByteStore {
         key: &[u8],
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
-        self.take_prepared(self.prepare_write(key), key, validate)
+        // Rejected or missing keys never invoke the callback. Release any
+        // unused captures only after the prepared guard has been dropped.
+        let mut pending = Some(validate);
+        self.take_prepared(self.prepare_write(key), key, |v| pending.take().unwrap()(v))
     }
 
     pub(crate) fn try_take_string(&self, key: &[u8]) -> Option<io::Result<Option<Vec<u8>>>> {
@@ -671,10 +673,10 @@ impl ByteStore {
     }
     /// Set a permanent byte value.
     pub fn set(&self, key: &[u8], val: &[u8]) {
-        self.store_bytes(key, val, None)
+        self.store_bytes_if::<false>(key, val, None);
     }
     pub fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
-        self.store_bytes(key, val, at);
+        self.store_bytes_if::<false>(key, val, at);
         Ok(())
     }
     #[inline]
@@ -683,10 +685,9 @@ impl ByteStore {
         (h, self.shards[id].table.prepare())
     }
 
-    fn store_bytes(&self, key: &[u8], val: &[u8], at: Option<Instant>) {
-        self.store_bytes_if::<false>(key, val, at);
-    }
-
+    // Keep the caller's deadline visible through store_bytes_if so permanent
+    // writes can skip deadline handling in each compact row layout.
+    #[inline(always)]
     pub(crate) fn try_native_put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> bool {
         #[cfg(feature = "search")]
         if self.search.generation() != 0 {
@@ -729,12 +730,6 @@ impl ByteStore {
         );
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
-    #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
-    #[inline]
-    pub(crate) fn route_hash(&self, key: &[u8]) -> (u64, usize) {
-        self.write_route(key)
-    }
-
     #[cfg(feature = "persistence")]
     #[inline]
     fn restore_in_table(
@@ -744,16 +739,12 @@ impl ByteStore {
         key: &[u8],
         value: Option<&[u8]>,
         at: Option<Instant>,
-        no_evict: Option<bool>,
+        no_evict: bool,
     ) {
         match value {
             Some(bytes) => {
                 table.upsert(hash_state, hash, key, bytes, at);
-                if let Some(enabled) = no_evict
-                    && let Some(bucket) = table.find(hash, key)
-                {
-                    table.set_no_evict(bucket, enabled);
-                }
+                table.set_no_evict(table.find(hash, key).expect("restored row"), no_evict);
             }
             None => {
                 if let Some(bucket) = table.find(hash, key) {
@@ -764,12 +755,18 @@ impl ByteStore {
     }
 
     #[cfg(feature = "persistence")]
-    pub(crate) fn restore(&mut self, key: &[u8], value: Option<&[u8]>, at: Option<Instant>) {
+    pub(crate) fn restore(
+        &mut self,
+        key: &[u8],
+        value: Option<&[u8]>,
+        at: Option<Instant>,
+        no_evict: bool,
+    ) {
         self.note_search_catalog(key, value);
         let (hash, shard) = self.write_route(key);
         self.note(&self.shards[shard], key, at);
         let mut table = self.shards[shard].table.get_mut();
-        Self::restore_in_table(&self.hash, &mut table, hash, key, value, at, None);
+        Self::restore_in_table(&self.hash, &mut table, hash, key, value, at, no_evict);
     }
 
     #[cfg(all(feature = "persistence", not(target_family = "wasm")))]
@@ -799,7 +796,7 @@ impl ByteStore {
                                     key,
                                     val,
                                     at,
-                                    Some(no_evict),
+                                    no_evict,
                                 );
                             }
                         }
@@ -807,16 +804,6 @@ impl ByteStore {
                 });
             }
         });
-    }
-    #[cfg(feature = "persistence")]
-    pub(crate) fn restore_no_evict(&mut self, key: &[u8], enabled: bool) -> io::Result<()> {
-        let (hash, shard) = self.write_route(key);
-        let mut table = self.shards[shard].table.get_mut();
-        let bucket = table.find(hash, key).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "metadata lacks a predecessor")
-        })?;
-        table.set_no_evict(bucket, enabled);
-        Ok(())
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_deadline(
@@ -831,7 +818,7 @@ impl ByteStore {
         let bucket = match table.find(hash, key) {
             Some(bucket)
                 if table
-                    .set_deadline_at(bucket)
+                    .bucket_deadline(bucket)
                     .is_none_or(|old| mono < old && at <= old) =>
             {
                 bucket
@@ -846,17 +833,6 @@ impl ByteStore {
         table.set_deadline(bucket, Some(at));
         Ok(())
     }
-    // Promotion of a copied logical vector is not logged. Use the same length
-    // as the resident delta, even if a byte reader supplied the renewal.
-    #[cfg(feature = "persistence")]
-    pub(crate) fn renewal_len(value: &[u8]) -> usize {
-        #[cfg(feature = "vector")]
-        if crate::native::vector::diskann_store::is_vector_image(value) {
-            return 0;
-        }
-        value.len()
-    }
-
     /// A renewal may make any physically retained predecessor live again.
     #[cfg(feature = "persistence")]
     pub(crate) fn restore_renewal(
@@ -865,22 +841,25 @@ impl ByteStore {
         value_len: usize,
         deadline: Option<Option<Instant>>,
         mono: Instant,
+        no_evict: bool,
     ) -> io::Result<bool> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
         let Some(bucket) = table.find(hash, key) else {
             return Ok(false);
         };
-        if table.set_deadline_at(bucket).is_some_and(|at| at <= mono) {
+        if table.bucket_deadline(bucket).is_some_and(|at| at <= mono) {
             return Ok(false);
         }
-        // A deferred vector checkpoint may already include later member edits.
-        // Its serialized length is not the predecessor of this metadata change.
+        // Promotion of a copied vector is not logged. Replay it through the
+        // same decoder as a staged write before accepting its logical length.
         #[cfg(feature = "vector")]
-        let check_len = table.resident_vector(bucket).is_none();
-        #[cfg(not(feature = "vector"))]
-        let check_len = true;
-        if check_len && Self::renewal_len(table.physical_entry(bucket).value) != value_len {
+        if value_len == 0
+            && let Some(vector) = table.prepare_vector(bucket, key, &self.totals)?
+        {
+            table.install_directory(bucket, table::resident::Container::Vector(vector));
+        }
+        if !table.matches_renewal_len(bucket, value_len) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "renewal length mismatch",
@@ -888,6 +867,7 @@ impl ByteStore {
         }
         if let Some(at) = deadline {
             table.set_deadline(bucket, at);
+            table.set_no_evict(bucket, no_evict);
             drop(table);
             self.note(&self.shards[shard], key, at);
         } else {
@@ -950,11 +930,13 @@ impl ByteStore {
         bytes: &[u8],
         expires_at: Option<Instant>,
         mono: Instant,
-    ) -> io::Result<()> {
+    ) -> io::Result<usize> {
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.get_mut();
-        let bucket = match table.locate(hash, key, clock::fixed(&mono)) {
-            Some((bucket, Some(entry))) if entry.expires_at == expires_at => bucket,
+        let (bucket, len) = match table.locate(hash, key, clock::fixed(&mono)) {
+            Some((bucket, Some(entry))) if entry.expires_at == expires_at => {
+                (bucket, entry.value.len())
+            }
             _ => {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -971,7 +953,7 @@ impl ByteStore {
                 io::Error::new(io::ErrorKind::InvalidData, "field redo exceeds value")
             })?;
         field.copy_from_slice(bytes);
-        Ok(())
+        Ok(len)
     }
     pub fn update<R>(
         &self,
@@ -1240,7 +1222,10 @@ impl ByteStore {
         key: &[u8],
         (h, mut guard): (u64, usage::Prepared<'_>),
     ) -> io::Result<bool> {
-        if !guard.needs_external_observation() && !Self::search_metadata_key(key) {
+        if self.lazy_expiry_enabled()
+            && !guard.needs_external_observation()
+            && !Self::search_metadata_key(key)
+        {
             let (live, retired) = guard.take::<false>(h, key);
             drop(guard);
             #[cfg(target_os = "linux")]
@@ -1251,14 +1236,41 @@ impl ByteStore {
             drop(retired);
             return Ok(live.is_some());
         }
-        let Some((bucket, entry)) = guard.locate(h, key, Instant::now) else {
+        self.delete_after(key, (h, guard), || Ok(()))
+    }
+
+    #[cfg(feature = "persistence")]
+    pub(crate) fn delete_committed(
+        &self,
+        key: &[u8],
+        commit: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<bool> {
+        self.delete_after(key, self.prepare_write(key), commit)
+    }
+
+    fn delete_after(
+        &self,
+        key: &[u8],
+        (h, guard): (u64, usage::Prepared<'_>),
+        commit: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<bool> {
+        // Determine the reply at admission. Preserve the tombstone even on
+        // a miss: recovery can observe an earlier clock than this command.
+        let found = guard.find(h, key);
+        let live = found.is_some_and(|b| {
+            guard
+                .bucket_deadline(b)
+                .is_none_or(|at| at > Instant::now())
+        });
+        commit()?;
+        let Some(bucket) = found else {
             return Ok(false);
         };
-        let live = entry.is_some();
-        let mut table = guard.track();
-        if live {
-            table.touch(key);
+        if !live && !self.lazy_expiry_enabled() {
+            return Ok(false);
         }
+        let mut table = guard.track();
+        table.touch(key);
         let retired = table.remove(bucket);
         self.note_search_catalog(key, None);
         drop(table);
@@ -1291,7 +1303,7 @@ impl ByteStore {
         let _reclaim = RECLAIM.then(|| access::ReclaimOnExit(self));
         let (h, id) = self.write_route(key);
         let shard = &self.shards[id];
-        let mut table = shard.table.prepare();
+        let table = shard.table.prepare();
         let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
             return f(None).map(|(_, result)| result);
         };
@@ -1301,7 +1313,23 @@ impl ByteStore {
             (None, _) if reap => (None, None),
             _ => return Ok(result),
         };
-        if entry.is_none() || at.is_some_and(|time| Instant::now() >= time) {
+        let retire = entry.is_none() || at.is_some_and(|time| Instant::now() >= time);
+        self.apply_expiration(table, key, bucket, at, shard, retire, old);
+        Ok(result)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn apply_expiration(
+        &self,
+        mut table: usage::Prepared<'_>,
+        key: &[u8],
+        bucket: table::Bucket,
+        at: Option<Instant>,
+        shard: &Shard,
+        retire: bool,
+        old: Option<Instant>,
+    ) {
+        if retire {
             let mut table = table.track();
             table.touch(key);
             let retired = table.remove(bucket);
@@ -1312,7 +1340,6 @@ impl ByteStore {
             table.update_deadline(bucket, key, at);
             self.note(shard, key, at);
         }
-        Ok(result)
     }
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
@@ -1362,12 +1389,34 @@ impl ByteStore {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
-        let hash = self.hash.hash_bytes(key);
-        let shard = &self.shards[self.shard_id(hash)];
-        Ok(shard
-            .table
-            .prepare()
-            .expire_if(hash, key, at, accept, || self.note(shard, key, at)))
+        self.expire_metadata::<false>(key, at, accept)
+    }
+
+    // Raw expire leaves due deadlines for sweep_budget. Typed updates retire
+    // due rows immediately, matching the durable inspect-and-set contract.
+    pub(crate) fn expire_metadata<const IMMEDIATE: bool>(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<Instant>) -> bool,
+    ) -> io::Result<bool> {
+        let (hash, id) = self.write_route(key);
+        let shard = &self.shards[id];
+        let table = shard.table.prepare();
+        let Some(bucket) = table.find(hash, key) else {
+            return Ok(false);
+        };
+        let old = table.bucket_deadline(bucket);
+        if old.is_some_and(|d| Instant::now() >= d) {
+            return Ok(false);
+        }
+        table.observe_bucket(bucket);
+        if !accept(old) {
+            return Ok(false);
+        }
+        let retire = IMMEDIATE && at.is_some_and(|d| Instant::now() >= d);
+        self.apply_expiration(table, key, bucket, at, shard, retire, old);
+        Ok(true)
     }
     // Keep both write guards through both edits. The caller receives both
     // retired buffers only after the guards have been released.
@@ -1710,10 +1759,15 @@ impl ByteStore {
             },
             |now, i, table, hash| {
                 let bucket = table.find(hash, keys[i].as_ref())?;
-                if table.entry(bucket, clock::cached(now)).is_some() {
+                if table
+                    .bucket_deadline(bucket)
+                    .is_none_or(|at| at > clock::cached(now)())
+                {
                     count += 1;
-                    table.touch(keys[i].as_ref());
+                } else if !self.lazy_expiry_enabled() {
+                    return None;
                 }
+                table.touch(keys[i].as_ref());
                 let old = table.remove(bucket);
                 self.note_search_catalog(keys[i].as_ref(), None);
                 old

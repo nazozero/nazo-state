@@ -219,11 +219,25 @@ impl Probe {
     #[inline]
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
         if let Some(start) = self.start.take() {
-            self.report(args, reply, extra_bytes, start.elapsed());
+            self.report(args, reply, extra_bytes, start.elapsed(), true);
         }
     }
 
-    fn report(&self, args: Args<'_>, reply: &[u8], extra_bytes: usize, duration: Duration) {
+    // The transaction's monitor guard already emitted this child in queue order.
+    pub(crate) fn finish_deferred(mut self, args: Args<'_>, reply: &[u8]) {
+        if let Some(start) = self.start.take() {
+            self.report(args, reply, 0, start.elapsed(), false);
+        }
+    }
+
+    fn report(
+        &self,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_bytes: usize,
+        duration: Duration,
+        monitor: bool,
+    ) {
         let active = ACTIVE.get();
         let rejected = active.is_some_and(|active| {
             active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
@@ -232,7 +246,7 @@ impl Probe {
             CONTEXT.with(|context| {
                 if let Some(context) = context.borrow().as_ref() {
                     let stats = context.stats();
-                    if stats.monitors.active() && !crate::client::monitor::owned(args) {
+                    if monitor && stats.monitors.active() && !crate::client::monitor::owned(args) {
                         stats.monitors.feed(
                             &context.record,
                             args,
@@ -253,12 +267,73 @@ impl Probe {
         }
         ACTIVE.set(self.previous);
     }
+    // MONITOR sees a command at dispatch. Command statistics need the final
+    // reply, even if delivery resumes on another worker after several polls.
+    pub(crate) fn park(mut self, args: Args<'_>) -> Option<Pending> {
+        let start = self.start.take()?;
+        let active = ACTIVE.replace(self.previous)?;
+        if active.rejected {
+            return None;
+        }
+        if monitored() {
+            monitor_event(args, active.database);
+        }
+        Some(Pending {
+            args: crate::resp::OwnedArgs::capture(args, args.payload_bytes()),
+            duration: start.elapsed(),
+            cpu: used_cpu(self.cpu),
+        })
+    }
+
     pub(crate) fn cancel(mut self) {
         if self.start.take().is_some() {
             ACTIVE.set(self.previous);
         }
     }
 }
+pub(crate) struct Pending {
+    args: crate::resp::OwnedArgs,
+    duration: Duration,
+    cpu: Option<u64>,
+}
+
+fn used_cpu(start: Option<cpu::Sample>) -> Option<u64> {
+    let start = start?;
+    Some(cpu::sample()?.micros.saturating_sub(start.micros))
+}
+
+impl Pending {
+    // Never retain a worker's absolute CPU timestamp across a yield.
+    pub(crate) fn resume(&self) -> (Instant, Option<cpu::Sample>) {
+        let start = self.cpu.and_then(|used| {
+            let mut now = cpu::sample()?;
+            now.micros = now.micros.saturating_sub(used);
+            Some(now)
+        });
+        (Instant::now(), start)
+    }
+    pub(crate) fn poll(&mut self, (at, cpu): (Instant, Option<cpu::Sample>), reply: Option<&[u8]>) {
+        self.duration += at.elapsed();
+        if let Some(reply) = reply {
+            CONTEXT.with_borrow(|context| {
+                if let Some(context) = context {
+                    context.stats().record(
+                        &context.record,
+                        self.args.as_args(),
+                        self.duration,
+                        reply,
+                        0,
+                        true,
+                        cpu,
+                    );
+                }
+            });
+        } else {
+            self.cpu = used_cpu(cpu);
+        }
+    }
+}
+
 impl Drop for Probe {
     fn drop(&mut self) {
         if self.start.is_some() {
@@ -457,6 +532,20 @@ struct LocalCounter {
 }
 
 impl LocalCounter {
+    #[inline(always)]
+    fn record_short(&self, flags: u8, elapsed: u64, threshold: u64, count: u64) -> bool {
+        if flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE) != 0 || elapsed >= threshold {
+            return false;
+        }
+        let counter = if flags & OBS_TRACKING != 0 {
+            &self.hist0
+        } else {
+            &self.other_calls
+        };
+        Self::add_relaxed(counter, count);
+        true
+    }
+
     #[inline(always)]
     fn add_relaxed(cell: &AtomicU64, delta: u64) {
         cell.store(cell.load(Relaxed).wrapping_add(delta), Relaxed);
@@ -1057,14 +1146,7 @@ impl Stats {
         };
         let c = shard.fast_counter(cmd.slot());
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0
-            && delta_ticks < ticks_2us.saturating_mul(count)
-        {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, count);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, count);
-            }
+        if c.record_short(flags, delta_ticks, ticks_2us.saturating_mul(count), count) {
             return None;
         }
         self.record_fast_batch_slow(
@@ -1098,14 +1180,7 @@ impl Stats {
         let c = shard.fast_counter(cmd.slot());
         let flags = self.obs_flags.load(Relaxed);
         LocalCounter::add_relaxed(&c.nanos, total_nanos);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0
-            && total_nanos < 2_000_u64.saturating_mul(count)
-        {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, count);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, count);
-            }
+        if c.record_short(flags, total_nanos, 2_000_u64.saturating_mul(count), count) {
             return None;
         }
         self.record_fast_batch_slow(c, cmd.id(), pairs, total_nanos, flags, client, cpu_start)
@@ -1319,12 +1394,7 @@ impl Stats {
             );
         }
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && delta_ticks < ticks_2us {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, 1);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, 1);
-            }
+        if c.record_short(flags, delta_ticks, ticks_2us, 1) {
             return None;
         }
         self.record_fast_slow(
@@ -1369,12 +1439,7 @@ impl Stats {
         }
         let flags = self.obs_flags.load(Relaxed);
         LocalCounter::add_relaxed(&c.nanos, nanos);
-        if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && nanos < 2_000 {
-            if (flags & OBS_TRACKING) != 0 {
-                LocalCounter::add_relaxed(&c.hist0, 1);
-            } else {
-                LocalCounter::add_relaxed(&c.other_calls, 1);
-            }
+        if c.record_short(flags, nanos, 2_000, 1) {
             return None;
         }
         self.record_fast_slow(

@@ -1085,3 +1085,105 @@ fn positional_patterns_reuse_targets_across_documents() {
         assert_eq!(names, BTreeSet::from([b"d:0".to_vec(), b"d:1".to_vec()]));
     }
 }
+
+#[test]
+fn field_masks_constrain_candidates_but_offsets_span_the_document() {
+    let mut schema = index(&[]).schema().clone();
+    schema.fields.push(Field {
+        name: b"body".to_vec(),
+        source: b"body".to_vec(),
+        kind: FieldKind::Text,
+        options: Default::default(),
+    });
+    let idx = populated_index(
+        schema,
+        &[
+            vec![(b"t", b"red gap blue"), (b"body", b"red blue")],
+            vec![(b"t", b"blue red"), (b"body", b"blue")],
+            vec![(b"t", b"red blue"), (b"body", b"other")],
+            vec![(b"t", b"red"), (b"body", b"red blue")],
+            vec![(b"t", b"red gap blue"), (b"body", b"other")],
+        ],
+    );
+    // d:3 lacks a posting in t, and d:4 has no adjacent pair anywhere.
+    assert_eq!(hits(&idx, b"@t:(red blue)", 2), [0, 1, 2, 4]);
+    assert_eq!(hits(&idx, br#"@t:"red blue""#, 2), [0, 1, 2]);
+    assert_eq!(hits(&idx, br#"@body:"red blue""#, 2), [0, 3]);
+    assert_eq!(
+        hits(&idx, br#"@t:(red blue)=>{$slop:0;$inorder:true}"#, 2),
+        [0, 1, 2]
+    );
+}
+
+#[test]
+fn exact_separators_match_redis_across_text_columns() {
+    let mut schema = index(&[]).schema().clone();
+    for name in [b"u".as_slice(), b"text,field"] {
+        schema.fields.push(Field {
+            name: name.to_vec(),
+            source: name.to_vec(),
+            kind: FieldKind::Text,
+            options: FieldOptions {
+                nostem: true,
+                ..Default::default()
+            },
+        });
+    }
+    // Redis 8.12's lexer fixture. In d:2 the exact pair starts in u and
+    // ends in text,field. The same terms also occur in t in reverse order.
+    let idx = populated_index(
+        schema,
+        &[
+            vec![
+                (b"t", b"hello world"),
+                (b"u", b"hello"),
+                (b"text,field", b"hello world"),
+            ],
+            vec![
+                (b"t", b"hello gap world"),
+                (b"u", b"world"),
+                (b"text,field", b"hello gap world"),
+            ],
+            vec![
+                (b"t", b"world hello"),
+                (b"u", b"hello"),
+                (b"text,field", b"world hello"),
+            ],
+        ],
+    );
+    for dialect in 1..=4 {
+        assert_eq!(hits(&idx, br#"@t:"hello,world""#, dialect), [0, 2]);
+        if dialect == 1 {
+            assert_eq!(hits(&idx, b"@t:'hello,world'", dialect), [0, 1, 2]);
+        } else {
+            assert_eq!(hits(&idx, b"@t:'hello,world'", dialect), [0, 2]);
+        }
+    }
+}
+
+#[test]
+fn positional_failure_stops_before_the_next_candidate() {
+    let idx = index(&[b"red blue", b"red blue", b"red blue"]);
+    let mut evaluation = Evaluation {
+        index: &idx,
+        options: QueryOptions {
+            dialect: 2,
+            ..Default::default()
+        },
+        scoring: Vec::new(),
+        prefix_expansions_limited: false,
+        positional_work: 16 * 1024 * 1024,
+        postings_read: 0,
+    };
+    let terms = [b"red".as_slice(), b"blue"].map(|raw| Term {
+        raw,
+        kind: TermKind::Word,
+        source: TermSource::Query,
+    });
+    let error = evaluation.phrase(&terms, None, true, 0).err().unwrap();
+    assert!(error.to_string().contains("Positional query work limit"));
+    assert_eq!(
+        evaluation.positional_work,
+        16 * 1024 * 1024 + b"red".len() + 1
+    );
+}

@@ -386,7 +386,7 @@ fn pause_write_and_all_linearizability_under_fast_path_contention() {
             let waiting = || {
                 records[..blocked]
                     .iter()
-                    .all(|record| record.get().unwrap().waiting.load(Ordering::Acquire))
+                    .all(|record| record.get().unwrap().waiting())
             };
             wait_for_progress(|| {
                 waiting() && (all || (counts()[2] > start[2] + 1 && counts()[3] > start[3] + 1))
@@ -464,7 +464,7 @@ fn membarrier_expedited_failure_downgrades_safely() {
             !crate::client::pause::membarrier_enabled(),
             "runtime expedited failure must permanently downgrade membarrier mode"
         );
-        wait_for_progress(|| record.get().unwrap().waiting.load(Ordering::Acquire));
+        wait_for_progress(|| record.get().unwrap().waiting());
         let w0 = writes.load(Ordering::Acquire);
         std::thread::sleep(Duration::from_millis(8));
         let w1 = writes.load(Ordering::Acquire);

@@ -133,19 +133,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     }
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
         #[cfg(feature = "fixed-clock")]
-        let clock = crate::FixedClock::shared();
-        #[cfg(feature = "fixed-clock")]
-        let (wall, mono) = clock.sample().ok_or_else(|| invalid("clock range"))?;
+        {
+            Self::open_with_shards_and_clock(path, shards, crate::FixedClock::shared())
+        }
         #[cfg(not(feature = "fixed-clock"))]
-        let (wall, mono) = (SystemTime::now(), Instant::now());
-        Self::open_at(
-            path.as_ref(),
-            shards,
-            wall,
-            mono,
-            #[cfg(feature = "fixed-clock")]
-            Some(clock),
-        )
+        {
+            Self::open_at(path.as_ref(), shards, SystemTime::now(), Instant::now())
+        }
     }
     #[cfg(feature = "fixed-clock")]
     pub fn open_with_shards_and_clock(
@@ -164,7 +158,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         #[cfg(feature = "fixed-clock")] clock: Option<crate::FixedClock>,
     ) -> io::Result<Self> {
         let mut inner = ByteStore::new(shards);
-        let fixed_dir = path.join(".nazo-fixed");
+        let fixed_dir = path.join(crate::journal::fixed::DIR);
         let mut replay = Recovery::new(&mut inner, Some(&fixed_dir), wall, mono);
         let (path, lock) = crate::journal::lock_directory(path)?;
         let raw = Journal::open_locked(path, lock, |file| replay.ordinary(file))?;
@@ -299,9 +293,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.healthy()?;
+        let mut pending = Some(read);
         self.inner.read_entry(key, |entry| {
             self.healthy()?;
-            Ok(read(entry))
+            Ok(pending.take().unwrap()(entry))
         })
     }
     pub fn read_entry_at<R>(
@@ -311,9 +306,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.healthy()?;
+        let mut pending = Some(read);
         self.inner.read_entry_at(key, at, |entry| {
             self.healthy()?;
-            Ok(read(entry))
+            Ok(pending.take().unwrap()(entry))
         })
     }
     /// Pure presence probe used by routing and control operations.
@@ -323,9 +319,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         at: Instant,
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
+        let mut pending = Some(read);
         self.inner.read_entry_no_expire_at(key, at, |entry| {
             self.healthy()?;
-            Ok(read(entry))
+            Ok(pending.take().unwrap()(entry))
         })
     }
     pub fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
@@ -415,6 +412,24 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     ) -> io::Result<()> {
         self.healthy()?;
         self.inner.visit_live_rows(visit)
+    }
+    #[doc(hidden)]
+    pub fn visit_live_keys(
+        &self,
+        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.visit_live_keys(visit)
+    }
+    #[doc(hidden)]
+    pub fn scan_keys_only(
+        &self,
+        cursor: u64,
+        count: usize,
+        visit: impl FnMut(&[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.healthy()?;
+        self.inner.scan_keys_only(cursor, count, visit)
     }
     #[doc(hidden)]
     pub fn scan_keys(

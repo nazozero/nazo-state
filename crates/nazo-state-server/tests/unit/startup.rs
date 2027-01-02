@@ -1,5 +1,19 @@
 use super::*;
 
+fn initial_options<'a>(
+    initial: &mut config::Initial,
+    options: &'a [OsString],
+) -> Result<BTreeMap<&'a str, &'a [OsString]>, String> {
+    parse_options(
+        options,
+        initial,
+        &mut diagnostics::Options::default(),
+        &mut memory_controls::Options::default(),
+        #[cfg(feature = "replication")]
+        &mut true,
+    )
+}
+
 #[test]
 fn address_directory_and_limit_are_independently_optional() {
     assert_eq!(DEFAULT_ADDRESS.to_string(), "127.0.0.1:6379");
@@ -32,9 +46,8 @@ fn address_directory_and_limit_are_independently_optional() {
         );
         assert_eq!(launch.wal_dir, directory.map(PathBuf::from));
         let mut initial = config::Initial::default();
-        take_initial_options(&mut initial, &mut options).unwrap();
+        assert!(initial_options(&mut initial, &options).unwrap().is_empty());
         assert_eq!(initial.max_clients, limit);
-        assert!(options.is_empty());
     }
 }
 
@@ -84,17 +97,17 @@ fn initial_options_respect_units_and_value_boundaries() {
         ("bitmap-default-roaring", "NO", "yes", "1"),
     ] {
         for value in [min, max, invalid] {
-            let mut options = vec![format!("--{name}").into(), value.into()];
-            let result = take_initial_options(&mut config::Initial::default(), &mut options);
+            let options = [format!("--{name}").into(), value.into()];
+            let result = initial_options(&mut config::Initial::default(), &options);
             assert_eq!(result.is_ok(), value != invalid, "{name} {value}");
-            if result.is_ok() {
+            if let Ok(options) = result {
                 assert!(options.is_empty(), "{name} {value}");
             }
         }
     }
     for name in ["--proto-max-bulk-len", "--client-query-buffer-limit"] {
-        let mut options = vec![name.into(), "4gb".into()];
-        let result = take_initial_options(&mut config::Initial::default(), &mut options);
+        let options = [name.into(), "4gb".into()];
+        let result = initial_options(&mut config::Initial::default(), &options);
         assert_eq!(result.is_ok(), usize::BITS >= 64);
     }
 }
@@ -102,7 +115,7 @@ fn initial_options_respect_units_and_value_boundaries() {
 #[test]
 fn initial_options_skip_values_and_leave_other_parsers_their_arguments() {
     let mut initial = config::Initial::default();
-    let mut options = [
+    let options = [
         "--replicaof",
         "--timeout",
         "6379",
@@ -110,12 +123,12 @@ fn initial_options_skip_values_and_leave_other_parsers_their_arguments() {
         "--timeout",
         "42",
     ]
-    .map(std::ffi::OsString::from)
-    .to_vec();
-    take_initial_options(&mut initial, &mut options).unwrap();
+    .map(OsString::from);
+    let pending = initial_options(&mut initial, &options).unwrap();
     assert_eq!(initial.timeout, 42);
-    assert_eq!(options, ["--replicaof", "--timeout", "6379", "--sentinel"]);
-    for mut options in [
+    assert_eq!(pending["replicaof"], ["--timeout", "6379"]);
+    assert!(pending["sentinel"].is_empty());
+    for options in [
         vec!["--timeout".into()],
         vec![
             "--timeout".into(),
@@ -124,7 +137,95 @@ fn initial_options_skip_values_and_leave_other_parsers_their_arguments() {
             "2".into(),
         ],
     ] {
-        assert!(take_initial_options(&mut initial, &mut options).is_err());
+        assert!(initial_options(&mut initial, &options).is_err());
+    }
+}
+
+#[test]
+fn flags_in_paths_and_replica_hosts_are_not_reparsed() {
+    for flag in [
+        "--sentinel",
+        "--maxmemory",
+        "--slowlog-max-len",
+        "--cluster-port",
+        "--enable-debug-command",
+        "--databases",
+        "--replica-serve-stale-data",
+        "--tls-key-file",
+        "--dir",
+    ] {
+        let mut args = [
+            "--cluster-config-file",
+            flag,
+            "--sentinel-config-file",
+            flag,
+            "--replicaof",
+            flag,
+            "6379",
+            "--dbfilename",
+            flag,
+            "--timeout",
+            "8",
+        ]
+        .map(OsString::from)
+        .to_vec();
+        #[cfg(feature = "tls")]
+        crate::tls::configure(&mut args).unwrap();
+        persistence::arguments(&mut args).unwrap();
+        let mut initial = config::Initial::default();
+        let pending = initial_options(&mut initial, &args).unwrap();
+        assert_eq!(pending.len(), 3);
+        assert_eq!(pending["cluster-config-file"], [flag]);
+        assert_eq!(pending["sentinel-config-file"], [flag]);
+        assert_eq!(pending["replicaof"], [flag, "6379"]);
+        assert_eq!(initial.timeout, 8);
+    }
+}
+
+#[test]
+fn repeatable_policies_apply_in_order_but_single_options_reject_duplicates() {
+    let args = [
+        "--maxmemory",
+        "256",
+        "--slowlog-max-len",
+        "8",
+        "--maxmemory",
+        "512",
+        "--slowlog-max-len",
+        "16",
+        #[cfg(feature = "replication")]
+        "--replica-serve-stale-data",
+        #[cfg(feature = "replication")]
+        "yes",
+        #[cfg(feature = "replication")]
+        "--slave-serve-stale-data",
+        #[cfg(feature = "replication")]
+        "no",
+    ]
+    .map(OsString::from);
+    let mut initial = config::Initial::default();
+    let mut diagnostics = diagnostics::Options::default();
+    let mut memory = memory_controls::Options::default();
+    #[cfg(feature = "replication")]
+    let mut serve_stale = true;
+    let pending = parse_options(
+        &args,
+        &mut initial,
+        &mut diagnostics,
+        &mut memory,
+        #[cfg(feature = "replication")]
+        &mut serve_stale,
+    )
+    .unwrap();
+    assert!(pending.is_empty());
+    assert_eq!(memory.limit, 512);
+    assert_eq!(diagnostics.slow_len, 16);
+    #[cfg(feature = "replication")]
+    assert!(!serve_stale);
+
+    for duplicate in ["--cluster-enabled", "--enable-debug-command", "--databases"] {
+        let args = [duplicate, "yes", duplicate, "no"].map(OsString::from);
+        assert!(initial_options(&mut initial, &args).is_err());
     }
 }
 

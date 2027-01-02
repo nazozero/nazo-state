@@ -14,13 +14,7 @@ use std::{
 
 pub(super) type Aliases = BTreeMap<Vec<u8>, Vec<u8>>;
 pub(super) type Dictionaries = BTreeMap<Vec<u8>, BTreeSet<Vec<u8>>>;
-#[derive(Default, serde::Deserialize)]
-struct Stored(
-    Vec<(Vec<u8>, Schema)>,
-    Vec<(Vec<u8>, Vec<u8>)>,
-    Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>,
-    u64,
-);
+use order::Stored;
 
 static IDENTITY: AtomicU64 = AtomicU64::new(0);
 
@@ -67,9 +61,7 @@ struct Idle {
 }
 impl Idle {
     fn reset(&mut self) {
-        self.deadline = Instant::now().checked_add(Duration::from_millis(
-            self.seconds.wrapping_mul(1000).max(0) as u64,
-        ));
+        self.deadline = Instant::now().checked_add(Duration::from_secs(self.seconds.max(0) as u64));
     }
 }
 
@@ -87,7 +79,7 @@ impl State {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
-            let Stored(schemas, aliases, dictionaries, epoch) = image
+            let Stored(schemas, aliases, dictionaries, epoch): Stored = image
                 .as_deref()
                 .map(serde_json::from_slice)
                 .transpose()

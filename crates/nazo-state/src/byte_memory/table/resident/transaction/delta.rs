@@ -149,7 +149,7 @@ impl ContainerDelta {
 impl ByteStore {
     // Keep the member delta through WAL acceptance. Only a compact predecessor
     // needs its small encoded replacement constructed for publication.
-    pub(in crate::byte_memory) fn prepare_compact_edit(
+    pub(in crate::byte_memory) fn prepare_container_edit(
         &self,
         t: &Table,
         b: Option<Bucket>,
@@ -157,15 +157,18 @@ impl ByteStore {
         temp: Option<&mut NativeSet>,
         edit: &mut crate::TransactionEdit,
     ) -> bool {
-        if let (Some(small), crate::TransactionEdit::ContainerDelta(d)) = (temp, &*edit) {
+        if let crate::TransactionEdit::Access(word) = *edit {
+            if let Some(bucket) = b {
+                t.set_access_word(bucket, word);
+            }
+            return false;
+        }
+        let crate::TransactionEdit::ContainerDelta(d) = &*edit else {
+            return true;
+        };
+        if let Some(small) = temp {
             if d.timed {
                 self.note_subexpiry(key);
-            }
-            if !d.changed {
-                if let Some(word) = d.access {
-                    t.set_access_word(b.expect("live compact set"), word);
-                }
-                return false;
             }
             for op in d.members() {
                 small.apply_state(&op.member, op.state);
@@ -269,10 +272,8 @@ impl ByteStore {
             }
             old = t.apply_members(b, d.members());
         }
-        if d.changed {
-            t.modified(b);
-            t.touch(key);
-        }
+        t.modified(b);
+        t.touch(key);
         if let Some(word) = d.access {
             t.set_access_word(b, word);
         }
@@ -287,13 +288,19 @@ impl Overlay<'_> {
         if v.replaced.get() {
             return Ok(None);
         }
+        if !v.changed.get() {
+            return Ok(if v.count.get() == 0 {
+                None
+            } else {
+                v.access
+                    .as_ref()
+                    .and_then(crate::AccessState::changed_word)
+                    .map(TransactionEdit::Access)
+            });
+        }
         let access = v.access.as_ref().map(|a| a.word());
-        let changed = v.changed.get();
         let deadline = v.deadline.get();
         let edits = v.edits.borrow();
-        if !changed && (access.is_none() || v.count.get() == 0) {
-            return Ok(None);
-        }
         if v.count.get() == 0 {
             Ok(Some(Change::Delete.into()))
         } else if v.reset.get().is_some() || v.base.count() == 0 {
@@ -335,7 +342,6 @@ impl Overlay<'_> {
                     len: base.canonical_len(),
                     count: base.count(),
                     terms: base.terms.as_ref().map_or(0, |t| t.items.len()),
-                    changed,
                     access,
                 },
             ))))

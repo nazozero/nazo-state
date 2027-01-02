@@ -279,9 +279,9 @@ pub(super) fn run(
     let mut returned = 0;
     let stop = cursor.saturating_add(limit);
     let mut emit = |k: &[u8], v: &[u8], score: Option<f64>| {
-        if pattern
-            .as_ref()
-            .is_some_and(|p| !super::scan::member_matches(p, k))
+        let mut work = super::scan::MATCH_WORK;
+        if let Some(pattern) = &pattern
+            && !super::scan::matches(pattern, k, &mut work)?
         {
             return Ok(());
         }
@@ -319,13 +319,9 @@ pub(super) fn run(
         // Sets have no rank seek. Keep only this page in one byte buffer.
         let mut page = Vec::new();
         let mut ends = Vec::new();
-        let mut position = 0;
-        let total = db.visit_smembers(a.at(1), |key| {
-            if (cursor..stop).contains(&position) {
-                page.extend_from_slice(key);
-                ends.push(page.len());
-            }
-            position += 1;
+        let more = db.visit_smembers_page(a.at(1), cursor, stop, |key| {
+            page.extend_from_slice(key);
+            ends.push(page.len());
             Ok(())
         })?;
         let mut start = 0;
@@ -333,7 +329,7 @@ pub(super) fn run(
             emit(&page[start..end], &[], None)?;
             start = end;
         }
-        total > stop
+        more
     };
     count(out, b'*', 2);
     let next = if more { stop } else { 0 };

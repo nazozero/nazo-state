@@ -1,7 +1,7 @@
 """Compare Redis 8.12 EVAL and EVALSHA inside queued transactions."""
 from contextlib import closing
 
-from compat_support import compare_modes
+from compat_support import compare_modes, record_replies
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -15,17 +15,13 @@ error('bounded oracle exception')"""
 def exercise(port, version):
     cases = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as other:
-        def row(label, *args):
-            result = client.request(*args)
-            cases.append((label, result))
-            return result
+        row = record_replies(client, cases)
 
         row("begin transaction", "MULTI")
         row("queue ordinary SET", "SET", "multi:input", "before")
         row("queue script writing before error", "EVAL", PREFIX, 2, "multi:input", "multi:output")
         row("queue read of script result", "GET", "multi:output")
-        cases.append(("other client cannot see queued writes", other.request(
-            "MGET", "multi:input", "multi:output")))
+        row("other client cannot see queued writes", "MGET", "multi:input", "multi:output", conn=other)
         result = client.request("EXEC")
         if result[0] == "*" and result[1]:
             for reply in result[1]:
@@ -58,8 +54,7 @@ def exercise(port, version):
         row("begin watched transaction", "MULTI")
         row("queue write to different key", "EVAL", "return redis.call('SET',KEYS[1],'bad')",
             1, "multi:unwritten")
-        cases.append(("competing writer invalidates WATCH", other.request(
-            "SET", "multi:watch", "external")))
+        row("competing writer invalidates WATCH", "SET", "multi:watch", "external", conn=other)
         row("WATCH invalidation prevents the script", "EXEC")
         row("aborted script never wrote", "GET", "multi:unwritten")
 

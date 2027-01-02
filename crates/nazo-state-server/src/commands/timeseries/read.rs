@@ -1,18 +1,28 @@
+use super::super::Aggregate;
 use super::{
     Args, Engine, RespVersion, Sample, Selection, TimeSeries, bound, count, emit_rows, eq, int,
     invalid, io, numeric, resp,
 };
-use std::collections::BTreeMap;
+
+#[derive(Clone, Copy)]
+enum Cursor {
+    At(u64),
+    Last { exclusive: bool },
+}
 
 #[derive(Clone, Copy)]
 pub(crate) struct Read {
-    pub(crate) cursor: u64,
+    cursor: Cursor,
     pub(crate) min: u64,
     pub(crate) max: Option<u64>,
     pub(crate) block: Option<u64>,
 }
 impl Read {
-    pub(crate) fn parse(engine: &impl Engine, a: Args<'_>) -> io::Result<Self> {
+    pub(crate) fn blocking(a: Args<'_>) -> bool {
+        a.len() >= 3 && a.tail(3).any(|p| eq(p, b"BLOCK"))
+    }
+
+    pub(crate) fn parse(a: Args<'_>) -> io::Result<Self> {
         let wrong = || {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -23,7 +33,7 @@ impl Read {
             return Err(wrong());
         }
         let mut read = Self {
-            cursor: 0,
+            cursor: Cursor::At(0),
             min: 1,
             max: None,
             block: None,
@@ -54,22 +64,18 @@ impl Read {
             return Err(invalid("TSDB: BLOCK min_count must be <= MAX_COUNT"));
         }
         read.cursor = match a.at(2) {
-            b"-" => 0,
-            b"+" | b"$" => engine.get(a.at(1), |value| -> io::Result<u64> {
-                let Some(value) = value else { return Ok(0) };
-                let view = TimeSeries::open(value).map_err(|_| {
-                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
-                })?;
-                Ok(view
-                    .last
-                    .map_or(0, |s| s.0.saturating_add(u64::from(a.at(2) == b"$"))))
-            })??,
-            raw => super::super::integer(raw).map_err(|_| invalid("TSDB: invalid timestamp"))?,
+            b"-" => Cursor::At(0),
+            b"+" | b"$" => Cursor::Last {
+                exclusive: a.at(2) == b"$",
+            },
+            raw => Cursor::At(
+                super::super::integer(raw).map_err(|_| invalid("TSDB: invalid timestamp"))?,
+            ),
         };
         Ok(read)
     }
     pub(crate) fn render(
-        self,
+        &mut self,
         engine: &impl Engine,
         key: &[u8],
         flush: bool,
@@ -78,11 +84,28 @@ impl Read {
     ) -> io::Result<bool> {
         engine.get(key, |value| -> io::Result<bool> {
             let mut rows = Vec::new();
-            if let Some(value) = value {
-                let view = TimeSeries::open(value).map_err(|_| {
-                    invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
-                })?;
-                let floor = self.cursor.max(view.cutoff());
+            let view = value
+                .map(|value| {
+                    TimeSeries::open(value).map_err(|_| {
+                        invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
+                    })
+                })
+                .transpose()?;
+            // Resolve $ and + against the first read. Later polls must keep
+            // the same lower bound, including when the key was absent.
+            let cursor = match self.cursor {
+                Cursor::At(t) => t,
+                Cursor::Last { exclusive } => {
+                    let t = view
+                        .as_ref()
+                        .and_then(|view| view.last)
+                        .map_or(0, |s| s.0.saturating_add(u64::from(exclusive)));
+                    self.cursor = Cursor::At(t);
+                    t
+                }
+            };
+            if let Some(view) = view {
+                let floor = cursor.max(view.cutoff());
                 for row in view.samples() {
                     let row = row?;
                     if row.0 < floor {
@@ -149,12 +172,25 @@ pub(super) fn nrange(
         Selection::parse_options(&options, lo, hi)?
     };
     let mut extra = Vec::<Vec<u8>>::new();
+    let mut observed = 0;
     loop {
         let keys: Vec<_> = a
             .tail(2)
             .take(n)
             .chain(extra.iter().map(Vec::as_slice))
             .collect();
+        // A larger snapshot re-reads every explicit key. With LFU, count
+        // only newly discovered sources, then fetch the whole snapshot
+        // without counting existing keys again.
+        let _retry = if observed != 0
+            && !nazo_state::AccessNoTouch::is_active()
+            && engine.access_config().mode == nazo_state::AccessMode::Lfu
+        {
+            engine.count_existing(&keys[observed..])?;
+            Some(nazo_state::AccessNoTouch::enter())
+        } else {
+            None
+        };
         let more = engine.read_many_dyn(&keys, |values| -> io::Result<Vec<Vec<u8>>> {
             let mut views = values[..n]
                 .iter()
@@ -162,30 +198,22 @@ pub(super) fn nrange(
                     TimeSeries::open(v.ok_or_else(|| invalid("ERR TSDB: the key does not exist"))?)
                 })
                 .collect::<io::Result<Vec<_>>>()?;
-            let mut more = Vec::new();
+            let mut missing = smallvec::SmallVec::<[&[u8]; 4]>::new();
             for (index, view) in views.iter_mut().enumerate() {
                 if selection.latest
                     && let Some(source) = view.meta.source
                 {
                     if let Some(pos) = keys.iter().position(|k| *k == source) {
-                        view.meta.latest =
-                            values[pos]
-                                .map(TimeSeries::open)
-                                .transpose()?
-                                .and_then(|s| {
-                                    s.meta
-                                        .rules
-                                        .iter()
-                                        .find(|r| r.dest == keys[index])
-                                        .and_then(|r| r.latest())
-                                });
+                        view.reconcile_source(keys[index], values[pos])?;
                     } else {
-                        more.push(source.to_vec());
+                        missing.push(source);
                     }
                 }
             }
-            if !more.is_empty() {
-                return Ok(more);
+            if !missing.is_empty() {
+                missing.sort_unstable();
+                missing.dedup();
+                return Ok(missing.into_iter().map(<[u8]>::to_vec).collect());
             }
             let mut columns = Vec::new();
             let mut names = names.iter();
@@ -195,55 +223,83 @@ pub(super) fn nrange(
                 } else {
                     names.next().map(Vec::as_slice)
                 };
-                columns.extend(selection.columns(view, lo, hi, name)?);
+                columns.extend(selection.columns(view, lo, hi, name, reverse)?);
             }
-            let rows = aligned(&columns);
-            emit_aligned(out, &rows, reverse, selection.count, true, v)?;
-            Ok(more)
+            emit_aligned(out, &mut columns, reverse, selection.count, true, v)?;
+            Ok(Vec::new())
         })??;
         if more.is_empty() {
             return Ok(());
         }
+        observed = keys.len();
         extra.extend(more);
     }
 }
-pub(super) fn aligned(columns: &[Vec<Sample>]) -> BTreeMap<u64, Vec<f64>> {
-    let mut rows = BTreeMap::new();
-    for (i, col) in columns.iter().enumerate() {
-        for &(t, value) in col {
-            rows.entry(t)
-                .or_insert_with(|| vec![f64::NAN; columns.len()])[i] = value;
-        }
-    }
-    rows
-}
+/// Merge only the requested rows. A later sample at the same time replaces
+/// its predecessor, including LATEST and clamped aggregation timestamps.
 pub(super) fn emit_aligned(
     out: &mut Vec<u8>,
-    rows: &BTreeMap<u64, Vec<f64>>,
+    columns: &mut [Vec<Sample>],
     rev: bool,
     limit: Option<usize>,
     nested: bool,
     v: RespVersion,
 ) -> io::Result<()> {
-    let limit = limit.unwrap_or(usize::MAX).min(rows.len());
-    count(out, b'*', limit);
-    let iter: Box<dyn Iterator<Item = (&u64, &Vec<f64>)>> = if rev {
-        Box::new(rows.iter().rev())
-    } else {
-        Box::new(rows.iter())
+    for column in columns.iter_mut() {
+        if !column.is_sorted_by_key(|s| s.0) {
+            column.sort_by_key(|s| s.0);
+        }
+        column.dedup_by(|later, earlier| {
+            if later.0 == earlier.0 {
+                earlier.1 = later.1;
+                true
+            } else {
+                false
+            }
+        });
+    }
+    let mut remaining: Vec<_> = columns.iter().map(Vec::as_slice).collect();
+    let next = |column: &[Sample]| {
+        if rev {
+            column.last().copied()
+        } else {
+            column.first().copied()
+        }
     };
-    for (&t, values) in iter.take(limit) {
-        count(out, b'*', if nested { 2 } else { 1 + values.len() });
-        int(out, t as i64);
+    let reply = Aggregate::new(out, b'*');
+    let mut emitted = 0;
+    while emitted < limit.unwrap_or(usize::MAX) {
+        let heads = remaining.iter().filter_map(|c| next(c).map(|s| s.0));
+        let Some(t) = (if rev { heads.max() } else { heads.min() }) else {
+            break;
+        };
+        count(
+            reply.out,
+            b'*',
+            if nested { 2 } else { 1 + remaining.len() },
+        );
+        int(reply.out, t as i64);
         if nested {
-            count(out, b'*', values.len());
+            count(reply.out, b'*', remaining.len());
         }
-        for value in values {
-            numeric(out, *value, v);
+        for column in &mut remaining {
+            let value = match next(column) {
+                Some((time, value)) if time == t => {
+                    *column = if rev {
+                        &column[..column.len() - 1]
+                    } else {
+                        &column[1..]
+                    };
+                    value
+                }
+                _ => f64::NAN,
+            };
+            numeric(reply.out, value, v);
         }
-        if out.len() > resp::MAX_FRAME {
+        if reply.out.len() > resp::MAX_FRAME {
             return Err(invalid("ERR reply exceeds service limit"));
         }
+        emitted += 1;
     }
-    Ok(())
+    reply.finish(emitted)
 }

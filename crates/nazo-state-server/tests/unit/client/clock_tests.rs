@@ -28,9 +28,9 @@ fn delayed_clock_samples_preserve_idle_timeout_boundaries() {
     assert!(!registry.idle_expired(&client, 1));
     registry.tick(origin + Duration::from_millis(3_202));
     assert!(registry.idle_expired(&client, 1));
-    client.waiting.store(true, Ordering::Release);
+    client.wait_state.store(super::INTERNAL, Ordering::Release);
     assert!(!registry.idle_expired(&client, 1));
-    client.waiting.store(false, Ordering::Release);
+    client.finish_wait();
     assert!(registry.idle_expired(&client, 1));
     assert!(!registry.idle_expired(&client, 0));
 }

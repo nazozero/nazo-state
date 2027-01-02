@@ -1207,3 +1207,191 @@ fn time_series_aggregate_agrees_with_rules_across_overflow_and_gaps() -> io::Res
     assert_eq!(weighted_average(&[(0, 1e30), (1, 3.)], 1, 2, 1, 1), 3.);
     Ok(())
 }
+
+#[cfg(feature = "timeseries")]
+#[test]
+fn compaction_corrections_recompute_from_the_retained_source_bucket() -> io::Result<()> {
+    use timeseries::{Duplicate, SeriesOptions, SeriesWrite};
+    for compressed in [false, true] {
+        let db = Native::new(ByteStore::new(2));
+        let options = SeriesOptions {
+            compressed: Some(compressed),
+            ..Default::default()
+        };
+        db.ts_configure(b"d", &options, true)?;
+        let add = |sample| {
+            db.ts_add(
+                b"s",
+                sample,
+                &options,
+                Some(Duplicate::Last),
+                SeriesWrite::Add,
+            )
+        };
+        add((1, 100.))?;
+        db.ts_rule(b"s", b"d", Some((b"sum", 10, 0)))?;
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, None);
+        add((3, 5.))?;
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((0, 5.)));
+        add((3, 6.))?;
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((0, 106.)));
+        add((11, 1.))?;
+        let sealed = || db.ts_read(b"d", |v| v.samples().collect::<io::Result<Vec<_>>>());
+        assert_eq!(sealed()?, [(0, 106.)]);
+        add((3, 7.))?;
+        assert_eq!(sealed()?, [(0, 107.)]);
+        add((1, 50.))?;
+        assert_eq!(sealed()?, [(0, 57.)]);
+        db.ts_del(b"s", 3, 3)?;
+        assert_eq!(sealed()?, [(0, 50.)]);
+        db.ts_del(b"s", 1, 1)?;
+        assert!(sealed()?.is_empty());
+        assert_eq!(db.ts_read(b"d", |v| Ok(v.meta.latest))?, Some((10, 1.)));
+    }
+    Ok(())
+}
+
+#[test]
+fn fixed_width_writes_preserve_escaping_deadlines_and_array_rows() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    db.set(b"s", b"abcd")?;
+    store.native_expire(b"s", Some(deadline))?;
+    assert_eq!(db.setrange(b"s", 0, &[ESC])?, 4);
+    assert_eq!(db.setrange(b"s", 1, b"xy")?, 4);
+    assert_eq!(db.get(b"s")?.unwrap(), [ESC, b'x', b'y', b'd']);
+    assert_eq!(db.setrange(b"s", 0, b"a")?, 4);
+    assert_eq!(db.setrange(b"s", 2, b"z")?, 4);
+    assert_eq!(db.setrange(b"s", usize::MAX, b"")?, 4);
+    assert!(db.setrange(b"s", usize::MAX, b"z").is_err());
+    assert_eq!(db.get(b"s")?.unwrap(), b"axzd");
+    assert_eq!(store.expiration(b"s"), Some(Some(deadline)));
+    assert!(!db.arseek(b"a", 0)?);
+    assert!(db.arseek(b"s", 0).is_err());
+    db.arset(b"a", 50, &[b"v"])?;
+    store.native_expire(b"a", Some(deadline))?;
+    for next in [0, 1, 10_000, 0] {
+        assert!(db.arseek(b"a", next)?);
+        assert_eq!(db.arinsert(b"a", &[b"x"])?, next);
+    }
+    assert_eq!(store.expiration(b"a"), Some(Some(deadline)));
+    Ok(())
+}
+
+#[test]
+fn retries_observe_each_live_key_once() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    store.configure_access(crate::AccessConfig {
+        mode: crate::AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let memory = store.native_memory().unwrap();
+    let frequency = |key: &[u8]| memory.key_memory(key).map(|row| row.unwrap().frequency);
+    db.zadd(b"x", b"a", 1.)?;
+    db.zadd(b"y", b"b", 2.)?;
+    let y = frequency(b"y")?;
+    assert_eq!(db.zmpop(&[b"x", b"y"], 1, false)?.unwrap().0, b"x");
+    assert_eq!(frequency(b"y")?, y);
+
+    for multi in [true, false] {
+        let raw = encode_hash_expirations([
+            (b"a".as_slice(), b"1".as_slice(), Some(1)),
+            (b"b", b"2", None),
+        ])?;
+        store.native_update(b"h", |_| (raw, ()))?;
+        let h = frequency(b"h")?;
+        if multi {
+            db.hread_fields(b"h", &[b"a", b"b"], |fields| {
+                assert_eq!(fields, [None, Some(b"2".as_slice())])
+            })?;
+        } else {
+            assert!(!db.hexists(b"h", b"a")?);
+        }
+        assert_eq!(frequency(b"h")?, h + 1);
+    }
+    #[cfg(feature = "probabilistic")]
+    {
+        use probabilistic::{Digest, Sketch};
+        let mut digest = Digest::new(100)?;
+        digest.add(3., 1)?;
+        db.sketch_create(b"t", Sketch::Digest(digest))?;
+        let t = frequency(b"t")?;
+        for i in 1..=2 {
+            assert_eq!(db.digest_read(b"t", |d| Ok(d.size()))?, 1);
+            assert_eq!(frequency(b"t")?, t + i);
+        }
+    }
+    #[cfg(feature = "timeseries")]
+    {
+        use timeseries::{SeriesOptions, SeriesWrite};
+        let options = SeriesOptions::default();
+        db.ts_configure(b"s", &options, true)?;
+        db.ts_configure(b"d", &options, true)?;
+        db.ts_rule(b"s", b"d", Some((b"sum", 10, 0)))?;
+        let s = frequency(b"s")?;
+        let d = frequency(b"d")?;
+        db.ts_add(b"s", (3, 5.), &options, None, SeriesWrite::Existing)?;
+        assert_eq!(frequency(b"s")?, s + 1);
+        assert_eq!(frequency(b"d")?, d + 1);
+        db.ts_read(b"s", |_| Ok(()))?;
+        assert_eq!(frequency(b"s")?, s + 2);
+        assert_eq!(frequency(b"d")?, d + 2);
+
+        db.ts_configure(b"e", &options, true)?;
+        let e = frequency(b"e")?;
+        db.ts_rule(b"s", b"e", Some((b"avg", 10, 0)))?;
+        assert_eq!(frequency(b"s")?, s + 3);
+        assert_eq!(frequency(b"d")?, d + 3);
+        assert_eq!(frequency(b"e")?, e + 1);
+        db.ts_rule(b"s", b"d", None)?;
+        assert_eq!(frequency(b"s")?, s + 4);
+        assert_eq!(frequency(b"d")?, d + 4);
+        assert_eq!(frequency(b"e")?, e + 2);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "key-watch")]
+#[test]
+fn zmpop_reclaims_only_expired_keys_visited_before_error_or_success() -> io::Result<()> {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    for first in [b"ok".as_slice(), b"wrong"] {
+        let store = ByteStore::new(2);
+        let db = Native::new(&store);
+        db.zadd(b"ok", b"a", 1.)?;
+        db.set(b"wrong", b"plain")?;
+        for key in [b"x", b"y"] {
+            store.native_update(key, |_| {
+                (
+                    Change::until(b"old".to_vec(), Instant::now() - Duration::from_secs(1)),
+                    (),
+                )
+            })?;
+        }
+        let events = Arc::new(AtomicUsize::new(0));
+        let seen = events.clone();
+        let observer: Arc<crate::KeyObserver> = Arc::new(move |key, _| {
+            if key == b"x" {
+                seen.fetch_add(1, Ordering::Relaxed);
+            }
+            if key == b"y" {
+                seen.fetch_add(10, Ordering::Relaxed);
+            }
+        });
+        store.native_observe_keys(&observer)?;
+        let result = db.zmpop(&[b"x", b"x", first, b"y"], 1, false);
+        assert_eq!(result.is_ok(), first == b"ok");
+        assert_eq!(events.load(Ordering::Relaxed), 1);
+        store.native_entry(b"x", |_| ())?;
+        assert_eq!(events.load(Ordering::Relaxed), 1);
+        store.native_entry(b"y", |_| ())?;
+        assert_eq!(events.load(Ordering::Relaxed), 11);
+    }
+    Ok(())
+}

@@ -1,4 +1,4 @@
-import { busy, maxPending, methods, transfer } from "./wire.js";
+import { busy, maxPending, supported, retryable, transfer } from "./wire.js";
 
 // One named SharedWorker per database. The owner holds the only Wasm store.
 const clients = new Set();
@@ -92,14 +92,14 @@ async function execute(client, method, args) {
             return count;
         }
     }
-    if (!["set", "get", "delete"].includes(method) && !methods.includes(method))
+    if (!supported.has(method))
         throw Error("Unknown database operation");
     if (!writer) await attach(client);
     try {
         return await request(method, ...args);
     } catch (error) {
         // An owner can exit between dispatch and reply. Never replay a mutation.
-        if (writer || client.gone || !["get", "xlen", "xrange", "xread", "xpending_count"].includes(method))
+        if (writer || client.gone || !retryable.has(method))
             throw error;
         await attach(client);
         return request(method, ...args);

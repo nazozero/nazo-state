@@ -137,6 +137,9 @@ pub(super) fn execute_nested_with<T>(
     let mut packed = None;
     let mut value = None;
     let search = crate::search::is_command(name);
+    let _clock = crate::command_clock::ensure();
+    let probe = crate::diagnostics::Probe::start(args);
+    let mut direct = 0;
     let result = if search {
         if let Some(query) = query {
             query(args, inner, &mut reply)
@@ -151,18 +154,13 @@ pub(super) fn execute_nested_with<T>(
             Ok(false)
         }
     } else {
-        let _clock = crate::command_clock::ensure();
-        let probe = crate::diagnostics::Probe::start(args);
-        let mut direct = 0;
         // A script cannot park its transaction. Use the normal blocking read's
         // initial poll, leaving MULTI and TCP blocking policy untouched.
-        let result = match name {
+        match name {
             #[cfg(feature = "timeseries")]
-            b"TS.READ"
-                if args.len() >= 3 && args.tail(3).any(|s| s.eq_ignore_ascii_case(b"BLOCK")) =>
-            {
+            b"TS.READ" if crate::commands::timeseries::Read::blocking(args) => {
                 engine::observe::<false, _>(store, args, &mut reply, inner, |out| {
-                    let request = crate::commands::timeseries::Read::parse(store, args)?;
+                    let mut request = crate::commands::timeseries::Read::parse(args)?;
                     if !request.render(store, args.at(1), false, out, inner)? {
                         resp::error(
                             out,
@@ -193,9 +191,7 @@ pub(super) fn execute_nested_with<T>(
                     }
                 },
             ),
-        };
-        probe.finish(args, &reply, direct);
-        result
+        }
     };
     if let Err(error) = result {
         if error
@@ -213,7 +209,9 @@ pub(super) fn execute_nested_with<T>(
         } else {
             return Err(error);
         }
-    } else if reply.is_empty() {
+    }
+    probe.finish(args, &reply, direct);
+    if reply.is_empty() {
         if let Some(value) = value {
             return Ok(Ok(value));
         }

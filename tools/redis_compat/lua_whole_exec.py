@@ -1,7 +1,7 @@
 """Compare EVAL in whole-store transaction paths with Redis 8.12."""
 from contextlib import closing
 
-from compat_support import compare_modes
+from compat_support import compare_modes, record_replies
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -15,17 +15,14 @@ return redis.error_reply('TEST whole-store script error')"""
 def exercise(port, version):
     rows = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
-        def row(label, *args):
-            result = client.request(*args)
-            rows.append((label, result))
-            return result
+        row = record_replies(client, rows)
 
         row("begin whole-store transaction", "MULTI")
         row("queue source", "SET", "whole:in", "before")
         row("ensure whole-store execution", "DBSIZE")
         row("queue script that writes before error", "EVAL", WRITE_PREFIX, 2, "whole:in", "whole:out")
         row("queue read of staged result", "GET", "whole:out")
-        rows.append(("peer cannot see pending writes", peer.request("MGET", "whole:in", "whole:out")))
+        row("peer cannot see pending writes", "MGET", "whole:in", "whole:out", conn=peer)
         row("script error is one reply and stages its write prefix", "EXEC")
         row("completed write prefix is visible", "GET", "whole:out")
 
@@ -66,7 +63,7 @@ def exercise(port, version):
         row("queue DBSIZE", "DBSIZE")
         row("queue write that must not run", "EVAL", "return redis.call('SET',KEYS[1],'no')",
             1, "whole:never")
-        rows.append(("peer invalidates WATCH", peer.request("SET", "whole:watched", "peer")))
+        row("peer invalidates WATCH", "SET", "whole:watched", "peer", conn=peer)
         row("WATCH prevents whole-store script", "EXEC")
         row("aborted script never wrote", "GET", "whole:never")
     return rows

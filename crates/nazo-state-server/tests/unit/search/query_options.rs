@@ -61,3 +61,23 @@ fn sort_key_bytes_match_expression_output_without_expanding_dual_values() {
         assert_eq!(value.output_ref().as_deref(), expected.as_deref());
     }
 }
+
+#[test]
+fn timeout_policy_maps_exhaustion_to_a_protocol_error_or_partial_result() {
+    use crate::search::config::{Settings, TimeoutPolicy};
+    let start = std::time::Instant::now();
+    let settings = Settings::default();
+    assert_eq!(settings.deadline(start, Some(0)), None);
+    assert_eq!(
+        settings.deadline(start, None),
+        start.checked_add(std::time::Duration::from_millis(settings.timeout))
+    );
+    assert!(TimeoutPolicy::Return.exhausted().is_ok());
+    assert!(TimeoutPolicy::ReturnStrict.exhausted().is_ok());
+    let failure = TimeoutPolicy::Fail.exhausted().unwrap_err();
+    assert_eq!(failure.kind(), std::io::ErrorKind::InvalidInput);
+    assert_eq!(
+        failure.to_string(),
+        "SEARCH_TIMEOUT Timeout limit was reached"
+    );
+}

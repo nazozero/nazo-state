@@ -371,23 +371,6 @@ impl<'a> Prepared<'a> {
             self.settle_deadline(before);
         }
     }
-    pub(super) fn expire_if(
-        mut self,
-        h: u64,
-        key: &[u8],
-        at: Option<Instant>,
-        accept: impl FnOnce(Option<Instant>) -> bool,
-        notify: impl FnOnce(),
-    ) -> bool {
-        let before = self.guard.deadline_bytes();
-        if !self.guard.expire_if(h, key, at, accept) {
-            return false;
-        }
-        self.settle_deadline(before);
-        self.guard.touch(key);
-        notify();
-        true
-    }
     pub(super) fn track(self) -> TableWrite<'a> {
         TableWrite {
             guard: self.guard,
@@ -575,7 +558,7 @@ impl super::ByteStore {
 
     // Native admission is specialized at compile time. Recheck Search under
     // the original source guard before any observation or expiry scheduling.
-    #[inline]
+    #[inline(always)]
     pub(super) fn store_bytes_if<const NATIVE: bool>(
         &self,
         key: &[u8],

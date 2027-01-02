@@ -140,3 +140,26 @@ fn strict_boundary_holes_and_empty_geometry_are_deterministic() {
         assert!(Shape::parse(b"POLYGON((0 0,1 0,1 1),(3 3,4 3,4 4))", coordinates).is_err());
     }
 }
+
+#[test]
+fn polar_points_survive_parent_and_leaf_pruning() {
+    for latitude in [-90, 90] {
+        for system in [Coordinates::Spherical, Coordinates::Flat] {
+            let mut tree = Index::default();
+            for longitude in 0..32 {
+                let shape =
+                    Shape::parse(format!("POINT({longitude} {latitude})").as_bytes(), system)
+                        .unwrap();
+                tree.insert(&[longitude], &Arc::new(shape));
+            }
+            let query = Shape::parse(format!("POINT(0 {latitude})").as_bytes(), system).unwrap();
+            let count = if system == Coordinates::Spherical {
+                32
+            } else {
+                1
+            };
+            assert_eq!(tree.query(Predicate::Intersects, &query).count(), count);
+            assert_eq!(tree.query(Predicate::Disjoint, &query).count(), 32 - count);
+        }
+    }
+}

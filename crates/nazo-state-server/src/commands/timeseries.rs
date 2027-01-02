@@ -1,17 +1,15 @@
 //! Time-series argument and wire conventions differ from core numeric commands.
 use super::module_number::number_text;
 mod query;
+pub(crate) use query::{Matcher, shard_local};
 mod read;
 use super::{Adapter, Args, Native, NativeBackend, RespVersion, bulk, count, int, invalid, resp};
 use crate::{engine::Engine, pipeline::Staged, transaction::AtomicRows};
-use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_average};
+use nazo_state::native::timeseries::aggregate::{aggregate_samples, weighted_points};
 use nazo_state::native::timeseries::context::Context;
 use nazo_state::native::timeseries::{Duplicate, Sample, SeriesOptions, SeriesWrite, TimeSeries};
 pub(crate) use read::Read;
-use std::{
-    io,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::io;
 
 fn syntax() -> io::Error {
     invalid("ERR TSDB: wrong number of arguments")
@@ -26,12 +24,9 @@ fn unsigned(a: &[u8]) -> io::Result<u64> {
         .and_then(|n| u64::try_from(n).ok())
         .ok_or_else(|| invalid("ERR TSDB: invalid timestamp, must be a nonnegative integer"))
 }
-fn timestamp(a: &[u8]) -> io::Result<u64> {
+fn timestamp(a: &[u8], clock: &impl NativeBackend) -> io::Result<u64> {
     if a == b"*" {
-        Ok(SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(io::Error::other)?
-            .as_millis() as u64)
+        Ok(clock.native_time_millis())
     } else {
         unsigned(a)
     }
@@ -43,7 +38,7 @@ fn bound(a: &[u8]) -> io::Result<u64> {
         _ => unsigned(a),
     }
 }
-fn num(a: &[u8]) -> io::Result<f64> {
+pub(crate) fn num(a: &[u8]) -> io::Result<f64> {
     std::str::from_utf8(a)
         .ok()
         .and_then(|s| s.parse::<f64>().ok())
@@ -81,7 +76,7 @@ enum OptionMode {
     Increment,
 }
 
-fn options(a: Args<'_>, mode: OptionMode) -> io::Result<Options> {
+fn options(a: Args<'_>, mode: OptionMode, clock: &impl NativeBackend) -> io::Result<Options> {
     let mut at = match mode {
         OptionMode::Configure => 2,
         OptionMode::Add => 4,
@@ -124,7 +119,7 @@ fn options(a: Args<'_>, mode: OptionMode) -> io::Result<Options> {
         } else if matches!(mode, OptionMode::Add) && eq(token, b"ON_DUPLICATE") {
             policy = Some(Duplicate::parse(value)?);
         } else if matches!(mode, OptionMode::Increment) && eq(token, b"TIMESTAMP") {
-            time = Some(timestamp(value)?);
+            time = Some(timestamp(value, clock)?);
         } else if eq(token, b"IGNORE") {
             let delay = unsigned(value)?;
             let delta = num(a.get(at).ok_or_else(syntax)?)?;
@@ -359,16 +354,17 @@ impl Selection {
         lo: u64,
         hi: u64,
         names: Option<&[u8]>,
+        rev: bool,
     ) -> io::Result<Vec<Vec<Sample>>> {
         // All columns use the same filtered samples. COUNT applies after alignment.
-        let input = self.filtered(view, lo, hi, usize::MAX)?;
+        let input = self.filtered(view, lo, hi, usize::MAX, false)?;
         let Some((default_names, width)) = &self.agg else {
             return Ok(vec![input]);
         };
         let mut columns = Vec::new();
         let mut budget = crate::timeseries_cluster::QueryBudget::default();
         for name in names.unwrap_or(default_names).split(|b| *b == b',') {
-            let rows = self.aggregate(&input, lo.max(view.cutoff()), hi, name, *width)?;
+            let rows = self.aggregate(&input, lo.max(view.cutoff()), hi, name, *width, rev)?;
             budget.charge(
                 rows.capacity()
                     .saturating_mul(std::mem::size_of::<Sample>())
@@ -384,42 +380,82 @@ impl Selection {
         lo: u64,
         hi: u64,
         limit: usize,
+        reverse: bool,
     ) -> io::Result<Vec<Sample>> {
         let cutoff = view.cutoff();
+        let lo = lo.max(cutoff);
+        let mut oldest = 0;
+        // LAST can need a predecessor strictly before the first bucket.
+        // TWA needs the closest valid sample on either side of the range.
+        let bucket = self.agg.as_ref().map(|(_, width)| {
+            let width = i128::from(*width);
+            self.align + (i128::from(lo) - self.align).div_euclid(width) * width
+        });
+        let mut neighbors = [None::<Sample>; 3];
         let mut rows = Vec::new();
         let latest = if self.latest { view.meta.latest } else { None };
         for row in view.samples().chain(latest.map(Ok)) {
             // Continue validating the encoded tail even after a forward page fills.
             let (ts, val) = row?;
-            if rows.len() == limit
+            if limit == 0
+                || (!reverse && rows.len() == limit)
                 || ts < cutoff
                 || self.range.is_some_and(|(lo, hi)| !(lo <= val && val <= hi))
                 || !self.ts.is_empty() && self.ts.binary_search(&ts).is_err()
             {
                 continue;
             }
-            // Time-weighted aggregations may interpolate from outside the range.
-            if self.agg.is_some() || (lo..=hi).contains(&ts) {
+            if !(lo..=hi).contains(&ts) {
+                if let Some(bucket) = bucket {
+                    let index = if ts > hi {
+                        2
+                    } else {
+                        usize::from(i128::from(ts) >= bucket)
+                    };
+                    let neighbor = &mut neighbors[index];
+                    // All-NaN edges still determine the span of EMPTY buckets.
+                    if neighbor.is_none_or(|(at, old)| {
+                        if old.is_nan() != val.is_nan() {
+                            old.is_nan()
+                        } else if index == 2 {
+                            ts < at
+                        } else {
+                            ts >= at
+                        }
+                    }) {
+                        *neighbor = Some((ts, val));
+                    }
+                }
+                continue;
+            }
+            if rows.len() == limit {
+                rows[oldest] = (ts, val);
+                oldest = (oldest + 1) % limit;
+            } else {
                 if rows.len() >= resp::MAX_FRAME / std::mem::size_of::<Sample>() {
                     return Err(invalid("ERR reply exceeds service limit"));
                 }
                 rows.push((ts, val));
             }
         }
-        if self.agg.is_some() && latest.is_some() {
-            rows.sort_by_key(|s| s.0);
+        rows.rotate_left(oldest);
+        if self.agg.is_some() {
+            rows.extend(neighbors.into_iter().flatten());
+            if !rows.is_sorted_by_key(|s| s.0) {
+                rows.sort_by_key(|s| s.0);
+            }
         }
         Ok(rows)
     }
     fn rows(&self, view: &TimeSeries<'_>, lo: u64, hi: u64, rev: bool) -> io::Result<Vec<Sample>> {
-        let limit = if !rev && self.agg.is_none() {
+        let limit = if self.agg.is_none() {
             self.count.unwrap_or(usize::MAX)
         } else {
             usize::MAX
         };
-        let mut rows = self.filtered(view, lo, hi, limit)?;
+        let mut rows = self.filtered(view, lo, hi, limit, rev)?;
         if let Some((name, width)) = &self.agg {
-            rows = self.aggregate(&rows, lo.max(view.cutoff()), hi, name, *width)?;
+            rows = self.aggregate(&rows, lo.max(view.cutoff()), hi, name, *width, rev)?;
         }
         if rev {
             rows.reverse();
@@ -436,6 +472,7 @@ impl Selection {
         hi: u64,
         name: &[u8],
         width: u64,
+        rev: bool,
     ) -> io::Result<Vec<Sample>> {
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
             return Ok(Vec::new());
@@ -458,17 +495,50 @@ impl Selection {
             )
             .unwrap_or(u64::MAX)
         };
-        let mut slot = bucket(lo);
-        let end = bucket(hi);
+        let first_slot = bucket(lo);
+        let mut slot = first_slot;
+        let mut end = bucket(hi);
+        const MAX_ROWS: usize = resp::MAX_FRAME / 8;
+        if self.empty {
+            // Exactly one result per bucket. Clip the requested page before
+            // enforcing the output budget, including reverse and aligned reads.
+            let count = ((end - slot) / w + 1).min(self.count.unwrap_or(usize::MAX) as i128);
+            if count == 0 {
+                return Ok(Vec::new());
+            }
+            if count > MAX_ROWS as i128 {
+                return Err(invalid("ERR reply exceeds service limit"));
+            }
+            let span = (count - 1) * w;
+            if rev {
+                slot = end - span;
+            } else {
+                end = slot + span;
+            }
+        }
         let mut out = Vec::new();
-        let mut i = rows.partition_point(|s| s.0 < lo);
+        let first = rows.partition_point(|s| s.0 < lo);
+        let mut i = if slot == first_slot {
+            first
+        } else {
+            rows.partition_point(|s| i128::from(s.0) < slot)
+        };
         let limit = rows.partition_point(|s| s.0 <= hi);
-        let before_bucket = rows.partition_point(|s| i128::from(s.0) < slot);
+        let before_bucket = rows.partition_point(|s| i128::from(s.0) < first_slot);
+        // LAST carries values from earlier selected buckets, excluding
+        // samples inside the first bucket but before the query's lower bound.
         let mut previous = rows[..before_bucket]
             .iter()
+            .chain(&rows[first..i])
             .rev()
             .find(|s| !s.1.is_nan())
             .map_or(f64::NAN, |s| s.1);
+        let mut left = if name == b"twa" {
+            rows[..i].iter().rev().find(|s| !s.1.is_nan()).copied()
+        } else {
+            None
+        };
+        let mut right = i;
         while slot <= end {
             if !self.empty {
                 if i == limit {
@@ -490,13 +560,22 @@ impl Selection {
                     previous = row.1;
                 }
                 (self.empty || last.is_some()).then(|| match name {
-                    b"twa" => weighted_average(
-                        rows,
-                        begin,
-                        i,
-                        lo.max(slot.max(0) as u64),
-                        hi.min(u64::try_from(slot + w).unwrap_or(u64::MAX)),
-                    ),
+                    b"twa" => {
+                        right = right.max(i);
+                        while right < rows.len() && rows[right].1.is_nan() {
+                            right += 1;
+                        }
+                        let points = left
+                            .into_iter()
+                            .chain(group.iter().filter(|s| !s.1.is_nan()).copied())
+                            .chain(rows.get(right).copied());
+                        left = last.copied().or(left);
+                        weighted_points(
+                            points,
+                            lo.max(slot.max(0) as u64),
+                            hi.min(u64::try_from(slot + w).unwrap_or(u64::MAX)),
+                        )
+                    }
                     b"last" => previous,
                     b"sum" if last.is_none() => 0.,
                     _ if last.is_none() => f64::NAN,
@@ -504,7 +583,7 @@ impl Selection {
                 })
             };
             if let Some(value) = value {
-                if out.len() >= resp::MAX_FRAME / 8 {
+                if out.len() >= MAX_ROWS {
                     return Err(invalid("ERR reply exceeds service limit"));
                 }
                 out.push((timestamp(slot), value));
@@ -527,11 +606,18 @@ fn emit_rows(out: &mut Vec<u8>, rows: &[Sample], v: RespVersion) -> io::Result<(
 }
 fn madd<B: NativeBackend>(db: &Native<B>, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
     count(out, b'*', (a.len() - 1) / 3);
+    let mut now = None;
     for i in (1..a.len()).step_by(3) {
         let result = (|| {
             db.ts_add(
                 a.at(i),
-                (timestamp(a.at(i + 1))?, num(a.at(i + 2))?),
+                (
+                    match a.at(i + 1) {
+                        b"*" => *now.get_or_insert_with(|| db.backend().native_time_millis()),
+                        value => unsigned(value)?,
+                    },
+                    num(a.at(i + 2))?,
+                ),
                 &SeriesOptions::default(),
                 None,
                 SeriesWrite::Existing,
@@ -553,13 +639,8 @@ pub(crate) fn multi_query<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<()> {
-    let mut name = [0; 16];
-    let Some(verb) = name.get_mut(..a.at(0).len()) else {
-        return Err(syntax());
-    };
-    verb.copy_from_slice(a.at(0));
-    verb.make_ascii_uppercase();
-    let verb: &[u8] = verb;
+    let mut name = [0; 32];
+    let verb = crate::engine::command_word(a.at(0), &mut name).ok_or_else(syntax)?;
     let Some((_, row)) = super::metadata::named(verb) else {
         return Err(syntax());
     };
@@ -604,7 +685,7 @@ pub(super) fn execute<E: Engine>(
     let key = || a.at(1);
     match verb {
         b"TS.READ" => {
-            let request = Read::parse(engine, a)?;
+            let mut request = Read::parse(a)?;
             if request.block.is_some() {
                 return Err(invalid(
                     "TSDB: blocking TS.READ (with BLOCK) is not allowed inside MULTI, EVAL, or a deny-blocking context",
@@ -633,17 +714,17 @@ pub(super) fn execute<E: Engine>(
             out.extend_from_slice(resp::OK);
         }
         b"TS.CREATE" | b"TS.ALTER" => {
-            let options = options(a, OptionMode::Configure)?;
+            let options = options(a, OptionMode::Configure, db.backend())?;
             db.ts_configure(key(), &options.series, verb == b"TS.CREATE")?;
             out.extend_from_slice(resp::OK);
         }
         b"TS.ADD" => {
-            let options = options(a, OptionMode::Add)?;
+            let options = options(a, OptionMode::Add, db.backend())?;
             int(
                 out,
                 db.ts_add(
                     key(),
-                    (timestamp(a.at(2))?, num(a.at(3))?),
+                    (timestamp(a.at(2), db.backend())?, num(a.at(3))?),
                     &options.series,
                     options.policy,
                     SeriesWrite::Add,
@@ -651,7 +732,7 @@ pub(super) fn execute<E: Engine>(
             );
         }
         b"TS.INCRBY" | b"TS.DECRBY" => {
-            let options = options(a, OptionMode::Increment)?;
+            let options = options(a, OptionMode::Increment, db.backend())?;
             let amount = num(a.at(2))?;
             let delta = if verb == b"TS.DECRBY" {
                 -amount
@@ -660,7 +741,7 @@ pub(super) fn execute<E: Engine>(
             };
             let timestamp_ms = match options.time {
                 Some(timestamp) => timestamp,
-                None => timestamp(b"*")?,
+                None => db.backend().native_time_millis(),
             };
             int(
                 out,
@@ -747,15 +828,8 @@ pub(super) fn execute<E: Engine>(
             let s = Selection::parse_options(&a.tail(4).collect::<Vec<_>>(), lo, hi)?;
             let render = |view: TimeSeries<'_>| {
                 if s.agg.as_ref().is_some_and(|(name, _)| name.contains(&b',')) {
-                    let columns = s.columns(&view, lo, hi, None)?;
-                    read::emit_aligned(
-                        out,
-                        &read::aligned(&columns),
-                        verb == b"TS.REVRANGE",
-                        s.count,
-                        false,
-                        v,
-                    )
+                    let mut columns = s.columns(&view, lo, hi, None, verb == b"TS.REVRANGE")?;
+                    read::emit_aligned(out, &mut columns, verb == b"TS.REVRANGE", s.count, false, v)
                 } else {
                     emit_rows(out, &s.rows(&view, lo, hi, verb == b"TS.REVRANGE")?, v)
                 }

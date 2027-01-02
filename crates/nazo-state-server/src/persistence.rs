@@ -195,38 +195,23 @@ impl Options {
 }
 pub(crate) fn arguments(args: &mut Vec<OsString>) -> Result<Options, String> {
     let mut options = Options::default();
-    for flag in [
-        "--dir",
-        "--dbfilename",
-        "--appendonly",
-        "--aof-load-truncated",
-        "--aof-load-corrupt-tail-max-size",
-        "--aof-rewrite-incremental-fsync",
-        "--no-appendfsync-on-rewrite",
-        "--aof-use-rdb-preamble",
-        "--aof-timestamp-enabled",
-        "--aof-disable-auto-gc",
-        "--aof-rewrite-cpulist",
-        "--aof_rewrite_cpulist",
-        "--auto-aof-rewrite-percentage",
-        "--auto-aof-rewrite-min-size",
-        "--shutdown-timeout",
-        "--appendfilename",
-        "--appenddirname",
-        "--backupdirname",
-        "--backup-sealed-ttl",
-        "--appendfsync",
-        "--ack-after-write",
-        "--enable-module-command",
-    ] {
-        while let Some(index) = args.iter().position(|a| a == flag) {
-            let value = args
-                .get(index + 1)
-                .ok_or_else(|| format!("missing value for {flag}"))?;
-            options
-                .set(&flag.as_bytes()[2..], value.as_encoded_bytes(), false)
-                .unwrap()?;
+    let mut index = 0;
+    while index < args.len() {
+        let flag = &args[index];
+        let Some(name) = flag.as_encoded_bytes().strip_prefix(b"--") else {
+            index += 1;
+            continue;
+        };
+        let value = args.get(index + 1);
+        if let Some(result) = options.set(name, value.map_or(&[], |v| v.as_encoded_bytes()), false)
+        {
+            if value.is_none() {
+                return Err(format!("missing value for {}", flag.to_string_lossy()));
+            }
+            result?;
             args.drain(index..index + 2);
+        } else {
+            index += 1 + crate::config::option_values(name);
         }
     }
     Ok(options)

@@ -36,10 +36,10 @@ fn owned_prefix_yields_once_and_flushes_before_waiting_for_input() {
 
     assert!(connection.step(&db, 0).unwrap());
     assert_eq!(connection.decoder.start, 16 * get.len());
-    assert!(connection.coalescing && connection.ready_work());
+    assert!(connection.coalescing && connection.readiness(true).1);
     db.put(b"k", b"new", None).unwrap();
     assert!(connection.step(&db, 0).unwrap());
-    assert!(!connection.coalescing && !connection.ready_work());
+    assert!(!connection.coalescing && !connection.readiness(true).1);
     assert!(connection.partial.is_some());
 
     let mut expected = Vec::new();
@@ -82,7 +82,7 @@ fn empty_lines_yield_after_each_command_budget() {
     for turns in 1..=2 {
         assert!(connection.step(&db, 0).unwrap());
         assert_eq!(connection.decoder.start, turns * COMMAND_BUDGET * 2);
-        assert!(connection.ready_work());
+        assert!(connection.readiness(true).1);
         assert!(!db.get(b"k", |v| v.is_some()).unwrap());
     }
     assert!(connection.step(&db, 0).unwrap());
@@ -93,7 +93,7 @@ fn empty_lines_yield_after_each_command_budget() {
         db.get(b"k", |v| v.map(<[u8]>::to_vec)).unwrap(),
         Some(b"v".to_vec())
     );
-    assert!(!connection.ready_work());
+    assert!(!connection.readiness(true).1);
 }
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -104,7 +104,7 @@ fn connection_layout() {
             size_of::<super::Connection>(),
             std::mem::align_of::<super::Connection>()
         ),
-        (480, 8)
+        (448, 8)
     );
     assert_eq!(
         (
@@ -124,14 +124,14 @@ fn wal_wait_suppresses_replies_and_disarms_spurious_readiness() {
     conn.buffered = true;
     conn.wal_wait = WalWait::Pending;
     assert_eq!(conn.interests(), native_io::READ);
-    assert!(!conn.ready_work());
+    assert!(!conn.readiness(true).1);
     conn.wal_wait = WalWait::Parked;
     assert_eq!(conn.interests(), 0);
-    assert!(!conn.ready_work());
+    assert!(!conn.readiness(true).1);
     conn.wal_wait = WalWait::Idle;
     assert_eq!(conn.interests(), native_io::WRITE);
     conn.tx.clear();
-    assert!(conn.ready_work());
+    assert!(conn.readiness(true).1);
 }
 
 #[test]

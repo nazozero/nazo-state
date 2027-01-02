@@ -217,3 +217,19 @@ fn partial_encode_rolls_back_and_bulk_borrows_input() {
     };
     assert_eq!(n, 0.0015);
 }
+
+#[test]
+fn extended_request_borrows_contiguous_values_and_joins_only_split_arguments() {
+    let wire =
+        b"|0\r\n*?\r\n$3\r\nSET\r\n$?\r\n;1\r\nk\r\n;0\r\n$?\r\n;1\r\nA\r\n;1\r\nB\r\n;0\r\n.\r\n";
+    let (command, used) = Decoder::default()
+        .request_args(wire, Resp3)
+        .unwrap()
+        .unwrap();
+    assert_eq!(used, wire.len());
+    let parts = command.parts();
+    assert_eq!(&parts[..], &[b"SET".as_slice(), b"k", b"AB"]);
+    assert!(wire.as_ptr_range().contains(&parts[0].as_ptr()));
+    assert!(wire.as_ptr_range().contains(&parts[1].as_ptr()));
+    assert!(!wire.as_ptr_range().contains(&parts[2].as_ptr()));
+}

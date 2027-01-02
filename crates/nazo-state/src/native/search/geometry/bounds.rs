@@ -28,6 +28,15 @@ impl Bounds {
         match shape {
             Kind::Empty => None,
             Kind::Point(point) => {
+                // Longitude is undefined at a pole. Keep both the parent
+                // envelope and leaf test conservative for winding::equal.
+                if circular && super::winding::at_pole(*point) {
+                    return Some(Self {
+                        low: [-180., point.y.next_down()],
+                        high: [180., point.y.next_up()],
+                        circular,
+                    });
+                }
                 let x = if circular {
                     longitude(point.x)
                 } else {

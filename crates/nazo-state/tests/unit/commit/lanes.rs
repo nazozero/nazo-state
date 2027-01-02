@@ -1,5 +1,5 @@
-use super::super::tests::Directory;
 use super::*;
+use crate::test_directory::Directory;
 use std::{sync::mpsc, thread, time::Duration};
 
 #[test]

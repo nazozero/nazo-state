@@ -368,6 +368,17 @@ fn temporary_seconds(c: &mut Cursor<'_>) -> io::Result<Option<i64>> {
         .ok()
         .and_then(|s| s.parse::<i64>().ok())
         .ok_or_else(|| invalid("SEARCH_PARSE_ARGS Bad arguments for TEMPORARY: Could not convert argument to expected type"))?;
+    // RDB encodes the interval in signed milliseconds.
+    if seconds.checked_mul(1000).is_none()
+        || (seconds > 0
+            && std::time::Instant::now()
+                .checked_add(std::time::Duration::from_secs(seconds as u64))
+                .is_none())
+    {
+        return Err(invalid(
+            "SEARCH_PARSE_ARGS TEMPORARY exceeds supported deadline",
+        ));
+    }
     Ok((seconds != -1).then_some(seconds))
 }
 

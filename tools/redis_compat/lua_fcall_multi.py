@@ -1,7 +1,7 @@
 """Compare Redis 8.12 queued functions."""
 from contextlib import closing
 
-from compat_support import compare_modes
+from compat_support import compare_modes, record_replies
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -29,10 +29,7 @@ end}
 def exercise(port, version, *, whole=False):
     rows = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
-        def row(label, *args):
-            result = client.request(*args)
-            rows.append((label, result))
-            return result
+        row = record_replies(client, rows)
 
         def begin(label):
             row(label, "MULTI")
@@ -45,7 +42,7 @@ def exercise(port, version, *, whole=False):
         row("queue read of staged value", "FCALL_RO", "q_read", 1, "f:input")
         row("queue function that writes before error", "FCALL", "q_write", 2, "f:input", "f:out", "after")
         row("queue read of function write prefix", "GET", "f:out")
-        rows.append(("peer cannot see staged writes", peer.request("MGET", "f:input", "f:out")))
+        row("peer cannot see staged writes", "MGET", "f:input", "f:out", conn=peer)
         row("EXEC reads staged values and survives function error", "EXEC")
         row("committed value", "GET", "f:out")
 
@@ -63,7 +60,7 @@ def exercise(port, version, *, whole=False):
         row("watch untouched key", "WATCH", "f:watched")
         begin("begin watched transaction")
         row("queue write", "FCALL", "q_write", 1, "f:never", "not written")
-        rows.append(("invalidate watch", peer.request("SET", "f:watched", "peer")))
+        row("invalidate watch", "SET", "f:watched", "peer", conn=peer)
         row("WATCH prevents queued functions", "EXEC")
         row("function did not write", "GET", "f:never")
 

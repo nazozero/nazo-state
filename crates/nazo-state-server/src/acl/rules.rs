@@ -318,26 +318,33 @@ impl Selector {
         if !allowed {
             return Err(Denied::Command(row.display.as_bytes().to_vec()));
         }
-        if let Ok(keys) = commands::key_arguments(args, 0) {
-            for (key, flags) in keys {
-                let flags = flags.as_array().unwrap();
-                let read = flags.iter().any(|flag| flag == "access")
-                    && !(args.at(0).eq_ignore_ascii_case(b"SET")
-                        && !args
-                            .tail(3)
-                            .any(|option| option.eq_ignore_ascii_case(b"GET")));
-                let write = flags
-                    .iter()
-                    .any(|flag| flag == "update" || flag == "insert" || flag == "delete");
-                let required = u8::from(read) | (u8::from(write) << 1);
-                if !self
-                    .keys
-                    .iter()
-                    .any(|(access, pattern)| access & required == required && pattern.matches(key))
-                {
-                    return Err(Denied::Key(key.to_vec()));
+        let mut denied = None;
+        let valid =
+            commands::visit_keys(args, 0, row, |key, flags| {
+                if denied.is_none() {
+                    let flags = flags.as_array().unwrap();
+                    let read = flags.iter().any(|flag| flag == "access")
+                        && !(args.at(0).eq_ignore_ascii_case(b"SET")
+                            && !args
+                                .tail(3)
+                                .any(|option| option.eq_ignore_ascii_case(b"GET")));
+                    let write = flags
+                        .iter()
+                        .any(|flag| flag == "update" || flag == "insert" || flag == "delete");
+                    let required = u8::from(read) | (u8::from(write) << 1);
+                    if !self.keys.iter().any(|(access, pattern)| {
+                        access & required == required && pattern.matches(key)
+                    }) {
+                        denied = Some(key);
+                    }
                 }
-            }
+                Ok(())
+            });
+        // Invalid key specifications are rejected by command validation.
+        if valid.is_ok()
+            && let Some(key) = denied
+        {
+            return Err(Denied::Key(key.to_vec()));
         }
         let verb = args.at(0);
         let channels =

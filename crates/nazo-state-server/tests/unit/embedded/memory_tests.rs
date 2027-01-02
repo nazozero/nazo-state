@@ -98,6 +98,27 @@ fn check(
     }
     ask(&[b"CLIENT", b"NO-TOUCH", b"OFF"], b"+OK\r\n");
 
+    #[cfg(feature = "lua")]
+    {
+        ask(&[b"SET", b"script-used", b"v"], b"+OK\r\n");
+        ask(&[b"SET", b"script-spare", b"v"], b"+OK\r\n");
+        let command: &[&[u8]] = &[
+            b"EVAL",
+            b"return redis.call('GET', KEYS[1])",
+            b"2",
+            b"script-used",
+            b"script-spare",
+        ];
+        ask(command, b"$1\r\nv\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"script-used"], b":6\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"script-spare"], b":5\r\n");
+        ask(&[b"MULTI"], b"+OK\r\n");
+        ask(command, b"+QUEUED\r\n");
+        ask(&[b"EXEC"], b"*1\r\n$1\r\nv\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"script-used"], b":7\r\n");
+        ask(&[b"OBJECT", b"FREQ", b"script-spare"], b":5\r\n");
+    }
+
     ask(&[b"MEMORY", b"PURGE"], b"+OK\r\n");
     ask(&[b"MULTI"], b"+OK\r\n");
     ask(&[b"MEMORY", b"PURGE"], b"+QUEUED\r\n");

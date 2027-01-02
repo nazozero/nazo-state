@@ -327,6 +327,22 @@ pub(super) fn canonical_edit<const MEMBERS: bool>(
     crate::replication::effects::canonical(&words);
 }
 
+// The native read or edit checks the collection type on valid requests.
+// Probe separately only when a parse error could hide WRONGTYPE.
+#[cold]
+pub(super) fn parse_error(
+    db: &Native<impl NativeBackend>,
+    key: &[u8],
+    expected: &str,
+    error: io::Error,
+) -> io::Error {
+    match db.key_type(key) {
+        Ok(kind) if kind == "none" || kind == expected => error,
+        Ok(_) => invalid("WRONGTYPE Operation against a key holding the wrong kind of value"),
+        Err(e) => e,
+    }
+}
+
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     name: &[u8],
@@ -339,14 +355,11 @@ pub(super) fn run(
         return Ok(true);
     }
     let key = a.at(1);
-    if name != b"HSETEX" && !matches!(db.key_type(key)?, "hash" | "none") {
-        return Err(invalid(
-            "WRONGTYPE Operation against a key holding the wrong kind of value",
-        ));
-    }
+    let type_first = |error| parse_error(db, key, "hash", error);
     match name {
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" => {
-            let args = expire_args::<false>(name, a, db.backend().native_time_millis())?;
+            let args = expire_args::<false>(name, a, db.backend().native_time_millis())
+                .map_err(type_first)?;
             let fields: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             let results = db.hfield_expire(key, &fields, Some(args.deadline), args.condition)?;
             #[cfg(feature = "replication")]
@@ -358,7 +371,12 @@ pub(super) fn run(
         }
         b"HGETEX" | b"HSETEX" => {
             let set = name == b"HSETEX";
-            let args = edit_args::<false>(name, a, db.backend().native_time_millis(), set)?;
+            let args = edit_args::<false>(name, a, db.backend().native_time_millis(), set);
+            let args = if set {
+                args?
+            } else {
+                args.map_err(type_first)?
+            };
             if set {
                 let fields: Vec<_> = args
                     .fields
@@ -382,7 +400,7 @@ pub(super) fn run(
             canonical_edit::<false>(name, a, &args, set);
         }
         b"HGETDEL" => {
-            let fields = fixed_fields::<false>(a)?;
+            let fields = fixed_fields::<false>(a).map_err(type_first)?;
             let values = db.hget_edit(key, &fields, HashDeadline::Keep, true)?;
             count(out, b'*', values.len());
             for value in values {
@@ -390,7 +408,7 @@ pub(super) fn run(
             }
         }
         _ => {
-            let fields = fixed_fields::<false>(a)?;
+            let fields = fixed_fields::<false>(a).map_err(type_first)?;
             let results = if name == b"HPERSIST" {
                 db.hfield_expire(key, &fields, None, HashExpireCondition::Always)?
             } else {

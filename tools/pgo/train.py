@@ -5,15 +5,14 @@ from itertools import chain
 import json
 import os
 from pathlib import Path
-import socket
+from threading import Timer
 import struct
 import subprocess
 import sys
-import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/redis_compat"))
-from wire import Connection
+from wire import Connection, frame
 from scenarios import commands_for
 from geo_cases import cases as geo_cases
 
@@ -21,7 +20,8 @@ from geo_cases import cases as geo_cases
 def hot(c):
     value = "v" * 64
     for i in range(128):
-        c.request("SET", i, value)
+        if c.request("SET", i, value) != ["+", "OK"]:
+            raise RuntimeError(f"SET failed during training at key {i}")
     for i in range(512):
         for op in (("HSET", "h", i, 0), ("SADD", "s", i), ("ZADD", "z", i, i),
                    ("RPUSH", "l", i), ("XADD", "x", "*", "f", i)):
@@ -60,13 +60,7 @@ def hot(c):
 
 
 def send_batch(c, ops):
-    buf = bytearray()
-    for op in ops:
-        buf.extend(b"*%d\r\n" % len(op))
-        for part in op:
-            b = str(part).encode()
-            buf.extend(b"$%d\r\n%s\r\n" % (len(b), b))
-    c.sock.sendall(buf)
+    c.sock.sendall(b"".join(map(frame, ops)))
 
 
 def drain_batch(c, ops):
@@ -244,28 +238,33 @@ class StartupTimeout(TimeoutError):
 
 
 def run(binary, out, workload, phase, *, observe=None):
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
     env = dict(os.environ, LLVM_PROFILE_FILE=str(out / (phase + ".profraw")))
-    args = [binary, f"127.0.0.1:{port}", "64"]
+    args = [binary, "127.0.0.1:0", "64"]
     if phase in ("write", "sync"):
         args.extend([out / phase, "--appendfsync", "no" if phase == "write" else "always"])
     elif phase == "everysec":
         args.extend([out / phase, "--appendfsync", "everysec", "--ack-after-write", "no"])
-    with subprocess.Popen(args, env=env, cwd=out) as proc:
+    with subprocess.Popen(args, env=env, cwd=out, stdout=subprocess.PIPE) as proc:
         try:
-            for _ in range(500):
-                if proc.poll() is not None:
-                    raise RuntimeError("Training server stopped")
-                try:
-                    client = Connection(port)
-                    break
-                except ConnectionRefusedError:
-                    time.sleep(0.01)
-            else:
+            timed_out = False
+
+            def expire():
+                nonlocal timed_out
+                timed_out = True
+                proc.kill()
+
+            timer = Timer(15, expire)
+            timer.start()
+            try:
+                address = proc.stdout.readline()
+            finally:
+                timer.cancel()
+                timer.join()
+            if timed_out:
                 raise StartupTimeout("Training server did not start")
-            with closing(client) as c:
+            if not address:
+                raise RuntimeError("Training server stopped before announcing its address")
+            with closing(Connection(int(address.rsplit(b":", 1)[1]))) as c:
                 if c.request("PING")[1] != "PONG":
                     raise RuntimeError("No PONG")
                 if observe:
