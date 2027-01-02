@@ -10,12 +10,12 @@
       "sha256": "053d952ae4564da10f643c37fa66fd989730b2be16dbaa7bb5003ca67e5e1602"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 22024,
-      "sha256": "b05cc6124bc477e01ca575fd1fc76a5d6e59e3d85cc81bde1d652d408895f63f"
+      "bytes": 18876,
+      "sha256": "a4710c11ddc35ee4e0147004ba31ef21d9a6c32ce85ff7f80d879da92d3423f4"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 23709,
-      "sha256": "c24c4f06568240af380ed45066908071ba9f5820de730676165b14b1af84e4c2"
+      "bytes": 3615,
+      "sha256": "3d6dd2a78a76bd7a5aa2e727b8185b839550df72cc9acd5f640815f086f6b230"
     },
     ".github/workflows/release.yml": {
       "bytes": 12243,
@@ -1062,28 +1062,36 @@
       "sha256": "9cc2e83a67bb59f1801f644e84ba0fde5d0ec3fd57a0c66cee60332eb709373b"
     },
     "crates/nazo-state-server/tests/linux/admission.py": {
-      "bytes": 6704,
-      "sha256": "4b2c39c2add8e1cf23f8eedfc73e451812bbcbb09198b6f71941d137e1755b29"
+      "bytes": 6290,
+      "sha256": "3b843f7412faac9fe59ff7329179dc959741cdb180ed5d27e747ec4a86325b69"
     },
     "crates/nazo-state-server/tests/linux/admission_probe.c": {
       "bytes": 2158,
       "sha256": "f5a02aeb0a82c2852b63f26d0d0483c22d885423691d0cddab4c8dba8ad79c21"
     },
     "crates/nazo-state-server/tests/linux/ordered_pipeline.py": {
-      "bytes": 15136,
-      "sha256": "a71d79e0dbce9bf8af2fcc644667d8077432b2c4f265591094eb254140277491"
+      "bytes": 15021,
+      "sha256": "67c1d3d79b908742b8a2590e6fbf2c669fc4c84cbd1c6dd1cb78861ddac4df96"
     },
     "crates/nazo-state-server/tests/linux/ordered_pipeline_probe.c": {
       "bytes": 1927,
       "sha256": "d1e833c2cbfd0f382428fd14f69e26145e17e040b271d9aa7962da2d3bd27203"
     },
+    "crates/nazo-state-server/tests/linux/resp.py": {
+      "bytes": 1560,
+      "sha256": "8c49207c2d5359f1c7c98f5da1633f5507ec74f5e8b9302e604aceda182a5934"
+    },
     "crates/nazo-state-server/tests/linux/scripting_catalog_contract.py": {
-      "bytes": 5983,
-      "sha256": "03cdfb5c7a13f323e16e6788bed4e4f8cf09e2f866e2506f670f7a12f6431291"
+      "bytes": 5999,
+      "sha256": "82a1a058353ab16ee5a89c542c5cc036e79495715f42f7efa2a66d4cb6b2df24"
+    },
+    "crates/nazo-state-server/tests/linux/test_resp.py": {
+      "bytes": 1163,
+      "sha256": "6785f195edb33820e324d9ff5068a5e2e953259d2adb3029434a4446da274ce6"
     },
     "crates/nazo-state-server/tests/linux/write_contract.py": {
-      "bytes": 9041,
-      "sha256": "f518f19a616112482a0aa143c3d83529ead819e34e1ad4af59130f7afefd740d"
+      "bytes": 8495,
+      "sha256": "5ef76dfcd57d942f177a322eafa9bbcede066ac2a9b8726a6cc652eac9dbcaae"
     },
     "crates/nazo-state-server/tests/memory_admission.rs": {
       "bytes": 5596,
@@ -3525,17 +3533,21 @@
       "bytes": 14259,
       "sha256": "f5da4cf380ec3913e6f47737b7bd6d0d93c65809622844f7a5485acffe1cbccd"
     },
+    "tools/acceptance/cargo_tests.py": {
+      "bytes": 701,
+      "sha256": "167ba8c7a816e22a8771d04ad09ed27690629ea1afa819658afde8f8e26215ea"
+    },
     "tools/acceptance/check_directory_sync.py": {
-      "bytes": 5179,
-      "sha256": "f8b1638c511be07aca819b2325372721786e1dd14c5dd7fad2f68bc2196b2ec2"
+      "bytes": 4870,
+      "sha256": "ec6156551e67bb963304d33b0395b188a3f777fcc966d5ac212216b1fa00f317"
     },
     "tools/acceptance/check_owned_many_faults.py": {
-      "bytes": 5572,
-      "sha256": "a2b0dd32171139f2ed3d16b36e086e5d406d4bf74522cca0606a61a322c0c59b"
+      "bytes": 5766,
+      "sha256": "2fddb372325154fc535efbab08e740b59840694eb809d0eba2ca6f9883a84d7d"
     },
     "tools/acceptance/check_write_contract.py": {
-      "bytes": 6548,
-      "sha256": "b24801066de3b805f701a69a1bec41a44c32f74a8760c920a84be202b835a25b"
+      "bytes": 6597,
+      "sha256": "763e2c0497f1968c38c75390f08ba1bcd570ac03a4a4f0ccdb7be681b4ffa208"
     },
     "tools/acceptance/cross-recovery.sh": {
       "bytes": 691,
@@ -3575,16 +3587,20 @@
       "sha256": "f906cf07db279be864d95ac7769d3cad2ea83c3f52a5288db992015c95f0bb0a"
     },
     "tools/capabilities/run_capability_ci.py": {
-      "bytes": 43487,
-      "sha256": "60df21e9d9ee797f7aec07fc6ea54d98389a37bab224b29c9125576708f8a50a"
+      "bytes": 45524,
+      "sha256": "35f954d9e8c0eed4a0f57329325e8c2f2976737ea56ac04bdcf4bbc2256f7605"
     },
     "tools/capabilities/static_checks.py": {
-      "bytes": 14778,
-      "sha256": "7f2587118188f5c22e2d16cf180483204714ddea636a3f243c0fab124739be76"
+      "bytes": 18377,
+      "sha256": "cd55fa9f4ab74f64990578082e8f09c137561bb8628e2058e7d617e52af5c8cf"
     },
     "tools/check_rust_dependencies.py": {
       "bytes": 9748,
       "sha256": "5288ba06046f4b9677b4b9a22ee30ea04c1df8c6edee401bdf453475c3cbc2d6"
+    },
+    "tools/ci.py": {
+      "bytes": 2088,
+      "sha256": "dcc90edfa7574a4eb731075be239562bf83b4b4e796a56304baa83b59ee2c3ec"
     },
     "tools/generate_search_dictionary.py": {
       "bytes": 5994,

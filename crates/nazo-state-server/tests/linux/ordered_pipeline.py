@@ -8,14 +8,11 @@ import sys
 import tempfile
 import time
 
+from resp import frame
+
 SERVER = str(Path(sys.argv[1]).resolve())
 ROOT = Path(sys.argv[2]).resolve()
 KEYS = [f'key{i}'.encode() for i in range(16)]
-
-def frame(*words):
-    return b'*%d\r\n' % len(words) + b''.join(
-        b'$%d\r\n' % len(word) + word + b'\r\n' for word in words
-    )
 
 def start(directory, shim, mode, fault, ack='yes'):
     with socket.socket() as available:

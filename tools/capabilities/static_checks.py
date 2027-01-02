@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import copy
 import json
-import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -43,6 +44,26 @@ class FeatureChecks(unittest.TestCase):
     def test_core_off_has_no_default_features(self):
         self.assertEqual(harness.feature_contract(self.case("core"), self.docs), {harness.CORE: []})
 
+    def test_cargo_selection_needs_one_exact_successful_test_product(self):
+        repo = harness.HERE.parents[1]
+        row = artifact("core", [], "test", "/out/test", test=True)
+        row.update(manifest_path=str(repo / harness.MANIFESTS[harness.CORE]),
+                   target={"name": "write_contract", "kind": ["test"]})
+        other = dict(row, package_id="other", manifest_path="/other/Cargo.toml", executable="/out/other")
+        done = {"reason": "build-finished", "success": True}
+
+        def select(*rows):
+            return harness.core_test_executable(repo, "write_contract", "\n".join(map(json.dumps, rows)))
+
+        self.assertEqual(select(other, row, done), Path("/out/test"))
+        for invalid in ((row,), (other, done), (row, dict(done, success=False)),
+                        (row, dict(row, executable="/out/second"), done),
+                        (dict(row, profile={"test": False}), done),
+                        (dict(row, target={"name": "write_contract", "kind": ["bin"]}), done),
+                        (dict(row, target={"name": "different", "kind": ["test"]}), done)):
+            with self.assertRaises(harness.ContractError):
+                select(*invalid)
+
     def test_cluster_alone_implies_service_and_core_replication(self):
         expected = harness.feature_contract(self.case("service", ["cluster"]), self.docs)
         self.assertEqual(expected[harness.SERVICE], ["cluster", "replication"])
@@ -59,29 +80,66 @@ class FeatureChecks(unittest.TestCase):
         self.assertEqual(expected[harness.SERVICE], [])
         self.assertIn("timeseries", expected[harness.CORE])
 
+    def test_inherited_gates_are_standalone_correctness_steps(self):
+        command = "cargo test --workspace --all-features --locked"
+        job = "jobs:\n  correctness:\n    steps:\n      - "
+        for step in ("run: " + command, "name: Tests\n        run: |\n          " + command):
+            harness.check_inherited_gates(job + step, [command])
+        for step in ("name: " + command, "run: echo " + command,
+                     "if: false\n        run: " + command, "run: " + command + "\n        continue-on-error: true",
+                     "run: true\n  another:\n    steps:\n      - run: " + command):
+            with self.assertRaises(harness.ContractError):
+                harness.check_inherited_gates(job + step, [command])
+
+    def test_missing_matrix_value_cannot_turn_a_service_job_into_a_pin_lookup(self):
+        for case in ("", "without-unknown"):
+            result = subprocess.run([sys.executable, "-B", harness.HERE.parent / "ci.py",
+                                     "--test-service", case], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("unknown service case", result.stderr)
+            self.assertEqual(result.stdout, "")
+
+    def test_full_service_matrix_names_and_exclusions(self):
+        cases = harness.service_cases(harness.manifests(harness.HERE.parents[1])[harness.SERVICE])
+        features = harness.CAPABILITIES | {"json", "search"}
+        self.assertEqual(set(cases), {"default", "minimal", "without-json-and-search", "core-search-union"}
+                         | {"without-" + f for f in features})
+        self.assertEqual(cases["minimal"], set())
+        self.assertEqual(cases["default"], set())
+        for feature in features:
+            excluded = {feature, "cluster"} if feature == "replication" else {feature}
+            self.assertEqual(cases["without-" + feature], features - excluded)
+        self.assertEqual(cases["without-json-and-search"], harness.CAPABILITIES)
+        self.assertEqual(cases["core-search-union"], harness.CAPABILITIES | {"nazo-state/search"})
+
     def test_service_log_checks_original_libraries_and_lua_absence(self):
         repo = harness.HERE.parents[1]
         rows = []
-        for name, features in ((harness.CORE, ["fixed-clock", "key-watch", "persistence", "json", "search"]),
-                               (harness.SERVICE, [])):
+        core = ["fixed-clock", "key-watch", "persistence", "json", "search",
+                "probabilistic", "replication", "timeseries", "vector"]
+        for name, features in ((harness.CORE, core), (harness.SERVICE, sorted(harness.CAPABILITIES))):
             row = artifact(name, features)
             row["target"]["name"] = name.replace("-", "_")
             row["manifest_path"] = str(repo / harness.MANIFESTS[name])
             row["profile"]["debuginfo"] = 2
             rows.append(row)
         rows.append({"reason": "build-finished", "success": True})
-        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, CAPABILITY_CASE="core-search",
-                CAPABILITY_FEATURES="nazo-state/search", CAPABILITY_DEFAULT="false"):
+        with tempfile.TemporaryDirectory() as work:
             directory = Path(work)
 
-            def gate(items):
+            def gate(items, case="core-search-union"):
                 (directory / "service.log").write_text("Compiling...\n" + "\n".join(map(json.dumps, items)))
                 with patch("builtins.print"):
-                    harness.verify_service_log(repo, directory)
+                    harness.verify_service_log(repo, directory, case)
 
             gate(rows)
             result = json.loads((directory / "features.json").read_text())
             self.assertEqual(result["expected"], result["observed"])
+            # Both rows run the same service tests. Only the core artifact differs.
+            with self.assertRaises(harness.ContractError):
+                gate(rows, "without-json-and-search")
+            with self.assertRaises(harness.ContractError):
+                gate(rows, "unknown")
             for invalid in (rows[1:], rows + [artifact("omnilua", [])],
                             rows + [{**rows[1], "features": ["search"]}]):
                 with self.assertRaises(harness.ContractError):

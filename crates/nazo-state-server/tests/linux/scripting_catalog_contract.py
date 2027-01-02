@@ -8,7 +8,8 @@ import socket
 import subprocess
 import tempfile
 
-from write_contract import frame, reply, server
+from resp import frame, reply
+from write_contract import server
 
 
 SOURCE = b"#!lua name=stable\nlocal n=0\nredis.register_function('tick',function() n=n+1; return n end)"

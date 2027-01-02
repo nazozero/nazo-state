@@ -8,7 +8,6 @@ artifact feature sets. The negative API cell accepts one specific E0599 only.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import json
 import math
@@ -165,6 +164,23 @@ def manifests(repo):
     return {name: read_toml(repo / path) for name, path in MANIFESTS.items()}
 
 
+def check_inherited_gates(workflow, commands):
+    """Audit standalone run steps in the correctness job. No runtime claim."""
+    job = re.search(r"(?ms)^  correctness:\s*\n(.*?)(?=^  \S|\Z)", workflow)
+    require(job, "missing correctness job")
+    _, steps, body = job[1].partition("    steps:\n")
+    require(steps, "missing correctness steps")
+    # Accept a named step and a literal command block. Other jobs, comments,
+    # conditional steps and a command embedded in a shell script do not count.
+    found = set()
+    for step in re.split(r"(?m)^      - ", body)[1:]:
+        match = re.fullmatch(r"(?:name: [^\n]*\n        )?run: (?:\|[-+]?\n          )?([^\n]+)", step.strip())
+        if match:
+            found.add(match[1])
+    for command in commands:
+        require(command in found, f"inherited CI gate disappeared: {command}")
+
+
 def audit_sources(repo, matrix, require_search_json=False):
     documents = manifests(repo)
     core, service = documents[CORE], documents[SERVICE]
@@ -224,10 +240,8 @@ def audit_sources(repo, matrix, require_search_json=False):
                      "tools/redis_compat/timeseries_async.py", "tools/redis_compat/wire.py", ".github/workflows/ci.yml"):
         require((repo / relative).is_file(), f"missing required source: {relative}")
         observed_sources[relative] = sha256(repo / relative)
-    ci_source = (repo / matrix["inherited_ci"]["source"]).read_text()
-    for command in matrix["inherited_ci"]["commands"]:
-        require(any(line.strip() == f"- run: {command}" for line in ci_source.splitlines()),
-                f"inherited CI gate disappeared: {command}")
+    inherited = matrix["inherited_ci"]
+    check_inherited_gates((repo / inherited["source"]).read_text(), inherited["commands"])
     return {"schema": "nazo-capability-preflight/v1", "scope": "static plan only; no build/runtime result",
             "cases": rows, "source_sha256": observed_sources, "documents": documents,
             "inherited_ci": matrix["inherited_ci"], "interfaces": matrix["interfaces"]}
@@ -276,14 +290,31 @@ def artifact_feature_gate(messages, package_names, expected, *, service_log=Fals
     return found
 
 
-def verify_service_log(repo, directory):
+def service_cases(service):
+    """Full-service builds, distinct from the selected tests in matrix.json."""
+    defaults = set(service["features"]["default"])
+    require(defaults == CAPABILITIES | {"json", "search", "server-jemalloc"}, "service defaults changed")
+    full = defaults - {"server-jemalloc"}
+    cases = {"minimal": set(), "default": set()}
+    for feature in sorted(full):
+        # Cargo enables replication whenever cluster is enabled.
+        excluded = {feature, "cluster"} if feature == "replication" else {feature}
+        cases["without-" + feature] = full - excluded
+    cases["without-json-and-search"] = full - {"json", "search"}
+    cases["core-search-union"] = cases["without-json-and-search"] | {CORE + "/search"}
+    return cases
+
+
+def verify_service_log(repo, directory, name):
     """Verify the service suite's mixed cargo test output, including independent policy checks."""
     documents = manifests(repo)
     service = documents[SERVICE]
-    defaults = CAPABILITIES | {"json", "search", "server-jemalloc"}
-    require(set(service["features"]["default"]) == defaults, "service defaults changed")
-    requested = set(filter(None, os.environ["CAPABILITY_FEATURES"].split(",")))
-    use_default = os.environ["CAPABILITY_DEFAULT"] == "true"
+    # Derive the expectation from the case name, never the arguments passed to Cargo.
+    cases = service_cases(service)
+    require(name in cases, f"unknown service capability case: {name}")
+    requested = cases[name]
+    use_default = name == "default"
+    defaults = set(service["features"]["default"])
     selected = {name for name in requested if "/" not in name}
     if use_default:
         selected |= defaults | {"default"}
@@ -292,9 +323,9 @@ def verify_service_log(repo, directory):
     require(set(expected[SERVICE]) == selected, "unrequested service feature (cluster requires replication)")
     base = {"fixed-clock", "key-watch", "persistence"}
     require(feature_closure(documents[CORE], dependency_features(service, CORE)) == base, "core base changed")
-    for name in defaults:
-        required = set() if name in {"server-jemalloc", "cluster", "sentinel"} else {name}
-        require(forwarded(service, [name], CORE) == required, f"unexpected forwarding for {name}")
+    for feature in defaults:
+        required = set() if feature in {"server-jemalloc", "cluster", "sentinel"} else {feature}
+        require(forwarded(service, [feature], CORE) == required, f"unexpected forwarding for {feature}")
     require(feature_closure(documents[CORE], ["search"]) == {"search", "json", "key-watch"},
             "core search feature closure changed")
     messages, compiled, packages = [], set(), {}
@@ -318,7 +349,7 @@ def verify_service_log(repo, directory):
                 packages[item["package_id"]] = by_path[item["manifest_path"]]
                 messages.append(item)
     products = artifact_feature_gate(messages, packages, expected, service_log=True)
-    receipt = {"case": os.environ["CAPABILITY_CASE"], "requested": sorted(requested),
+    receipt = {"case": name, "requested": sorted(requested),
                "expected": {name.replace("-", "_"): values for name, values in expected.items()},
                "observed": {rows[0]["target"]["name"]: sorted(rows[0]["features"]) for rows in products.values()},
                "compiled_targets": sorted(compiled)}
@@ -508,6 +539,16 @@ def select_test_executable(messages, package_names, package, target):
     return matches[0]
 
 
+def core_test_executable(repo, target, stdout):
+    messages = [json.loads(line) for line in stdout.splitlines() if line.strip()]
+    finished = [row["success"] for row in messages if row.get("reason") == "build-finished"]
+    require(finished == [True], "expected one successful Cargo build")
+    manifest = str(repo / MANIFESTS[CORE])
+    packages = {row["package_id"]: CORE for row in messages
+                if row.get("reason") == "compiler-artifact" and row["manifest_path"] == manifest}
+    return select_test_executable(messages, packages, CORE, target)
+
+
 def configure_environment(args):
     environment = dict(os.environ)
     removed = []
@@ -534,6 +575,8 @@ def configure_environment(args):
 
 
 def execute(args, matrix, preflight):
+    import fcntl
+
     args.target.mkdir(parents=True, exist_ok=True)
     identity = identify_source(args.repo, args.expected_sha)
     for relative in ("Cargo.toml", "Cargo.lock", "crates/nazo-state/Cargo.toml", "crates/nazo-state-server/Cargo.toml",

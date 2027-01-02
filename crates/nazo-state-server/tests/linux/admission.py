@@ -5,17 +5,13 @@ import contextlib
 import errno
 import os
 from pathlib import Path
-import selectors
 import socket
 import subprocess
 import tempfile
 import time
 
 
-def frame(*args):
-    return f"*{len(args)}\r\n".encode() + b"".join(
-        f"${len(arg)}\r\n".encode() + arg + b"\r\n" for arg in args
-    )
+from resp import address, frame
 
 
 def request(sock, args, expected):
@@ -31,11 +27,7 @@ def running(binary, env, *, cpu=None):
         command = ["taskset", "-c", str(cpu), *command]
     with subprocess.Popen(command, stdout=subprocess.PIPE, env=env) as process:
         try:
-            with selectors.DefaultSelector() as selector:
-                selector.register(process.stdout, selectors.EVENT_READ)
-                assert selector.select(5), "service startup timed out"
-            host, port = process.stdout.readline().decode().strip().rsplit(":", 1)
-            yield process, (host, int(port))
+            yield process, address(process)
         finally:
             if process.poll() is None:
                 process.kill()
