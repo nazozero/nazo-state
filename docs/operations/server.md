@@ -51,7 +51,9 @@ See [the scripting contract and resource boundaries](../protocol/redis-compatibi
 
 ## Disk and tiered storage
 
-Build with the optional `disk` feature on Unix or Windows. Choose one command
+The official server archives and container images include both modes.
+For a source build on Unix or Windows, enable the optional `disk` feature.
+Choose one command
 for a dedicated directory. The final argument in tiered mode is a positive byte budget for cached values.
 
 ```sh

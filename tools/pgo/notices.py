@@ -115,10 +115,10 @@ def server_features(target, tls):
         features = manifest["features"]["default"]
         features.remove("vector")
         features.remove("search")
+    features.append("disk")
     if tls:
         features.append("tls")
-    if features:
-        flags.extend(["--features", ",".join(f"{SERVER}/{name}" for name in features)])
+    flags.extend(["--features", ",".join(f"{SERVER}/{name}" for name in features)])
     return flags
 
 
@@ -145,7 +145,7 @@ def generate(target, tls=False):
     search_notices(sections)
     sections[source_notice("suggest/fold.rs", "UNICODE LICENSE")].add("Unicode case folding")
     sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
-    variant = "TLS" if tls else "default"
+    variant = "disk + TLS" if tls else "disk"
     return render(sections, "server", target, variant)
 
 

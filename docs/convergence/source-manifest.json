@@ -1,45 +1,49 @@
 {
   "convergence_main": "5498d2ee9c779de99644a19342225681ce82d7e4",
   "files": {
+    ".cargo/config.toml": {
+      "bytes": 70,
+      "sha256": "adae32ed5e072de835bbcc200d76b0c54676e00b400ce8cc2ea4a6b980ab1c73"
+    },
     ".gitattributes": {
-      "bytes": 414,
-      "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
+      "bytes": 519,
+      "sha256": "06323d9a08a6bcff89c2f5a1a6173f4579839e56310da1390f699896c93ef6c1"
     },
     ".github/workflows/browser.yml": {
       "bytes": 2771,
       "sha256": "053d952ae4564da10f643c37fa66fd989730b2be16dbaa7bb5003ca67e5e1602"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 18876,
-      "sha256": "a4710c11ddc35ee4e0147004ba31ef21d9a6c32ce85ff7f80d879da92d3423f4"
+      "bytes": 18859,
+      "sha256": "c72d9c958e20c22ecc13fd0ad769e857e083cc4c152a23ed502af48a97a36d22"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 3615,
       "sha256": "3d6dd2a78a76bd7a5aa2e727b8185b839550df72cc9acd5f640815f086f6b230"
     },
     ".github/workflows/release.yml": {
-      "bytes": 12243,
-      "sha256": "42aac4cb05418b1d89ec5df2eb7b2b90dbba0744d18d636ca70dc0c3b3ca80ed"
+      "bytes": 12119,
+      "sha256": "62c7867e331e74969e9cac8035b459fd7dc32d64528c7ffee88710f91e933cf7"
     },
     ".gitignore": {
       "bytes": 296,
       "sha256": "10cf3ede22575e246e1d5cf0800a87a3556231085cbc7d6cf56a223636c33d17"
     },
     "AGENTS.md": {
-      "bytes": 2962,
-      "sha256": "57121733996912ce16cb911f6d221790db934415f366e8c00577508942cb5e61"
+      "bytes": 2991,
+      "sha256": "99677c4434471bbb8f2a3b8ec8f4e413bd90b132150d0f57ae04d450d8726218"
     },
     "CONTRIBUTING.md": {
-      "bytes": 3987,
-      "sha256": "c8851f70072d4d2f7be9724cadd396be431e0c99f72b84a7089143a9d95c6377"
+      "bytes": 4253,
+      "sha256": "bd1495ad93ee73dc5a927fa057cd8b4a63de18e0560ccf18107314ab0e7d2cc2"
     },
     "Cargo.lock": {
-      "bytes": 49396,
-      "sha256": "41ca7f1eec85a90dd8b624cdd0589d6db70801cba5e25ae2069863aae4318dd8"
+      "bytes": 50441,
+      "sha256": "5871e5439b7720daf1a8f5e592b9a8095a285db58c8c402d40169a704ef05b77"
     },
     "Cargo.toml": {
-      "bytes": 1058,
-      "sha256": "bc7470567095cba65367035fac1623f4d6e8f896644ddbd16c8a84eb4a267a72"
+      "bytes": 1077,
+      "sha256": "06771ee5a0b8808ad58bb38b219e7eb2ff8d2895f3d63981f8a7ade0a2202861"
     },
     "Dockerfile": {
       "bytes": 294,
@@ -2986,8 +2990,8 @@
       "sha256": "5289cced5b5ebe53e82575156600b63190eb9a36ddad0f51379c657a042a99c8"
     },
     "docs/architecture/README.md": {
-      "bytes": 4567,
-      "sha256": "c3515e2a9d889bf9058effbe80db73cd6ebcc7c5f3561734cf653390aa982265"
+      "bytes": 4550,
+      "sha256": "1e1fcb9354a0716079864a0d663a45ffc8fd3f8a934156c93b31982f10c88f6a"
     },
     "docs/architecture/engine-design.md": {
       "bytes": 6921,
@@ -3286,8 +3290,8 @@
       "sha256": "8329cbea4c920c2051938efc07df31e91cc8a28172fb9796baac70f7aea11be2"
     },
     "docs/operations/server.md": {
-      "bytes": 17389,
-      "sha256": "9b68c630f6443632a5bfd90d1a2286617060247964e9da720e447919093622ed"
+      "bytes": 17475,
+      "sha256": "40d87f04f247a518e7b121a63727a817420f16164b6a3e50325b043cee3d50cd"
     },
     "docs/performance/results.md": {
       "bytes": 4724,
@@ -3615,16 +3619,16 @@
       "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
     },
     "tools/pgo/README.md": {
-      "bytes": 6062,
-      "sha256": "5da89e2dea529bf28c99927cccfebe8d10044fdf34f35611b29402a8b5dfff95"
+      "bytes": 7130,
+      "sha256": "abb1980cb9ca2e1196f5d499058d280b60ab5384fe6283614acff9d667cc3a36"
     },
     "tools/pgo/container.py": {
       "bytes": 2322,
       "sha256": "7ab19ff62b6cf08ebf30d0f516680347ee1a25c009dc23d740040ea04225343f"
     },
     "tools/pgo/distribute.py": {
-      "bytes": 5839,
-      "sha256": "7b08127be6cc1da851e15b43c79b7454a213fa17b7aace1c48383b3741551946"
+      "bytes": 6508,
+      "sha256": "174dc199e90bcff7923046672533759b316b2a5871dfceef1480c3b9f7f3bbfe"
     },
     "tools/pgo/licenses/diskann-wide-0.64.0.txt": {
       "bytes": 1074,
@@ -3639,36 +3643,24 @@
       "sha256": "75667a4132334a0f1691bd57bfaab987304cad59d03bd269ed9dfdac89c50caa"
     },
     "tools/pgo/notices.py": {
-      "bytes": 9826,
-      "sha256": "62b15306392887c86acbc4006d7a5abd188a8520327d450cc3c376ec8374d223"
+      "bytes": 9837,
+      "sha256": "32fc4091c1d970c7655559d8658e58a9b9af9e5bc4841e7107bab9bfe0d2cd49"
     },
     "tools/pgo/platforms.json": {
       "bytes": 1555,
       "sha256": "9563cf1fd019c87077618522f3724e97f4185503e0376e045c333a16309ba7fb"
     },
     "tools/pgo/release.py": {
-      "bytes": 10224,
-      "sha256": "9a29d893e4ed934f30ea9c6b1ac95213a7e59d200ffda6012c8b35e6ed363d69"
+      "bytes": 3765,
+      "sha256": "55689ca2839d16b8676814059ff742a72b73cf4bf622e660326a8ae38d3de177"
     },
-    "tools/pgo/residency.py": {
-      "bytes": 3514,
-      "sha256": "3752b35c52010458768b3fe5d766841639b887edd304db6d158dc3520f1e417b"
-    },
-    "tools/pgo/test_layout.py": {
-      "bytes": 2192,
-      "sha256": "560e475e2742a9c86c34102a7a389451d28ccd208d621582804b324f352ecede"
+    "tools/pgo/sweep.py": {
+      "bytes": 2221,
+      "sha256": "247fe0f3a4d11225eaa4bc6755c0906ef66fb11ab727852ff5492a2cb723ad81"
     },
     "tools/pgo/test_notices.py": {
-      "bytes": 5097,
-      "sha256": "87ba6dca46434f1b2575d8c9ac311162d4436441991347992f95f9a997140116"
-    },
-    "tools/pgo/test_residency.py": {
-      "bytes": 2173,
-      "sha256": "fce753a76617890417d769e55b0211ff97360c6184bbbe783bb127669c279a76"
-    },
-    "tools/pgo/train.py": {
-      "bytes": 12626,
-      "sha256": "89ca407eb71e7bff9337824c5b3da7ae51ca64b414fac970109f4256c58ac7ec"
+      "bytes": 5768,
+      "sha256": "8461520c021bc1adfa786f9c7c7a20ccd3a994844ffc968c05f11aa7f2f88b79"
     },
     "tools/redis_compat/README.md": {
       "bytes": 7994,
@@ -4577,6 +4569,58 @@
     "tools/source_manifest.py": {
       "bytes": 3053,
       "sha256": "fe6f0ee89324f1c85540f0cc8e070a34e6d6ac096e0ce4e8dae79879555003c0"
+    },
+    "tools/xtask/Cargo.toml": {
+      "bytes": 391,
+      "sha256": "06807f25f5161a9dfa39bb8dd5dbcd6d9f6b4a3cc728786a2276eb267abc36bb"
+    },
+    "tools/xtask/fixtures/common.txt": {
+      "bytes": 591,
+      "sha256": "169a63607e8c5c3f8ed13d2d3fa09348cabce9b6ab609cde234a9bc2104f2ab3"
+    },
+    "tools/xtask/fixtures/required.txt": {
+      "bytes": 905,
+      "sha256": "2c0faf0c137377e9c0cf83db57cecad5000f4dd1060fb896225a39b1d0288cd6"
+    },
+    "tools/xtask/fixtures/sweep.resp": {
+      "bytes": 276988,
+      "sha256": "064cf89d21883e4b2c7be3163146e1bed628f614573c4a314cb1c1618e54aa8d"
+    },
+    "tools/xtask/src/layout.rs": {
+      "bytes": 6856,
+      "sha256": "df756e672e881b4237c1789d00315cac773ed339621f145c8941aafa120d118d"
+    },
+    "tools/xtask/src/layout/residency.rs": {
+      "bytes": 5284,
+      "sha256": "1f9f244480d8a6f3b8af0e2fdad95e0899bab00b6f74de26d282a644e02c3090"
+    },
+    "tools/xtask/src/main.rs": {
+      "bytes": 6624,
+      "sha256": "e5bcc16bef60ec2171cdee9e90e83c9f8820767d338a682c4be0441aacd204b5"
+    },
+    "tools/xtask/src/training.rs": {
+      "bytes": 6844,
+      "sha256": "32c8d1ca80406b4aba86665efb4399b8b4d059bca44b0a995e8599671ee34a9a"
+    },
+    "tools/xtask/src/workloads.rs": {
+      "bytes": 8975,
+      "sha256": "1b6ecd5f4e71d5f54a926dc8109dbd57f67bdf59819ebd13e92400d6ff66cef4"
+    },
+    "tools/xtask/tests/unit/layout.rs": {
+      "bytes": 2065,
+      "sha256": "49408e7dbd07a94d7337fac1617b8b10ce76b17ed1bdace148b3bd06dd509b9a"
+    },
+    "tools/xtask/tests/unit/layout/residency.rs": {
+      "bytes": 1576,
+      "sha256": "5bf122e1153df948c4b37684f525f3c18a16ea2fcb0b84579f97dbc8f7d6c2fb"
+    },
+    "tools/xtask/tests/unit/training.rs": {
+      "bytes": 1287,
+      "sha256": "00c8338cdbf82c1828cb0fd24867b3d1b0e7df8b5467c0f8731b6b2ad4bab08d"
+    },
+    "tools/xtask/tests/unit/workloads.rs": {
+      "bytes": 2619,
+      "sha256": "7bf4566ac0d64867b5f9730301585195acdb9ab948b7d3bd34b5350457bf5cbc"
     }
   },
   "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",

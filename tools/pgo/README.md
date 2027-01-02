@@ -1,29 +1,30 @@
 # Native server release with profile feedback
 
-This optional entry point leaves ordinary Cargo builds unchanged. Run from a
-clean checkout in a trusted, isolated Linux x86-64 GNU builder with Python
-3.12+, the repository's Rust toolchain and its matching LLVM tools. Allow
+Run `cargo xtask pgo` from a clean checkout on a Linux x86-64 GNU builder
+with the repository's Rust toolchain and matching LLVM tools. Native training,
+profile merging, relinking and verification run without Python or Redis. Allow
 loopback TCP and enough disk for two clean release builds plus a linker archive.
 Pin Rust and the system image when comparing builds. Training counts depend on
 scheduling, so compare the resulting binary's SHA-256, not just the source tree.
 
 ```sh
 rustup component add llvm-tools-preview
-python3 -B tools/pgo/release.py
+cargo xtask pgo
 ```
 
-* The native path builds the locked server with the normal feature set and
+* The native path builds the locked server with the default features plus `disk` and
   the legacy layout script disabled. It runs isolated in-memory and persistent servers on
   ephemeral loopback ports. No external database or production data is used.
 * The repeated pipeline mix has weight 16. Startup, compact and promoted
   collection lifecycles, a light sweep of data commands and short pipelines
-  with appendfsync no and always each have weight 1. Each persistent server
+  with `appendfsync no`, `appendfsync always`, `disk` and `tiered` each have
+  weight 1. Each persistent server
   uses a private temporary directory. The collection workload includes FP32, Q8
   and binary vector inserts, similarity searches and first graph links.
-  The sweep selects roots from the command catalog, reuses RESP fixtures
-  and fills gaps with small valid sequences. It skips blocking operations,
-  replication and administrative workloads. Check the printed coverage and
-  missing roots when changing the catalog. This is training, not a test oracle.
+  The sweep reads the [training corpus](../xtask/fixtures/sweep.resp) and
+  fills gaps with small valid sequences. It skips blocking operations,
+  replication and administrative workloads. Missing eligible roots fail the
+  build. The count records training coverage only.
 * P1 uses merged LLVM profiles and linker call graph sorting. Pass
   `--p1` to stop there. P2 uses the highest instrumented block count as a
   frequency estimate. Three extra runs guide only the final link. They cover
@@ -52,12 +53,31 @@ python3 -B tools/pgo/release.py
   Temporary profiles, link inputs and symbol names are discarded on exit.
   A failed run may leave an older official binary. Check the exit code and
   output path before packaging. Strip a copy if desired.
-* For cross builds use `--target TRIPLE` or `CARGO_BUILD_TARGET`.
-  Cross builds, unsupported hosts, custom linker or flag environment overrides
-  and missing rust-lld or llvm-profdata use regular Cargo output instead.
-  Use a clean Cargo configuration without hidden target or linker overrides.
+
+The default output is `target/official/nazo-state-server`. Pass `--out-dir DIR`
+to stage the executable elsewhere. Use a clean Cargo configuration without
+hidden flag or linker overrides. An explicit PGO build fails on unsupported
+hosts or when rust-lld or llvm-profdata is missing.
+
+## Updating the sweep
+
+The first RESP array lists eligible command roots. The remaining arrays are
+requests in fixture order. After editing the catalog or shared command cases,
+run `python3 -B tools/pgo/sweep.py --write` and commit the updated corpus.
+CI runs the same generator without `--write` and checks every byte. It uses
+the existing protocol fixtures directly and starts no reference server.
 
 ## Distribution
+
+Run `python3 -B tools/pgo/release.py` with Python 3.12+ to build the archive
+and license notices. This packaging command invokes the native xtask where
+supported. It uses standard Cargo with diagnostics for cross builds,
+unsupported hosts, custom linker or flag overrides, or missing rust-lld or
+llvm-profdata. Select a target via `--target TRIPLE` or `CARGO_BUILD_TARGET`.
+Every server variant includes `disk`, including the TLS binaries and the
+32-bit targets that omit Vector Set and Search. Distribution checks reopen
+one store in `disk`, `tiered` and then `disk` mode using the unpacked binary.
+Ordinary Cargo builds still opt into these modes with `--features disk`.
 
 For TLS, add `--tls` and use the separate archive in `target/official/tls/`.
 On native Linux x86-64 PGO builds install `nazo-state-server` and
