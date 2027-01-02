@@ -23,7 +23,8 @@ cargo xtask pgo
   and binary vector inserts, similarity searches and first graph links.
   The sweep encodes the [native command scenarios](../command_cases.json)
   with the server's RESP codec. Every request must succeed during training
-  and again on the final binary.
+  and again on the final binary. Protocol checks independently verify the
+  expected results. The trainer reads only scenario names and request arguments.
 * P1 uses merged LLVM profiles and linker call graph sorting. Pass
   `--p1` to stop there. P2 uses the highest instrumented block count as a
   frequency estimate. Three extra runs guide only the final link. They cover
@@ -65,10 +66,18 @@ scenario, after its setup writes. Use strings for text and arrays of octets
 for binary arguments. The native service checks run the same sequence over
 RESP2 and RESP3 and compare the final reply with `expect`.
 
-Run `cargo test --locked -p xtask` to check coverage against the server's
+Run `cargo test --locked -p xtask sweep` to check coverage against the server's
 [command catalog](../../crates/nazo-state-server/src/commands/catalog.json).
-The test reports missing command roots and rejects blocking requests.
-No generated request file or Python interpreter is needed for PGO.
+The same check runs in workspace CI and before replay. It lists missing
+examples by name. Subcommands with their own data category count separately,
+so an example for `XGROUP CREATE` cannot cover `XGROUP DESTROY`. Families
+classified only at the root, such as `FT.CURSOR`, count once.
+
+The sweep includes nonblocking `XREAD` and `XREADGROUP`. It excludes admin,
+dangerous and blocking operations, connection control, scripting, transactions,
+Pub/Sub and module diagnostics or transfers. Coverage counts command identities,
+not every option or execution path. No PGO-specific command list, generated
+request file or Python interpreter is needed.
 The Redis differential suite retains its separate error and boundary cases.
 
 ## Distribution

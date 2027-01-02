@@ -3,6 +3,51 @@ use crate::training::encode_args;
 use nazo_state_server::resp_codec::{Frame, Limits, RespVersion, decode};
 
 #[test]
+fn new_data_commands_and_siblings_need_examples_but_not_pgo_metadata() {
+    let names = required(
+        r#"{
+        "new":[null,null,null,null,null,null,["@newtype","@write"]],
+        "group":[null,null,null,null,null,null,["@stream"]],
+        "group|get":[null,null,null,null,null,null,["@stream","@read"]],
+        "group|set":[null,null,null,null,null,null,["@stream","@write"]],
+        "group|drop":[null,null,null,null,null,null,["@stream","@dangerous"]]
+    }"#,
+    )
+    .unwrap();
+    let mut cases: Vec<Scenario> =
+        serde_json::from_str(r#"[{"name":"sample","commands":[["GROUP","GET"],["group","get"]]}]"#)
+            .unwrap();
+    let error = validate(&cases, &names).unwrap_err().to_string();
+    assert!(error.contains("group|set") && error.contains("new"));
+    cases[0].commands.extend(
+        serde_json::from_str::<Vec<Vec<Arg>>>(r#"[["NEW","block"],["group","SET"]]"#).unwrap(),
+    );
+    validate(&cases, &names).unwrap();
+    cases[0]
+        .commands
+        .push(vec![Arg::Text("GROUP".into()), Arg::Text("DROP".into())]);
+    assert!(validate(&cases, &names).is_err());
+}
+
+#[test]
+fn stream_reads_must_have_nonblocking_examples() {
+    let names: BTreeSet<String> = BTreeSet::from(["xread".into(), "xreadgroup".into()]);
+    for name in &names {
+        assert!(eligible(name, &["@stream".into(), "@blocking".into()]));
+    }
+    assert!(!eligible("blpop", &["@list".into(), "@blocking".into()]));
+    let cases: Vec<Scenario> = serde_json::from_str(
+        r#"[{"name":"streams","commands":[["XREAD","STREAMS","s","0"],["XREADGROUP","GROUP","g","c","block","0","STREAMS","s",">"]]}]"#
+    ).unwrap();
+    assert!(
+        validate(&cases, &names)
+            .unwrap_err()
+            .to_string()
+            .contains("invalid data request")
+    );
+}
+
+#[test]
 fn sweep_contains_complete_binary_safe_nonblocking_requests() {
     let mut binary = false;
     replay(|args| {

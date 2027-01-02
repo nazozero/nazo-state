@@ -6,6 +6,15 @@ fn counters_use_max_per_function_and_sum_duplicate_symbols() {
     let mut hits = Counts::new();
     counts(&record.repeat(2), &mut hits).unwrap();
     assert_eq!(hits["symbol"], 10);
+    counts(
+        &format!(
+            "{record}{}",
+            record.replace("symbol", "cold").replace("5\n3", "0\n0")
+        ),
+        &mut hits,
+    )
+    .unwrap();
+    assert!(!hits.contains_key("cold"));
     for invalid in ["", "# Counter Values:", record.trim_end_matches("3\n")] {
         assert!(counts(invalid, &mut Counts::new()).is_err());
     }

@@ -1,4 +1,4 @@
-//! Replay the native command contracts in order, including their setup writes.
+//! Consume only the shared requests. Reply expectations belong to the protocol checks.
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
@@ -28,84 +28,115 @@ impl Arg {
     }
 }
 
-fn eligible() -> Result<BTreeSet<String>> {
-    let catalog: BTreeMap<String, serde_json::Value> = serde_json::from_str(include_str!(
-        "../../../crates/nazo-state-server/src/commands/catalog.json"
-    ))?;
-    let mut roots = BTreeSet::new();
-    for (name, row) in catalog {
-        // COMMAND's seventh field holds ACL categories. Vector roots have none.
-        let groups: Vec<String> = serde_json::from_value(row[6].clone())?;
-        let has = |tags: &[&str]| groups.iter().any(|g| tags.contains(&g.as_str()));
-        let data = has(&[
-            "@keyspace",
-            "@string",
-            "@hash",
-            "@set",
-            "@list",
-            "@sortedset",
-            "@stream",
-            "@bitmap",
-            "@geo",
-            "@hyperloglog",
-            "@array",
-            "@json",
-            "@bloom",
-            "@cuckoo",
-            "@tdigest",
-            "@topk",
-            "@cms",
-            "@timeseries",
-            "@search",
-        ]) || (name.starts_with('v') && groups.is_empty());
-        if !data
-            || has(&["@admin", "@dangerous", "@blocking"])
-            || (has(&["@search"]) && !has(&["@read", "@write"]) && name != "ft.create")
-            || [".debug", ".loadchunk", ".scandump", ".profile"]
-                .iter()
-                .any(|s| name.ends_with(s))
-        {
-            continue;
-        }
-        roots.insert(name.split('|').next().unwrap().to_owned());
+fn eligible(name: &str, groups: &[String]) -> bool {
+    let has = |tags: &[&str]| groups.iter().any(|g| tags.contains(&g.as_str()));
+    if has(&[
+        "@admin",
+        "@dangerous",
+        "@connection",
+        "@pubsub",
+        "@scripting",
+        "@transaction",
+    ]) || (has(&["@blocking"]) && !matches!(name, "xread" | "xreadgroup"))
+        || (has(&["@search"]) && !has(&["@read", "@write"]) && name != "ft.create")
+        || [".debug", ".loadchunk", ".scandump", ".profile"]
+            .iter()
+            .any(|s| name.ends_with(s))
+    {
+        return false;
     }
-    ensure!(!roots.is_empty(), "no data commands in the catalog");
-    Ok(roots)
+    // Data types supply their own ACL category. Vector commands have none.
+    groups.iter().any(|g| {
+        !matches!(
+            g.as_str(),
+            "@fast" | "@slow" | "@read" | "@write" | "@blocking"
+        )
+    }) || (groups.is_empty() && name.starts_with('v'))
 }
 
-fn replay(mut send: impl FnMut(&[Arg]) -> Result<()>) -> Result<usize> {
-    let cases: Vec<Scenario> = serde_json::from_str(include_str!("../../command_cases.json"))?;
-    let eligible = eligible()?;
-    let mut missing = eligible.clone();
+fn required(catalog: &str) -> Result<BTreeSet<String>> {
+    let rows: BTreeMap<String, serde_json::Value> = serde_json::from_str(catalog)?;
+    let mut names = BTreeSet::new();
+    let mut families = BTreeSet::new();
+    for (name, mut row) in rows {
+        // COMMAND's seventh field holds ACL categories.
+        let acl = row
+            .get_mut(6)
+            .with_context(|| format!("missing ACL categories for {name}"))?;
+        let groups: Vec<String> = serde_json::from_value(acl.take())?;
+        if eligible(&name, &groups) {
+            if let Some((root, _)) = name.split_once('|') {
+                families.insert(root.to_owned());
+            }
+            names.insert(name);
+        }
+    }
+    // A container is not a separate request. When only the parent has a
+    // data category (FT.CURSOR), count it once instead.
+    names.retain(|name| !families.contains(name));
+    ensure!(!names.is_empty(), "no data commands in the catalog");
+    Ok(names)
+}
+
+fn validate(cases: &[Scenario], required: &BTreeSet<String>) -> Result<()> {
+    let mut missing = required.clone();
     for case in cases {
         ensure!(!case.commands.is_empty(), "empty scenario: {}", case.name);
-        for args in case.commands {
-            let first = args.first().context("empty command")?;
-            let name = std::str::from_utf8(first.bytes())?.to_ascii_lowercase();
-            // These two stream reads only block with an explicit BLOCK option.
+        for args in &case.commands {
+            let word = |i| -> Result<String> {
+                let arg: &Arg = args
+                    .get(i)
+                    .with_context(|| format!("missing command or subcommand in {}", case.name))?;
+                Ok(std::str::from_utf8(arg.bytes())?.to_ascii_lowercase())
+            };
+            let mut name = word(0)?;
+            ensure!(!name.contains('|'), "expected separate command arguments");
+            if !required.contains(&name) {
+                name = format!("{name}|{}", word(1)?);
+            }
             ensure!(
-                (eligible.contains(&name) || matches!(name.as_str(), "xread" | "xreadgroup"))
+                required.contains(&name)
                     && args.len() <= 512
-                    && !args
-                        .iter()
-                        .any(|arg| arg.bytes().eq_ignore_ascii_case(b"BLOCK")),
-                "invalid training command {name} in {}",
+                    && !(matches!(name.as_str(), "xread" | "xreadgroup")
+                        && args
+                            .iter()
+                            .any(|arg| arg.bytes().eq_ignore_ascii_case(b"BLOCK"))),
+                "invalid data request {name} in {}",
                 case.name
             );
-            send(&args).with_context(|| format!("{}: {name}", case.name))?;
             missing.remove(&name);
         }
     }
     ensure!(
         missing.is_empty(),
-        "missing data command scenarios: {missing:?}"
+        "add examples to tools/command_cases.json for {missing:?}"
     );
-    Ok(eligible.len())
+    Ok(())
+}
+
+fn replay(mut send: impl FnMut(&[Arg]) -> Result<()>) -> Result<usize> {
+    let cases: Vec<Scenario> = serde_json::from_str(include_str!("../../command_cases.json"))?;
+    let names = required(include_str!(
+        "../../../crates/nazo-state-server/src/commands/catalog.json"
+    ))?;
+    validate(&cases, &names)?;
+    for case in cases {
+        for args in case.commands {
+            send(&args).with_context(|| {
+                format!(
+                    "{}: {}",
+                    case.name,
+                    String::from_utf8_lossy(args[0].bytes())
+                )
+            })?;
+        }
+    }
+    Ok(names.len())
 }
 
 pub fn run(client: &mut Client) -> Result<()> {
     let total = replay(|args| client.request_args(args.iter().map(Arg::bytes), success))?;
-    println!("Sweep: {total} / {total}");
+    println!("Sweep: {total} / {total} data commands and subcommands");
     Ok(())
 }
 

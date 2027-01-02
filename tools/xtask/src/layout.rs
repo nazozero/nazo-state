@@ -34,8 +34,10 @@ fn counts(text: &str, result: &mut Counts) -> Result<()> {
         for value in values {
             max = max.max(value.parse::<u64>()?);
         }
-        nonzero |= max != 0;
-        *result.entry(symbol.into()).or_default() += max;
+        if max != 0 {
+            nonzero = true;
+            *result.entry(symbol.into()).or_default() += max;
+        }
     }
     ensure!(nonzero, "empty LLVM profile");
     Ok(())

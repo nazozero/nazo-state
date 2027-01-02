@@ -112,25 +112,21 @@ fn build(work: &Path, tools: &Path, variant: Variant, p1: bool) -> Result<PathBu
         "instrument",
         vec![format!("-Cprofile-generate={}", work.display())],
     )?;
+    let mut merge = Command::new(tools.join("llvm-profdata"));
+    merge.current_dir(work).arg("merge");
     for phase in ["startup", "hot", "common", "warm"]
         .into_iter()
         .chain(STORAGE_PHASES)
     {
         training::run(&generator, work, phase, None)?;
+        if phase == "hot" {
+            merge.arg("-weighted-input=16,hot.profraw");
+        } else {
+            merge.arg(format!("{phase}.profraw"));
+        }
     }
     let profile = work.join("train.profdata");
-    run(Command::new(tools.join("llvm-profdata"))
-        .current_dir(work)
-        .args([
-            "merge",
-            "-weighted-input=16,hot.profraw",
-            "common.profraw",
-            "warm.profraw",
-            "startup.profraw",
-        ])
-        .args(STORAGE_PHASES.map(|phase| format!("{phase}.profraw")))
-        .arg("-o")
-        .arg(&profile))?;
+    run(merge.arg("-o").arg(&profile))?;
 
     let mut flags = vec![
         format!("-Cprofile-use={}", profile.display()),
