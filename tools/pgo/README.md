@@ -12,7 +12,7 @@ rustup component add llvm-tools-preview
 cargo xtask pgo
 ```
 
-* The native path builds the locked server with the default features plus `disk` and
+* The native path builds the locked server with its default features (including `disk`) and
   the legacy layout script disabled. It runs isolated in-memory and persistent servers on
   ephemeral loopback ports. No external database or production data is used.
 * The repeated pipeline mix has weight 16. Startup, compact and promoted
@@ -90,7 +90,8 @@ llvm-profdata. Select a target via `--target TRIPLE` or `CARGO_BUILD_TARGET`.
 Every server variant includes `disk`, including the TLS binaries and the
 32-bit targets that omit Vector Set and Search. Distribution checks reopen
 one store in `disk`, `tiered` and then `disk` mode using the unpacked binary.
-Ordinary Cargo builds still opt into these modes with `--features disk`.
+Default server builds accept [disk and tiered configuration](../../docs/operations/server.md#disk-and-tiered-storage).
+The embedded crate keeps file-backed storage opt-in.
 
 For TLS, add `--tls` and use the separate archive in `target/official/tls/`.
 On native Linux x86-64 PGO builds install `nazo-state-server` and

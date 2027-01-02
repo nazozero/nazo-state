@@ -89,8 +89,6 @@ fn build(work: &Path, tools: &Path, variant: Variant, p1: bool) -> Result<PathBu
             SERVER,
             "--bin",
             SERVER,
-            "--features",
-            "disk",
             "--target",
             HOST,
         ]);

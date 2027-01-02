@@ -1,6 +1,7 @@
 """Check target-specific notices and the archive contract without a PGO build."""
 import json
 import tarfile
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,14 +11,19 @@ from notices import ROOT, SERVER, browser, dependency, generate, package, server
 
 class ReleaseTests(unittest.TestCase):
     def test_all_server_distributions_include_disk_with_and_without_tls(self):
+        manifest = tomllib.loads((ROOT / "crates" / SERVER / "Cargo.toml").read_text())
+        defaults = set(manifest["features"]["default"])
         for platform in json.loads(Path(__file__).with_name("platforms.json").read_text()):
             target = platform["target"]
             for tls in (False, True):
                 with self.subTest(target=target, tls=tls):
                     flags = server_features(target, tls)
-                    features = flags[flags.index("--features") + 1].split(",")
-                    self.assertIn(f"{SERVER}/disk", features)
-                    self.assertEqual(f"{SERVER}/tls" in features, tls)
+                    features = set() if "--no-default-features" in flags else defaults.copy()
+                    if "--features" in flags:
+                        requested = flags[flags.index("--features") + 1].split(",")
+                        features.update(f.removeprefix(f"{SERVER}/") for f in requested)
+                    self.assertIn("disk", features)
+                    self.assertEqual("tls" in features, tls)
 
     def test_archives(self):
         for target in ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc",

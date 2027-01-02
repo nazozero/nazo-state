@@ -115,10 +115,10 @@ def server_features(target, tls):
         features = manifest["features"]["default"]
         features.remove("vector")
         features.remove("search")
-    features.append("disk")
     if tls:
         features.append("tls")
-    flags.extend(["--features", ",".join(f"{SERVER}/{name}" for name in features)])
+    if features:
+        flags.extend(["--features", ",".join(f"{SERVER}/{name}" for name in features)])
     return flags
 
 

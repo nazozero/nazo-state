@@ -101,7 +101,7 @@ class FeatureChecks(unittest.TestCase):
 
     def test_full_service_matrix_names_and_exclusions(self):
         cases = harness.service_cases(harness.manifests(harness.HERE.parents[1])[harness.SERVICE])
-        features = harness.CAPABILITIES | {"json", "search"}
+        features = harness.CAPABILITIES | {"json", "search", "disk"}
         self.assertEqual(set(cases), {"default", "minimal", "without-json-and-search", "core-search-union"}
                          | {"without-" + f for f in features})
         self.assertEqual(cases["minimal"], set())
@@ -109,15 +109,15 @@ class FeatureChecks(unittest.TestCase):
         for feature in features:
             excluded = {feature, "cluster"} if feature == "replication" else {feature}
             self.assertEqual(cases["without-" + feature], features - excluded)
-        self.assertEqual(cases["without-json-and-search"], harness.CAPABILITIES)
-        self.assertEqual(cases["core-search-union"], harness.CAPABILITIES | {"nazo-state/search"})
+        self.assertEqual(cases["without-json-and-search"], harness.CAPABILITIES | {"disk"})
+        self.assertEqual(cases["core-search-union"], harness.CAPABILITIES | {"disk", "nazo-state/search"})
 
     def test_service_log_checks_original_libraries_and_lua_absence(self):
         repo = harness.HERE.parents[1]
         rows = []
-        core = ["fixed-clock", "key-watch", "persistence", "json", "search",
+        core = ["disk", "fixed-clock", "key-watch", "persistence", "json", "search",
                 "probabilistic", "replication", "timeseries", "vector"]
-        for name, features in ((harness.CORE, core), (harness.SERVICE, sorted(harness.CAPABILITIES))):
+        for name, features in ((harness.CORE, core), (harness.SERVICE, sorted(harness.CAPABILITIES | {"disk"}))):
             row = artifact(name, features)
             row["target"]["name"] = name.replace("-", "_")
             row["manifest_path"] = str(repo / harness.MANIFESTS[name])

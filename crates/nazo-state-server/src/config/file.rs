@@ -56,6 +56,19 @@ impl Launch {
     }
 }
 
+#[cfg(feature = "disk")]
+fn disk_mode(mode: &[u8], next: Option<&[u8]>) -> Result<(usize, usize), String> {
+    // The mode consumes one word, plus a required cache budget for tiered.
+    match mode {
+        b"disk" => Ok((0, 1)),
+        b"tiered" => {
+            let bytes = next.ok_or("tiered requires CACHE_BYTES")?;
+            Ok((integer(bytes, 1, usize::MAX as u64, true)? as usize, 2))
+        }
+        _ => Err("unknown persistence mode".into()),
+    }
+}
+
 fn looks_like_address(value: &OsStr) -> bool {
     let bytes = value.as_encoded_bytes();
     !bytes.contains(&b'/')
@@ -124,13 +137,10 @@ pub(crate) fn load(options: &mut Vec<OsString>) -> Result<Launch, Box<dyn std::e
             #[cfg(feature = "disk")]
             Some(mode @ ("disk" | "tiered")) => {
                 mode_seen = true;
-                let (budget, consumed) = if mode == "tiered" {
-                    let bytes = options.get(i + 1).ok_or("tiered requires CACHE_BYTES")?;
-                    let budget = integer(bytes.as_encoded_bytes(), 1, usize::MAX as u64, true)?;
-                    (budget as usize, 2)
-                } else {
-                    (0, 1)
-                };
+                let (budget, consumed) = disk_mode(
+                    mode.as_bytes(),
+                    options.get(i + 1).map(|s| s.as_encoded_bytes()),
+                )?;
                 launch.disk_cache = Some(budget);
                 options.drain(i..i + consumed);
             }
@@ -158,6 +168,21 @@ pub(crate) fn load(options: &mut Vec<OsString>) -> Result<Launch, Box<dyn std::e
             launch.auth.users.extend_from_slice(line);
             launch.auth.users.push(b'\n');
             continue;
+        }
+        // A directory and its optional storage mode are one setting. A CLI
+        // directory replaces the whole setting, as does a later file entry.
+        #[cfg(feature = "disk")]
+        if name == "wal-dir" {
+            let cache = if let Some(mode) = words.get(1) {
+                let (budget, consumed) = disk_mode(mode, words.get(2).map(Vec::as_slice))?;
+                words.drain(1..=consumed);
+                Some(budget)
+            } else {
+                None
+            };
+            if !flags.contains(name.as_bytes()) {
+                launch.disk_cache = cache;
+            }
         }
         if words.len() != option_values(name.as_bytes()) {
             return Err(format!("wrong number of arguments for {name}").into());

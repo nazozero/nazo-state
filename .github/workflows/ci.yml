@@ -415,7 +415,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-      - run: cargo test -p nazo-state-server --features disk --locked
+      - run: cargo test -p nazo-state-server --locked
       - run: cargo test -p nazo-state --features fixed-clock,disk --lib --tests --locked
       - name: Diagnose rejected Windows archives
         if: ${{ failure() && runner.os == 'Windows' }}

@@ -193,7 +193,7 @@ def audit_sources(repo, matrix, require_search_json=False):
     base = dependency_features(service, CORE)
     require("replication" not in feature_closure(core, base), "service base dependency enables core replication")
     for name, document in ((CORE, core), (SERVICE, service)):
-        for feature in ("search", "json", "timeseries", "persistence", "fixed-clock"):
+        for feature in ("search", "json", "timeseries", "persistence", "fixed-clock", "disk"):
             if feature not in document.get("features", {}):
                 continue
             closure = feature_closure(document, [feature])
@@ -293,7 +293,7 @@ def artifact_feature_gate(messages, package_names, expected, *, service_log=Fals
 def service_cases(service):
     """Full-service builds, distinct from the selected tests in matrix.json."""
     defaults = set(service["features"]["default"])
-    require(defaults == CAPABILITIES | {"json", "search", "server-jemalloc"}, "service defaults changed")
+    require(defaults == CAPABILITIES | {"json", "search", "disk", "server-jemalloc"}, "service defaults changed")
     full = defaults - {"server-jemalloc"}
     cases = {"minimal": set(), "default": set()}
     for feature in sorted(full):
