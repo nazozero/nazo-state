@@ -2,7 +2,7 @@
 import copy
 import time
 
-from matrix import settle_reference_index
+from servers import settle_reference_index
 from search_diff import compare_cases
 
 
@@ -109,9 +109,9 @@ def exercise(oracle, candidate, protocol, mode, reopen, record):
             time.sleep(0.03)
             continue
         replies, requests, normalized = [], [], []
-        for side, connection in enumerate((oracle, candidate or oracle)):
+        for side, connection in enumerate((oracle, candidate) if candidate else (oracle,)):
             request = [ids[side] if arg == '<cursor>' else arg for arg in command]
-            reply = connection.request(*request) if side == 0 or candidate else replies[0]
+            reply = connection.request(*request)
             if side == 0:
                 settle_reference_index(connection, request, reply)
             replies.append(reply)
@@ -123,8 +123,8 @@ def exercise(oracle, candidate, protocol, mode, reopen, record):
             if label == 'cursor' and reply[0] == '-':
                 canonical[1] = canonical[1].replace(str(ids[side]), '<cursor>')
             normalized.append(canonical)
-        equal = normalized[0] == normalized[1]
-        record(replies[0], replies[1], equal, requests=requests)
+        equal = normalized[0] == normalized[1] if candidate else None
+        record(replies[0], replies[1] if candidate else None, equal, requests=requests)
 
 
 def main():

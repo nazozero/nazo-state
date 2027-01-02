@@ -11,10 +11,9 @@ import json
 from pathlib import Path
 import tempfile
 
-from matrix import reference, settle_reference_index
+from servers import reference, settle_reference_index, server
 from replication_offsets import eventually, info
 from rdb_search import canonical, encoded
-from streams import server
 from wire import Connection, recording
 
 

@@ -15,6 +15,8 @@ import subprocess
 import tempfile
 import time
 
+from cargo_tests import harness, persistence_test
+
 
 def run(binary, directory, phase, shim=None, expected=None, marker=None, worker="write_fault_worker"):
     env = dict(os.environ, NAZO_WRITE_DIR=str(directory), NAZO_WRITE_PHASE=phase)
@@ -43,16 +45,18 @@ def run(binary, directory, phase, shim=None, expected=None, marker=None, worker=
         proc.kill()
         raise AssertionError((phase, "worker timed out", proc.communicate()[0])) from None
     assert proc.returncode == (-signal.SIGKILL if kill else 0), (phase, proc.returncode, output)
+    if not kill:
+        harness.assert_one_test_passed(output)
     return output
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--test-binary", required=True, type=Path)
+    p.add_argument("--test-binary", type=Path)
     p.add_argument("--data-root", type=Path, default=Path("/tmp"))
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
-    binary = a.test_binary.resolve()
+    binary = a.test_binary.resolve() if a.test_binary else persistence_test("write_contract")
     source = Path(__file__).with_name("write_contract_probe.c")
     receipt = {"test_elf_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(), "cases": []}
     # Each boundary must actually fire. A successful short-write retry alone
@@ -84,16 +88,15 @@ def main():
                 receipt["cases"].append({"phase": phase, "events": events.splitlines(), "recovered": 1 if old else 2,
                                          "passed": True, "poison_checked": "POISON" in output})
                 print(phase, "passed", flush=True)
-        for phase in ("barrier-single",):
-            with tempfile.TemporaryDirectory(prefix="write-barrier-", dir=a.data_root) as state:
-                directory = Path(state)
-                for name in ("checkpoint-gate", "barrier-gate"):
-                    os.mkfifo(directory / name)
-                output = run(binary, directory, phase, shim, worker="checkpoint_failure_fences_inflight_write_barrier")
-                assert "1 passed;" in output, (phase, output)
-                receipt["cases"].append({"phase": phase, "passed": True, "old_barrier_rejected": True,
-                                         "published_root_reopened": True})
-                print(phase, "passed", flush=True)
+        with tempfile.TemporaryDirectory(prefix="write-barrier-", dir=a.data_root) as state:
+            directory = Path(state)
+            for name in ("checkpoint-gate", "barrier-gate"):
+                os.mkfifo(directory / name)
+            phase = "barrier-single"
+            run(binary, directory, phase, shim, worker="checkpoint_failure_fences_inflight_write_barrier")
+            receipt["cases"].append({"phase": phase, "passed": True, "old_barrier_rejected": True,
+                                     "published_root_reopened": True})
+            print(phase, "passed", flush=True)
         # A simulated whole unsynced suffix loss must recover the saved synced
         # prefix. A complete bad-CRC frame must fail rather than silently rollback.
         with tempfile.TemporaryDirectory(prefix="write-image-", dir=a.data_root) as state:

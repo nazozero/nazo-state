@@ -4,18 +4,15 @@ Plan text is exact for shared logical operators. Vector plans describe the
 actual engine. PROFILE result rows are exact; its topology, counters and timing
 are checked as actual engine diagnostics, never normalized into an exact pass.
 """
-import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
 import math
-from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 
 from hybrid_cases import _map, _text, normalize
-from matrix import reference, settle_reference_index
-from streams import server
-from wire import Connection
+from compat_support import comparison, module_parser
+from search_diff import candidate_connection, reference_connection, request_pair
 
 
 def cases():
@@ -180,33 +177,25 @@ def contract(label, command, expected, actual):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
+    args = module_parser(__doc__, server_type=str).parse_args()
     total = failures = raw_differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.nazo_server else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
+                    oracle = reference_connection(stack, args, protocol)
+                    candidate = candidate_connection(stack, args, directory, mode, protocol)
                     for label, command in cases():
-                        expected = oracle.request(*command)
-                        settle_reference_index(oracle, command, expected)
-                        actual = candidate.request(*command) if candidate else expected
-                        valid = contract(label, command, expected, actual)
+                        expected, actual, exact = request_pair(oracle, candidate, command)
+                        valid = contract(label, command, expected, actual) if candidate is not None else None
                         total += 1
-                        failures += not valid
-                        raw_differences += expected != actual
+                        failures += valid is False
+                        raw_differences += exact is False
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory', contract=label,
                             request_hex=[(value if isinstance(value, bytes) else str(value).encode()).hex() for value in command],
-                            reference=expected, candidate=actual, valid=valid, exact=expected == actual)) + '\n')
+                            reference=expected, candidate=actual, valid=valid, exact=exact, **comparison(valid))) + '\n')
                     output.flush()
-    print(json.dumps(dict(observations=total, contract_failures=failures,
+    print(json.dumps(dict(observations=total, checks=total if args.nazo_server else 0, contract_failures=failures,
                           raw_differences=raw_differences)), flush=True)
     raise SystemExit(bool(failures))
 

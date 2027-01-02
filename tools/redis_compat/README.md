@@ -10,6 +10,37 @@ native transfer, expiry, peer links and removal, plus replica discovery with
 `--failover`. These native checks do not count as Redis differential matches. Ordinary transactions,
 RDB interchange, replication and native durability checks remain required.
 
+## Running service checks
+
+Build once with `cargo build --locked -p nazo-state-server`. Choose a group
+by the behavior under test. Each group supports `--list`, `--only NAME ...`
+and `--output DIR`. Use a fresh output directory for each revision. A failed
+check leaves its diagnostics in place while independent checks continue.
+
+* `native` runs offline tests, the dependency audit, [command scenarios](../command_cases.json),
+  recovery and cluster checks without Redis. The command scenarios check every
+  reply for errors and the final result of each sequence over RESP2 and RESP3.
+  For a new data command, add a successful request with its setup to an existing
+  scenario or add a scenario with an expected final reply. Use byte arrays for
+  binary arguments. Run `cargo test --locked -p xtask sweep` to check coverage
+  offline. The PGO trainer automatically reuses the requests in order.
+  To test recovery alone,
+  run `python3 -B tools/redis_compat/run_ci.py native --nazo-server target/debug/nazo-state-server --only native-persistence-boundary`.
+* `clients` exercises redis-py, node-redis and cluster failover against real
+  processes. It needs the reference distribution, CLI and client packages.
+* `differential` compares specified behaviors against the pinned Redis
+  distribution. The inventory also reads schemas from the reference source.
+  See the [workflow](../../.github/workflows/redis-812.yml) for versions and
+  exact invocations. List checks with
+  `python3 -B tools/redis_compat/run_ci.py differential --list`.
+
+Helpers that collect a reference alone report `comparison: reference-only`
+and `equal: null`. For paired observations, the matrix counts identical
+decoded RESP values separately from matches accepted by a named rule
+(`matched_by_rule`). The summary also records `skipped_flows`.
+
+## Scope and evidence
+
 For the optional scripting build, Redis 8.12 is the host API oracle, not
 the Lua-language oracle. Nazo-State uses Lua 5.5, while Redis uses Lua 5.1.
 The Lua differential helpers report `host_checks` and separately declared

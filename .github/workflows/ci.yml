@@ -21,17 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       channel: ${{ steps.pin.outputs.channel }}
+      services: ${{ steps.pin.outputs.services }}
+      glibc: ${{ steps.pin.outputs.glibc }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: pin
-        run: |
-          python3 -B - <<'PY' >> "$GITHUB_OUTPUT"
-          from pathlib import Path
-          from tools.capabilities.run_capability_ci import rust_channel
-          print("channel=" + rust_channel(Path.cwd()))
-          PY
+        run: python3 -B tools/ci.py --services >> "$GITHUB_OUTPUT"
 
   correctness:
     needs: rust-version
@@ -54,17 +51,12 @@ jobs:
         run: |
           python3 -B scripts/test_static_contracts.py
           python3 -B tools/capabilities/static_checks.py
-          python3 -B tools/redis_compat/test_compatibility_scope.py
+          python3 -B -m unittest discover -s crates/nazo-state-server/tests/linux
+          python3 -B -m unittest discover -s tools/redis_compat
           python3 -B scripts/verify_static_contracts.py
           python3 -B scripts/verify_dependency_boundaries.py
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Verify command documentation comparisons
-        run: python3 -B tools/redis_compat/test_documentation.py
-      - name: Check release layout feedback
-        run: |
-          python3 -B tools/pgo/test_layout.py
-          python3 -B tools/pgo/test_residency.py
       - name: Verify release licenses and archive contents
         run: python3 -B tools/pgo/test_notices.py
       - name: Audit Rust-only builds and isolated TLS and allocator dependencies
@@ -90,13 +82,14 @@ jobs:
           cp target/debug/nazo-state-server target/debug/nazo-state-server-tls
           RUSTFLAGS="--cfg=nazo_tls_entry" cargo build --locked -p nazo-state-server
           python3 -B tools/redis_compat/tls_transport.py target/debug/nazo-state-server --bundle
-      - name: Retain dependency audit
+      - name: Retain dependency and scripting evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             target/rust-dependencies.json
+            target/script-catalog-contract.json
           if-no-files-found: warn
 
   capability-correctness:
@@ -110,41 +103,12 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        include:
-          - case: minimal
-            features: ''
-          - case: without-search
-            features: json,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: default
-            use_default: true
-            features: ''
-          - case: without-json
-            features: search,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: without-replication
-            # Cluster requires replication; disabling its dependency also
-            # removes Cluster, while the other six capabilities stay on.
-            features: json,search,sentinel,vector,timeseries,probabilistic
-          - case: without-cluster
-            features: json,search,replication,sentinel,vector,timeseries,probabilistic
-          - case: without-sentinel
-            features: json,search,replication,cluster,vector,timeseries,probabilistic
-          - case: without-vector
-            features: json,search,replication,cluster,sentinel,timeseries,probabilistic
-          - case: without-timeseries
-            features: json,search,replication,cluster,sentinel,vector,probabilistic
-          - case: without-probabilistic
-            features: json,search,replication,cluster,sentinel,vector,timeseries
-          - case: without-json-and-search
-            features: replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: core-search-union
-            features: replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
+        case: ${{ fromJSON(needs.rust-version.outputs.services) }}
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
       RUSTFLAGS: '-Dwarnings'
       CAPABILITY_CASE: ${{ matrix.case }}
-      CAPABILITY_DEFAULT: ${{ matrix.use_default || false }}
-      CAPABILITY_FEATURES: ${{ matrix.features }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -158,36 +122,18 @@ jobs:
           key: capability-${{ matrix.case }}
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Run the complete service suite for the selected capability set
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p target/capability
-          options=(--no-default-features)
-          if [[ "$CAPABILITY_DEFAULT" == true ]]; then
-            options=()
-          fi
-          if [[ -n "$CAPABILITY_FEATURES" ]]; then
-            options+=(--features "$CAPABILITY_FEATURES")
-          fi
-          cargo test -p nazo-state-server "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/capability/service.log
-      - name: Verify actual core and service features and Lua dependency absence
-        shell: bash
-        run: |
-          python3 -B - <<'PY'
-          from pathlib import Path
-          from tools.capabilities.run_capability_ci import verify_service_log
-          verify_service_log(Path.cwd(), Path("target/capability"))
-          PY
+      - name: Run the complete service suite and verify the compiled features
+        run: python3 -B tools/ci.py --test-service "$CAPABILITY_CASE"
       - name: Verify checkpoint retry and WAL fencing with both allocators
         if: matrix.case == 'default'
+        env:
+          GLIBC_FEATURES: ${{ needs.rust-version.outputs.glibc }}
         run: |
           set -euo pipefail
           probe=crates/nazo-state-server/tests/linux/write_contract.py
           cargo build --locked -p nazo-state-server
           python3 "$probe" target/debug/nazo-state-server --output target/capability/jemalloc.json
-          features=$(python3 -c 'import tomllib; print(",".join(f for f in tomllib.load(open("crates/nazo-state-server/Cargo.toml", "rb"))["features"]["default"] if f != "server-jemalloc"))')
-          cargo build --locked -p nazo-state-server --no-default-features --features "$features"
+          cargo build --locked -p nazo-state-server --no-default-features --features "$GLIBC_FEATURES"
           python3 "$probe" target/debug/nazo-state-server --output target/capability/glibc.json
       - name: Retain capability test and compiler evidence
         if: always()
@@ -283,15 +229,13 @@ jobs:
         run: python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"
       - name: Verify Write prefix faults and service contracts
         run: |
-          test_bin=$(cargo test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')
-          python3 tools/acceptance/check_write_contract.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/write-faults.json
+          python3 tools/acceptance/check_write_contract.py --data-root "$RUNNER_TEMP" --output target/write-faults.json
           python3 crates/nazo-state-server/tests/linux/write_contract.py target/release/nazo-state-server --output target/write-service.json
       - name: Verify directory-sync failure and retry
         run: python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json
       - name: Verify bounded durable batches under WAL faults
         run: |
-          test_bin=$(cargo test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')
-          python3 tools/acceptance/check_owned_many_faults.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json
+          python3 tools/acceptance/check_owned_many_faults.py --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json
       - name: Retain correctness receipt
         if: always()
         uses: actions/upload-artifact@v7
@@ -471,7 +415,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-      - run: cargo test -p nazo-state-server --features disk --locked
+      - run: cargo test -p nazo-state-server --locked
       - run: cargo test -p nazo-state --features fixed-clock,disk --lib --tests --locked
       - name: Diagnose rejected Windows archives
         if: ${{ failure() && runner.os == 'Windows' }}

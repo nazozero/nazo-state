@@ -1,13 +1,30 @@
 """Check target-specific notices and the archive contract without a PGO build."""
+import json
 import tarfile
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from notices import ROOT, SERVER, browser, dependency, generate, package
+from notices import ROOT, SERVER, browser, dependency, generate, package, server_features
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_all_server_distributions_include_disk_with_and_without_tls(self):
+        manifest = tomllib.loads((ROOT / "crates" / SERVER / "Cargo.toml").read_text())
+        defaults = set(manifest["features"]["default"])
+        for platform in json.loads(Path(__file__).with_name("platforms.json").read_text()):
+            target = platform["target"]
+            for tls in (False, True):
+                with self.subTest(target=target, tls=tls):
+                    flags = server_features(target, tls)
+                    features = set() if "--no-default-features" in flags else defaults.copy()
+                    if "--features" in flags:
+                        requested = flags[flags.index("--features") + 1].split(",")
+                        features.update(f.removeprefix(f"{SERVER}/") for f in requested)
+                    self.assertIn("disk", features)
+                    self.assertEqual("tls" in features, tls)
+
     def test_archives(self):
         for target in ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc",
                        "aarch64-apple-darwin", "x86_64-apple-darwin"):
@@ -25,7 +42,7 @@ class ReleaseTests(unittest.TestCase):
                     text = archive.extractfile("THIRD_PARTY_NOTICES").read().decode()
                     for expected in ("CloudCannon", "iShape-Rust", "Dr Martin Porter", "lionsoul",
                                      "TongWen", "UNICODE LICENSE V3", "Redis Labs", "Barend Gehrels",
-                                     "regex-automata-", "LLVM Exceptions", "nazo-diskann-inmem-", "diskann-wide-",
+                                     "bumpalo-", "regex-automata-", "LLVM Exceptions", "nazo-diskann-inmem-", "diskann-wide-",
                                      "Copyright (c) Microsoft Corporation.", "2018 Cong Fu, Changxu Wang, Deng Cai"):
                         self.assertIn(expected, text, expected)
                     self.assertNotIn("kevy-embedded-", text)
@@ -38,6 +55,7 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(target=target):
                 notices = generate(target, tls=True)
                 self.assertIn(b"musl libc", notices)
+                self.assertIn(b"bumpalo-", notices)
                 self.assertIn(b"aws-lc-sys-", notices)
                 self.assertNotIn(b"tikv-jemalloc-sys-", notices)
                 self.assertEqual(b"diskann-inmem-" in notices, arch in ("x86_64", "aarch64"))

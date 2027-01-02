@@ -1,14 +1,48 @@
 """Scope exclusions cannot promote unsupported APIs or hide retained commands."""
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from io import BytesIO
 
 from wire import Connection
-from matrix import observation, coverage_rows, unsupported_command, unsupported_request, unsupported_scope
+from matrix import coverage_rows, observation, unsupported_command, unsupported_request, unsupported_scope
+from servers import announced_port, running
 from scenarios import commands_for
 
 
 class CompatibilityScope(unittest.TestCase):
+    def test_normalized_replies_are_not_labeled_as_exact(self):
+        left = ["*", [["$", "61"], ["$", "62"]]]
+        right = ["*", left[1][::-1]]
+        row = observation({}, "search alias set", ["FT.ALIASLIST"], left, right, [], [])
+        self.assertTrue(row["equal"])
+        self.assertFalse(row["wire_equal"])
+        self.assertEqual(row["comparison"], "unordered aliases")
+        row = observation({}, "read", ["GET", "k"], left, right, [], [])
+        self.assertFalse(row["equal"])
+        self.assertEqual(row["comparison"], "exact RESP type and value")
+
+    def test_early_exit_and_partial_startup_do_not_leave_a_child(self):
+        with TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(RuntimeError, "incomplete server address"):
+                with running([sys.executable, "-c", "pass"], Path(tmp)):
+                    self.fail("early exit accepted")
+            children = []
+
+            def bounded(proc, log_path):
+                children.append(proc)
+                return announced_port(proc, log_path, timeout=.15)
+
+            with patch("servers.announced_port", bounded), self.assertRaises(TimeoutError):
+                with running([sys.executable, "-c", "import time; print('x', end='', flush=True); time.sleep(10)"],
+                             Path(tmp)):
+                    self.fail("partial address accepted")
+            self.assertIsNotNone(children[0].poll())
+            self.assertTrue(children[0].stdout.closed)
+
     def test_transport_errors_cannot_confirm_wire_compatibility(self):
         error = ["transport-error", "EOFError", "truncated RESP line"]
         for reply in (error, ["+", "OK"]):

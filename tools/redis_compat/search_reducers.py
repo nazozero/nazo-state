@@ -6,8 +6,7 @@ order is deterministic. Smaller samples require separate population checks.
 """
 import json
 
-from matrix import settle_reference_index
-from search_diff import compare_cases
+from search_diff import compare_cases, request_pair
 
 
 def cases(protocol):
@@ -145,11 +144,8 @@ def canonical(label, reply):
 
 def exercise(oracle, candidate, protocol, mode, reopen, record):
     for label, command in cases(protocol):
-        expected = oracle.request(*command)
-        settle_reference_index(oracle, command, expected)
-        actual = candidate.request(*command) if candidate else expected
-        equal = canonical(label, expected) == canonical(label, actual)
-        record(expected, actual, equal, request=command, case=label)
+        pair = request_pair(oracle, candidate, command, normalize=lambda r: canonical(label, r))
+        record(*pair, request=command, case=label)
 
 
 def main():

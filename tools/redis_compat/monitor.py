@@ -1,7 +1,6 @@
 """MONITOR stream, command admission, nested execution, redaction and RESET oracle."""
 import argparse
 from contextlib import closing
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -9,8 +8,7 @@ import queue
 import threading
 from tempfile import TemporaryDirectory
 
-from matrix import reference
-from streams import server
+from servers import reference, server
 from wire import Connection, frame
 
 
@@ -135,7 +133,7 @@ def main():
             for mode in (None,'write','sync'):
                 with TemporaryDirectory() as temporary:
                     with server(a.nazo_server,Path(temporary),mode) as port:actual=all_checks(port,version)
-                for i,(x,y) in enumerate(zip(expected,actual)):
+                for i,(x,y) in enumerate(zip(expected, actual, strict=True)):
                     checks+=1
                     if x!=y:differences+=1;print(json.dumps(dict(version=version,mode=mode,index=i,reference=x,candidate=y)),flush=True)
                 rows.append(dict(version=version,mode=mode or 'memory',reference=expected,candidate=actual))

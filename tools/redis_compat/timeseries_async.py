@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
 
-from streams import server
+from servers import server
 from persistence import plain
 from wire import Connection
 

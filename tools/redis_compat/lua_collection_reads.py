@@ -2,8 +2,6 @@
 from contextlib import closing
 
 from compat_support import compare_modes
-from lua_boundary import server
-from matrix import reference
 from wire import Connection
 
 
@@ -54,4 +52,4 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, exercise)

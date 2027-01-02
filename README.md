@@ -37,11 +37,13 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server
 ```
 
+To store values on disk, put `wal-dir ./values disk` in `server.conf` and start the same binary with `--config server.conf`. For a bounded cache, use [`wal-dir ./values tiered 64mb`](docs/operations/server.md#disk-and-tiered-storage).
+
 [Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets and Search (FT.*), which both require 64-bit DiskANN. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
 
 On Linux, run the [multi-platform container](docs/operations/reliability.md#container) on host loopback with `docker run --rm --network host ghcr.io/nazozero/nazo-state:latest`. It listens on port 6379. For bridge networking, [choose a listener address and transport](docs/operations/reliability.md#container).
 
-Linux GNU server binaries use jemalloc by default. At startup these binaries request that Linux disable transparent huge pages for this process to reduce memory use by sparsely populated worker arenas. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search`.
+Linux GNU server binaries use jemalloc by default. At startup these binaries request that Linux disable transparent huge pages for this process to reduce memory use by sparsely populated worker arenas. Building them requires a C compiler and GNU Make. The embedded crate uses the host allocator. For a system-allocator server with the same command set, append `--no-default-features --features replication,cluster,sentinel,vector,timeseries,probabilistic,json,search,disk`.
 
 In another terminal, write over RESP2 and read over RESP3.
 

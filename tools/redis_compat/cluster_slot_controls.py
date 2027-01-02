@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from persistence import plain, redis_server
-from streams import server
+from servers import server
 from topology import free_port, wait_for
 from wire import Connection
 

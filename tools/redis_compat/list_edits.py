@@ -6,8 +6,7 @@ import json
 from pathlib import Path
 import random
 from tempfile import TemporaryDirectory
-from matrix import reference
-from streams import server
+from servers import reference, server
 from wire import Connection
 
 

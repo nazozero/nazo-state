@@ -7,7 +7,7 @@ import socket
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import running
+from servers import running
 from wire import Connection
 
 SOURCE = b"""#!lua name=loop

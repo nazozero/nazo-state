@@ -6,6 +6,7 @@ members = [
     "crates/nazo-linux-io",
     "crates/nazo-regex",
     "packages/nazo_state/native",
+    "tools/xtask",
 ]
 default-members = ["crates/nazo-state"]
 

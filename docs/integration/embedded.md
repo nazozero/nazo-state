@@ -143,7 +143,7 @@ python3 -B tools/pgo/release.py --single-tls --target i686-unknown-linux-gnu
 ```
 
 For direct Cargo builds of `nazo-state-server` use
-`--no-default-features --features server-jemalloc,replication,cluster,sentinel,timeseries,probabilistic,json,tls`.
+`--no-default-features --features server-jemalloc,replication,cluster,sentinel,timeseries,probabilistic,json,disk,tls`.
 The release network backend is epoll. The optional io-uring crate has no
 prebuilt bindings for these targets. Keep Vector Sets and search indexes out of shared stores,
 backups and replication streams when mixing 32-bit and 64-bit servers.

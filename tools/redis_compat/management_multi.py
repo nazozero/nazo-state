@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import management_parser, run_differences
+from compat_support import module_parser, run_differences
 from persistence import redis_server, plain
-from streams import server
+from servers import server
 from wire import Connection
 
 
@@ -101,6 +101,6 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = management_parser()
+    parser = module_parser(require_nazo=True)
     parser.add_argument('--mode', choices=('sync', 'write'))
     run_differences(parser, run)

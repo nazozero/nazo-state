@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from compat_support import module_parser, run_differences
 from persistence import redis_server
-from streams import server
+from servers import server
 from wire import Connection
 
 

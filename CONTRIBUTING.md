@@ -16,6 +16,13 @@ from behavior changes. Preserve third-party notices when importing code or data.
 
 Cargo defaults to [nazo-state](crates/nazo-state/). Use `-p nazo-state-server`
 for the service and `--workspace` for all workspace members.
+Run [native service contracts](tools/redis_compat/README.md) without a reference
+server. Run the client and differential checks when changing compatibility.
+Use [`cargo xtask pgo`](tools/pgo/README.md) for native profile-guided builds.
+Add a successful example for each new data command or subcommand to the
+[shared command scenarios](tools/command_cases.json). Check for missing examples
+with `cargo test --locked -p xtask sweep`. Native protocol checks and PGO pick
+up the requests automatically.
 
 ## Rust and dependency policy
 

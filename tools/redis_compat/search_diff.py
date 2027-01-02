@@ -1,13 +1,11 @@
 """Shared RESP transcript checks for the Search differential suites."""
-import argparse
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import module_parser
-from matrix import reference, settle_reference_index
-from streams import server
+from compat_support import comparison, module_parser
+from servers import reference, settle_reference_index, server
 from wire import Connection
 
 
@@ -27,13 +25,19 @@ def identity(value):
     return value
 
 
+def request_pair(oracle, candidate, command, *, settle=True, normalize=identity):
+    expected = oracle.request(*command)
+    if settle:
+        settle_reference_index(oracle, command, expected)
+    if candidate is None:
+        return expected, None, None
+    actual = candidate.request(*command)
+    return expected, actual, normalize(expected) == normalize(actual)
+
+
 def cached(description, exercise, keys, *, verify=False):
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path, required=True)
+    parser = module_parser(description, require_nazo=True)
     parser.add_argument('--reference-cache', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--modes', nargs='+', default=['memory', 'write', 'sync'])
     args = parser.parse_args()
     for name in ('redis_server', 'modules', 'nazo_server', 'reference_cache', 'output'):
@@ -71,9 +75,9 @@ def compare_cases(description, exercise):
                 def record(expected, actual, equal, **context):
                     nonlocal observations, differences
                     observations += 1
-                    differences += not equal
+                    differences += equal is False
                     print(json.dumps(dict(protocol=protocol, mode=mode or 'memory', **context,
-                                          reference=expected, candidate=actual, equal=equal)),
+                                          reference=expected, candidate=actual, **comparison(equal))),
                           file=output, flush=True)
 
                 with TemporaryDirectory() as directory, ExitStack() as stack:
@@ -85,7 +89,8 @@ def compare_cases(description, exercise):
                         return candidate_connection(live, args, directory, mode, protocol)
 
                     exercise(oracle, reopen(), protocol, mode, reopen, record)
-    print(json.dumps(dict(observations=observations, differences=differences)), flush=True)
+    print(json.dumps(dict(observations=observations, checks=observations if args.nazo_server else 0,
+                         differences=differences)), flush=True)
     raise SystemExit(bool(differences))
 
 
@@ -103,18 +108,19 @@ def repeat(description, cases, normalizers=None):
                         expected, repeated = [connection.request(*command) for connection in refs]
                         for connection, reply in zip(refs, (expected, repeated)):
                             settle_reference_index(connection, command, reply)
-                        actual = candidate.request(*command) if candidate else expected
-                        comparison = normalizers.get(command[0], identity)
-                        stable = comparison(expected) == comparison(repeated)
-                        equal = comparison(expected) == comparison(actual)
+                        actual = candidate.request(*command) if candidate else None
+                        normalize = normalizers.get(command[0], identity)
+                        stable = normalize(expected) == normalize(repeated)
+                        equal = normalize(expected) == normalize(actual) if candidate else None
                         observations += 1
-                        differences += not equal
+                        differences += equal is False
                         unstable += not stable
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
                             request=[{'hex': value.hex()} if isinstance(value, bytes) else value for value in command],
                             reference=expected, repeat=repeated, candidate=actual,
-                            stable=stable, equal=equal)) + '\n')
+                            stable=stable, **comparison(equal))) + '\n')
                     output.flush()
-    print(json.dumps(dict(observations=observations, differences=differences,
+    print(json.dumps(dict(observations=observations, checks=observations if args.nazo_server else 0,
+                         differences=differences,
                          reference_unstable=unstable)), flush=True)
     raise SystemExit(bool(differences or unstable))

@@ -10,9 +10,8 @@ import json
 from pathlib import Path
 import tempfile
 
-from matrix import reference
-from streams import server
-from wire import Connection, equivalent
+from servers import reference, server
+from wire import Connection
 
 
 def fixtures():
@@ -121,8 +120,7 @@ def main():
                     assert target.request('SET', 'rdb:fixture', 'previous') == ['+', 'OK']
                     restored = target.request('RESTORE', 'rdb:fixture', 0, raw, 'REPLACE')
                     actual = [target.request(*query) for query in queries] if restored == ['+', 'OK'] else None
-                    equal = actual is not None and all(equivalent('RDB value semantics', a, b)
-                                                      for query, a, b in zip(queries, expected, actual, strict=True))
+                    equal = actual is not None and expected == actual
                     differences += not equal
                     row.update(restore=restored, actual=actual, equal=equal)
                     if actual is None:

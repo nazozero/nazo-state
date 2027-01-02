@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import settle_reference_index
+from servers import settle_reference_index
 from search_diff import candidate_connection, reference_connection
 
 

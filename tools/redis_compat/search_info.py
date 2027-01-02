@@ -14,8 +14,8 @@ import struct
 import subprocess
 from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
-from streams import server
+from compat_support import comparison
+from servers import reference, settle_reference_index, server
 from wire import Connection
 
 
@@ -166,18 +166,20 @@ def main(cases_factory=cases):
                     for command in cases_factory():
                         expected = oracle.request(*command)
                         settle_reference_index(oracle, command, expected)
-                        actual = candidate.request(*command) if candidate else expected
-                        try:
-                            equal = normalize(expected) == normalize(actual) if command[0] == 'FT.INFO' else actual == expected
-                        except (AssertionError, KeyError, TypeError, ValueError):
-                            equal = False
+                        actual = candidate.request(*command) if candidate else None
+                        equal = None
+                        if candidate is not None:
+                            try:
+                                equal = normalize(expected) == normalize(actual) if command[0] == 'FT.INFO' else actual == expected
+                            except (AssertionError, KeyError, TypeError, ValueError):
+                                equal = False
                         total += 1
-                        differences += not equal
+                        differences += equal is False
                         encoded = [x.hex() if isinstance(x, bytes) else x for x in command]
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory', request=encoded,
-                                                     reference=expected, candidate=actual, equal=equal)) + '\n')
+                                                     reference=expected, candidate=actual, **comparison(equal))) + '\n')
                         output.flush()
-    print(json.dumps(dict(observations=total, differences=differences)), flush=True)
+    print(json.dumps(dict(observations=total, checks=total if args.candidate or args.harness else 0, differences=differences)), flush=True)
     if differences:
         raise SystemExit(1)
 

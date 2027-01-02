@@ -5,16 +5,15 @@ a Redis receiver, rather than requiring it to retain its sender's ghost IDs.
 Raw replies remain in the output; only documented unordered name collections
 are compared without their iteration order.
 """
-import argparse
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import struct
 import tempfile
 
-from matrix import reference, settle_reference_index
+from compat_support import module_parser
+from servers import reference, settle_reference_index, server
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection, recording
 
 
@@ -130,11 +129,7 @@ def encoded(command):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', type=Path, required=True)
+    parser = module_parser(__doc__, server_type=str)
     args = parser.parse_args()
     total = differences = 0
     with args.output.open('w') as output:

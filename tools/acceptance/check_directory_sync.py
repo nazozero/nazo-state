@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from cargo_tests import ROOT, harness
+
 
 def run(command, **kwargs):
     return subprocess.run(command, text=True, capture_output=True, timeout=180, **kwargs)
@@ -22,12 +24,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[2]
+    root = ROOT
     if sys.platform != "linux":
         parser.error("this real-syscall regression gate requires Linux")
-    sys.path.insert(0, str(root / "tools" / "capabilities"))
-    from run_capability_ci import rust_channel
-    channel = rust_channel(root)
+    channel = harness.rust_channel(root)
     receipt = {
         "source_sha256": {
             name: hashlib.sha256((root / name).read_bytes()).hexdigest()
@@ -58,13 +58,7 @@ def main():
                                 "stderr": built.stderr}
             if built.returncode:
                 raise RuntimeError("Rust regression helper build failed")
-            executable = None
-            for line in built.stdout.splitlines():
-                message = json.loads(line)
-                if message.get("reason") == "compiler-artifact" and message.get("executable"):
-                    executable = message["executable"]
-            if executable is None:
-                raise RuntimeError("no regression executable found")
+            executable = str(harness.core_test_executable(root, "directory_sync_retry", built.stdout))
             receipt["elf_sha256"] = hashlib.sha256(Path(executable).read_bytes()).hexdigest()
             log = work / "sync-events.txt"
             environment = os.environ.copy()
@@ -81,6 +75,7 @@ def main():
                                     "parent_sync_events": events}
             if result.returncode != 0:
                 raise RuntimeError("public API retry/recovery assertion failed")
+            harness.assert_one_test_passed(result.stdout)
             if not events or events[0] != "injected-eio":
                 raise RuntimeError("the required real fsync EIO was not injected")
             if "ack" not in events or "successful-resync" not in events[1:events.index("ack")]:

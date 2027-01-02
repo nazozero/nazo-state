@@ -4,8 +4,7 @@ from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from matrix import reference
-from streams import server
+from servers import reference, server
 from wire import Connection
 
 
@@ -50,7 +49,7 @@ def main():
         for mode in (None,'write','sync'):
             with TemporaryDirectory() as directory:
                 with server(a.nazo_server,Path(directory),mode) as port:actual=exercise(port,version)
-            for index,(x,y) in enumerate(zip(expected,actual)):
+            for index,(x,y) in enumerate(zip(expected, actual, strict=True)):
                 checks+=1
                 if x!=y:
                     differences+=1;print(json.dumps(dict(version=version,mode=mode,index=index,reference=x,candidate=y)),flush=True)

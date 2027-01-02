@@ -9,7 +9,7 @@ import struct
 import tempfile
 import time
 from contextlib import ExitStack
-from matrix import reference, running
+from servers import reference, running
 from wire import Connection
 
 

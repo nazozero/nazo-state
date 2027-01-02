@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Compare bounded Redis Lua MessagePack interoperability in EVAL and FCALL."""
 from compat_support import compare_modes
-from lua_boundary import server
-from matrix import reference
 from wire import Connection
 
 PACK = """
@@ -76,7 +74,7 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise, language_differences={
+    compare_modes(__doc__, exercise, language_differences={
         "exact 64-bit MessagePack integer": (
             ["$", "cf0020000000000000"], ["$", "cf0020000000000001"],
         ),

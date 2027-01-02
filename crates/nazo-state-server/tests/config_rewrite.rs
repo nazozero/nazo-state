@@ -109,6 +109,67 @@ fn config_only_startup_and_positional_overrides_select_one_store() {
 
 #[cfg(feature = "disk")]
 #[test]
+fn file_selects_disk_and_tiered_across_rewrite_and_restart() {
+    let root = directory::Directory::new();
+    let config = root.0.join("server.conf");
+    let store = root.0.join("disk values");
+    let dir = store.display().to_string().replace('\\', "/");
+    for (mode, expected) in [("disk", 1), ("tiered 4kb", 2), ("disk", 3)] {
+        let setting = format!("wal-dir \"{dir}\" {mode}");
+        fs::write(&config, format!("listen 127.0.0.1:0\n{setting}\n")).unwrap();
+        {
+            let mut server = Server::connect(Server::launch_at(None, Some(&config), &[]));
+            server.check(
+                b"CONFIG GET appendfsync\r\nCONFIG GET ack-after-write\r\n",
+                b"*2\r\n$11\r\nappendfsync\r\n$6\r\nalways\r\n*2\r\n$15\r\nack-after-write\r\n$3\r\nyes\r\n",
+            );
+            server.check(b"INCR k\r\n", format!(":{expected}\r\n").as_bytes());
+            server.check(b"CONFIG REWRITE\r\n", b"+OK\r\n");
+        }
+        assert!(fs::read_to_string(&config).unwrap().contains(&setting));
+        let mut server = Server::connect(Server::launch_at(None, Some(&config), &[]));
+        server.check(b"GET k\r\n", format!("$1\r\n{expected}\r\n").as_bytes());
+    }
+    let other = root.0.join("ordinary");
+    let mut server = Server::start(Some(&config), &[other.to_str().unwrap()]);
+    server.check(
+        b"CONFIG GET appendfsync\r\n",
+        b"*2\r\n$11\r\nappendfsync\r\n$8\r\neverysec\r\n",
+    );
+}
+
+#[test]
+fn invalid_file_storage_modes_fail_before_opening_the_store() {
+    let root = directory::Directory::new();
+    let config = root.0.join("server.conf");
+    let store = root.0.join("store");
+    let dir = store.display().to_string().replace('\\', "/");
+    for mode in [
+        "unknown",
+        "disk 1kb",
+        "tiered",
+        "tiered 0",
+        "tiered 1kb extra",
+        "disk\nappendfsync everysec",
+        "tiered 1kb\nack-after-write no",
+        #[cfg(not(feature = "disk"))]
+        "disk",
+        #[cfg(not(feature = "disk"))]
+        "tiered 1kb",
+    ] {
+        fs::write(&config, format!("wal-dir \"{dir}\" {mode}\n")).unwrap();
+        let (mut child, line) = Server::launch(Some(&config), &[]);
+        if !line.is_empty() {
+            let _ = child.kill();
+        }
+        let status = child.wait().unwrap();
+        assert!(line.is_empty() && !status.success(), "{mode}");
+        assert!(!store.exists());
+    }
+}
+
+#[cfg(feature = "disk")]
+#[test]
 fn disk_rewrite_round_trips_only_available_options() {
     let root = directory::Directory::new();
     let config = root.0.join("server.conf");

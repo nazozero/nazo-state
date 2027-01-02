@@ -39,7 +39,7 @@ def collect_flows(args, inventory):
     import replconf
     import session_controls
     import sentinel
-    from matrix import reference
+    from servers import reference, server
 
     flows = []
     trace_path = args.output / "flow-observations.jsonl"
@@ -106,12 +106,12 @@ def collect_flows(args, inventory):
             if role == "reference":
                 return stack.enter_context(reference(args, "distribution"))
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-            return stack.enter_context(streams.server(args.nazo, directory, "sync"))
+            return stack.enter_context(server(args.nazo, directory, "sync"))
 
         def sentinel_launch(stack, role):
             if role == "reference":
                 return stack.enter_context(reference(args, "sentinel"))
-            from matrix import running
+            from servers import running
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             return stack.enter_context(running([args.nazo, "127.0.0.1:0", "16", "--sentinel"], directory))
 

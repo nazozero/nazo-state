@@ -1,7 +1,5 @@
 """Coordinated handoff over real replication links and deliberately delayed ACKs."""
 from functools import partial
-from compat_support import record_check
-import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import json
@@ -10,9 +8,10 @@ import socket
 from tempfile import TemporaryDirectory
 import time
 
+from compat_support import module_parser, record_check
 from persistence import redis_server, plain
 from replication_offsets import Replica, eventually, info, offset
-from streams import server
+from servers import server
 from wire import Connection, frame
 
 
@@ -142,11 +141,7 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--nazo-server', type=Path, required=True)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = module_parser(require_nazo=True)
     parser.add_argument('--mode', choices=('sync', 'write'))
     parser.add_argument('--scope', choices=('all', 'handoff', 'wait'), default='all')
     args = parser.parse_args()

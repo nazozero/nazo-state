@@ -1,8 +1,7 @@
 """Numeric arrays, JSON type validation, indexed sorting and current document LOAD."""
 import json
 
-from matrix import settle_reference_index
-from search_diff import compare_cases
+from search_diff import compare_cases, request_pair
 
 
 def cases():
@@ -48,10 +47,7 @@ def cases():
 def main(cases_factory=cases):
     def exercise(oracle, candidate, protocol, mode, reopen, record):
         for command in cases_factory():
-            expected = oracle.request(*command)
-            settle_reference_index(oracle, command, expected)
-            actual = candidate.request(*command) if candidate else expected
-            record(expected, actual, actual == expected, request=command)
+            record(*request_pair(oracle, candidate, command), request=command)
 
     compare_cases(__doc__, exercise)
 

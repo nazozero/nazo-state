@@ -5,27 +5,12 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
-import socket
 
-from matrix import running
-from streams import server
+from servers import reference, server
 from wire import Connection
 
 
 FUTURE = 3333333333333
-
-
-@contextmanager
-def reference(args):
-    with TemporaryDirectory() as directory, socket.socket() as reservation:
-        directory = Path(directory)
-        reservation.bind(('127.0.0.1', 0))
-        port = reservation.getsockname()[1]
-        reservation.close()
-        cmd = [args.redis_server, '--bind', '127.0.0.1', '--port', str(port), '--save', '',
-               '--enable-debug-command', 'yes', '--logfile', str(directory / 'server.log')]
-        with running(cmd, directory, port) as ready:
-            yield ready
 
 
 def passive(port, version):
@@ -294,7 +279,7 @@ def main():
         parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
     args = parser.parse_args()
     failures = []
-    with reference(args) as rp, TemporaryDirectory() as directory:
+    with reference(args, 'bare', debug=True) as rp, TemporaryDirectory() as directory:
         directory = Path(directory)
         with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as np:
             for version in (2, 3):

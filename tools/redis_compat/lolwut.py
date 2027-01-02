@@ -1,8 +1,6 @@
 """LOLWUT version/options/protocol contract. Random artwork and server identity are independent."""
 from compat_support import compare_modes
 from contextlib import closing
-from matrix import reference
-from streams import server
 from wire import Connection
 
 CASES=[(),('IT',),('VERSION',),('VERSION','no'),('VERSION',-1),('VERSION',0),('VERSION',5,12,2,3),('VERSION',5,0,0,0),('VERSION',5,'bad'),('VERSION',5,10,'bad'),('VERSION',5,10,2,'bad'),('VERSION',6,12,5),('VERSION',6,-1,-1),('VERSION',6,'bad'),('VERSION',6,2,'bad'),('VERSION',7),('VERSION',8),('VERSION',8,'IT'),('VERSION',8,'EN'),('VERSION',8,'unknown','ignored'),('VERSION',4294967302,12,5),('VERSION',9223372036854775808)]
@@ -29,7 +27,7 @@ def exercise(port,version):
     return result
 
 def main():
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, exercise)
 
 
 if __name__=='__main__':main()

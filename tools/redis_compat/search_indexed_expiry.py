@@ -1,32 +1,13 @@
 #!/usr/bin/env python3
 """Indexed business lookups reclaim expired sources once in every command scope."""
 import argparse
-from contextlib import contextmanager
 import json
 from pathlib import Path
-import socket
 from tempfile import TemporaryDirectory
 
-from matrix import PROFILE_MODULES, running
-from streams import server
+from servers import reference, server
 from tracking_expiry import KEY, suite
 from wire import recording
-
-
-@contextmanager
-def reference(args):
-    with TemporaryDirectory() as directory, socket.socket() as reservation:
-        directory = Path(directory)
-        reservation.bind(('127.0.0.1', 0))
-        port = reservation.getsockname()[1]
-        reservation.close()
-        command = [args.redis_server, '--bind', '127.0.0.1', '--port', str(port),
-                   '--save', '', '--enable-debug-command', 'yes',
-                   '--logfile', str(directory / 'server.log')]
-        for module in PROFILE_MODULES:
-            command += ['--loadmodule', args.modules / f'{module}.so']
-        with running(command, directory, port) as ready:
-            yield ready
 
 
 def run(port, version):
@@ -58,7 +39,7 @@ def main():
     expected = {}
     total = failed = 0
     with args.output.open('w') as output:
-        with reference(args) as port:
+        with reference(args, 'distribution', debug=True) as port:
             for version in (2, 3):
                 expected[version], raw = recorded(port, version, output, reference=True)
                 output.write(json.dumps(dict(reference=True, resp=version,

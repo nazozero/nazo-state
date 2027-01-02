@@ -51,11 +51,12 @@ See [the scripting contract and resource boundaries](../protocol/redis-compatibi
 
 ## Disk and tiered storage
 
-Build with the optional `disk` feature on Unix or Windows. Choose one command
-for a dedicated directory. The final argument in tiered mode is a positive byte budget for cached values.
+Default Cargo builds, official archives and container images include both modes.
+Choose one mode for a dedicated directory. The final argument in tiered mode
+is a positive byte budget for cached values.
 
 ```sh
-cargo build -p nazo-state-server --locked --release --features disk
+cargo build -p nazo-state-server --locked --release
 target/release/nazo-state-server 127.0.0.1:6380 128 ./values disk
 target/release/nazo-state-server 127.0.0.1:6380 128 ./values tiered 64mb
 ```
@@ -101,12 +102,17 @@ listen 127.0.0.1:6380
 wal-dir ./data
 ```
 
+To keep values on disk, use `wal-dir ./values disk` instead. For a bounded
+cache use `wal-dir ./values tiered 64mb`. Both modes require synchronous
+commits. A later `wal-dir` line or a command-line directory replaces the
+entire directory and mode setting. A directory alone selects the ordinary WAL.
+
 The positional address, client limit and directory correspond to `--listen`,
 `--maxclients` and `--wal-dir`. Both CLI forms override file settings.
 Relative paths use the process working directory. The separate `dir` setting
 controls RDB and backup paths and does not enable the WAL.
 
-Use a supported option name without the leading dashes and one value per line. Lines starting
+Use a supported option name without the leading dashes and one directive per line. Lines starting
 with `#` are comments. Quoted values, inline ACL users and a two-argument
 `replicaof` directive are supported.
 Keep the file and its parent directory private. The file can contain credentials.
@@ -152,7 +158,7 @@ barrier.
 ## Service features
 
 The server enables `replication`, `cluster`, `sentinel`, `vector`, `timeseries`,
-`probabilistic`, `json` and `search` by default. To select a subset, use
+`probabilistic`, `json`, `search` and `disk` by default. To select a subset, use
 `--no-default-features --features <comma-separated list>`.
 
 Omitting `sentinel` excludes its Sentinel runtime,

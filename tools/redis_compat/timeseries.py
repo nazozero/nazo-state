@@ -7,8 +7,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference
-from streams import server
+from servers import reference, server
 from timeseries_cases import cases
 from wire import Connection
 

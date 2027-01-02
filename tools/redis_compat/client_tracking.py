@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from hash_expiry import reference
-from streams import server
+from servers import reference, server
 from wire import Connection, frame
 
 
@@ -287,7 +286,7 @@ def main():
     parser.add_argument('--nazo-server', required=True)
     args = parser.parse_args()
     expected = {}
-    with reference(args) as port:
+    with reference(args, 'bare', debug=True) as port:
         for version in (2, 3):
             expected[version] = suite(port, version)
     failures = 0

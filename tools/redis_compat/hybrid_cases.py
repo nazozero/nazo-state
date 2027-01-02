@@ -62,18 +62,19 @@ def normalize(reply, unordered=False):
     return [tag, sorted(result, key=repr)]
 
 
-def equivalent(case, expected, actual):
+def compare(case, expected, actual):
     if case not in (RESULT, UNORDERED, GROUPED, ALIASES):
         return None
+    rule = "unordered aliases" if case == ALIASES else case
     try:
         if case == ALIASES:
             if expected[0] not in ("*", "~") or actual[0] not in ("*", "~"):
-                return expected == actual
-            return expected[0] == actual[0] and expected[0] in ("*", "~") and sorted(expected[1], key=repr) == sorted(actual[1], key=repr)
+                return expected == actual, "exact RESP type and value"
+            return expected[0] == actual[0] and sorted(expected[1], key=repr) == sorted(actual[1], key=repr), rule
         unordered = case in (UNORDERED, GROUPED)
-        return normalize(expected, unordered) == normalize(actual, unordered)
+        return normalize(expected, unordered) == normalize(actual, unordered), rule
     except (ValueError, TypeError, IndexError, UnicodeError, OverflowError):
-        return False
+        return False, rule
 
 
 def cases(protocol):

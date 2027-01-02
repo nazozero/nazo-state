@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Compare shared string helpers and exact engine-specific language semantics."""
 from compat_support import compare_modes, wire_array, wire_integer, wire_text
-from lua_boundary import server
-from matrix import reference
 from wire import Connection
 
 
@@ -35,7 +33,7 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise, language_differences={
+    compare_modes(__doc__, exercise, language_differences={
         "integer coercion and separator": (
             wire_array(wire_text("1212"), wire_text("xxx"), wire_text("qq")),
             wire_array(wire_text("1212"), wire_text("xxx"), wire_text("q-q")),

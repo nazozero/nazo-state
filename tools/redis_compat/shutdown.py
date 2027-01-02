@@ -11,7 +11,6 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
-from persistence import plain
 from replication_offsets import Replica, eventually, offset
 from wire import Connection, frame
 

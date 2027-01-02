@@ -7,7 +7,7 @@ import struct
 from tempfile import TemporaryDirectory
 
 from persistence import plain, redis_server
-from streams import server
+from servers import server
 from topology import wait_for
 from wire import Connection
 

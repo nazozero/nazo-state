@@ -10,9 +10,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
+from servers import reference, settle_reference_index, server
 from search_cursors import normalize
-from streams import server
 from wire import Connection
 
 

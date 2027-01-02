@@ -6,10 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from hash_expiry import reference
+from servers import reference, server
 from stream_rdb import mapping
 from stream_capacity import transaction
-from streams import server
 from wire import Connection
 
 
@@ -74,7 +73,7 @@ def main():
         parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
     args = parser.parse_args()
     checked = 0
-    with reference(args) as redis_port:
+    with reference(args, 'bare', debug=True) as redis_port:
         expected = {(protocol, active, pause): lifecycle(redis_port, protocol, active, pause)[0]
                     for protocol in (2, 3) for active, pause in ((0, False), (1, False), (1, True))}
         for mode in (None, 'write', 'sync'):

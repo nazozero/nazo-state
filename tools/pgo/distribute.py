@@ -73,10 +73,21 @@ def verify(raw, unpacked, root, runner):
         assert c.request("XCFGSET", "s", "IDMP-MAXSIZE", (1 << 32) + 1)[0] == "-"
     db = root / "db"
     with connect(raw, root, db) as c:
-        assert c.request("SET", "test", "disk") == OK
+        assert c.request("SET", "test", "wal") == OK
         assert c.request("NZSYNC") == OK
     with connect(unpacked, root, db) as c:
-        assert c.request("GET", "test") == ["$", b"disk".hex()]
+        assert c.request("GET", "test") == ["$", b"wal".hex()]
+    # Disk and tiered share a file format. Each process is killed after the
+    # acknowledged write, before the next process reopens the same directory.
+    values = root / "values"
+    with connect(unpacked, root, values, "disk") as c:
+        assert c.request("SET", "counter", "41") == OK
+    with connect(unpacked, root, values, "tiered", "1mb") as c:
+        assert c.request("INCR", "counter") == [":", "42"]
+        assert c.request("MEMORY", "PURGE") == OK
+        assert c.request("GET", "counter") == ["$", b"42".hex()]
+    with connect(unpacked, root, values, "disk") as c:
+        assert c.request("GET", "counter") == ["$", b"42".hex()]
     ca = authority(root)
     cert, key = identity(root, "node", HOST)
     ctx = ssl.create_default_context(cafile=ca)
@@ -125,7 +136,7 @@ def main(platform, target, binary):
             assert (check / name / item.name).read_bytes() == item.read_bytes()
         runner = os.getenv("CARGO_TARGET_" + target.upper().replace("-", "_") + "_RUNNER", "")
         verify(raw, check / name / exe.name, root, shlex.split(runner))
-        print(f"{platform} passed archive, TCP, WAL restart and mTLS checks")
+        print(f"{platform} passed archive, TCP, WAL restart, disk/tiered reopen and mTLS checks")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ import tempfile
 import time
 import zlib
 
+from cargo_tests import harness, persistence_test
+
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -63,6 +65,7 @@ def check(test_binary, shim, directory, op, phase):
     if phase == "ack":
         assert "OWNED-ACK" in stdout
     if not kill_case:
+        harness.assert_one_test_passed(stdout)
         assert f"POISON {expected_errno}" in stdout
     events = event_file.read_text().splitlines()
     expected = {
@@ -85,6 +88,7 @@ def check(test_binary, shim, directory, op, phase):
     env.update(NAZO_OWNED_PHASE="reopen", NAZO_OWNED_STATE=op if new else "old")
     opened = subprocess.run(args, env=env, text=True, capture_output=True, timeout=15)
     assert opened.returncode == 0 and "RECOVERED " in opened.stdout, (opened.stdout, opened.stderr)
+    harness.assert_one_test_passed(opened.stdout)
     after = inspect(src)
     assert after["complete"] == before["complete"] and not after["tail_bytes"]
     assert after["bytes"] == before["bytes"] - before["tail_bytes"]
@@ -94,11 +98,11 @@ def check(test_binary, shim, directory, op, phase):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--test-binary", required=True, type=Path)
+    parser.add_argument("--test-binary", type=Path)
     parser.add_argument("--data-root", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     a = parser.parse_args()
-    binary = a.test_binary.resolve()
+    binary = a.test_binary.resolve() if a.test_binary else persistence_test("owned_many_durable")
     source = Path(__file__).with_name("owned_many_wal_probe.c")
     record = {"test_elf_sha256": sha(binary.read_bytes()), "probe_c_sha256": sha(source.read_bytes()),
               "driver_sha256": sha(Path(__file__).read_bytes()),

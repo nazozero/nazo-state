@@ -1,15 +1,13 @@
 """Native bitmap semantics on actual RESP2/3 sockets, including transactional edits."""
-import argparse
 from contextlib import ExitStack, closing
 import hashlib
 import json
 from pathlib import Path
-import random
 import tempfile
 
 from bitmap_cases import cases as range_cases
-from matrix import reference
-from streams import server
+from compat_support import service_parser
+from servers import reference, server
 from wire import Connection
 
 
@@ -85,10 +83,7 @@ def request(command):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server', required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = service_parser(__doc__, require_nazo=True)
     args = parser.parse_args()
     total = failed = 0
     with args.output.open('w') as output:

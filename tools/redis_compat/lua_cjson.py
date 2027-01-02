@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Compare the bounded standard-JSON subset with Redis in EVAL and FCALL."""
 from compat_support import compare_modes, wire_text
-from lua_boundary import server
-from matrix import reference
 from wire import Connection
 
 ENCODE = r"""
@@ -196,6 +194,6 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise, language_differences={
+    compare_modes(__doc__, exercise, language_differences={
         "exact 64-bit JSON integer": (wire_text("9.007199254741e+15"), wire_text("9007199254740993")),
     })

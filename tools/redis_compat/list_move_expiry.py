@@ -1,11 +1,10 @@
 """A failed list move leaves an unvisited expired destination unobserved."""
-import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from hash_expiry import reference
-from streams import server
+from compat_support import service_parser
+from servers import reference, server
 from tracking_expiry import KEY, suite
 
 
@@ -30,15 +29,12 @@ def exercise(port, version, source):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', type=Path, required=True)
+    parser = service_parser(__doc__)
     args = parser.parse_args()
     expected = {}
     checks = differences = 0
     with args.output.open('w') as output:
-        with reference(args) as port:
+        with reference(args, 'bare', debug=True) as port:
             for version in (2, 3):
                 for source in ('missing', 'wrongtype'):
                     rows = exercise(port, version, source)

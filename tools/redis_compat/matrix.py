@@ -2,19 +2,18 @@
 """Regenerate the inventory and scoped wire comparisons using disposable local servers."""
 from server_cases import help_shape
 import argparse
-from contextlib import contextmanager, ExitStack
+from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
 import socket
 import subprocess
-import tempfile
 import time
 
-from wire import Connection, UNORDERED_CASES, equivalent, successful_reply
+from servers import reference, running, settle_reference_index
+from wire import Connection, compare, successful_reply
 
 VERSION = "8.12.0"
-PROFILE_MODULES = ("redisbloom", "redisearch", "rejson", "redistimeseries")
 COMPATIBILITY_SCOPE = json.loads(Path(__file__).with_name("compatibility_scope.json").read_text())
 
 
@@ -37,72 +36,6 @@ def unsupported_command(name):
 
 def unsupported_request(request):
     return unsupported_command("|".join(str(word) for word in request[:2]))
-
-
-@contextmanager
-def running(command, directory, port=None, *, crash=False, env=None):
-    log_path = directory / "server.log"
-    with log_path.open("w+b") as log:
-        # Only a server announcing its bound port has a reader for stdout.
-        stdout = subprocess.PIPE if port is None else log
-        proc = subprocess.Popen(command, cwd=directory, stdout=stdout, stderr=log, env=env)
-        try:
-            if port is None:
-                line = proc.stdout.readline()
-                if not line:
-                    raise RuntimeError(log_path.read_text())
-                port = int(line.decode().strip().rsplit(":", 1)[1])
-            for _ in range(400):
-                if proc.poll() is not None:
-                    raise RuntimeError(log_path.read_text())
-                try:
-                    with socket.create_connection(("127.0.0.1", port), timeout=.1):
-                        break
-                except OSError:
-                    time.sleep(.02)
-            else:
-                raise RuntimeError(f"server did not start on port {port}")
-            yield port
-        finally:
-            if proc.poll() is None:
-                if crash:
-                    proc.kill()
-                else:
-                    proc.terminate()
-            try:
-                proc.wait(timeout=4)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
-            if proc.stdout is not None:
-                proc.stdout.close()
-
-
-@contextmanager
-def reference(args, profile):
-    with tempfile.TemporaryDirectory() as tmp, socket.socket() as reservation:
-        directory = Path(tmp)
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-        reservation.close()
-        cmd = [args.redis_server]
-        if profile == "sentinel":
-            conf = directory / "sentinel.conf"
-            conf.touch()
-            cmd.extend([conf, "--sentinel"])
-        cmd += ["--bind", "127.0.0.1", "--port", str(port), "--save", "", "--logfile", str(directory / "server.log")]
-        if profile == "cluster":
-            # The cluster bus also only listens on loopback in this isolated instance.
-            with socket.socket() as bus:
-                bus.bind(("127.0.0.1", 0))
-                bus_port = bus.getsockname()[1]
-            cmd += ["--cluster-enabled", "yes", "--cluster-port", str(bus_port),
-                    "--cluster-bus-port-protected-mode", "no"]
-        if profile == "distribution":
-            for name in PROFILE_MODULES:
-                cmd.extend(["--loadmodule", args.modules / f"{name}.so"])
-        with running(cmd, directory, port) as ready:
-            yield ready
 
 
 def redis_json(args, port, *command):
@@ -152,34 +85,6 @@ def put_jsonl(path, rows):
     with path.open("w", encoding="utf8") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n")
-
-
-def settle_reference_index(connection, request, reply):
-    """Wait for Redis's documented asynchronous initial/rebuild scan.
-
-    FT.CREATE and FT.SYNUPDATE acknowledge before that scan finishes. Compare
-    later data observations after FT.INFO says indexing=0, without changing
-    either reply or imposing a delay on ordinary writes.
-    """
-    if str(request[0]).upper() not in ("FT.CREATE", "FT.SYNUPDATE") or reply != ["+", "OK"]:
-        return None
-    started = time.monotonic()
-    last = None
-    while time.monotonic() - started < 30:
-        last = connection.request("FT.INFO", request[1])
-        if last[0] == "%":
-            fields = last[1]
-        elif last[0] == "*":
-            fields = list(zip(last[1][::2], last[1][1::2], strict=True))
-        else:
-            raise AssertionError(("FT.INFO after acknowledged index update", last))
-        indexing = next((value for key, value in fields
-                         if key in (["$", b"indexing".hex()], ["+", "indexing"])), None)
-        if indexing == [":", "0"]:
-            return {"condition": "reference FT.INFO indexing == 0",
-                    "index": str(request[1]), "wait_seconds": time.monotonic() - started}
-        time.sleep(.01)
-    raise TimeoutError(("reference index scan did not complete", request[1], last))
 
 
 def coverage_rows(inventory, observations, flows):
@@ -242,6 +147,7 @@ def candidate_config(args, profile):
 def observation(commands, label, request, left, right, bounds, queued):
     cmd = str(request[0]).lower()
     sub = cmd + "|" + str(request[1]).lower() if len(request) > 1 else cmd
+    equal, rule = compare(label, left, right)
     row = {
         "command": sub if sub in commands else cmd,
         "case": label,
@@ -249,8 +155,8 @@ def observation(commands, label, request, left, right, bounds, queued):
         "reference": left,
         "candidate": right,
         "wire_equal": left == right,
-        "equal": equivalent(label, left, right),
-        "comparison": "unordered multiset" if label in UNORDERED_CASES else "exact RESP type and value",
+        "equal": equal,
+        "comparison": rule,
     }
     if left[0] == "transport-error" or right[0] == "transport-error":
         row.update(wire_equal=False, equal=False, comparison="incomplete transport")
@@ -419,7 +325,10 @@ def collect(args):
             "unique_commands_and_subcommands": len(inventory), "observations": len(observations),
             "compatibility_scope": COMPATIBILITY_SCOPE,
             "unsupported_catalog_entries": sorted(name for name in inventory if unsupported_command(name)),
-            "identical_observations": sum(x["equal"] for x in observations),
+            "identical_observations": sum(x["wire_equal"] for x in observations),
+            "matched_observations": sum(x["equal"] for x in observations),
+            "matched_by_rule": sum(x["equal"] and not x["wire_equal"] for x in observations),
+            "skipped_flows": args.skip_flows,
             "candidate_modes": mode_results,
             "candidate_binary_sha256": candidate_digest,
             "reference_binary_sha256": digest(args.redis_server),

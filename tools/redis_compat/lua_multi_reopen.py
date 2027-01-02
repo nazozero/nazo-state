@@ -5,8 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import WAL_OPTIONS
-from matrix import running
+from servers import running, WAL_OPTIONS
 from wire import Connection
 
 

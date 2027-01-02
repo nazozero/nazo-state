@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/release.yml
       - tools/pgo/**
+      - tools/xtask/**
+      - tools/command_cases.json
+      - crates/nazo-state-server/src/commands/catalog.json
+      - .cargo/config.toml
       - Dockerfile
   workflow_dispatch:
   push:
@@ -18,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
-      rust: ${{ steps.targets.outputs.rust }}
+      rust: ${{ steps.targets.outputs.channel }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,11 +30,7 @@ jobs:
       - id: targets
         run: |
           echo "matrix=$(jq -c . tools/pgo/platforms.json)" >> "$GITHUB_OUTPUT"
-          python3 -B - <<'PYCODE' >> "$GITHUB_OUTPUT"
-          from pathlib import Path
-          from tools.capabilities.run_capability_ci import rust_channel
-          print("rust=" + rust_channel(Path.cwd()))
-          PYCODE
+          python3 -B tools/ci.py >> "$GITHUB_OUTPUT"
   build:
     needs: targets
     name: Package ${{ matrix.platform }}

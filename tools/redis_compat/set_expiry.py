@@ -6,8 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from hash_expiry import reference, FUTURE
-from streams import server
+from hash_expiry import FUTURE
+from servers import reference, server
 from wire import Connection
 
 
@@ -188,7 +188,7 @@ def main():
         parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
     args = parser.parse_args()
     failures = []
-    with reference(args) as rp, TemporaryDirectory() as directory:
+    with reference(args, 'bare', debug=True) as rp, TemporaryDirectory() as directory:
         directory = Path(directory)
         with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as np:
             for version in (2, 3):

@@ -6,8 +6,7 @@ of null. A difference returns status 1.
 """
 import time
 
-from matrix import settle_reference_index
-from search_diff import compare_cases
+from search_diff import compare_cases, request_pair
 
 
 def cases():
@@ -58,11 +57,8 @@ def contract(command, reply):
 
 def exercise(oracle, candidate, protocol, mode, reopen, record):
     def check(command, settle=False):
-        expected = oracle.request(*command)
-        if settle:
-            settle_reference_index(oracle, command, expected)
-        actual = candidate.request(*command) if candidate else expected
-        record(expected, actual, contract(command, expected) == contract(command, actual), request=command)
+        pair = request_pair(oracle, candidate, command, settle=settle, normalize=lambda r: contract(command, r))
+        record(*pair, request=command)
     for command in cases():
         check(command, settle=True)
     for action in [['PING'], ['HSET', 'd:new', 't', 'hello'], ['HSET', 'd:old', 't', 'world'],

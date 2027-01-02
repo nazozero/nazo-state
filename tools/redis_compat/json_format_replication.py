@@ -10,9 +10,8 @@ from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import tempfile
-from matrix import reference
+from servers import reference, server
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection, recording
 
 

@@ -3,12 +3,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-
-# Tests that kill the server after an ACK require a written or synchronized WAL prefix.
-WAL_OPTIONS = {
-    "write": ("--appendfsync", "no", "--ack-after-write", "yes"),
-    "sync": ("--appendfsync", "always"),
-}
+from servers import reference, server
 
 
 def wire_text(value):
@@ -32,10 +27,10 @@ def record_replies(client, rows):
     return row
 
 
-def compare_modes(description, reference, server, exercise, *, language_differences=None):
+def compare_modes(description, exercise, *, language_differences=None):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server')
+    parser.add_argument('--nazo-server', type=lambda p: Path(p).resolve())
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     rows = []
@@ -84,6 +79,41 @@ def check_snapshots(description, cross_load, full_snapshot):
     full_snapshot(args, True)
 
 
+def comparison(equal):
+    """None means no candidate ran. A RESP null is itself a tagged reply."""
+    return dict(equal=equal, comparison='reference-only' if equal is None else
+                'matched' if equal else 'difference')
+
+
+def paired_replies(reference, candidate):
+    """Match ordered (..., command, reply) transcripts, including any case labels."""
+    if candidate is None:
+        for row in reference:
+            yield (*row, None)
+        return
+    for expected, actual in zip(reference, candidate, strict=True):
+        if expected[:-1] != actual[:-1]:
+            raise ValueError(f"mismatched requests: {expected[:-1]} != {actual[:-1]}")
+        yield (*expected, actual[-1])
+
+
+def match_observations(expected, rows, key):
+    """Consume a fresh set of required identities for each mode and protocol."""
+    remaining = dict(expected)
+    if not remaining:
+        raise ValueError("empty reference selection")
+    for row in rows:
+        identity = key(row)
+        if identity not in remaining:
+            raise ValueError(f"unexpected or duplicate observation: {identity}")
+        reference = remaining.pop(identity)
+        if "command" in reference and list(reference["command"]) != list(row["command"]):
+            raise ValueError(f"cached command identity mismatch: {identity}")
+        yield reference, row
+    if remaining:
+        raise ValueError(f"missing {len(remaining)} observations, first: {next(iter(remaining))}")
+
+
 def record_group(summary, output, mode, protocol, group, expected, rows):
     diff = [dict(reference=want, candidate=got)
             for want, got in zip(expected, rows, strict=True) if want != got]
@@ -102,19 +132,17 @@ def record_check(summary, output, label, *, actual, expected, **context):
     output.flush()
 
 
-def module_parser(description=None, *, server_type=Path, require_nazo=False):
+def service_parser(description=None, *, server_type=str, require_nazo=False):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', type=server_type, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
     parser.add_argument('--nazo-server', '--candidate', type=server_type, required=require_nazo)
     parser.add_argument('--output', type=Path, required=True)
     return parser
 
 
-def management_parser():
-    parser = argparse.ArgumentParser()
-    for name in ('nazo-server', 'redis-server', 'modules', 'output'):
-        parser.add_argument('--' + name, type=Path, required=True)
+def module_parser(description=None, *, server_type=Path, require_nazo=False):
+    parser = service_parser(description, server_type=server_type, require_nazo=require_nazo)
+    parser.add_argument('--modules', type=Path, required=True)
     return parser
 
 

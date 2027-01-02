@@ -47,8 +47,8 @@ Run six interleaved pairs with an identical-binary control. Report absolute medi
 paired throughput, CPU/op, P99, P99.9, anonymous and file PSS. Investigate changes beyond
 control noise before moving the next module.
 
-Keep default Cargo builds independent of the [optimized release](../../tools/pgo/release.py).
-Run `python3 -B tools/pgo/release.py` for the PGO and LLD comparison. Record actual layout
+Keep default Cargo builds independent of the [optimized release](../../tools/pgo/README.md).
+Run `cargo xtask pgo` for the PGO and LLD comparison. Record actual layout
 and fallback mode. Keep generated profiles and symbol orders out of Git.
 
 See [test ownership](testing.md), acceptance (`nazozero/benchmarks`, `nazo-state/`) and

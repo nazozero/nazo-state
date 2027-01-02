@@ -12,29 +12,14 @@ import tempfile
 import time
 
 
-def frame(*args):
-    return f"*{len(args)}\r\n".encode() + b"".join(f"${len(x)}\r\n".encode()+x+b"\r\n" for x in args)
-
-
-def reply(stream):
-    line = stream.readline()
-    assert line.endswith(b"\r\n"), line
-    if line[:1] == b"$":
-        n = int(line[1:])
-        return None if n == -1 else stream.read(n+2)[:-2]
-    if line[:1] == b"*":
-        return [reply(stream) for _ in range(int(line[1:]))]
-    return line
+from resp import address, frame, reply
 
 
 @contextlib.contextmanager
 def server(binary, args, env=None):
-    proc = subprocess.Popen([str(binary),"127.0.0.1:0","4"]+args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
+    proc = subprocess.Popen([str(binary),"127.0.0.1:0","4"]+args,stdout=subprocess.PIPE,env=env)
     try:
-        line=proc.stdout.readline().decode().strip()
-        assert line, proc.stderr.read().decode()
-        host,port=line.rsplit(":",1)
-        yield proc,(host,int(port))
+        yield proc, address(proc)
     finally:
         proc.kill()
         proc.communicate(timeout=5)

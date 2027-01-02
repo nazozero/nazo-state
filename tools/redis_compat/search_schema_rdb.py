@@ -6,7 +6,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from compat_support import module_parser, run_differences
-from matrix import settle_reference_index
+from servers import settle_reference_index
 from persistence import plain, snapshot_instance
 from replication_offsets import eventually, info
 from wire import Connection

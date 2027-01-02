@@ -1,13 +1,11 @@
 """Sorted moves observe source then destination, including expiry and LFU state."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import record_group
-from hash_expiry import reference
-from streams import server
+from compat_support import record_group, service_parser
+from servers import reference, server
 from tracking_expiry import KEY, suite
 from wire import Connection
 
@@ -94,13 +92,10 @@ def label(record):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server')
+    parser = service_parser(__doc__)
     parser.add_argument('--reference-json', type=Path, action='append', default=[])
     parser.add_argument('--protocols', default='2,3')
     parser.add_argument('--modes', default='memory,write,sync')
-    parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     versions = [int(v) for v in args.protocols.split(',')]
     cached = {}
@@ -130,7 +125,7 @@ def main():
             if pending:
                 missing.append((version, group, pending))
     if missing:
-        with reference(args) as port:
+        with reference(args, 'bare', debug=True) as port:
             for version, group, pending in missing:
                 if group == 'metadata':
                     expected[version, group].update((label(row), row)

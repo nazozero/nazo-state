@@ -4,8 +4,7 @@ from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from matrix import reference
-from streams import server
+from servers import reference, server
 from wire import Connection
 from probabilistic_cases import cases
 

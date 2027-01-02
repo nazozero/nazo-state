@@ -6,7 +6,7 @@ import socket
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference, running
+from servers import reference, running
 from wire import Connection
 
 ORIGINAL = b"#!lua name=f\nredis.register_function('g',function() return 7 end)"
