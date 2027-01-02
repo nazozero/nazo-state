@@ -1,9 +1,12 @@
-name: Server, browser and Rust release
+name: Server, browser, Rust and Dart release
 
 on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - tools/package_dart.py
+      - packages/nazo_state/**
+      - packages/nazo_state_generator/**
       - tools/pgo/**
       - tools/xtask/**
       - tools/command_cases.json
@@ -11,6 +14,11 @@ on:
       - .cargo/config.toml
       - Dockerfile
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Leave blank for a dry run. On main, enter the exact version tag to create and publish.'
+        type: string
+        required: false
   push:
     tags: ['v*']
 
@@ -18,7 +26,31 @@ permissions:
   contents: read
 
 jobs:
+  tag:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Tag the verified main commit and dispatch the existing release pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/Cargo.toml?ref=$GITHUB_SHA" |
+            python3 -c 'import sys,tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
+          test "$TAG" = "v$version"
+          test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh run list -R "$repo" --workflow ci.yml --commit "$GITHUB_SHA" --branch main --event push --limit 1 --json conclusion --jq '.[0].conclusion')" = success
+          gh api "repos/$repo/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          # A tag created with GITHUB_TOKEN does not trigger the push workflow.
+          gh workflow run release.yml -R "$repo" --ref "$TAG" -f release_tag="$TAG"
+
   targets:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == '' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
@@ -104,7 +136,6 @@ jobs:
 
   browser:
     needs: targets
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/browser.yml
     with:
       rust: ${{ needs.targets.outputs.rust }}
@@ -137,9 +168,104 @@ jobs:
             jq -er '.packages[] | select(.name == "nazo-linux-io") | .manifest_path')
           diff -ru crates/nazo-linux-io/src "$(dirname "$helper")/src"
 
+  dart:
+    needs: [targets, browser]
+    name: Verify the standalone Dart packages
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: ${{ needs.targets.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ needs.targets.outputs.rust }}
+      - uses: dart-lang/setup-dart@v1
+      - uses: actions/download-artifact@v8
+        with:
+          name: nazo-state-browser
+          path: ${{ runner.temp }}/browser
+      - name: Test the packages outside the Rust workspace
+        run: |
+          set -euo pipefail
+          python3 -B tools/package_dart.py "$RUNNER_TEMP/dart-packages"
+          cd "$RUNNER_TEMP/dart-packages"
+          version=$(awk '/^version: / {print $2}' nazo_state/pubspec.yaml)
+          mkdir -p nazo_state/runtime
+          tar -xzf "$RUNNER_TEMP/browser/nazozero-nazo-state-$version.tgz" \
+            -C nazo_state/runtime --strip-components=1 --wildcards \
+            'package/*.js' 'package/*.wasm' package/THIRD_PARTY_NOTICES package/LICENSE
+          cargo metadata --format-version 1 --manifest-path nazo_state/native/Cargo.toml > /dev/null
+          tar -czf "$RUNNER_TEMP/dart-packages.tar.gz" nazo_state nazo_state_generator
+          for package in nazo_state nazo_state_generator; do
+            (
+              cd "$package"
+              dart pub get
+              dart analyze
+              dart test -p vm
+              dart pub publish --dry-run
+            )
+          done
+          cd nazo_state
+          dart test -p chrome test/web_test.dart
+      - name: Exercise the staged pub.dev runtime under a Web subpath
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          python3 -m pip install playwright
+          cd "$(mktemp -d)"
+          tar -xzf "$RUNNER_TEMP/dart-packages.tar.gz"
+          flutter create --no-pub --platforms web smoke
+          cd smoke
+          flutter pub add 'nazo_state:{"path":"../nazo_state"}'
+          cat > lib/main.dart <<'DART'
+          import 'dart:js_interop';
+          import 'package:nazo_state/nazo_state.dart';
+
+          @JS('document.title')
+          external set title(String value);
+
+          Future<void> main() async {
+            const options = NazoOptions(mode: NazoMode.persistent, path: 'smoke');
+            final db = await NazoState.open(options);
+            await db.set('test', 'ok');
+            await db.close();
+            final reopened = await NazoState.open(options);
+            final value = await reopened.get<String>('test');
+            await reopened.close();
+            title = 'storage: $value';
+          }
+          DART
+          flutter build web --base-href /demo/ --no-web-resources-cdn
+          mkdir public
+          mv build/web public/demo
+          assets=public/demo/assets/packages/nazo_state/runtime
+          for arch in wasm32 wasm64; do
+            test -s "$assets/$arch/browser_bg.wasm"
+          done
+          python3 -m http.server 8790 --bind 127.0.0.1 --directory public &
+          trap 'kill $!' EXIT
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as api:
+              browser = api.chromium.launch(channel="chrome")
+              page = browser.new_page()
+              page.on("pageerror", lambda error: print(error))
+              page.goto("http://127.0.0.1:8790/demo/")
+              expect(page).to_have_title("storage: ok", timeout=30000)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nazo-state-dart
+          path: ${{ runner.temp }}/dart-packages.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, browser, crate]
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_tag == github.ref_name))
+    needs: [build, browser, crate, dart]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -201,7 +327,6 @@ jobs:
           gh release edit "$tag" --draft=false
 
   publish-crate:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [publish, targets]
     runs-on: ubuntu-24.04
     permissions:
@@ -220,6 +345,30 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates.outputs.token }}
         run: cargo publish --locked --registry crates-io -p nazo-state
+
+  publish-dart:
+    needs: publish
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        package: [nazo_state, nazo_state_generator]
+      max-parallel: 1
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nazo-state-dart
+      - uses: dart-lang/setup-dart@v1
+      - name: Publish ${{ matrix.package }} to pub.dev
+        run: |
+          set -euo pipefail
+          tar -xzf dart-packages.tar.gz
+          cd "${{ matrix.package }}"
+          grep -Fx "name: ${{ matrix.package }}" pubspec.yaml
+          grep -Fx "version: ${GITHUB_REF_NAME#v}" pubspec.yaml
+          dart pub get
+          dart pub publish --force
 
   publish-npm:
     needs: publish
@@ -294,10 +443,10 @@ jobs:
           done
 
   verify-release:
-    needs: [publish, publish-crate, publish-npm, image]
+    needs: [publish, publish-crate, publish-npm, publish-dart, image]
     runs-on: ubuntu-24.04
     steps:
-      - name: Verify the tagged version on all four channels
+      - name: Verify the tagged version on all release channels
         run: |
           set -euo pipefail
           version=${GITHUB_REF_NAME#v}
@@ -310,3 +459,9 @@ jobs:
             jq -e --arg version "$version" '.version == $version'
           fetch "https://crates.io/api/v1/crates/nazo-state/$version" |
             jq -e --arg version "$version" '.version.num == $version and .version.yanked == false'
+          for package in nazo_state nazo_state_generator; do
+            curl -fsSL --retry 10 --retry-max-time 660 --retry-all-errors --max-time 30 \
+              "https://pub.dev/api/packages/$package/versions/$version" |
+              jq -e --arg version "$version" --arg name "$package" \
+                '.pubspec.name == $name and .version == $version and .retracted != true'
+          done

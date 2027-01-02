@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img" aria-labelledby="title">
+  <title id="title">从客户端到存储后端</title>
+  <style>
+    text {font: 18px system-ui, sans-serif; fill:#53647b; text-anchor:middle}
+    .head {font-size:21px;font-weight:650;fill:#172842}
+    .card {fill:#fff;stroke:#ccd6e2;stroke-width:1.5}
+    .link {fill:none;stroke:#7a8ca6;stroke-width:2}
+    .sub {font-size:16px}
+    .mem {fill:#08776a}
+    .disk {fill:#305cba}
+    .bg {fill:#f5f8fc}
+    @media(prefers-color-scheme:dark) {
+      .bg {fill:#111923} .card {fill:#192534;stroke:#35465d}
+      text {fill:#b3c3d9} .head {fill:#ecf3ff}
+      .mem {fill:#66decc} .disk {fill:#95b8ff}
+    }
+  </style>
+  <rect class="bg" width="1000" height="480" rx="18"/>
+  <rect x="28" y="24" width="224" height="86" rx="12" class="card"/>
+  <text x="140" y="59" class="head">Redis 客户端</text>
+  <text x="140" y="89" class="sub">TCP · RESP2 / RESP3</text>
+  <path d="M140 110v36" class="link"/><path fill="#7a8ca6" d="M134 141h12l-6 8z"/>
+  <rect x="268" y="24" width="224" height="86" rx="12" class="card"/>
+  <text x="380" y="59" class="head">Rust</text>
+  <text x="380" y="89" class="sub">进程内 API</text>
+  <path d="M380 110v36" class="link"/><path fill="#7a8ca6" d="M374 141h12l-6 8z"/>
+  <rect x="508" y="24" width="224" height="86" rx="12" class="card"/>
+  <text x="620" y="59" class="head">Flutter · Dart</text>
+  <text x="620" y="89" class="sub">原生端 · FFI</text>
+  <path d="M620 110v36" class="link"/><path fill="#7a8ca6" d="M614 141h12l-6 8z"/>
+  <rect x="748" y="24" width="224" height="86" rx="12" class="card"/>
+  <text x="860" y="59" class="head">JS/TS · Flutter Web</text>
+  <text x="860" y="89" class="sub">Wasm32 / Wasm64</text>
+  <path d="M860 110v36" class="link"/><path fill="#7a8ca6" d="M854 141h12l-6 8z"/>
+  <rect x="28" y="150" width="944" height="94" fill="#142f50" rx="12"/>
+  <g fill="none" stroke="#69e1c8" stroke-width="3" stroke-linejoin="round">
+    <path d="m62 188 24-12 24 12-24 12z M62 198l24 12 24-12 M62 208l24 12 24-12"/>
+  </g>
+  <text x="133" y="206" style="fill:#fff;font-weight:700;font-size:27px;text-anchor:start">nazo-state</text>
+  <path d="M315 171v52" stroke="#536c87"/>
+  <text x="430" y="204" style="fill:#e4effe;font-size:20px">键空间</text>
+  <text x="649" y="204" style="fill:#e4effe;font-size:20px">原子更新与事务</text>
+  <text x="865" y="204" style="fill:#e4effe;font-size:20px">过期与变更通知</text>
+  <path class="link" d="M260 244v36"/><path fill="#7a8ca6" d="M254 274h12l-6 8z"/>
+  <rect class="card" x="28" y="284" width="464" height="172" rx="12"/>
+  <text x="260" y="320" class="head mem">值常驻内存</text>
+  <text x="260" y="346" class="sub">ByteStore</text>
+  <path stroke="#879ab2" opacity=".45" d="M46 363h428 M260 378v60"/>
+  <text x="144" y="400" class="head">Memory</text>
+  <text x="144" y="430" class="sub">无日志</text>
+  <text x="376" y="400" class="head">Memory + WAL</text>
+  <text x="376" y="430" class="sub">本地文件或 OPFS</text>
+  <path class="link" d="M740 244v36"/><path fill="#7a8ca6" d="M734 274h12l-6 8z"/>
+  <rect class="card" x="508" y="284" width="464" height="172" rx="12"/>
+  <text x="740" y="320" class="head disk">值存放在磁盘</text>
+  <text x="740" y="346" class="sub">DiskStore</text>
+  <path stroke="#879ab2" opacity=".45" d="M526 363h428 M740 378v60"/>
+  <text x="624" y="400" class="head">Disk</text>
+  <text x="624" y="430" class="sub">索引与元数据常驻内存</text>
+  <text x="856" y="400" class="head">Tiered</text>
+  <text x="856" y="430" class="sub">额外缓存热点值</text>
+  </svg>

@@ -13,7 +13,7 @@ final class NazoOptions {
     this.sync = true,
     this.background,
     this.adapters = const [],
-    this.webModule = './nazo_state/index.js',
+    this.webModule = defaultWebModule,
   });
 
   final NazoMode mode;
@@ -31,6 +31,9 @@ final class NazoOptions {
   /// this for file-backed stores. Set false inside an existing worker.
   final bool? background;
   final List<NazoAdapter> adapters;
+  static const defaultWebModule = 'assets/packages/nazo_state/runtime/index.js';
+
+  /// Override for a custom same-origin deployment of the browser module.
   final String webModule;
 
   void validate() {

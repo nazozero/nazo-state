@@ -45,5 +45,5 @@
     "default": "./index.js"
   },
   "types": "./index.d.ts",
-  "files": ["THIRD_PARTY_NOTICES", "index.js", "index.d.ts", "browser.js", "opfs.js", "shared.js", "hub.js", "owner.js", "wire.js", "values.js", "wasm32", "wasm64"]
+  "files": ["THIRD_PARTY_NOTICES", "index.js", "index.d.ts", "browser.js", "bytes.js", "opfs.js", "shared.js", "hub.js", "owner.js", "wire.js", "values.js", "wasm32", "wasm64"]
 }

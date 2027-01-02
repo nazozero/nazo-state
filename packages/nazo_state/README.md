@@ -5,26 +5,31 @@ Web. Native builds link the Rust core with Dart FFI. Browser builds load the
 [NazoState Wasm package](../../crates/nazo-state/examples/browser/npm/README.md).
 The plugin opens no port and has no dependency on the server crate.
 
-## Install from the repository
+## Install
 
-Keep the checkout intact. The build hook resolves the core and Cargo lockfile
-from this workspace. Use Dart 3.10 or newer with native asset hooks, rustup,
-and the normal Flutter toolchain for your target. Android needs the NDK and
-Apple builds need Xcode. The native crate pins Rust 1.100.0.
+Install [nazo_state](https://pub.dev/packages/nazo_state) with Dart 3.10+
+and a current Flutter SDK.
 
-```yaml
-dependencies:
-  nazo_state:
-    path: ../nazo-state/packages/nazo_state
+```sh
+flutter pub add nazo_state
 ```
 
-For Web, copy the contents of the built `target/web/` from
-[tools/build-browser.sh](../../tools/build-browser.sh) into the application's
-`web/nazo_state/`, preserving the worker scripts and both Wasm directories.
-Build the module from the same checkout as the Dart package. The browser and
-native bindings use the same DB 0 key mapping and typed value encoding.
-Serve Wasm with the `application/wasm` MIME type. Use localhost or HTTPS.
-Change `webModule` for another same-origin module location.
+**Flutter Web.** Starting with 0.3.0 the package bundles the browser modules,
+workers and both Wasm targets as Web-only assets. Run `flutter run -d chrome`
+or `flutter build web`. No manual copying or Rust toolchain is required for
+the published Web runtime. Serve over HTTPS or localhost with the
+`application/wasm` MIME type. The loader uses the document base URI.
+For plain Dart Web or custom hosting set `NazoOptions.webModule` to a
+same-origin module URL with the workers and Wasm directories alongside it.
+
+**Native.** The package includes Rust sources and a Cargo lockfile. Install
+rustup and the platform toolchain (NDK for Android, Xcode for Apple targets).
+The native crate pins Rust 1.100.0.
+
+**Local development.** Keep the repository intact for path dependencies.
+For Web, run [`bash tools/build-browser.sh`](../../tools/build-browser.sh)
+from the repository root before the first build and after runtime changes.
+It stages the matching assets automatically. Add `--search` for Search.
 
 ## Choose storage
 
@@ -163,13 +168,11 @@ class User {
 
 Add the optional development package (Dart 3.13+) to the app's pubspec.
 
-```yaml
-dev_dependencies:
-  nazo_state_generator:
-    path: ../nazo-state/packages/nazo_state_generator
+```sh
+dart pub add dev:nazo_state_generator
 ```
 
-Run `dart pub get`, then `dart run nazo_state_generator`
+Run `dart run nazo_state_generator`
 after model changes. Import `models.dart` and `models.nazo.dart` in your app.
 The generator maps public fields to matching constructor parameters, including
 nullable values, annotated nested models, lists, String-keyed maps, DateTime

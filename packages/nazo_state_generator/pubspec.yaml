@@ -1,6 +1,5 @@
 name: nazo_state_generator
 description: Generate typed NazoState adapters for annotated Dart data classes.
-version: 0.2.0
 publish_to: none
 repository: https://github.com/nazozero/nazo-state
 environment:

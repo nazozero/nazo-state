@@ -6,6 +6,9 @@ import 'dart:typed_data';
 
 import 'backend.dart';
 
+@JS('document.baseURI')
+external String get _baseUri;
+
 bool borrowsInput(Backend backend) => false;
 
 Future<Backend> openBackend(NazoOptions options) async {
@@ -14,7 +17,10 @@ Future<Backend> openBackend(NazoOptions options) async {
       'Disk and tiered storage require a native platform.',
     );
   }
-  final module = await importModule(options.webModule.toJS).toDart;
+  final url = options.webModule == NazoOptions.defaultWebModule
+      ? Uri.parse(_baseUri).resolve(options.webModule).toString()
+      : options.webModule;
+  final module = await importModule(url.toJS).toDart;
   final search = (module['supportsSearch'] as JSBoolean).toDart;
   final config = JSObject()..['encoding'] = 'bytes'.toJS;
   final persistent = options.mode == NazoMode.persistent;
