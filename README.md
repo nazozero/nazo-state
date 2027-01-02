@@ -1,6 +1,6 @@
 <div align="center">
   <h1>NazoState</h1>
-  <p>A high-performance key-value database written in Rust.</p>
+  <p>A Rust key-value database for servers, native apps, and browsers.</p>
   <p>
     <a href="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml"><img src="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
     <a href="https://github.com/nazozero/nazo-state/releases"><img src="https://img.shields.io/github/v/release/nazozero/nazo-state" alt="Release"></a>
@@ -15,9 +15,13 @@
   </p>
 </div>
 
-NazoState is a multithreaded key-value database written in Rust. Connect to the server with an existing Redis client over RESP2 or RESP3, or embed the same storage engine in a Rust, Flutter, or browser application.
+Connect with a Redis client on a server, call Rust directly from Flutter on a phone, or keep a browser app working offline with WebAssembly and OPFS. The embedded paths run without a database server.
 
-Keep the dataset in memory and enable a write-ahead log (WAL) when you need recovery. When values outgrow RAM, keep keys and offsets in memory, read values from disk on demand, and optionally cache hot values.
+**How much needs to fit in RAM?** Keep the full dataset in memory with an optional write-ahead log, or keep just the index and metadata resident and fetch values from disk. A bounded cache lets you reserve memory for hot values.
+
+[![From clients to storage](docs/architecture/storage.svg)](docs/architecture/README.md)
+
+Browser builds support memory and OPFS. Disk and Tiered are native options. Each instance owns its data independently.
 
 ## Performance
 

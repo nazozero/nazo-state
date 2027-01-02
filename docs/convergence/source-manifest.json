@@ -54,12 +54,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 13030,
-      "sha256": "544b6c9932bd45ca55f8ff844bdcebca829aa5ac16ec057c4505c23448729953"
+      "bytes": 13255,
+      "sha256": "48c1b72288b2134314500a6591a17c62165792c36858da4ed898b8561cede4fa"
     },
     "README.zh-CN.md": {
-      "bytes": 12191,
-      "sha256": "ff3aa994ecf03a75dc96d498ca8902cc42e870b590eed83f4f4d5c47d5fb78dd"
+      "bytes": 12553,
+      "sha256": "2c2da1a7ae564a849d20ac27d3a4ced06a44661d69d9c4c298cb95626616856d"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 380,
@@ -3000,6 +3000,14 @@
     "docs/architecture/rust.md": {
       "bytes": 2628,
       "sha256": "9804df328bf6d06943ee19ea53bd7905ef8161afe18f04047cfe0a353a5191e4"
+    },
+    "docs/architecture/storage.svg": {
+      "bytes": 3623,
+      "sha256": "4fd1758e9ae4f918d3f62d96698db56fe0bb260942a528e9a4408c40b000714f"
+    },
+    "docs/architecture/storage.zh-CN.svg": {
+      "bytes": 3677,
+      "sha256": "6640229d06d03f7675ba93499b54bc0114301d7536ed547ce484d2fbf992b513"
     },
     "docs/architecture/testing.md": {
       "bytes": 1476,

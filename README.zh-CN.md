@@ -1,6 +1,6 @@
 <div align="center">
   <h1>NazoState</h1>
-  <p>用 Rust 编写的高性能键值数据库。</p>
+  <p>用 Rust 编写的键值数据库，可独立部署，也可嵌入应用和浏览器。</p>
   <p>
     <a href="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml"><img src="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
     <a href="https://github.com/nazozero/nazo-state/releases"><img src="https://img.shields.io/github/v/release/nazozero/nazo-state" alt="Release"></a>
@@ -15,9 +15,13 @@
   </p>
 </div>
 
-NazoState 的多线程服务端支持 RESP2 和 RESP3，可通过现有 Redis 客户端访问。你也可以将数据库嵌入 Rust、Flutter 或浏览器应用，在本地读写数据。
+在服务器上，用 Redis 客户端连接 NazoState。在手机上，Flutter 通过 FFI 直接调用 Rust。在浏览器里，WebAssembly 把数据写进 OPFS，断网后仍能读写。后两种用法都不需要运行数据库服务。
 
-数据能放进内存时，可以直接在内存中读写，按需开启 WAL。所有值的总量超出可用内存时，可以让键和索引留在内存中，按需从磁盘读取值，或给热点值分配一块缓存。
+**数据放在哪里，取决于工作集有多大。** 如果整个数据集能放进内存，就让读写留在内存中，按需开启 WAL。若只有键和索引放得下，可以从磁盘按需读取值，再给最常访问的值分配缓存。
+
+[![从客户端到存储后端](docs/architecture/storage.zh-CN.svg)](docs/architecture/README.md)
+
+浏览器支持内存与 OPFS。Disk 和 Tiered 用于原生平台。各入口复用存储核心，每个实例独立管理自己的数据。
 
 ## 性能
 
