@@ -6,9 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from hash_expiry import reference, FUTURE
+from hash_expiry import FUTURE
+from servers import reference, server
 from replica import fields, process
-from streams import server
 from topology import free_port, request, wait_for
 from wire import Connection
 
@@ -74,7 +74,7 @@ def observations(client, kind, key, names):
 def cross_load(args):
     failures, formats, expected_reopen = [], [], []
     checked = 0
-    with reference(args) as redis_port, TemporaryDirectory() as directory:
+    with reference(args, 'bare', debug=True) as redis_port, TemporaryDirectory() as directory:
         directory = Path(directory)
         with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as nazo_port:
             for version in (2, 3):

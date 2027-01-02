@@ -5,10 +5,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from hash_expiry import reference
+from servers import reference, server
 from replica import fields, process
 from stream_capacity import transaction
-from streams import server
 from topology import free_port, request, wait_for
 from wire import Connection
 
@@ -141,7 +140,7 @@ def mutations(client, key, groups):
 def cross_load(args):
     failures, formats, expected_reopen = [], [], []
     checked = 0
-    with reference(args) as redis_port, TemporaryDirectory() as folder:
+    with reference(args, 'bare', debug=True) as redis_port, TemporaryDirectory() as folder:
         folder = Path(folder)
         with server(args.nazo_server, folder, 'sync') as nazo_port:
             for version in (2, 3):

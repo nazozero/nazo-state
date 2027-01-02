@@ -1,5 +1,4 @@
 """Cold key expiration publishes once at the actual business lookup in each scope."""
-import argparse
 from contextlib import ExitStack, closing
 from copy import deepcopy
 import json
@@ -8,9 +7,9 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
+from compat_support import service_parser
 from client_tracking import barrier
-from hash_expiry import reference
-from streams import server
+from servers import reference, server
 from wire import Connection, frame, recording
 
 
@@ -117,13 +116,10 @@ def suite(port, version, *, setup=(), test_cases=None, emit=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server', required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = service_parser(__doc__, require_nazo=True)
     args = parser.parse_args()
     expected = {}
-    with reference(args) as port:
+    with reference(args, 'bare', debug=True) as port:
         for version in (2, 3):
             expected[version] = suite(port, version)
     total = failed = 0

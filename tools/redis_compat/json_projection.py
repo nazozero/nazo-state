@@ -1,13 +1,12 @@
 """Exact computed JSON reads over TCP, transactions, scripts and durable reopen."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 import tempfile
 
 from json_projection_cases import cases
-from matrix import reference
-from streams import server
+from compat_support import module_parser
+from servers import reference, server
 from wire import Connection
 
 
@@ -20,11 +19,7 @@ def run(port, protocol, case_factory=cases, extra_behavior=None):
 
 
 def main(case_factory=cases, extra_behavior=None, recovery_queries=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', required=True, type=Path)
+    parser = module_parser(__doc__, server_type=str)
     args = parser.parse_args()
     observations = differences = 0
     with args.output.open('w') as output:

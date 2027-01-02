@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from persistence import redis_server
-from streams import server
+from servers import server
 from wire import Connection
 
 SETTINGS = ('shutdown-timeout', 'dbfilename',

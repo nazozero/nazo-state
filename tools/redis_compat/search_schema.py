@@ -1,8 +1,7 @@
 """Document admission, schema metadata and explicit missing/empty search values."""
 import json
 
-from matrix import settle_reference_index
-from search_diff import compare_cases
+from search_diff import compare_cases, request_pair
 
 
 def cases():
@@ -87,21 +86,15 @@ def cases():
                 yield ['FT.SEARCH', 'idx', query, 'NOCONTENT', 'WITHSCORES', 'EXPLAINSCORE', 'SCORER', scorer, 'DIALECT', 2]
 
 
-def compare(command, actual, expected):
-    return actual == expected
+def main(cases_factory=cases, normalize=None):
+    def exercise(oracle, candidate, protocol, mode, reopen, record):
+        for command in cases_factory():
+            def project(reply):
+                return normalize(command, reply) if normalize else reply
 
+            pair = request_pair(oracle, candidate, command, settle='TEMPORARY' not in command, normalize=project)
+            record(*pair, request=command)
 
-def exercise(oracle, candidate, protocol, mode, reopen, record):
-    for command in cases():
-        expected = oracle.request(*command)
-        if 'TEMPORARY' not in command:
-            settle_reference_index(oracle, command, expected)
-        actual = candidate.request(*command) if candidate else expected
-        equal = compare(command, actual, expected)
-        record(expected, actual, equal, request=command)
-
-
-def main():
     compare_cases(__doc__, exercise)
 
 

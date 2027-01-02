@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 
-from matrix import running
+from servers import running
 from topology import free_port
 
 

@@ -8,9 +8,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from compat_support import WAL_OPTIONS
+from servers import running, WAL_OPTIONS
 from function_standalone import NAME_REPLY, SOURCE
-from matrix import running
 from wire import Connection, recording
 
 REPLACEMENT = b"""#!lua name=loop

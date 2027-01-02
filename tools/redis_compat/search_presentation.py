@@ -19,10 +19,6 @@ def normalize(command, reply):
     return ['*', result]
 
 
-def compare(command, actual, expected):
-    return normalize(command, actual) == normalize(command, expected)
-
-
 def cases():
     choices = [[], ['WITHCOUNT'], ['WITHOUTCOUNT'], ['TIMEOUT', 0], ['TIMEOUT', 1],
                ['TIMEOUT', -1], ['TIMEOUT', 'bad'], ['TIMEOUT'], ['FORMAT'],
@@ -70,6 +66,4 @@ def cases():
 
 
 if __name__ == '__main__':
-    search_schema.cases = cases
-    search_schema.compare = compare
-    search_schema.main()
+    search_schema.main(cases, normalize)

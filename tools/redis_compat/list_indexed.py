@@ -1,13 +1,12 @@
 """Type-preserving deque edits beneath document prefixes, including expired hashes."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from search_indexed_expiry import reference
-from streams import server
+from compat_support import module_parser
+from servers import reference, server
 from wire import Connection
 
 
@@ -59,16 +58,12 @@ def exercise(port, version):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--redis-server', required=True)
-    p.add_argument('--modules', type=Path, required=True)
-    p.add_argument('--nazo-server')
-    p.add_argument('--output', type=Path, required=True)
+    p = module_parser(__doc__, server_type=str)
     args = p.parse_args()
     checks = differences = 0
     receipts = []
     for version in (2, 3):
-        with reference(args) as port:
+        with reference(args, 'distribution', debug=True) as port:
             expected, reference_state = exercise(port, version)
         if not args.nazo_server:
             receipts.append(dict(version=version, reference=expected, state=reference_state))

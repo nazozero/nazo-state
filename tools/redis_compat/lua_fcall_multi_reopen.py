@@ -5,10 +5,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import WAL_OPTIONS
-from lua_boundary import server
+from servers import running, server, WAL_OPTIONS
 from lua_fcall_multi import SOURCE
-from matrix import running
 from wire import Connection
 
 

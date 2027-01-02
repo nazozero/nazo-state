@@ -13,7 +13,7 @@ import time
 
 from capability_support import (bulk, capability_report, command, failed_memory_import,
                                 info_text, native_images, rejected, require, sha256)
-from matrix import running
+from servers import running
 from wire import Connection
 
 

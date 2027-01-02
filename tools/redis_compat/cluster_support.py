@@ -2,7 +2,7 @@
 import subprocess
 
 from persistence import plain, redis_server
-from streams import server
+from servers import server
 from topology import free_port, free_ports, wait_for
 
 

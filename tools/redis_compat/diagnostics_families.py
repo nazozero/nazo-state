@@ -11,8 +11,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import match_observations
 from persistence import plain, redis_server
-from streams import server
+from servers import server
 from wire import Connection
 
 
@@ -67,6 +68,10 @@ def observe(port, protocol, cases=CASES):
     return rows
 
 
+def key(row):
+    return row['case'], row['protocol']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--redis-server', type=Path, required=True)
@@ -81,7 +86,7 @@ def main():
     if args.candidate:
         args.candidate = args.candidate.resolve()
     reference = json.loads(args.reference_cache.read_text()) if args.reference_cache.exists() else []
-    indexed = {(row['case'], row['protocol']):row for row in reference}
+    indexed = {key(row): row for row in reference}
     assert len(indexed) == len(reference), 'duplicate reference case'
     missing = {protocol:[case for case in CASES if (case[0], protocol) not in indexed] for protocol in (2, 3)}
     if any(missing.values()):
@@ -90,7 +95,9 @@ def main():
                 if cases:
                     reference.extend(observe(port, protocol, cases))
         args.reference_cache.write_text(json.dumps(reference, indent=2) + '\n')
-        indexed = {(row['case'], row['protocol']):row for row in reference}
+        indexed = {key(row): row for row in reference}
+        assert len(indexed) == len(reference), 'duplicate refreshed reference case'
+    required = {p: {(case, p): indexed[case, p] for case, *_ in CASES} for p in (2, 3)}
     if args.reference_only:
         print(json.dumps(dict(reference_observations=len(reference), cache=str(args.reference_cache))))
         return
@@ -98,8 +105,7 @@ def main():
     checks = differences = 0
     with args.output.open('w') as output, TemporaryDirectory(prefix='diagnostics-families-candidate-') as temporary, server(args.candidate, Path(temporary)) as port:
         for protocol in (2, 3):
-            for actual in observe(port, protocol):
-                expected = indexed[(actual['case'], protocol)]
+            for expected, actual in match_observations(required[protocol], observe(port, protocol), key):
                 assert [list(r['command']) for r in expected['responses']] == [list(r['command']) for r in actual['responses']], actual['case']
                 equal = projection(expected) == projection(actual)
                 checks += 1

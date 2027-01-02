@@ -7,9 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import WAL_OPTIONS
-from lua_boundary import server
-from matrix import running
+from servers import running, server, WAL_OPTIONS
 from wire import Connection
 
 
@@ -61,7 +59,7 @@ def wal_failure(binary, version, mode, whole):
     old_id, new_id = sha1(old).hexdigest(), sha1(new).hexdigest()
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
-        args = [sys.executable, "-c", launch, binary, "127.0.0.1:0", "4", str(path / "store")]
+        args = [sys.executable, "-c", launch, binary, "127.0.0.1:0", "4", str(path / "data")]
         args.extend(WAL_OPTIONS[mode])
         with running(args, path) as port:
             with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
@@ -84,7 +82,7 @@ def wal_failure(binary, version, mode, whole):
                     result, cache, (path / "server.log").read_text(errors="replace"))
                 log = (path / "server.log").read_text(errors="replace")
                 caps = [
-                    p.relative_to(path).as_posix() for p in (path / "store").rglob("*")
+                    p.relative_to(path).as_posix() for p in (path / "data").rglob("*")
                     if p.is_file() and p.stat().st_size == 65536
                 ]
                 assert caps, (result, log)

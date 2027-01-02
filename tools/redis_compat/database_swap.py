@@ -9,8 +9,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from database_cases import PAYLOAD, cases, key, snapshot
-from matrix import reference, settle_reference_index
-from streams import server
+from servers import reference, settle_reference_index, server
 from wire import Connection, recording
 
 

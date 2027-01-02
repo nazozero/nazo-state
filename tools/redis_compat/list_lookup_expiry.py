@@ -1,13 +1,11 @@
 """List/sorted-pop expiry follows actual lookup order, including command errors."""
-import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import record_group
-from hash_expiry import reference
+from compat_support import record_group, service_parser
+from servers import reference, server
 from list_move_expiry import cases as move_cases
-from streams import server
 from tracking_expiry import KEY, suite
 
 
@@ -65,15 +63,12 @@ def exercise(port, version, group):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--nazo-server')
+    parser = service_parser(__doc__)
     parser.add_argument('--groups', default=','.join(GROUPS))
     parser.add_argument('--protocols', default='2,3')
     parser.add_argument('--modes', default='memory,write,sync')
     parser.add_argument('--reference-json', type=Path,
                         help='Reuse an earlier reference run of these exact groups and protocols')
-    parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     groups = args.groups.split(',')
     versions = [int(v) for v in args.protocols.split(',')]
@@ -91,7 +86,7 @@ def main():
     summary = dict(checks=0, differences=0)
     with args.output.open('w') as output:
         if not expected:
-            with reference(args) as port:
+            with reference(args, 'bare', debug=True) as port:
                 for version in versions:
                     for group in groups:
                         rows = exercise(port, version, group)

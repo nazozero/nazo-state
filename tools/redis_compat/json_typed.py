@@ -1,5 +1,4 @@
 """Exact JSON wire behavior, legacy RDB import, WATCH, and durable recovery."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
@@ -7,9 +6,9 @@ import struct
 import tempfile
 
 from json_typed_cases import cases
-from matrix import reference
+from compat_support import module_parser
+from servers import reference, server
 from rdb_wire import dump, length, module_id
-from streams import server
 from wire import Connection
 
 
@@ -123,11 +122,7 @@ def behavior(port, protocol):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server')
-    parser.add_argument('--output', required=True, type=Path)
+    parser = module_parser(__doc__, server_type=str)
     args = parser.parse_args()
     observations = differences = 0
     with args.output.open('w') as output:

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 import redis
-from matrix import reference, running
+from servers import reference, running
 
 
 def main():

@@ -1,8 +1,6 @@
 """Global logical-key counts and read-only key memory introspection across EXEC."""
 from compat_support import compare_modes
 from contextlib import closing
-from matrix import reference
-from streams import server
 from wire import Connection
 
 
@@ -33,7 +31,7 @@ def exercise(port,version):
 
 
 def main():
-    compare_modes(__doc__, reference, server, exercise)
+    compare_modes(__doc__, exercise)
 
 
 if __name__=='__main__':main()

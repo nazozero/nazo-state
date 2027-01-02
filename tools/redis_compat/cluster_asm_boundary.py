@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from persistence import plain
-from streams import server
+from servers import server
 from topology import free_port
 from wire import Connection
 

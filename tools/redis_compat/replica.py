@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
-import time
 from topology import free_port, wait_for, request
 from wire import Connection
 

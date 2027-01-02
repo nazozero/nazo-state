@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from compat_support import module_parser, run_differences
+from compat_support import comparison, module_parser, paired_replies, run_differences
 from client_tracking import barrier
 from persistence import redis_server
-from streams import server
+from servers import server
 from wire import Connection
 
 
@@ -49,16 +49,17 @@ def run(args, output):
             reference = root/'redis'; reference.mkdir()
             with redis_server(args, reference) as port:
                 expected = scenario(port, version)
-            actual = expected
+            actual = None
             if args.nazo_server:
                 candidate = root/'nazo'; candidate.mkdir()
                 with server(args.nazo_server, candidate) as port:
                     actual = scenario(port, version)
-            for (command, e), (other, a) in zip(expected, actual, strict=True):
-                assert command == other
-                checks += 1
-                differences += e != a
-                output.write(json.dumps(dict(protocol=version, command=command, expected=e, actual=a, equal=e == a))+'\n')
+            for command, e, a in paired_replies(expected, actual):
+                equal = e == a if actual is not None else None
+                checks += equal is not None
+                differences += equal is False
+                output.write(json.dumps(dict(protocol=version, command=command, expected=e,
+                                             actual=a, **comparison(equal))) + '\n')
             output.flush()
     return dict(checks=checks, differences=differences)
 

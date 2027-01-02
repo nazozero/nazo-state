@@ -42,3 +42,10 @@ def cases(protocol=2):
                 struct.pack("<2f", 1, 0), "SORTBY", by, "RETURN", 3,
                 "t", "n", "__v_score", "DIALECT", 2,
             ]
+
+
+if __name__ == "__main__":
+    from search_diff import repeat
+
+    # This sequence calls FLUSHALL and must run on its own disposable servers.
+    repeat(__doc__, lambda: (command for _, command in cases()))

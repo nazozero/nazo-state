@@ -5,7 +5,6 @@ from contextlib import ExitStack
 import json
 from pathlib import Path
 import tempfile
-import time
 
 from replica import process
 from topology import Fixture, free_port, request, wait_for
@@ -99,4 +98,4 @@ if __name__ == "__main__":
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
     options = parser.parse_args()
-    print(json.dumps(run(options.candidate.resolve(), options.reference.resolve()), indent=2))
+    print(json.dumps(run(options.candidate.resolve(), options.reference.resolve())))

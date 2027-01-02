@@ -8,7 +8,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from persistence import plain
-from streams import server
+from servers import server
 from wire import Connection
 
 

@@ -1,7 +1,6 @@
 """Compare bounded Redis SMISMEMBER inside read-only EVAL and FCALL."""
 from compat_support import compare_modes
-from lua_boundary import server
-from matrix import reference
+from servers import reference, server
 from wire import Connection
 
 SOURCE = """local out=redis.call('SMISMEMBER',KEYS[1],ARGV[1],ARGV[2],ARGV[1])

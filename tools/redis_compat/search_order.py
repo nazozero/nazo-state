@@ -6,9 +6,8 @@ import json
 import pathlib
 import tempfile
 import time
-from matrix import reference
+from servers import reference, server
 from search_quality import info
-from streams import server
 from wire import Connection
 
 

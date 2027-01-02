@@ -1,14 +1,13 @@
 """Time-series chunk evolution, retained aggregation state and cross-RDB lifecycle."""
-import argparse
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import random
 import tempfile
 
-from matrix import reference
+from compat_support import module_parser
+from servers import reference, server
 from replication_offsets import eventually, info as replication_info
-from streams import server
 from timeseries import info_fields
 from wire import Connection
 
@@ -134,11 +133,7 @@ def compact_flow(primary_port, replica_port, version, primary_redis=True, databa
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = module_parser(__doc__, server_type=str, require_nazo=True)
     parser.add_argument('--database', type=int, default=0)
     parser.add_argument('--scope', choices=('all', 'chunks', 'replication'), default='all')
     args = parser.parse_args()

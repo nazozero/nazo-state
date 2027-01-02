@@ -1,5 +1,4 @@
 """Search vector non-finite coordinates and JSON precision overflow on real RESP."""
-import argparse
 from contextlib import closing
 from copy import deepcopy
 import json
@@ -7,9 +6,9 @@ from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 
+from compat_support import comparison, module_parser, paired_replies, run_differences
 from persistence import plain, redis_server
-from matrix import settle_reference_index
-from streams import server
+from servers import settle_reference_index, server
 from wire import Connection
 
 
@@ -107,34 +106,27 @@ def run(args, output):
                 directory = root/'nazo'; directory.mkdir()
                 actual = scenario('nazo', directory, version)
             else:
-                actual = expected
+                actual = None
             previous = {}
-            for (label, command, e), (alabel, acmd, a) in zip(expected, actual, strict=True):
-                assert (label, command) == (alabel, acmd)
+            for label, command, e, a in paired_replies(expected, actual):
                 observations += 1
-                equal = semantic(command, e) == semantic(command, a)
-                differences += not equal
+                equal = semantic(command, e) == semantic(command, a) if actual is not None else None
+                differences += equal is False
                 key = (label, command)
                 stable = key not in previous or previous[key] == e
                 unstable += not stable
                 previous[key] = e
                 output.write(json.dumps(dict(case=f'RESP{version}/{label}',
                                              request=[word.hex() if isinstance(word, bytes) else word for word in command],
-                                             expected=e, actual=a, equal=equal, raw_equal=e == a, reference_stable=stable))+'\n')
+                                             expected=e, actual=a, **comparison(equal),
+                                             raw_equal=e == a if actual is not None else None,
+                                             reference_stable=stable)) + '\n')
             output.flush()
-    return dict(observations=observations, differences=differences, unstable_reference=unstable)
+    return dict(observations=observations, checks=observations if args.nazo_server else 0,
+                differences=differences, unstable_reference=unstable)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--redis-server', required=True, type=Path)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server', type=Path)
+    parser = module_parser(__doc__)
     parser.add_argument('--algorithm', choices=('FLAT', 'HNSW'), default='FLAT')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    with args.output.open('w') as output:
-        result = run(args, output)
-    print(json.dumps(result, sort_keys=True))
-    if result['differences']:
-        raise SystemExit(1)
+    run_differences(parser, run)

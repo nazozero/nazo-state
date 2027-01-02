@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from function_standalone import start
-from lua_boundary import server
+from servers import server
 from wire import Connection
 
 SOURCE = b"#!lua name=loop\nredis.register_function('tick',function() return 7 end)"

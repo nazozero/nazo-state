@@ -5,9 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from compat_support import module_parser
-from matrix import settle_reference_index
-from search_indexed_expiry import reference
-from streams import server
+from servers import reference, server, settle_reference_index
 from wire import Connection
 
 OPTIONS = [
@@ -104,7 +102,7 @@ def main():
     checks = differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            with reference(args) as port:
+            with reference(args, 'distribution', debug=True) as port:
                 expected = exercise(port, protocol)
             output.write(json.dumps(dict(implementation='redis', protocol=protocol, observations=expected)) + '\n')
             output.flush()

@@ -1,31 +1,14 @@
 #!/usr/bin/env python3
 """SORT source discovery, indexed destinations and passive hash-field expiry."""
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 import json
 import pathlib
-import socket
 import tempfile
 import time
-from matrix import PROFILE_MODULES, running
+from servers import reference, server
 from search_quality import info
-from streams import server
 from wire import Connection
-
-
-@contextmanager
-def reference(args):
-    with tempfile.TemporaryDirectory() as tmp, socket.socket() as reservation:
-        directory = pathlib.Path(tmp)
-        reservation.bind(('127.0.0.1', 0))
-        port = reservation.getsockname()[1]
-        reservation.close()
-        command = [args.redis_server, '--bind', '127.0.0.1', '--port', str(port),
-                   '--save', '', '--enable-debug-command', 'yes']
-        for module in PROFILE_MODULES:
-            command.extend(['--loadmodule', str(args.modules / f'{module}.so')])
-        with running(command, directory, port) as ready:
-            yield ready
 
 
 def main():
@@ -40,7 +23,7 @@ def main():
         for protocol in (2, 3):
             with ExitStack() as stack:
                 tmp = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))
-                oracle = Connection(stack.enter_context(reference(args)), protocol)
+                oracle = Connection(stack.enter_context(reference(args, 'distribution', debug=True)), protocol)
                 stack.callback(oracle.close)
                 def exercise(actual, recovery=False):
                     def command(request, phase):

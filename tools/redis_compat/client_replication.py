@@ -1,5 +1,4 @@
 """Replication client roles, lifecycle, pause admission and observed command order."""
-import argparse
 from contextlib import ExitStack, closing
 import json
 from pathlib import Path
@@ -8,10 +7,10 @@ import re
 from tempfile import TemporaryDirectory
 import threading
 
-from matrix import reference
+from compat_support import service_parser
+from servers import reference, server
 from monitor import normalize
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection
 
 
@@ -160,10 +159,7 @@ def causal_order(primary_port, replica_port, version):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--redis-server', required=True)
-    p.add_argument('--nazo-server')
-    p.add_argument('--output', type=Path, required=True)
+    p = service_parser(__doc__)
     args = p.parse_args()
     rows, checks, differences = [], 0, 0
     for version in (2, 3):

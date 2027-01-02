@@ -10,9 +10,8 @@ import threading
 import time
 from tempfile import TemporaryDirectory
 
-from hash_expiry import reference
+from servers import reference, server
 from replication_offsets import eventually, info
-from streams import server
 from wire import Connection, recording
 
 
@@ -102,13 +101,13 @@ def decode_frames(raw):
 def exercise(args, binary, mode, protocol):
     rows = []
     with ExitStack() as stack:
-        primary_port = stack.enter_context(reference(args))
+        primary_port = stack.enter_context(reference(args, 'bare', debug=True))
         primary = stack.enter_context(closing(Connection(primary_port, protocol)))
         assert primary.request('CONFIG', 'SET', 'repl-diskless-sync-delay', 0,
                                'repl-diskless-sync', 'no', 'repl-ping-replica-period', 3600) == ['+', 'OK']
         proxy = stack.enter_context(closing(Delay(primary_port)))
         directory = Path(stack.enter_context(TemporaryDirectory()))
-        follower_port = stack.enter_context(server(binary, directory, mode)) if binary else stack.enter_context(reference(args))
+        follower_port = stack.enter_context(server(binary, directory, mode)) if binary else stack.enter_context(reference(args, 'bare', debug=True))
         follower = stack.enter_context(closing(Connection(follower_port, protocol)))
         assert follower.request('REPLICAOF', '127.0.0.1', proxy.port) == ['+', 'OK']
         assert eventually(lambda: info(follower).get('master_link_status') == 'up', 8), info(follower)

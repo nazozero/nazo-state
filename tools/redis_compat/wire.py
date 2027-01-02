@@ -37,18 +37,19 @@ def successful_reply(reply):
             and reply != ["+", "QUEUED"])
 
 
-def equivalent(case, expected, actual):
-    from hybrid_cases import equivalent as hybrid_equivalent
-    hybrid = hybrid_equivalent(case, expected, actual)
+def compare(case, expected, actual):
+    from hybrid_cases import compare as compare_hybrid
+    hybrid = compare_hybrid(case, expected, actual)
     if hybrid is not None:
         return hybrid
     if case in UNORDERED_CASES:
         # SORT BY a constant preserves the set's unspecified iteration order.
         # Keep both raw replies in the evidence and compare the complete multiset.
-        return (expected[0] == actual[0] and expected[0] in ('*', '~') and isinstance(expected[1], list)
-                and isinstance(actual[1], list)
-                and sorted(expected[1], key=repr) == sorted(actual[1], key=repr))
-    return expected == actual
+        equal = (expected[0] == actual[0] and expected[0] in ('*', '~') and isinstance(expected[1], list)
+                 and isinstance(actual[1], list)
+                 and sorted(expected[1], key=repr) == sorted(actual[1], key=repr))
+        return equal, "unordered multiset"
+    return expected == actual, "exact RESP type and value"
 
 
 def frame(args, request_hex=None):

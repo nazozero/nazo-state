@@ -28,5 +28,4 @@ def cases():
 
 
 if __name__ == '__main__':
-    search_schema.cases = cases
-    search_schema.main()
+    search_schema.main(cases)

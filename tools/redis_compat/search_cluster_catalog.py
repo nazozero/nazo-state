@@ -5,7 +5,6 @@ Search queries name exactly one document on their receiving shard, so this
 fixture does not assume global query merging has already been implemented.
 Reference observations are cached separately and retain exact RESP2/3 types.
 """
-import argparse
 import binascii
 from contextlib import ExitStack, closing
 import json
@@ -13,9 +12,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from cluster_support import create_cluster, primary_ports, wait_for_cluster
+from compat_support import match_observations, module_parser
 from persistence import plain, redis_server
 from replication_offsets import info
-from streams import server
+from servers import server
 from topology import wait_for
 from wire import Connection
 
@@ -216,13 +216,20 @@ def replication_exercise(args, implementation, mode, protocol):
     return rows
 
 
+def key(row):
+    return row['case'], row['node'], row['protocol'], row.get('phase', 'live')
+
+
+def index_reference(rows):
+    indexed = {key(row): row for row in rows}
+    if not indexed or len(indexed) != len(rows) or any(k[3] != 'live' for k in indexed):
+        raise ValueError("expected nonempty, unique live cluster observations")
+    return indexed
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
+    parser = module_parser(__doc__)
     parser.add_argument('--reference-cache', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--replication-only', action='store_true',
                         help='separate PSYNC/WAIT and ACL selector proof; use its own reference cache')
@@ -238,19 +245,22 @@ def main():
     else:
         reference = [row for protocol in (2, 3) for row in scenario(args, 'redis', None, protocol)]
         args.reference_cache.write_text(json.dumps(reference, indent=2) + '\n')
+    indexed = index_reference(reference)
     if args.reference_only:
         print(json.dumps(dict(reference_observations=len(reference), cache=str(args.reference_cache))))
         return
     assert args.nazo_server is not None, '--nazo-server is required for comparison'
-    indexed = {(row['case'], row['node'], row['protocol']): row for row in reference}
-    assert len(indexed) == len(reference), 'duplicate cached reference identity'
     checks = differences = 0
     with args.output.open('w') as output:
         for mode in args.modes:
             for protocol in (2, 3):
-                for actual in scenario(args, 'nazo', None if mode == 'memory' else mode, protocol):
-                    expected = indexed[(actual['case'], actual['node'], actual['protocol'])]
-                    assert list(expected['command']) == list(actual['command']), (expected, actual)
+                required = {k: row for k, row in indexed.items() if row['protocol'] == protocol}
+                if mode != 'memory' and not args.replication_only:
+                    for node in range(3):
+                        identity = ('retained native query', node, protocol)
+                        required[(*identity, 'reopen')] = indexed[(*identity, 'live')]
+                rows = scenario(args, 'nazo', None if mode == 'memory' else mode, protocol)
+                for expected, actual in match_observations(required, rows, key):
                     equal = expected['value'] == actual['value']
                     checks += 1; differences += not equal
                     output.write(json.dumps(dict(mode=mode, equal=equal, expected=expected, actual=actual)) + '\n')

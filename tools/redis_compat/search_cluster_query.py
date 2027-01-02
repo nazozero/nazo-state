@@ -5,7 +5,6 @@ Retain exact RESP types, rows, scores, and counts. Two independent reference
 clusters must agree; unstable references are reported separately, never silently
 normalized. Storage remains each shard's native store; no AOF/RDB fixture is used.
 """
-import argparse
 import binascii
 from contextlib import ExitStack, closing
 import json
@@ -13,8 +12,9 @@ from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 
+from compat_support import match_observations, module_parser
 from persistence import plain
-from search_cluster_catalog import primaries, total
+from search_cluster_catalog import index_reference, key, primaries, total
 from topology import wait_for
 from wire import Connection
 
@@ -246,17 +246,9 @@ def exercise(args, implementation, mode, protocol):
     return rows
 
 
-def key(row):
-    return row['case'], row['node'], row['protocol']
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
+    parser = module_parser(__doc__)
     parser.add_argument('--reference-cache', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
     subset = parser.add_mutually_exclusive_group()
     subset.add_argument('--aggregates-only', action='store_true', help='aggregate and cursor queries in a separate cache')
     subset.add_argument('--topology-only', action='store_true', help='use a separate cache for Search topology')
@@ -273,8 +265,9 @@ def main():
     else:
         reference = [[row for protocol in (2, 3) for row in exercise(args, 'redis', None, protocol)] for _ in range(2)]
         args.reference_cache.write_text(json.dumps(reference, indent=2) + '\n')
-    indexed = [{key(row): row for row in run} for run in reference]
-    assert all(len(index) == len(run) for index, run in zip(indexed, reference)), 'duplicate fixture case'
+    if len(reference) != 2:
+        raise ValueError("expected exactly two cluster query reference runs")
+    indexed = [index_reference(run) for run in reference]
     assert indexed[0].keys() == indexed[1].keys(), 'reference cases changed between runs'
     assert all(indexed[0][case]['command'] == indexed[1][case]['command'] for case in indexed[0]), 'reference command identity mismatch'
     unstable = {case for case in indexed[0] if indexed[0][case]['value'] != indexed[1][case]['value']}
@@ -287,10 +280,10 @@ def main():
     with args.output.open('w') as output:
         for mode in args.modes:
             for protocol in (2, 3):
-                for actual in exercise(args, 'nazo', None if mode == 'memory' else mode, protocol):
+                required = {k: row for k, row in indexed[0].items() if row['protocol'] == protocol}
+                rows = exercise(args, 'nazo', None if mode == 'memory' else mode, protocol)
+                for expected, actual in match_observations(required, rows, key):
                     case = key(actual)
-                    expected = indexed[0][case]
-                    assert list(expected['command']) == list(actual['command']), f'cached command identity mismatch: {case}'
                     status = ('reference_unstable' if case in unstable else
                               'verified' if expected['value'] == actual['value'] else 'difference')
                     checks += 1; differences += status == 'difference'; unverified += status == 'reference_unstable'

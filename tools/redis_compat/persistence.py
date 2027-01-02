@@ -1,6 +1,5 @@
 """Portable RDB snapshots, administration and ordinary transaction controls."""
 from server_cases import help_shape
-import argparse
 from contextlib import closing, contextmanager
 import json
 from pathlib import Path
@@ -8,9 +7,9 @@ import shutil
 from tempfile import TemporaryDirectory
 import time
 
-from matrix import running, PROFILE_MODULES
+from compat_support import module_parser
+from servers import running, PROFILE_MODULES, server
 from replication_offsets import eventually
-from streams import server
 from topology import free_port
 from wire import Connection
 
@@ -192,11 +191,7 @@ def scenario(args, output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', required=True)
-    parser.add_argument('--output', type=Path, required=True)
+    parser = module_parser(__doc__, server_type=str, require_nazo=True)
     parser.add_argument('--scope', choices=('all', 'snapshots', 'admin', 'transactions', 'scheduling'), default='all')
     args = parser.parse_args()
     with args.output.open('w') as output:

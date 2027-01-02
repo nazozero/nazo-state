@@ -11,8 +11,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference, settle_reference_index
-from streams import server
+from servers import reference, settle_reference_index, server
 from wire import Connection
 
 

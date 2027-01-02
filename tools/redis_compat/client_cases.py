@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import json
 from pathlib import Path
-import time
 
 from acl_cases import launch
 from topology import wait_for
@@ -104,4 +103,4 @@ if __name__ == '__main__':
     parser.add_argument('--candidate', type=Path, required=True)
     parser.add_argument('--reference', type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(run(args.candidate.resolve(), args.reference.resolve()), indent=2))
+    print(json.dumps(run(args.candidate.resolve(), args.reference.resolve())))

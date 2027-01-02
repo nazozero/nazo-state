@@ -6,7 +6,7 @@ import pathlib
 import tempfile
 import time
 from contextlib import ExitStack
-from matrix import reference, running
+from servers import reference, running
 from search_quality import info
 from wire import Connection
 

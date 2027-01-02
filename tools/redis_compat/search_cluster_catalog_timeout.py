@@ -11,19 +11,18 @@ Both must retain the actual local commit as the subsequent WAIT target.
 This process-control fixture runs on Linux and preserves raw replies/timing.
 It is separate from the ordinary directory/PSYNC fixture and its cached data.
 """
-import argparse
 from contextlib import ExitStack, closing
 import json
 import os
 from pathlib import Path
 import signal
+from compat_support import module_parser
 from search_cluster_catalog import primaries
 from tempfile import TemporaryDirectory
 import time
 
 from persistence import plain, redis_server
 from replication_offsets import info
-from streams import server
 from topology import wait_for
 from wire import Connection, frame
 
@@ -98,13 +97,9 @@ def exercise(args, output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
+    parser = module_parser(__doc__)
     parser.add_argument('--mode', choices=('memory', 'write', 'sync'), default='memory')
     parser.add_argument('--protocol', type=int, choices=(2, 3), default=2)
-    parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     args.redis_server = args.redis_server.resolve()
     args.modules = args.modules.resolve()

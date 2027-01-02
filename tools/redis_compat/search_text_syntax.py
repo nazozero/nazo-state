@@ -1,7 +1,6 @@
 """Actual text-query matching, field scope, expansion and phrase semantics."""
 
-from matrix import settle_reference_index
-from search_diff import compare_cases
+from search_diff import compare_cases, request_pair
 
 
 def cases():
@@ -86,11 +85,7 @@ def cases():
 
 def exercise(oracle, candidate, protocol, mode, reopen, record):
     for command in cases():
-        expected = oracle.request(*command)
-        settle_reference_index(oracle, command, expected)
-        actual = candidate.request(*command) if candidate else expected
-        equal = expected == actual
-        record(expected, actual, equal, request=command)
+        record(*request_pair(oracle, candidate, command), request=command)
 
 
 def main():

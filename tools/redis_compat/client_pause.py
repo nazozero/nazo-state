@@ -10,8 +10,7 @@ from tempfile import TemporaryDirectory
 import time
 import traceback
 
-from hash_expiry import reference
-from streams import server
+from servers import reference, server
 from wire import Connection, frame
 
 
@@ -248,7 +247,7 @@ def main():
     args = parser.parse_args()
     checked = 0
     intentional = 0
-    with reference(args) as redis:
+    with reference(args, 'bare', debug=True) as redis:
         expected = {version: observed_flow(redis, version, 'reference', 'reference')
                     for version in (2, 3)}
         assert all(value for rows, _ in expected.values() for name, value in rows

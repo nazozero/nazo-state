@@ -1,5 +1,4 @@
 """Actual three-node Cluster time-series fanout, ACLs and bounded failure replies."""
-import argparse
 import binascii
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing
@@ -10,8 +9,9 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 
+from compat_support import module_parser
 from persistence import redis_server, plain
-from streams import server
+from servers import server
 from topology import free_port, wait_for
 from wire import Connection
 
@@ -208,11 +208,7 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--redis-server', required=True, type=Path)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--output', required=True, type=Path)
+    parser = module_parser()
     parser.add_argument('--failures', action='store_true')
     args = parser.parse_args()
     with args.output.open('w') as output:

@@ -5,11 +5,11 @@ from contextlib import closing, ExitStack
 import hashlib
 import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import time
 
-from hash_expiry import reference
-from streams import server
+from servers import reference, server
 from wire import Connection, frame
 
 
@@ -108,9 +108,17 @@ def main():
         parser.add_argument('--' + name, required=True, type=lambda p: Path(p).resolve())
     parser.add_argument('--waiters', type=int, default=4100)
     args = parser.parse_args()
-    with reference(args) as redis_port, TemporaryDirectory() as directory:
+    clients = max(5000, args.waiters + 8)
+    # Keep the full fan-out on Linux builders with a 1024-descriptor soft limit.
+    # This process and its disposable children inherit the same hard ceiling.
+    if sys.platform == 'linux':
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if soft != resource.RLIM_INFINITY and soft < clients:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
+    with reference(args, 'bare', debug=True) as redis_port, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync', clients=max(5000, args.waiters + 8)) as nazo_port:
+        with server(args.nazo_server, directory, 'sync', clients=clients) as nazo_port:
             for version in (2, 3):
                 left, right = capacity(redis_port, version), capacity(nazo_port, version)
                 assert left == right, ('capacity', version, left, right)
@@ -121,7 +129,7 @@ def main():
                 print(json.dumps({'resp': version, 'pending_entries': 4200, 'groups': 40, 'consumers': 272,
                                   'blocked_streams': 80, 'key_bytes': 65536, 'waiters': args.waiters,
                                   'large_pending_reclaim_and_ack': True}), flush=True)
-        with server(args.nazo_server, directory, 'sync', clients=max(5000, args.waiters + 8)) as nazo_port:
+        with server(args.nazo_server, directory, 'sync', clients=clients) as nazo_port:
             for version in (2, 3):
                 with closing(Connection(redis_port, version)) as redis, closing(Connection(nazo_port, version)) as nazo:
                     for command in [('XPENDING', f'capacity:{version}', b'g' * 1100),

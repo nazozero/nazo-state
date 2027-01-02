@@ -5,7 +5,6 @@ counts and RESP types remain observable. Reference-only collection is not a
 candidate compatibility check. --scope finite runs small, tie-free FLAT controls
 without the mixed non-finite corpus selected by --algorithm.
 """
-import argparse
 from collections import defaultdict
 from contextlib import closing
 from copy import deepcopy
@@ -13,10 +12,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from compat_support import module_parser
 from persistence import redis_server
 from search_vector_special import blob
-from matrix import settle_reference_index
-from streams import server
+from servers import settle_reference_index, server
 from wire import Connection
 
 
@@ -202,13 +201,9 @@ def run(args, output):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', type=Path, required=True)
-    parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=Path)
+    parser = module_parser(__doc__)
     parser.add_argument('--algorithm', choices=('FLAT', 'HNSW'), default='FLAT')
     parser.add_argument('--scope', choices=('all', 'mixed', 'finite'), default='all')
-    parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     with args.output.open('w') as output:
         result = run(args, output)

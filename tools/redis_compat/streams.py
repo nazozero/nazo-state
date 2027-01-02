@@ -7,16 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 
-from matrix import reference, running
+from servers import reference, server
 from wire import Connection
-
-
-def server(binary, directory, mode=None, extra_args=(), clients=32, *, port=0):
-    cmd = [binary, f"127.0.0.1:{port}", str(clients)]
-    if mode:
-        cmd.extend([directory / "data", "--appendfsync", {"write":"no", "sync":"always"}[mode]])
-    cmd.extend(extra_args)
-    return running(cmd, directory)
 
 
 def exchange(port, version):

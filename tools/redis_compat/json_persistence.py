@@ -4,7 +4,7 @@ from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 
-from matrix import reference
+from servers import reference
 from wire import Connection
 
 

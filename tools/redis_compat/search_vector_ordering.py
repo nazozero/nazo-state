@@ -1,14 +1,13 @@
 """KNN candidate selection is separate from final Search ordering and scoring."""
-import argparse
 from contextlib import closing
 import json
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 
+from compat_support import comparison, module_parser, paired_replies, run_differences
 from persistence import plain, redis_server
-from matrix import settle_reference_index
-from streams import server
+from servers import settle_reference_index, server
 from wire import Connection
 
 
@@ -40,23 +39,15 @@ def run(args, output):
     with TemporaryDirectory() as temporary:
         root=Path(temporary)
         expected=scenario('redis',root/'redis')
-        actual=scenario('nazo',root/'nazo') if args.nazo_server else expected
-        differences=0
-        for (command,e),(acmd,a) in zip(expected,actual,strict=True):
-            assert command==acmd
-            equal=e==a;differences+=not equal
-            output.write(json.dumps(dict(command=[v.hex()if isinstance(v,bytes)else v for v in command],
-                                         expected=e,actual=a,expected_plain=plain(e),equal=equal))+'\n')
-    return dict(checks=len(expected),differences=differences)
+        actual = scenario('nazo', root/'nazo') if args.nazo_server else None
+        differences = 0
+        for command, e, a in paired_replies(expected, actual):
+            equal = e == a if actual is not None else None
+            differences += equal is False
+            output.write(json.dumps(dict(command=[v.hex() if isinstance(v, bytes) else v for v in command],
+                                         expected=e, actual=a, expected_plain=plain(e), **comparison(equal))) + '\n')
+    return dict(observations=len(expected), checks=len(expected) if args.nazo_server else 0, differences=differences)
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--redis-server',type=Path,required=True)
-    parser.add_argument('--modules',type=Path,required=True)
-    parser.add_argument('--nazo-server',type=Path)
-    parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args()
-    with args.output.open('w')as output:result=run(args,output)
-    print(json.dumps(result,sort_keys=True))
-    if result['differences']:raise SystemExit(1)
+if __name__ == '__main__':
+    run_differences(module_parser(__doc__), run)

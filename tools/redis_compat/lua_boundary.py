@@ -3,19 +3,8 @@
 
 This is a targeted differential, not a statement of complete scripting parity.
 """
-from pathlib import Path
-
-from compat_support import WAL_OPTIONS, compare_modes, wire_array, wire_integer, wire_text
-from matrix import reference, running
+from compat_support import compare_modes, wire_array, wire_integer, wire_text
 from wire import Connection
-
-
-def server(binary, directory, mode):
-    cmd = [str(Path(binary).resolve()), "127.0.0.1:0", "32"]
-    if mode is not None:
-        cmd.append(str(directory / "store"))
-        cmd.extend(WAL_OPTIONS[mode])
-    return running(cmd, directory)
 
 
 def exercise(port, version):
@@ -167,7 +156,7 @@ def exercise(port, version):
 
 
 if __name__ == "__main__":
-    compare_modes(__doc__, reference, server, exercise, language_differences={
+    compare_modes(__doc__, exercise, language_differences={
         "version": (wire_text("Lua 5.1"), wire_text("Lua 5.5")),
         "numbers": (
             wire_array(wire_integer(2), wire_integer(-2), wire_integer(1)),

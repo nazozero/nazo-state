@@ -6,7 +6,7 @@ from pathlib import Path
 import random
 import subprocess
 import tempfile
-from matrix import reference, running
+from servers import reference, running
 from wire import Connection
 
 

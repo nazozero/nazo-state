@@ -2,8 +2,6 @@
 from contextlib import closing
 
 from compat_support import compare_modes, record_replies
-from lua_boundary import server
-from matrix import reference
 from wire import Connection
 
 
@@ -103,4 +101,4 @@ if __name__ == "__main__":
     whole = "--whole" in sys.argv
     if whole:
         sys.argv.remove("--whole")
-    compare_modes(__doc__, reference, server, lambda port, version: exercise(port, version, whole=whole))
+    compare_modes(__doc__, lambda port, version: exercise(port, version, whole=whole))

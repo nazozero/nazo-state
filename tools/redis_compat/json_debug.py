@@ -5,15 +5,12 @@ shape and nonnegative integer contract, and retain both original values rather
 than counting a layout difference as exact Redis compatibility.
 """
 from server_cases import help_shape
-import argparse
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import json
-from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from matrix import reference
-from streams import server
-from wire import Connection
+from compat_support import comparison, module_parser
+from search_diff import candidate_connection, reference_connection, request_pair
 
 
 def cases():
@@ -52,35 +49,28 @@ def memory_shape(reply):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
+    args = module_parser(__doc__, server_type=str).parse_args()
     total = failed = diagnostics = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.nazo_server else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = stack.enter_context(closing(Connection(stack.enter_context(
-                        reference(args, 'distribution')), protocol)))
-                    candidate = None if not args.candidate else stack.enter_context(closing(Connection(
-                        stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))
+                    oracle = reference_connection(stack, args, protocol)
+                    candidate = candidate_connection(stack, args, directory, mode, protocol)
                     for diagnostic, command in cases():
-                        expected = oracle.request(*command)
-                        actual = candidate.request(*command) if candidate else expected
-                        exact = expected == actual
-                        valid = memory_shape(expected) == memory_shape(actual) if diagnostic else (
-                            help_shape(command, expected) == help_shape(command, actual))
+                        expected, actual, exact = request_pair(oracle, candidate, command, settle=False)
+                        valid = None
+                        if candidate is not None:
+                            valid = memory_shape(expected) == memory_shape(actual) if diagnostic else (
+                                help_shape(command, expected) == help_shape(command, actual))
+                            failed += not valid
+                            diagnostics += diagnostic and not exact and valid
                         total += 1
-                        failed += not valid
-                        diagnostics += diagnostic and not exact and valid
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
                             request=command, reference=expected, candidate=actual,
                             contract='own storage bytes' if diagnostic else 'Redis observable semantics',
-                            matches_reference=exact, contract_satisfied=valid)) + '\n')
-    print(json.dumps(dict(observations=total, contract_failures=failed,
+                            matches_reference=exact, contract_satisfied=valid, **comparison(valid))) + '\n')
+    print(json.dumps(dict(observations=total, checks=total if args.nazo_server else 0, contract_failures=failed,
                           storage_representation_differences=diagnostics)), flush=True)
     raise SystemExit(bool(failed))
 
