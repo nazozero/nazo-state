@@ -68,6 +68,11 @@ pub trait Engine {
             .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "key memory accounting"))?
             .key_memory(key)
     }
+    /// Some backends retain the type and logical string length in a key index.
+    #[cfg(feature = "disk")]
+    fn indexed_type(&self, _key: &[u8]) -> io::Result<Option<(&'static str, usize)>> {
+        Ok(None)
+    }
     fn eviction_candidates(
         &self,
         cursor: u64,
@@ -385,6 +390,13 @@ pub trait Engine {
     fn checkpoint(&self) -> io::Result<bool> {
         Ok(false)
     }
+    #[cfg(feature = "disk")]
+    fn submit_checkpoint(
+        &self,
+        _complete: Box<dyn FnOnce(io::Result<()>) + Send>,
+    ) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
     fn commit_port(&self) -> Option<&nazo_state::CommitPort> {
         None
     }
@@ -424,8 +436,8 @@ pub trait Engine {
         Ok(0)
     }
 
-    /// With values disabled the visitor consumes only the key, so the store
-    /// can skip materializing resident payloads.
+    /// A key-only scan can skip the payload. With values requested, the
+    /// visitor only needs enough bytes for native::value_type.
     fn scan_keys(
         &self,
         _with_values: bool,
@@ -436,7 +448,12 @@ pub trait Engine {
         Err(io::Error::new(io::ErrorKind::Unsupported, "SCAN"))
     }
 
+    #[cfg(feature = "disk")]
+    const DISK: bool = false;
     const ATOMIC_COMMANDS: bool = false;
+    // Replicas also require snapshot replacement and control over local expiry.
+    #[cfg(feature = "replication")]
+    const REPLICATION: bool = Self::ATOMIC_COMMANDS;
     const STAGED: bool = false;
     #[inline]
     fn is_staged(&self) -> bool {
@@ -775,11 +792,11 @@ pub(crate) fn arm_watches(
 
 pub(crate) type ScopeEdits<R> = (Vec<(Vec<u8>, nazo_state::TransactionEdit)>, R);
 
-// The two concrete stores expose the same inherent transaction methods.
+// Disk storage supports transactions but cannot replay a replication stream.
 // Keep replay selection and publication in one place without a second backend
 // trait or a dynamic callback on the commit path.
 macro_rules! store_transactions {
-    ($this:ident => $store:expr) => {
+    ($this:ident => $store:expr $(, replay = $replay:ident)?) => {
         const ATOMIC_COMMANDS: bool = true;
 
         fn command_scope<R>(
@@ -794,11 +811,12 @@ macro_rules! store_transactions {
                 }
                 Ok((edits, result))
             };
-            if crate::replay::replaying() {
-                store.transaction_replay_scope_with_publish(apply, crate::client::tracking::published)
-            } else {
-                store.transaction_scope_with_publish(apply, crate::client::tracking::published)
-            }
+            $(
+                if crate::replay::replaying() {
+                    return store.$replay(apply, crate::client::tracking::published);
+                }
+            )?
+            store.transaction_scope_with_publish(apply, crate::client::tracking::published)
         }
 
         fn commit_observed<R>(

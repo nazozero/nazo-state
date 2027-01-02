@@ -1,8 +1,8 @@
 //! Search owns document bindings and scoring. DiskANN owns links and indexed
 //! coordinates. Only FLOAT64 retains original rows for full-precision scoring.
 use super::{
-    Algorithm, Metric, Precision, VectorField,
-    quantized::{Calibration, Point, Scale},
+    Algorithm, Calibration, Metric, Precision, VectorField,
+    quantized::{Point, Scale},
     selection::Names,
 };
 use crate::native::ann;

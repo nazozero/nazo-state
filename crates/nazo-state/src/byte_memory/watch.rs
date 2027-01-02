@@ -110,7 +110,7 @@ impl Drop for KeyWatch {
 }
 
 #[derive(Default)]
-pub(super) struct Watches(Option<Box<Tracking>>);
+pub(crate) struct Watches(Option<Box<Tracking>>);
 #[derive(Default)]
 struct Tracking {
     observers: smallvec::SmallVec<[Weak<KeyObserver>; 1]>,
@@ -120,7 +120,7 @@ struct Tracking {
 }
 
 impl Watches {
-    pub(super) fn has_listeners(&self) -> bool {
+    pub(crate) fn has_listeners(&self) -> bool {
         let Some(tracking) = &self.0 else {
             return false;
         };
@@ -136,7 +136,11 @@ impl Watches {
     }
 
     #[cold]
-    fn register(&mut self, key: &[u8], deadline: Option<Instant>) -> io::Result<KeyWatch> {
+    pub(crate) fn register(
+        &mut self,
+        key: &[u8],
+        deadline: Option<Instant>,
+    ) -> io::Result<KeyWatch> {
         let registry = self
             .0
             .get_or_insert_with(Default::default)
@@ -169,14 +173,14 @@ impl Watches {
     }
 
     #[cfg(feature = "search")]
-    pub(super) fn index_epoch(&self) -> u64 {
+    pub(crate) fn index_epoch(&self) -> u64 {
         self.0
             .as_ref()
             .and_then(|tracking| tracking.epoch.as_ref())
             .map_or(0, |(epochs, id)| epochs[*id].load(Ordering::Relaxed))
     }
     #[cfg(feature = "search")]
-    pub(super) fn track_index(&mut self, epochs: &Arc<[AtomicU64]>, id: usize) {
+    pub(crate) fn track_index(&mut self, epochs: &Arc<[AtomicU64]>, id: usize) {
         let t = self.0.get_or_insert_with(Default::default);
         if t.epoch.is_none() {
             epochs[id].store(1, Ordering::Release);
@@ -185,7 +189,7 @@ impl Watches {
     }
 
     #[inline]
-    pub(super) fn observe(&mut self, observer: &Arc<KeyObserver>) {
+    pub(crate) fn observe(&mut self, observer: &Arc<KeyObserver>) {
         let tracking = self.0.get_or_insert_with(Default::default);
         tracking.observers.retain(|old| old.strong_count() != 0);
         let observer = Arc::downgrade(observer);
@@ -199,12 +203,12 @@ impl Watches {
     }
 
     #[inline]
-    pub(super) fn touch(&mut self, key: &[u8]) {
+    pub(crate) fn touch(&mut self, key: &[u8]) {
         self.publish(key, KeyPublication::Write);
     }
 
     #[inline]
-    pub(super) fn publish(&mut self, key: &[u8], kind: KeyPublication) {
+    pub(crate) fn publish(&mut self, key: &[u8], kind: KeyPublication) {
         let Some(tracking) = self.0.as_mut() else {
             return;
         };

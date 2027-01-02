@@ -20,6 +20,10 @@ impl BrowserWal {
                 .unwrap_or(length)
         };
         inner.mark_native_expiry_rebuild();
+        #[cfg(feature = "search")]
+        if inner.contains_key(crate::native::catalog::SEARCH) {
+            inner.rebuild_search_cache();
+        }
         Ok((
             Self(WriteStore {
                 inner,
@@ -44,6 +48,18 @@ impl BrowserWal {
     }
     pub fn native(&self) -> Native<impl crate::native::NativeBackend + '_> {
         Native::new(&self.0)
+    }
+    pub fn database(&self, id: u64) -> Native<impl crate::native::NativeBackend + '_> {
+        crate::Keyspace::select(&self.0, id)
+    }
+    /// Keep filesystem and threaded store operations private to the adapter.
+    #[cfg(feature = "search")]
+    pub fn index_snapshot(
+        &self,
+        previous: &[crate::native::search::ShardStamp],
+        visit: &mut crate::native::search::ShardVisit<'_>,
+    ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
+        self.0.index_snapshot(previous, visit)
     }
     pub fn put(&self, key: &[u8], value: &[u8], at: Option<Instant>) -> io::Result<()> {
         self.0.put(key, value, at)

@@ -186,7 +186,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
         }
     }
 
-    crate::engine::store_transactions!(self => self.store);
+    crate::engine::store_transactions!(self => self.store, replay = transaction_replay_scope_with_publish);
 
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         self.store.watch_keys(keys)

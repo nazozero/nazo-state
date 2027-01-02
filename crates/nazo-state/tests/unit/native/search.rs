@@ -1,6 +1,7 @@
 use super::*;
 
 // Independent scalar reference for the public score and tie order.
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 impl Metric {
     pub(super) fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
         if precision != Precision::Float64 {
@@ -80,6 +81,7 @@ fn derived_indexes_share_resident_memory_and_release_on_drop() {
     assert_eq!(store.memory_allocated().unwrap(), initial);
 }
 
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 #[test]
 fn graph_coordinates_keep_scoring_precision_and_avoid_widening() {
     use quantized::Point;
@@ -111,4 +113,36 @@ fn graph_coordinates_keep_scoring_precision_and_avoid_widening() {
             assert_eq!(left.distance(&right, metric, precision, None), expected);
         }
     }
+}
+
+#[test]
+fn embedded_tag_pages_keep_the_full_count_and_apply_offset_once() -> io::Result<()> {
+    let store = crate::ByteStore::new(2);
+    let mut indexes = Indexes::default();
+    indexes.create(&store, b"books", b"hash", b"b:", &[b"tag", b"tag", b"tag"])?;
+    let db = crate::native::Native::new(&store);
+    for key in [b"b:z", b"b:a", b"b:m"] {
+        db.hset(key, b"tag", b"green")?;
+    }
+    for (offset, limit, expected) in [
+        (1, 1, vec![b"b:a"]),
+        (2, usize::MAX, vec![b"b:m"]),
+        (0, 0, vec![]),
+        (4, 1, vec![]),
+    ] {
+        let (total, hits) = indexes.search(
+            &store,
+            b"books",
+            b"@tag:{green}",
+            offset,
+            limit,
+            |previous, visit| store.index_snapshot(previous, visit),
+        )?;
+        assert_eq!(total, 3);
+        assert_eq!(
+            hits.iter().map(|hit| hit.name).collect::<Vec<_>>(),
+            expected
+        );
+    }
+    Ok(())
 }

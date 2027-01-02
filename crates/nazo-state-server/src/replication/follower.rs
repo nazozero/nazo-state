@@ -404,7 +404,7 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
     waiters: &Arc<Waiters>,
     port: u16,
 ) -> io::Result<()> {
-    if <E::View<'static> as Engine>::ATOMIC_COMMANDS {
+    if <E::View<'static> as Engine>::REPLICATION {
         let backend = Arc::downgrade(db);
         waiters
             .follower

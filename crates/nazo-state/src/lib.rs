@@ -14,10 +14,15 @@
     not(any(
         all(target_family = "wasm", target_os = "unknown"),
         target_pointer_width = "64",
-        all(target_os = "linux", target_pointer_width = "32")
+        all(
+            any(target_os = "linux", target_os = "android"),
+            target_pointer_width = "32"
+        )
     ))
 ))]
-compile_error!("nazo-state persistence requires a 64-bit target, 32-bit Linux or browser Wasm");
+compile_error!(
+    "nazo-state persistence requires a 64-bit target, 32-bit Linux or Android, or browser Wasm"
+);
 
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 use std::time;
@@ -43,7 +48,7 @@ pub mod pubsub;
 pub use byte_memory::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
     AccessState, BytePreparedRead, ByteStore, EvictionCandidate, KeyMemory, MemoryIntrospection,
-    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor,
+    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor, TypeVisitor,
 };
 #[cfg(feature = "key-watch")]
 #[doc(hidden)]
@@ -79,3 +84,8 @@ mod clock;
 pub use clock::FixedClock;
 #[cfg(all(feature = "persistence", target_family = "wasm", target_os = "unknown"))]
 pub use durable::BrowserWal;
+
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use codec::TypedBackend;
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use durable::DiskStore;

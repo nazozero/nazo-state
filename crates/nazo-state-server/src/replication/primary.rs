@@ -646,9 +646,9 @@ impl Primary {
         }
     }
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn attach(
+    pub(crate) fn attach<E: Engine>(
         self: &Arc<Self>,
-        db: &impl Engine,
+        db: &E,
         sock: &impl crate::connection::Channel,
         port: i64,
         a: Args<'_>,
@@ -662,8 +662,8 @@ impl Primary {
         {
             return Err(io::Error::other("invalid SYNC/PSYNC arguments"));
         }
-        if !atomic(db) {
-            return Err(io::Error::other("replication requires atomic storage"));
+        if !E::REPLICATION {
+            return Err(io::Error::other("storage does not support replication"));
         }
         if (options.exclude_data || options.exclude_functions) && !options.eof {
             return Err(io::Error::other("Filtered replica requires EOF capability"));
@@ -866,9 +866,6 @@ impl Primary {
             }
         }
     }
-}
-fn atomic<E: Engine>(_: &E) -> bool {
-    E::ATOMIC_COMMANDS
 }
 
 #[cfg(test)]

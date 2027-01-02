@@ -1,5 +1,37 @@
 use super::*;
 
+#[cfg(feature = "disk")]
+#[test]
+fn checkpoint_completed_before_registration_wakes_and_cannot_be_cancelled() -> io::Result<()> {
+    let db = crate::Memory::new(4);
+    let waiters = Waiters::default();
+    let mut delivery = Delivery::new(&waiters);
+    let mut target = Session::default();
+    waiters.clients.register(&target.record);
+    let done = Arc::new(std::sync::OnceLock::new());
+    target.wait = Some(Blocked::Checkpoint(done.clone()).into_wait());
+    done.set(Ok(())).unwrap();
+    target.record.wake();
+    target.register_wait(&mut delivery, 7)?;
+    assert_eq!(delivery.take_ready()?, [7]);
+
+    let mut out = Vec::new();
+    let id = target.record.id.to_string();
+    assert!(waiters.clients.command(
+        &Session::default().record,
+        Args::Borrowed(&[b"CLIENT", b"UNBLOCK", id.as_bytes(), b"ERROR"]),
+        &mut out
+    ));
+    assert_eq!(out, b":0\r\n");
+    out.clear();
+    let completed = target.poll_wait(&db, &waiters, &mut out)?.unwrap();
+    assert!(matches!(completed.command, Blocked::Checkpoint(_)));
+    assert_eq!(out, b"+OK\r\n");
+    assert!(target.blocked().is_none());
+    assert!(!target.record.waiting());
+    Ok(())
+}
+
 #[test]
 fn only_the_first_unblock_claims_a_wait_and_no_reason_survives_reuse() -> io::Result<()> {
     let db = crate::Memory::new(4);
@@ -39,11 +71,11 @@ fn only_the_first_unblock_claims_a_wait_and_no_reason_survives_reuse() -> io::Re
             0
         )?);
         target.register_wait(&mut delivery, 0)?;
-        assert!(!target.poll_wait(&db, &waiters, &mut out)?);
+        assert!(target.poll_wait(&db, &waiters, &mut out)?.is_none());
         assert_eq!(unblock(first), b":1\r\n");
         // Both attempts complete before the owner can consume the first one.
         assert_eq!(unblock(second), b":0\r\n");
-        assert!(target.poll_wait(&db, &waiters, &mut out)?);
+        assert!(target.poll_wait(&db, &waiters, &mut out)?.is_some());
         assert_eq!(out, expected);
         assert!(!target.record.waiting());
         assert_eq!(unblock(second), b":0\r\n");
@@ -72,7 +104,7 @@ fn resumed_xread_observes_the_waiting_clients_no_touch_setting() -> io::Result<(
         let writer = nazo_state::native::Native::new(&db);
         writer.xadd(b"s", b"1-0", &[(b"k", b"v")])?;
         let before = db.key_memory(b"s").unwrap().frequency;
-        assert!(target.poll_wait(&db, &waiters, &mut out)?);
+        assert!(target.poll_wait(&db, &waiters, &mut out)?.is_some());
         assert!(out.starts_with(b"*1\r\n"));
         assert_eq!(
             db.key_memory(b"s").unwrap().frequency,
@@ -143,7 +175,7 @@ fn a_resumed_write_and_an_unblock_cannot_both_win() -> io::Result<()> {
             assert_eq!(ready, !unblock_first);
             if unblock_first {
                 assert!(out.is_empty());
-                assert!(target.poll_wait(&db, &waiters, &mut out)?);
+                assert!(target.poll_wait(&db, &waiters, &mut out)?.is_some());
                 assert_eq!(out, b"-UNBLOCKED client unblocked via CLIENT UNBLOCK\r\n");
             } else {
                 assert_eq!(unblock(), b":0\r\n");

@@ -13,9 +13,16 @@ export interface Codec<T> {
 }
 export const utf8: Codec<string>;
 export const json: Codec<unknown>;
+/** Whether the Flutter Web adapter can use JSON documents and Search. */
+export const supportsSearch: boolean;
 
 type Streams = Pick<BindingStore, Extract<keyof BindingStore, `x${string}`>>;
+export type Reply = null | boolean | number | string | Uint8Array | Reply[];
 interface KV<V, K> extends Streams {
+    /** Binary command arguments bypass the handle's value codec. */
+    command(method: string, args: Uint8Array[]): Reply;
+    mget(keys: Uint8Array[]): (Uint8Array | undefined)[];
+    mset(pairs: Uint8Array[]): void;
     set(key: K, value: V, ttlMs?: number): void;
     get(key: K): V | undefined;
     delete(key: K): boolean;
@@ -34,7 +41,7 @@ type AsyncMethods<T> = {
 };
 export interface SharedStore<V = unknown, K = string> extends AsyncMethods<PersistentStore<V, K>> {
     publish(channel: string, message: V): Promise<number>;
-    subscribe(channel: string, listener: (message: V) => void): Promise<() => Promise<void>>;
+    subscribe(channel: string, listener: (message: V) => void, failed?: (message: string) => void): Promise<() => Promise<void>>;
 }
 
 /** Windows share a database. A dedicated worker owns a direct synchronous handle. */

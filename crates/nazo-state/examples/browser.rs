@@ -3,9 +3,13 @@
 
 #[path = "browser/bytes.rs"]
 mod bytes;
+#[path = "browser/commands.rs"]
+mod commands;
 #[cfg(target_arch = "wasm64")]
 #[path = "browser/entropy.rs"]
 mod entropy;
+#[path = "../bindings/commands.rs"]
+mod ops;
 #[path = "browser/pubsub.rs"]
 mod pubsub;
 #[path = "browser/stream.rs"]
@@ -13,41 +17,34 @@ mod stream;
 #[path = "browser/wal.rs"]
 mod wal;
 
-use js_sys::Uint8Array;
-use nazo_state::ByteStore;
+use nazo_state::{ByteStore, Keyspace, native::Native};
 use wasm_bindgen::prelude::*;
-use web_time::{Duration, Instant};
 
-fn deadline(ttl_ms: Option<u32>) -> Option<Instant> {
-    ttl_ms.map(|ms| Instant::now() + Duration::from_millis(ms.into()))
-}
+#[cfg(feature = "search")]
+type Indexes = std::cell::RefCell<nazo_state::native::search::Indexes>;
 
 #[wasm_bindgen]
-pub struct Store(ByteStore);
+pub struct Store(ByteStore, #[cfg(feature = "search")] Indexes);
 
 #[wasm_bindgen]
 impl Store {
     #[wasm_bindgen(constructor)]
     pub fn open() -> Store {
-        Store(ByteStore::new(1))
-    }
-
-    #[wasm_bindgen(js_name = set)]
-    pub fn put(&self, key: &[u8], value: &[u8], ttl_ms: Option<u32>) -> Result<(), JsError> {
-        Ok(self.0.put(key, value, deadline(ttl_ms))?)
-    }
-
-    pub fn get(&self, key: &[u8]) -> Option<Uint8Array> {
-        self.0.read(key, |value| value.map(bytes::copy))
-    }
-
-    pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
-        Ok(self.0.delete(key)?)
+        Store(
+            ByteStore::new(1),
+            #[cfg(feature = "search")]
+            Default::default(),
+        )
     }
 }
 
 impl Store {
-    fn native(&self) -> nazo_state::native::Native<&ByteStore> {
-        nazo_state::native::Native::new(&self.0)
+    #[cfg(feature = "search")]
+    fn raw(&self) -> Native<&ByteStore> {
+        Native::new(&self.0)
+    }
+
+    fn native(&self) -> Native<Keyspace<&ByteStore>> {
+        Keyspace::select(&self.0, 0)
     }
 }

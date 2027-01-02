@@ -298,7 +298,9 @@ impl Config {
         ];
         rows.extend(waiters.persistence.config_rows());
         #[cfg(feature = "search")]
-        rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
+        if db.search_cache().is_some() {
+            rows.extend(waiters.search.settings.lock().unwrap().modern_rows());
+        }
         rows.extend(waiters.clients.diagnostics.options().rows());
         rows.extend(waiters.memory.options().rows());
         #[cfg(feature = "replication")]
@@ -377,7 +379,7 @@ impl Config {
             #[cfg(feature = "search")]
             let mut search_changes = Vec::new();
             #[cfg(feature = "search")]
-            let mut indexing_name = None;
+            let mut indexing = None;
             let mut next = self.current(db);
             let mut password = None;
             #[cfg(feature = "vector")]
@@ -441,13 +443,15 @@ impl Config {
                         Err("can't set immutable config".to_owned())
                     }
                     #[cfg(feature = "search")]
-                    _ if let Some(result) = search.modern_set(&lower, value) => {
+                    _ if let Some(cache) = db.search_cache()
+                        && let Some(result) = search.modern_set(&lower, value) =>
+                    {
                         search_changes.push((name, value));
                         if matches!(
                             lower.as_slice(),
                             b"search-min-stem-len" | b"search-min-phonetic-term-len"
                         ) {
-                            indexing_name = Some(name);
+                            indexing = Some(cache);
                         }
                         result
                     }
@@ -487,17 +491,24 @@ impl Config {
                 );
                 return Ok(true);
             }
-            #[cfg(feature = "search")]
-            let indexing = if let Some(name) = indexing_name {
-                let Some(cache) = db.search_cache() else {
-                    failed(out, name, "search indexing configuration is unavailable");
-                    return Ok(true);
-                };
-                Some(cache)
-            } else {
-                None
-            };
+            // EXEC presents a staged engine. Its backing storage mode is
+            // fixed at startup and shared by every command in the batch.
+            #[cfg(feature = "disk")]
+            if memory_changed
+                && persistence.disk
+                && let Err(error) = memory.validate_disk()
+            {
+                failed(out, b"maxmemory", &error.to_string());
+                return Ok(true);
+            }
             if persistence_changed {
+                #[cfg(feature = "disk")]
+                if persistence.disk
+                    && let Err(reason) = persistence.validate_disk_filename()
+                {
+                    failed(out, b"dbfilename", reason);
+                    return Ok(true);
+                }
                 waiters.persistence.configure(persistence);
             }
             if diagnostics_changed {

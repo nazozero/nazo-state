@@ -27,9 +27,76 @@ function checkTransfers(db) {
         result[0] = 1;
         assert(db.get(key)[0] === 23 && db.delete(key), "output ownership");
     }
+    // Exercise the same DB 0 escape and TTL on the buffered and raw command paths.
+    const reserved = Uint8Array.of(255, 70, 84);
+    const escaped = Uint8Array.of(255, 0, 255);
+    db.set(reserved, escaped, 60000);
+    assert(String(db.command("get", [reserved])) === String(escaped)
+        && db.command("pttl", [reserved]) > 0, "buffered write visible to commands");
+    db.command("set", [reserved, reserved, utf8.encode("60000")]);
+    assert(String(db.get(reserved)) === String(reserved)
+        && db.command("pttl", [reserved]) > 0, "command write visible to buffered reads");
+    db.delete(reserved);
     const longKey = new Uint8Array(8193).fill(5);
     db.set(longKey, key);
     assert(db.get(longKey)[0] === 17 && db.delete(longKey), "large key fallback");
+}
+
+function checkTransactions(db) {
+    const a = Uint8Array.of(255, 0, 97), b = utf8.encode("tx:b");
+    const empty = new Uint8Array();
+    db.mset([a, b, b, empty]);
+    const [first, second, again] = db.mget([a, b, a]);
+    assert(String(first) === String(b) && !second.length && String(again) === String(first), "batch read");
+
+    const values = [];
+    let pulses = 0;
+    function read() { values.push(db.watch(b, 1, read)[0]); }
+    function pulse() {
+        assert(!db.watch(b, 2, pulse, true)[0], "key-only watch copied bytes");
+        pulses++;
+    }
+    read();
+    pulse();
+    const remove = [a, Uint8Array.of(10), b, empty];
+    assert(!db.commit([...remove, b, Uint8Array.of(5), empty, a]), "absent check");
+    rejects(() => db.commit([...remove, b, Uint8Array.of(4, 0, 0, 0, 0), empty, a]), "zero TTL");
+    assert(db.get(a).length && pulses === 1 && values.length === 1, "aborted transaction leaked");
+    assert(db.commit([...remove, b, Uint8Array.of(6), empty, a]), "replace empty");
+    assert(db.get(a) === undefined && String(values[1]) === String(a), "atomic write");
+    db.set(b, empty);
+    db.unwatch(1);
+    db.delete(b);
+    db.unwatch(2);
+    assert(values.length === 3 && !values[2].length && pulses === 4, "watch rearm and cancel");
+
+    db.set(a, utf8.encode("9007199254740991"));
+    rejects(() => db.command("incr", [a]), "unsafe JS counter");
+    assert(utf8.decode(db.get(a)) === "9007199254740991", "overflow published a change");
+    assert(db.command("incr", [a, utf8.encode("-1")]) === 9007199254740990, "exact JS counter");
+    db.delete(a);
+    db.set(a, utf8.encode("-9007199254740991"));
+    rejects(() => db.command("decr", [a]), "unsafe JS decrement");
+    assert(utf8.decode(db.get(a)) === "-9007199254740991", "underflow changed counter");
+    db.delete(a);
+
+    let changed = 0;
+    db.watch(a, 3, () => changed++, true);
+    assert(db.command("exists", [a]) === false && !changed, "read notified watch");
+    assert(db.command("setbit", [a, utf8.encode("1"), utf8.encode("1")]) === false,
+        "SETBIT returns the previous bit");
+    assert(changed === 1, "false reply suppressed a write");
+    db.unwatch(3);
+    db.delete(a);
+    assert(db.command("hset", [a, b, empty]) === 1, "single hash insert");
+    assert(db.command("hget", [a, b]).length === 0, "empty hash field");
+    assert(db.command("hget", [a, a]) === null, "missing hash field");
+    db.delete(a);
+    db.command("mset", [a, b, b, empty]);
+    const batch = db.command("mget", [a, b]);
+    assert(String(batch[0]) === String(b) && !batch[1].length, "raw command batch");
+    db.delete(a);
+    db.delete(b);
 }
 
 export async function check() {
@@ -42,6 +109,7 @@ export async function check() {
     assert(commands.size > 0 && [...commands].sort().join() === methods.filter(m => m.startsWith("x")).sort().join(),
         "shared and local stream methods");
     checkTransfers(store);
+    checkTransactions(store);
     // A nested call during conversion must not overwrite the outer key.
     const value = { valueOf() { nested.set([8], [9]); return 10; } };
     store.set([7], [value]);
@@ -94,6 +162,7 @@ export async function check() {
     rejects(() => store.xadd(key, [field]), "incomplete field");
     const first = store.xadd(key, [field, bytes, field, key], "9007199254740993-1");
     const last = store.xadd(key, [field, bytes]);
+    rejects(() => store.get(key), "wrong type on buffered GET");
     const [[id, fields]] = store.xrange(key, "-", "+", 1);
     assert(id === "9007199254740993-1" && fields.length === 4 &&
         String(fields[1]) === "42,0,128" && String(fields[3]) === "0,255", "ordered fields");
@@ -173,6 +242,7 @@ async function checkPersistence() {
         {
             const db = await open(name, { ...options, durability: "sync" });
             checkTransfers(db);
+            checkTransactions(db);
             db.set(key, new Uint8Array(131073).fill(251));
             db.set(group, key, 250);
             db.xadd(stream, [key, group], "1-0");

@@ -107,6 +107,61 @@ fn config_only_startup_and_positional_overrides_select_one_store() {
     server.check(b"GET k\r\n", b"$1\r\nv\r\n");
 }
 
+#[cfg(feature = "disk")]
+#[test]
+fn disk_rewrite_round_trips_only_available_options() {
+    let root = directory::Directory::new();
+    let config = root.0.join("server.conf");
+    let data = root.0.join("store");
+    let dir = data.to_str().unwrap();
+    fs::write(&config, b"# disk configuration\n").unwrap();
+    for args in [&[dir, "disk"][..], &[dir, "tiered", "4kb"][..]] {
+        {
+            let mut server = Server::start(Some(&config), args);
+            server.check(b"CONFIG GET search-*\r\n", b"*0\r\n");
+            server.check(
+                b"CONFIG SET timeout 2 search-min-stem-len 4\r\n",
+                b"-ERR Unknown option or number of arguments for CONFIG SET - 'search-min-stem-len'\r\n",
+            );
+            server.check(
+                b"CONFIG SET timeout 45\r\nSET k v\r\nCONFIG REWRITE\r\n",
+                b"+OK\r\n+OK\r\n+OK\r\n",
+            );
+        }
+        Server::start(Some(&config), args).check(
+            b"CONFIG GET timeout\r\nGET k\r\n",
+            b"*2\r\n$7\r\ntimeout\r\n$2\r\n45\r\n$1\r\nv\r\n",
+        );
+    }
+}
+
+#[cfg(feature = "disk")]
+#[test]
+fn disk_validates_effective_snapshot_name_before_opening() {
+    let root = directory::Directory::new();
+    let path = root.0.join("server.conf");
+    let data = root.0.join("store");
+    fs::write(&path, b"dbfilename state.wal\n").unwrap();
+    let opts = ["--wal-dir", data.to_str().unwrap(), "tiered", "1kb"];
+    let (mut child, line) = Server::launch(Some(&path), &opts);
+    if !line.is_empty() {
+        let _ = child.kill();
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(line.is_empty() && !output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("dbfilename is reserved"));
+    assert!(!data.exists());
+
+    let mut args = opts.to_vec();
+    args.extend(["--dbfilename", "snapshot.rdb"]);
+    let mut server = Server::start(Some(&path), &args);
+    server.check(
+        b"CONFIG GET dbfilename\r\n",
+        b"*2\r\n$10\r\ndbfilename\r\n$12\r\nsnapshot.rdb\r\n",
+    );
+    assert!(data.join("state.wal").is_file());
+}
+
 #[test]
 fn rewrite_requires_explicit_config_file() {
     Server::start(None, &[]).check(

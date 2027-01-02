@@ -1,5 +1,5 @@
 //! Shared JS byte transfers for the in-memory and OPFS bindings.
-use super::{Store, wal::WalStore};
+use super::{Store, ops, wal::WalStore};
 use js_sys::Uint8Array;
 use wasm_bindgen::prelude::*;
 
@@ -43,9 +43,36 @@ impl Input {
 }
 
 macro_rules! buffered {
-    ($store:ty, $result:ty) => {
+    ($store:ty) => {
         #[wasm_bindgen]
         impl $store {
+            #[wasm_bindgen(js_name = set)]
+            pub fn put(
+                &self,
+                key: &[u8],
+                value: &[u8],
+                ttl_ms: Option<u32>,
+            ) -> Result<(), JsError> {
+                let db = self.native();
+                if let Some(ms) = ttl_ms {
+                    ops::set_with_ttl(db.backend(), key, value, ms.into())?;
+                } else {
+                    db.set(key, value)?;
+                }
+                Ok(())
+            }
+
+            pub fn get(&self, key: &[u8]) -> Result<Option<Uint8Array>, JsError> {
+                Ok(self.native().read(key, |value| value.map(copy))?)
+            }
+
+            pub fn delete(&self, key: &[u8]) -> Result<bool, JsError> {
+                Ok(self.native().del(key)?)
+            }
+
+            // The loader owns this ABI. Pass a single JS reference across it
+            // instead of materializing a result tuple on every buffered call.
+            // The loader rethrows errors after Rust drops its borrows.
             #[wasm_bindgen(js_name = putFrom)]
             pub fn put_from(
                 &self,
@@ -53,14 +80,17 @@ macro_rules! buffered {
                 key: usize,
                 end: usize,
                 ttl: Option<u32>,
-            ) -> Result<(), JsError> {
+            ) -> JsValue {
                 let (key, value) = input.0[..end].split_at(key);
-                self.put(key, value, ttl)
+                self.put(key, value, ttl).err().into()
             }
 
             #[wasm_bindgen(js_name = getFrom)]
-            pub fn get_from(&self, input: &Input, end: usize) -> $result {
-                self.get(&input.0[..end])
+            pub fn get_from(&self, input: &Input, end: usize) -> JsValue {
+                match self.get(&input.0[..end]) {
+                    Ok(bytes) => bytes.into(),
+                    Err(error) => error.into(),
+                }
             }
 
             #[wasm_bindgen(js_name = deleteFrom)]
@@ -71,5 +101,5 @@ macro_rules! buffered {
     };
 }
 
-buffered!(Store, Option<Uint8Array>);
-buffered!(WalStore, Result<Option<Uint8Array>, JsError>);
+buffered!(Store);
+buffered!(WalStore);

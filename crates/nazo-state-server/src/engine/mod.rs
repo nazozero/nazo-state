@@ -10,6 +10,8 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 mod conditional;
 mod contract;
+#[cfg(feature = "disk")]
+mod disk;
 mod dispatch;
 mod fast;
 pub(crate) mod multi_set;
@@ -22,6 +24,8 @@ pub(crate) use contract::{
     DynEngineRef, EngineSource, ScopeEdits, arm_watches, epoch_millis, store_transactions,
 };
 pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
+#[cfg(feature = "disk")]
+pub(crate) use disk::Disk;
 #[cfg(any(test, feature = "replication"))]
 pub use dispatch::execute_version;
 pub(crate) use dispatch::{

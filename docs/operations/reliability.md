@@ -100,9 +100,12 @@ with the existing deletion semantics.
 
 ## Checkpoint, dependency domains and resource limits
 
-Embedded stores and the TCP service use the same online checkpoint algorithm.
-The embedded caller runs it directly. TCP runs `NZCHECKPOINT` on a worker
-created on first use. Each shard is split into two stripes using the low bit of the
+For resident stores, embedded callers run the online checkpoint directly.
+TCP runs `NZCHECKPOINT` on a worker created on first use. The
+[disk and tiered modes](server.md#disk-and-tiered-storage) use their
+maintenance thread to compact the log.
+
+The resident algorithm splits each shard into two stripes using the low bit of the
 physical key hash. The encoder scans the table under a separate read guard
 for each stripe and encodes matching rows directly. This visits the bucket
 array twice but encodes each row once without building a key list or looking

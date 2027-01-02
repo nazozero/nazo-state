@@ -141,14 +141,14 @@ impl<'a> SetOptions<'a> {
 
     // A staged collection can exist without a string image. Its caller checks
     // the type before a GET or comparison could consume the old bytes.
-    fn change<'v>(
+    fn change<V>(
         &self,
         out: &mut Vec<u8>,
-        value: &'v [u8],
+        value: impl FnOnce() -> V,
         exists: bool,
         old: Option<&[u8]>,
         deadline: Option<Instant>,
-    ) -> Change<&'v [u8]> {
+    ) -> Change<V> {
         let mut accepted = !(self.nx && exists || self.xx && !exists);
         if let Some((cmp, wanted)) = self.condition {
             match cmp.accepts(old, wanted) {
@@ -172,7 +172,7 @@ impl<'a> SetOptions<'a> {
             Change::Delete
         } else {
             Change::Put {
-                value,
+                value: value(),
                 expires_at: if self.keep { deadline } else { self.until },
             }
         }
@@ -211,8 +211,8 @@ pub(super) fn matches_time(arg: &[u8]) -> bool {
         .any(|mode| is(arg, mode))
 }
 
-pub(super) fn store(
-    db: &impl Engine,
+pub(super) fn store<E: Engine>(
+    db: &E,
     out: &mut Vec<u8>,
     key: &[u8],
     value: &[u8],
@@ -229,6 +229,18 @@ pub(super) fn store(
         out.extend_from_slice(OK);
         return Ok(());
     }
+    #[cfg(feature = "disk")]
+    if E::DISK && !opt.get && opt.condition.is_none() {
+        return db.command_scope(|read| {
+            let old = read.expiration(key)?;
+            let change = opt.change(out, || value.to_vec(), old.is_some(), None, old.flatten());
+            let edits = match change {
+                Change::Keep => Vec::new(),
+                _ => vec![(key.to_vec(), change.into())],
+            };
+            Ok((edits, ()))
+        });
+    }
     if db.is_staged()
         && let Some((count, deadline)) = db.set_backend().and_then(|s| s.staged_set(key))
     {
@@ -237,7 +249,7 @@ pub(super) fn store(
             error(out, WRONGTYPE);
             return Ok(());
         }
-        match opt.change(out, value, exists, None, deadline) {
+        match opt.change(out, || value, exists, None, deadline) {
             Change::Keep => {}
             Change::Delete => {
                 db.delete(key)?;
@@ -254,7 +266,7 @@ pub(super) fn store(
     db.update_borrowed(key, |old| {
         let change = opt.change(
             out,
-            value,
+            || value,
             old.is_some(),
             old.map(|entry| entry.value),
             old.and_then(|entry| entry.expires_at),

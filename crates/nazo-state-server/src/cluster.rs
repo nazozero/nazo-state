@@ -1323,7 +1323,7 @@ impl Cluster {
             }
             if s.own.master.is_none() {
                 let mut nonempty = false;
-                db.visit_live_rows(&mut |k, _| {
+                db.visit_live_keys(&mut |k| {
                     nonempty |= nazo_state::DatabaseId(0).logical_key(k).is_some();
                     Ok(())
                 })?;

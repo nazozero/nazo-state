@@ -309,6 +309,8 @@ pub(super) enum Blocked {
 
     Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
+    #[cfg(feature = "disk")]
+    Checkpoint(Arc<std::sync::OnceLock<io::Result<()>>>),
     #[cfg(feature = "timeseries")]
     Timeseries(crate::timeseries_cluster::Pending),
     #[cfg(all(feature = "search", feature = "cluster"))]
@@ -359,6 +361,8 @@ impl Blocked {
             Self::ClientPause(pause) => pause.deadline(),
 
             Self::Shutdown(_) => None,
+            #[cfg(feature = "disk")]
+            Self::Checkpoint(_) => None,
             #[cfg(feature = "lua")]
             Self::Deferred(_) | Self::DeferredBarrier(_) => None,
             #[cfg(feature = "timeseries")]
@@ -389,6 +393,18 @@ impl Blocked {
             Self::DeferredBarrier(barrier) => Ok(barrier.poll()),
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
+            #[cfg(feature = "disk")]
+            Self::Checkpoint(done) => {
+                match done.get() {
+                    None => return Ok(false),
+                    Some(Ok(())) => out.extend_from_slice(resp::OK),
+                    Some(Err(error)) => {
+                        eprintln!("checkpoint: {error}");
+                        resp::error(out, "-MISCONF storage operation failed");
+                    }
+                }
+                Ok(true)
+            }
             #[cfg(feature = "timeseries")]
             Self::Timeseries(w) => Ok(w.poll(out)),
             #[cfg(all(feature = "search", feature = "cluster"))]
@@ -576,7 +592,7 @@ impl Session {
 // The pause token and observation live exactly as long as the blocked
 // command. Keep all three in the same allocation, off idle connections.
 pub(super) struct Waiting {
-    command: Blocked,
+    pub(super) command: Blocked,
     pause: Option<crate::client::pause::Wait>,
     stats: Option<crate::diagnostics::Pending>,
 }
@@ -612,6 +628,39 @@ impl Default for Session {
 }
 
 impl Session {
+    #[cfg(feature = "disk")]
+    pub(super) fn disk_rejection(&self, args: Args<'_>) -> Option<&'static str> {
+        let verb = args.at(0);
+        match route::classify(verb) {
+            _ if verb.eq_ignore_ascii_case(b"BLESS")
+                || (verb.eq_ignore_ascii_case(b"OBJECT")
+                    && args.len() == 3
+                    && args.at(1).eq_ignore_ascii_case(b"IDLETIME")) =>
+            {
+                Some("-ERR command not supported by disk storage")
+            }
+            #[cfg(feature = "search")]
+            route::Route::Search => Some("-ERR command not supported by disk storage"),
+            #[cfg(feature = "lua")]
+            route::Route::Scripting => Some("-ERR command not supported by disk storage"),
+            // Staged values lack resident byte counts. EXEC holds the disk
+            // writer guard, so it cannot sample or reclaim the live cache.
+            _ if self.transaction.is_some()
+                && (verb.eq_ignore_ascii_case(b"INFO")
+                    || (verb.eq_ignore_ascii_case(b"MEMORY")
+                        && args.get(1).is_some_and(|sub| {
+                            sub.eq_ignore_ascii_case(b"PURGE")
+                                || sub.eq_ignore_ascii_case(b"STATS")
+                                || sub.eq_ignore_ascii_case(b"DOCTOR")
+                                || sub.eq_ignore_ascii_case(b"USAGE")
+                        }))) =>
+            {
+                Some("-ERR disk memory statistics and purge are unavailable inside MULTI")
+            }
+            _ => None,
+        }
+    }
+
     fn from_record(id: i64, record: Arc<crate::client::Record>) -> Self {
         Self {
             auth: crate::acl::Auth::new(&record),
@@ -843,8 +892,13 @@ impl Session {
         let wait = self.blocked().expect("wait installed before registration");
         let cancellable = wait.key_wait().is_some() || matches!(wait, Blocked::Replicas(_));
         self.record.wait(&delivery.notifier()?, slot, cancellable);
-        // A pause or shutdown can finish before the registry sees this waiter.
-        if wait.postponed() || matches!(wait, Blocked::Shutdown(_)) {
+        // The completion can precede notification registration.
+        if match wait {
+            Blocked::Shutdown(_) => true,
+            #[cfg(feature = "disk")]
+            Blocked::Checkpoint(done) => done.get().is_some(),
+            _ => wait.postponed(),
+        } {
             self.record.wake();
         }
         Ok(())
@@ -855,18 +909,20 @@ impl Session {
         delivery: &mut Delivery<'_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
-        while !self.poll_wait(db, delivery.waiters, out)? {
+        while self.poll_wait(db, delivery.waiters, out)?.is_none() {
             delivery.wait_for_notification(self.wait_deadline())?;
         }
         Ok(())
     }
 
+    // Hand the completed command to its owner before the next request can
+    // reuse this session. Reply suppression must not hide a failed barrier.
     pub(super) fn poll_wait(
         &mut self,
         db: &impl crate::engine::Engine,
         waiters: &Waiters,
         out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
+    ) -> io::Result<Option<Box<Waiting>>> {
         let start = out.len();
         let pending = self.wait.as_mut().unwrap().stats.take().map(|stats| {
             let at = stats.resume();
@@ -880,17 +936,19 @@ impl Session {
             out.truncate(start);
             ready = self.poll_inner(db, waiters, out, self.record.wait_state())?;
         }
-        if ready {
+        let completed = if ready {
             self.record.finish_wait();
-            self.wait = None;
-        }
+            self.wait.take()
+        } else {
+            None
+        };
         if let Some((mut stats, at)) = pending {
             stats.poll(at, ready.then(|| &out[start..]));
             if !ready {
                 self.wait.as_mut().unwrap().stats = Some(stats);
             }
         }
-        Ok(ready)
+        Ok(completed)
     }
 
     fn poll_inner(

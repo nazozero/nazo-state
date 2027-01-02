@@ -99,6 +99,17 @@ impl Default for Options {
 }
 pub(crate) static INITIAL: OnceLock<Options> = OnceLock::new();
 impl Options {
+    #[cfg(feature = "disk")]
+    pub(crate) fn validate_disk(&self) -> io::Result<()> {
+        if self.limit != 0 || self.policy != "noeviction" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "disk storage uses a cache budget and does not evict keys",
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn rows(&self) -> Vec<(&'static [u8], Vec<u8>)> {
         [
             ("maxmemory", self.limit.to_string()),

@@ -203,7 +203,11 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
         engine.indexed_commit(&locked, apply)
     } else {
         engine.indexed_scope(Adapter(engine).native_time_millis(), &locked, |read| {
-            let rows = locked.iter().map(|key| read.entry(key)).collect::<Vec<_>>();
+            // Finish every source read before sending the first RESTORE.
+            let rows = locked
+                .iter()
+                .map(|key| read.try_entry(key))
+                .collect::<io::Result<Vec<_>>>()?;
             let (edits, result) = apply(&rows)?;
             Ok((
                 locked

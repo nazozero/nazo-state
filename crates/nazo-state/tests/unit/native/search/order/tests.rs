@@ -1538,6 +1538,7 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
     }
 }
 
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 #[test]
 fn bulk_vectors_follow_sparse_commit_order_and_release_snapshot_memory() {
     use crate::native::search::{Algorithm, Knn, Metric, Precision, SearchIndex, VectorField};
@@ -1609,6 +1610,59 @@ fn bulk_vectors_follow_sparse_commit_order_and_release_snapshot_memory() {
     assert_eq!(store.memory_usage().allocated_bytes, base);
 }
 
+#[cfg(all(feature = "disk", any(unix, windows), target_pointer_width = "64"))]
+#[test]
+fn disk_search_resolves_compact_vector_postings_after_reopen() -> io::Result<()> {
+    use crate::native::search::{Algorithm, Knn, Metric, Precision, VectorField};
+
+    let dir = Directory::new();
+    let blob = [1f32.to_le_bytes(); 16].concat();
+    let key = b"d:owner";
+    {
+        let store = crate::DiskStore::open(&dir.0)?;
+        schema_with(
+            &store,
+            FieldKind::Vector(VectorField {
+                algorithm: Algorithm::Flat,
+                precision: Precision::Float32,
+                metric: Metric::L2,
+                dim: 16,
+                m: 16,
+                ef_search: 32,
+                ef_build: 64,
+                training: None,
+            }),
+        );
+        Native::new(&store).hset(key, b"a", &blob)?;
+        store.native_read(&bucket(DOCUMENT, b"index", key), |raw| {
+            assert!(projection::is_reference(
+                &records(raw).unwrap()[0].projection
+            ));
+        })?;
+        store.compact()?;
+    }
+    let store = crate::DiskStore::open_tiered(&dir.0, 4096)?;
+    let mut index = loaded_index(&store);
+    let cached = store.cached_bytes();
+    index.refresh(|stamps, visit| store.index_snapshot(stamps, visit))?;
+    assert_eq!(store.cached_bytes(), cached);
+    let hits = index.query(
+        b"*",
+        Some(Knn {
+            field: b"a",
+            blob: &blob,
+            count: 1,
+            ef: None,
+            range: None,
+        }),
+    )?;
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].name, key);
+    assert_eq!(hits[0].distance, Some(0.0));
+    Ok(())
+}
+
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 #[test]
 fn single_vector_posting_borrows_only_the_committed_hash_field() {
     use crate::native::search::{Algorithm, Metric, Precision, SearchIndex, VectorField};

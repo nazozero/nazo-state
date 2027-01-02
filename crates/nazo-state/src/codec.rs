@@ -346,7 +346,7 @@ impl<K: Codec + ?Sized, V: Codec, B: Backend> TypedStore<K, V, B> {
         let key = key.as_ref();
         // A blind durable put may encode the whole frame before waiting for
         // its shard. Bound both fields by the existing inline handle size.
-        if inline(&value) && key.len() <= size_of::<Vec<u8>>() {
+        if !B::ADOPTS_OWNED_VALUES || inline(&value) && key.len() <= size_of::<Vec<u8>>() {
             self.bytes.put_bytes(key, value.as_ref())
         } else {
             self.bytes.update_bytes(key, |_| (Change::set(value), ()))
@@ -467,3 +467,6 @@ fn try_array<const N: usize, T>(mut get: impl FnMut(usize) -> io::Result<T>) -> 
     }
     Ok(slots.map(Option::unwrap))
 }
+
+#[cfg(all(feature = "disk", any(unix, windows)))]
+pub use backend::Backend as TypedBackend;

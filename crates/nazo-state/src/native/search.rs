@@ -1,7 +1,11 @@
 //! A secondary index over Redis hash or JSON documents.
+mod embedded;
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 pub use super::ann::set_build_placement;
+pub use embedded::Indexes;
 pub mod expression;
 mod geometry;
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod graph;
 pub use geometry::Coordinates;
 pub mod order;
@@ -9,8 +13,14 @@ mod positions;
 mod projection;
 mod schema;
 pub use schema::{Filter, IndexOptions};
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod quantized;
-pub use quantized::Calibration;
+#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Calibration {
+    Centered(Vec<f32>),
+    Global(f32, f32),
+}
+
 mod scoring;
 mod selection;
 #[doc(hidden)]
@@ -22,10 +32,10 @@ mod test_support;
 #[cfg(test)]
 #[path = "../../tests/unit/native/search/token_origin_tests.rs"]
 mod token_origin_tests;
-#[cfg(test)]
+#[cfg(all(test, target_pointer_width = "64", not(target_family = "wasm")))]
 #[path = "../../tests/unit/native/search/vector_score_tests.rs"]
 mod vector_score_tests;
-#[cfg(test)]
+#[cfg(all(test, target_pointer_width = "64", not(target_family = "wasm")))]
 #[path = "../../tests/unit/native/search/vector_selection_tests.rs"]
 mod vector_selection_tests;
 pub use scoring::{ScoreExplanation, Scorer};
@@ -393,6 +403,7 @@ impl DocumentKind {
     }
 }
 
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 impl Precision {
     fn norm_f32(self, coordinates: impl Iterator<Item = f32>) -> f32 {
         if self == Self::Float32 {
@@ -411,6 +422,9 @@ impl Precision {
             _ => value,
         }
     }
+}
+
+impl Precision {
     fn json_value(self, value: &Value) -> Option<f64> {
         let number = match self {
             Self::Int8 => {
@@ -698,6 +712,7 @@ struct Data {
     // One count per global TEXT term avoids rebuilding cross-field unions for
     // every BM25 leaf. Per-document frequencies already deduplicate fields.
     term_documents: BTreeMap<Vec<u8>, usize>,
+    #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
     mutable_graphs: BTreeMap<usize, graph::Graph>,
     stamps: Vec<ShardStamp>,
     memory: IndexMemory,
@@ -1441,6 +1456,11 @@ impl SearchIndex {
             if schema.source == DocumentKind::Json {
                 DocumentPath::parse(&field.source)?;
             }
+            // Non-vector builds can decode the catalog but cannot serve vector fields.
+            #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+            if matches!(field.kind, FieldKind::Vector(_)) {
+                return Err(io::ErrorKind::Unsupported.into());
+            }
             if let FieldKind::Vector(v) = field.kind
                 && (!(1..=super::MAX_VECTOR_DIMENSIONS).contains(&v.dim)
                     || !(if v.algorithm == Algorithm::Vamana {
@@ -2101,6 +2121,7 @@ impl SearchIndex {
                 }
             }
             // Collect only DiskANN slot numbers, never a second vector buffer.
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             let mut links =
                 (changes.len() >= 8192).then(|| vec![Vec::new(); self.schema.fields.len()]);
             let mut batch = Vec::new();
@@ -2177,6 +2198,7 @@ impl SearchIndex {
                         }
                         doc.order = change.sequence;
                         self.counters.max_id = self.counters.max_id.max(doc.order);
+                        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
                         for graph in self.data.mutable_graphs.values_mut() {
                             graph.set_sequence(&source, change.sequence);
                         }
@@ -2212,6 +2234,8 @@ impl SearchIndex {
                 };
                 self.remove(&source)?;
                 if let Some(ParsedDocument { mut doc, vectors }) = parsed {
+                    #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+                    debug_assert!(vectors.is_empty());
                     self.data.memory.charge(doc.bytes)?;
                     doc.order = change.sequence;
                     self.counters.max_id = self.counters.max_id.max(doc.order);
@@ -2221,6 +2245,7 @@ impl SearchIndex {
                     );
                     doc.source_shard = source_shard;
                     let identity: Arc<[u8]> = Arc::from(source.as_slice());
+                    #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
                     for (idx, vector) in vectors {
                         let FieldKind::Vector(v) = self.schema.fields[idx].kind else {
                             unreachable!()
@@ -2313,6 +2338,7 @@ impl SearchIndex {
                 self.data.memory.release(self.data.docs.allocation_size());
                 self.data.docs = Default::default();
             }
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             if let Some(links) = links {
                 for (&id, graph) in &self.data.mutable_graphs {
                     graph.link_stored(&links[id])?;
@@ -2326,6 +2352,7 @@ impl SearchIndex {
             self.data = Data::default();
             return result;
         }
+        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
         for (&id, graph) in &self.data.mutable_graphs {
             if let Some(model) = graph.calibration()
                 && self.schema.models.get(&id) != Some(model)
@@ -2406,6 +2433,7 @@ impl SearchIndex {
                     }
                 }
             }
+            #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
             for graph in self.data.mutable_graphs.values_mut() {
                 let before = graph.storage_bytes();
                 graph.remove(name)?;
@@ -2592,7 +2620,12 @@ impl SearchIndex {
             Ok(doc.hit(name, doc.order, score, distance, explanation))
         };
         let mut matches = Vec::new();
-        if let Some(knn) = knn {
+        #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
+        if knn.is_some() {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        #[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
+        if let Some(knn) = &knn {
             let i = self.field(knn.field)?;
             let FieldKind::Vector(v) = self.schema.fields[i].kind else {
                 return Err(invalid("ERR field is not a vector"));
@@ -2689,7 +2722,8 @@ impl SearchIndex {
             for (ordinal, (name, doc, distance)) in scored.into_iter().enumerate() {
                 matches.push(hit(ordinal, name, doc, Some(distance))?);
             }
-        } else {
+        }
+        if knn.is_none() {
             // A single TAG contributes frequency one. BM25STD ties when no
             // text length or document weight can distinguish these hits.
             let ordered = matches!(plan.hits, Some(selection::Names::Posting(..)));

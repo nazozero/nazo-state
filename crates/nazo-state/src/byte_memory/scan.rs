@@ -7,7 +7,7 @@ use ahash::RandomState;
 use hashbrown::HashTable;
 use std::io;
 
-pub(super) type ScanRow<'a> = (&'a [u8], &'a [u8], Option<Instant>);
+pub(super) type ScanRow<'a, V = [u8]> = (&'a [u8], &'a V, Option<Instant>);
 
 // hashbrown 0.17.2 probes from the low usize bits and matches the
 // top seven usize bits. The repository pins and tests this exact geometry.
@@ -15,13 +15,29 @@ const TAG_SHIFT: u32 = usize::BITS - 7;
 const RANK_BITS: u32 = 48;
 const RANK_END: u64 = 1 << RANK_BITS;
 
-pub(super) fn visit_home<T>(
+// A zero continuation ends this table. The caller owns the shard bits.
+pub(crate) fn homes(mut rank: u64, buckets: usize) -> impl Iterator<Item = (u64, u64, u64)> {
+    let buckets = buckets.clamp(1, 1 << TAG_SHIFT) as u64;
+    let mask = buckets - 1;
+    let stride = RANK_END / buckets;
+    std::iter::from_fn(move || {
+        if rank >= RANK_END {
+            return None;
+        }
+        let home = (rank << 16).reverse_bits() & mask;
+        // Finish the interval even if a table shrink crossed the cursor.
+        rank = (rank | (stride - 1)) + 1;
+        Some((home, mask, rank % RANK_END))
+    })
+}
+
+pub(crate) fn visit_home<T, V: ?Sized>(
     table: &HashTable<T>,
     hash: &RandomState,
     home: u64,
     mask: u64,
-    row: impl for<'a> Fn(&'a T) -> ScanRow<'a>,
-    mut visit: impl FnMut(ScanRow<'_>) -> io::Result<()>,
+    row: impl for<'a> Fn(&'a T) -> ScanRow<'a, V>,
+    mut visit: impl FnMut(ScanRow<'_, V>) -> io::Result<()>,
 ) -> io::Result<()> {
     if table.is_empty() {
         return Ok(());
@@ -115,11 +131,7 @@ impl ByteStore {
         let mut remaining = count.clamp(1, 64);
         while shard < self.shards.len() {
             let table = self.shards[shard].table.read();
-            let buckets = table.scan_buckets().min(1 << TAG_SHIFT);
-            let mask = (buckets - 1) as u64;
-            let stride = RANK_END / buckets as u64;
-            while rank < RANK_END {
-                let home = (rank << 16).reverse_bits() & mask;
+            for (home, mask, next) in homes(rank, table.scan_buckets()) {
                 let mut more = true;
                 table.scan_home::<VALUE>(&self.hash, home, mask, |(key, value, expires)| {
                     if expires.is_none_or(|at| at > now) {
@@ -127,13 +139,10 @@ impl ByteStore {
                     }
                     Ok(())
                 })?;
-                // Move to the end of this interval. If a shrink crossed the
-                // previous cursor we may repeat rows, but never move backward.
-                rank = (rank | (stride - 1)) + 1;
                 remaining -= 1;
                 if !more || remaining == 0 {
-                    return if rank < RANK_END {
-                        Ok((rank << 16) | shard as u64)
+                    return if next != 0 {
+                        Ok((next << 16) | shard as u64)
                     } else if shard + 1 < self.shards.len() {
                         Ok((shard + 1) as u64)
                     } else {

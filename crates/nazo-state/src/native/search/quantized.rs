@@ -1,14 +1,9 @@
 //! Portable scalar quantizers used by graph fields. HNSW calibrates its
 //! coordinate means; open-source SVS uses a global uniform scalar range.
-use super::{Algorithm, Metric, Precision, VectorField};
+use super::{Algorithm, Calibration, Metric, Precision, VectorField};
 use crate::native::ann::distance;
 use std::sync::Arc;
 
-#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub enum Calibration {
-    Centered(Vec<f32>),
-    Global(f32, f32),
-}
 #[derive(Clone, Copy)]
 pub(super) struct Scale {
     minimum: f32,

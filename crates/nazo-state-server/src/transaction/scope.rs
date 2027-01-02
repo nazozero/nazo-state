@@ -304,6 +304,12 @@ impl Rows for ScopeRows<'_> {
             None => self.read.entry(key),
         }
     }
+    fn try_lookup(&self, key: &[u8]) -> io::Result<Option<EntryRef<'_, [u8]>>> {
+        match self.indexes.get(key) {
+            Some(index) => Ok(self.rows.entry(*index)),
+            None => self.read.try_entry(key),
+        }
+    }
     #[cfg(not(feature = "search"))]
     fn observed_lookup(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         match self.indexes.get(key) {
@@ -345,18 +351,26 @@ impl Rows for ScopeRows<'_> {
         }
         Ok(())
     }
-    fn visit(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
-        self.read.visit(&mut |key, original| {
-            let entry = if let Some(index) = self.indexes.get(key) {
-                self.rows.entry(*index)
+    fn visit(
+        &self,
+        types_only: bool,
+        visit: &mut crate::engine::LiveRowVisitor<'_>,
+    ) -> io::Result<()> {
+        let mut merged = |key: &[u8], original: &[u8]| {
+            if let Some(&index) = self.indexes.get(key) {
+                if let Some(entry) = self.rows.entry(index) {
+                    visit(key, entry.value)?;
+                }
+                Ok(())
             } else {
-                Some(original)
-            };
-            if let Some(entry) = entry {
-                visit(key, entry.value)?;
+                visit(key, original)
             }
-            Ok(())
-        })?;
+        };
+        if types_only {
+            self.read.visit_live_types(&mut merged)?;
+        } else {
+            self.read.visit(&mut |key, row| merged(key, row.value))?;
+        }
         for (key, &index) in &self.indexes {
             if self.rows.original[index].is_none()
                 && let Some(entry) = self.rows.entry(index)
@@ -372,7 +386,7 @@ impl Rows for ScopeRows<'_> {
             return Ok(*index);
         }
         let index = self.rows.original.len();
-        let (original, expired) = self.read.observed_entry(key);
+        let (original, expired) = self.read.try_observed_entry(key)?;
         if expired {
             self.rows.expired.insert(index, true);
         }

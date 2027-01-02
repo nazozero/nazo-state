@@ -135,17 +135,25 @@ where
                 self.buffered = self.decoder.start < self.rx.len();
                 completed_deferred = true;
             }
-            let reply_start = self.tx.len();
-            let paused = self
-                .session
-                .blocked()
-                .is_some_and(session::Blocked::postponed);
-            if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
-                self.register_wait_deadline(delivery, slot);
-                return Ok(true);
-            }
-            if !paused && !completed_deferred {
-                self.session.finish_command(&mut self.tx, reply_start);
+            if !completed_deferred {
+                let reply_start = self.tx.len();
+                let Some(completed) = self.session.poll_wait(db, delivery.waiters, &mut self.tx)?
+                else {
+                    self.register_wait_deadline(delivery, slot);
+                    return Ok(true);
+                };
+                #[cfg(feature = "disk")]
+                if E::DISK
+                    && let session::Blocked::Checkpoint(done) = &completed.command
+                    && done.get().is_some_and(Result::is_err)
+                {
+                    // Never admit the pipeline suffix after a failed barrier.
+                    self.closing = true;
+                    self.decoder.consumed(self.rx.len());
+                }
+                if !completed.command.postponed() {
+                    self.session.finish_command(&mut self.tx, reply_start);
+                }
             }
             self.buffered = self.decoder.start < self.rx.len();
         }
@@ -642,6 +650,17 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     }
+    // Check before queueing, starting a Lua debugger, or touching catalog state.
+    #[cfg(feature = "disk")]
+    if E::DISK
+        && let Some(reason) = session.disk_rejection(args)
+    {
+        session.poison();
+        resp::error(tx, reason);
+        diagnostics::rejected(args, &tx[response_start..]);
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
     let _authority = session.authority_scope();
     #[cfg(feature = "cluster")]
     let asking = session.asking();
@@ -715,7 +734,9 @@ where
             *buffered = true;
             return Ok(SlowOutcome::Break);
         }
-        let failure = if waiters.failover.active() {
+        let failure = if !E::REPLICATION {
+            Some("-ERR storage does not support replication".to_owned())
+        } else if waiters.failover.active() {
             Some("-NOMASTERLINK Can't SYNC while failing over".to_owned())
         } else if handoff {
             waiters

@@ -30,7 +30,7 @@ impl Server {
 
     fn with_databases(directory: Option<&Path>, mode: Option<&str>, count: Option<&str>) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
-        cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
+        cmd.args(["127.0.0.1:0", "8"]);
         if let Some(path) = directory {
             cmd.arg(path);
             if let Some(mode) = mode {
@@ -47,7 +47,11 @@ impl Server {
         if let Some(count) = count {
             cmd.args(["--databases", count]);
         }
-        let mut child = cmd.spawn().unwrap();
+        Self::spawn(cmd)
+    }
+
+    fn spawn(mut cmd: Command) -> Self {
+        let mut child = cmd.stdout(Stdio::piped()).spawn().unwrap();
         let mut line = String::new();
         BufReader::new(child.stdout.take().unwrap())
             .read_line(&mut line)

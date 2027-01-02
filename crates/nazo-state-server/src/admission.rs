@@ -278,7 +278,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
         for id in 0..count {
             #[cfg(target_os = "linux")]
             let cpu = cpus.get(id).copied();
-            #[cfg(all(target_os = "linux", feature = "search"))]
+            #[cfg(all(target_os = "linux", target_pointer_width = "64", feature = "search"))]
             let placement = cpus.clone();
             let capacity = limit / count + usize::from(id < limit % count);
             let (tx, rx) = mpsc::sync_channel(capacity);
@@ -301,7 +301,11 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                         }
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(|cpu| bind_worker(&[cpu]));
-                        #[cfg(all(target_os = "linux", feature = "search"))]
+                        #[cfg(all(
+                            target_os = "linux",
+                            target_pointer_width = "64",
+                            feature = "search"
+                        ))]
                         if bound {
                             nazo_state::native::search::set_build_placement(count, move |offset| {
                                 bind_worker(&[placement[(id + offset) % count]]);

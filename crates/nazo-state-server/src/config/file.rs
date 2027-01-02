@@ -33,6 +33,9 @@ pub(crate) struct Launch {
     pub(crate) auth: crate::acl::Options,
     pub(crate) listen: Option<SocketAddr>,
     pub(crate) wal_dir: Option<PathBuf>,
+    // Zero selects disk without a value cache. None keeps the resident store.
+    #[cfg(feature = "disk")]
+    pub(crate) disk_cache: Option<usize>,
 }
 
 impl Launch {
@@ -67,6 +70,7 @@ pub(crate) fn load(options: &mut Vec<OsString>) -> Result<Launch, Box<dyn std::e
     let mut launch = Launch::default();
     let mut flags = BTreeSet::new();
     let mut path = None;
+    let mut mode_seen = false;
     let mut i = 0;
     while i < options.len() {
         match options[i].to_str() {
@@ -116,7 +120,22 @@ pub(crate) fn load(options: &mut Vec<OsString>) -> Result<Launch, Box<dyn std::e
                 };
                 options.insert(i, flag.into());
             }
+            _ if mode_seen => return Err("duplicate persistence mode".into()),
+            #[cfg(feature = "disk")]
+            Some(mode @ ("disk" | "tiered")) => {
+                mode_seen = true;
+                let (budget, consumed) = if mode == "tiered" {
+                    let bytes = options.get(i + 1).ok_or("tiered requires CACHE_BYTES")?;
+                    let budget = integer(bytes.as_encoded_bytes(), 1, usize::MAX as u64, true)?;
+                    (budget as usize, 2)
+                } else {
+                    (0, 1)
+                };
+                launch.disk_cache = Some(budget);
+                options.drain(i..i + consumed);
+            }
             Some("sync") => {
+                mode_seen = true;
                 options[i] = "always".into();
                 options.insert(i, "--appendfsync".into());
             }
@@ -162,8 +181,11 @@ pub(crate) fn load(options: &mut Vec<OsString>) -> Result<Launch, Box<dyn std::e
         } else if name.starts_with("search-")
             || matches!(
                 name.as_str(),
-                "tracking-table-max-keys" | "vset-force-single-threaded-execution" | "dbfilename"
+                "tracking-table-max-keys" | "vset-force-single-threaded-execution"
             )
+            // Check ordinary snapshot names before opening the store. A name
+            // like --timeout must stay literal when replayed through CONFIG SET.
+            || (name == "dbfilename" && words[0].starts_with(b"--"))
         {
             deferred.push(name.into_bytes());
             deferred.extend(words);

@@ -133,7 +133,7 @@ impl Engine for Memory {
         }
     }
 
-    crate::engine::store_transactions!(self => self);
+    crate::engine::store_transactions!(self => self, replay = transaction_replay_scope_with_publish);
 
     fn watch_keys(&self, keys: &[&[u8]]) -> io::Result<Vec<nazo_state::KeyWatch>> {
         Memory::watch_keys(self, keys)

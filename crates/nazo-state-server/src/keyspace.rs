@@ -17,7 +17,7 @@ pub(super) fn swap<E: Engine + ?Sized>(
     let _peek = nazo_state::AccessNoTouch::enter();
     let changed = engine.command_scope(|read| {
         let mut logical = std::collections::BTreeSet::new();
-        read.visit(&mut |physical, _| {
+        read.visit_live_types(&mut |physical, _| {
             if let Some(key) = first
                 .logical_key(physical)
                 .or_else(|| second.logical_key(physical))
@@ -31,8 +31,8 @@ pub(super) fn swap<E: Engine + ?Sized>(
         for logical in logical {
             let first = first.with_key(&logical, <[u8]>::to_vec);
             let second = second.with_key(&logical, <[u8]>::to_vec);
-            let row_first = read.entry(&first);
-            let row_second = read.entry(&second);
+            let row_first = read.try_entry(&first)?;
+            let row_second = read.try_entry(&second)?;
             for (key, row) in [(first, row_second), (second, row_first)] {
                 let change = match row {
                     Some(row) => nazo_state::TransactionEdit::Put {
@@ -93,7 +93,7 @@ pub(super) fn flush_with<R>(
             })?;
             edits
         };
-        read.visit(&mut |physical, _| {
+        read.visit_live_types(&mut |physical, _| {
             let visible = match selected {
                 Some(id) => id.logical_key(physical).is_some(),
                 None => nazo_state::DatabaseId::split(physical).is_some(),

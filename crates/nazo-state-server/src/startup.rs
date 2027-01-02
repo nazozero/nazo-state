@@ -121,12 +121,18 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             --appendonly yes|no --appendfsync no|everysec|always --ack-after-write yes|no",
             config::Initial::default().max_clients
         );
+        #[cfg(feature = "disk")]
+        println!(
+            "Disk storage: DIRECTORY disk or DIRECTORY tiered CACHE_BYTES (synchronous commits)."
+        );
         return Ok(());
     }
     let config::file::Launch {
         auth,
         listen,
         wal_dir,
+        #[cfg(feature = "disk")]
+        disk_cache,
     } = config::file::load(&mut options)?;
     let address = listen.unwrap_or(DEFAULT_ADDRESS);
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
@@ -175,6 +181,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     diagnostics::INITIAL
         .set(diagnostic_options)
         .map_err(|_| "diagnostics already configured")?;
+    #[cfg(feature = "disk")]
+    if disk_cache.is_some() {
+        memory_options.validate_disk()?;
+    }
     memory_controls::INITIAL
         .set(memory_options)
         .map_err(|_| "memory policy already configured")?;
@@ -305,6 +315,21 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if sentinel::enabled() && data_role {
         return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
+    #[cfg(feature = "disk")]
+    if disk_cache.is_some() {
+        if cluster_configured() {
+            return Err("disk storage requires a dedicated standalone directory".into());
+        }
+        #[cfg(feature = "replication")]
+        if replication::follower::INITIAL.get().is_some() {
+            return Err("disk storage does not support replica mode".into());
+        }
+        #[cfg(feature = "sentinel")]
+        if sentinel::enabled() {
+            return Err("disk storage cannot be combined with Sentinel".into());
+        }
+        persistence_options.disk = true;
+    }
     let durable = persistence_options.resolve(wal_dir)?;
     persistence::INITIAL
         .set(persistence_options)
@@ -318,7 +343,15 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("warning: plaintext on {address}; restrict access or enable TLS");
     }
     match durable {
-        Some((path, policy)) => serve_durable(socket, path, policy, clients)?,
+        Some((path, policy)) => {
+            #[cfg(feature = "disk")]
+            if let Some(budget) = disk_cache {
+                let store = nazo_state::DiskStore::open_tiered(path, budget)?;
+                admission::serve(socket, engine::Disk::new(store)?, clients)?;
+                return Ok(());
+            }
+            serve_durable(socket, path, policy, clients)?;
+        }
         None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())

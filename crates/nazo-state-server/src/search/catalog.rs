@@ -79,12 +79,7 @@ impl State {
             (raw != self.image.as_deref()).then(|| raw.map(<[u8]>::to_vec))
         })?;
         if let Some(image) = stale {
-            let Stored(schemas, aliases, dictionaries, epoch): Stored = image
-                .as_deref()
-                .map(serde_json::from_slice)
-                .transpose()
-                .map_err(io::Error::other)?
-                .unwrap_or_default();
+            let Stored(schemas, aliases, dictionaries, epoch) = Stored::decode(image.as_deref())?;
             IDENTITY.fetch_max(
                 schemas
                     .iter()

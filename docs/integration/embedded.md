@@ -24,6 +24,86 @@ Integer codecs use fixed-width little-endian bytes. Strings use UTF-8 and valida
 
 Rust object addresses, capacity, custom destructors and application-defined equality have no persisted representation here. A record is identified by its encoded key, including its length. Formats that admit several encodings for a logically equal key must canonicalize keys before writing. Applications control their schema on reopen and across host languages.
 
+## Disk-resident values
+
+Enable the optional `disk` feature on Unix or Windows. Open one dedicated
+directory per store and share the handle between typed and native callers.
+
+```rust
+use nazo_state::{DecimalI64, DiskStore, TypedStore, native::Native};
+use std::sync::Arc;
+
+fn main() -> std::io::Result<()> {
+    let store = Arc::new(DiskStore::open("counts.disk")?);
+    let counts = TypedStore::<str, DecimalI64, _>::from_bytes(Arc::clone(&store));
+    let db = Native::new(store.as_ref());
+    counts.set("visits", &DecimalI64(40))?;
+    assert_eq!(db.incr(b"visits", 2)?, 42);
+    assert_eq!(counts.read("visits", |n| n)?, Some(42));
+    Ok(())
+}
+```
+
+Keys, offsets, lengths, checksums and deadlines stay in memory. With
+`DiskStore::open`, selected values come from the file, which the OS may cache.
+`DiskStore::open_tiered("counts.disk", 64 << 20)` uses the same file format and
+adds a 64 MiB read cache. Zero disables it. Both choices require an exclusive
+directory. Close one handle and all its clones before changing modes or
+opening the directory with the [TCP service](../operations/server.md#disk-and-tiered-storage).
+
+The cache retains verified encoded values. A repeated hit gives the entry a
+second chance during eviction. Replacing a hot key updates its cached version.
+Larger-than-budget values and scans bypass admission. `cached_bytes()` counts
+payload only. `memory_usage()?.allocated_bytes` estimates the index, keys,
+cache allocations and cached payload in constant time. Allow extra space for
+allocator overhead, watches, outstanding snapshots, temporary buffers and
+filesystem pages. In both modes overlapping point reads of a value of at
+least 64 KiB can share its read and checksum. This does not retain an
+oversized value after the readers finish. Purging with `purge_cache()?`, restarting
+or compacting leaves a cold cache.
+
+A blind SET or MSET skips the previous value. A TTL change records only
+metadata. A typed field edit loads a private copy and appends the replacement
+with its prior deadline. Encoded collection edits can rewrite the entire value.
+In-place allocation guarantees apply only to resident stores. Finish each
+transaction or scan callback before re-entering the store.
+
+One writer appends and syncs each changed batch before publication. Readers
+can use the previous index during blind appends. Read-modify-write operations
+hold exclusive access through publication. After an append or sync failure,
+close all handles and reopen to resolve the last batch. Recovery verifies
+each frame and trims only an incomplete tail. Budget temporary memory for
+the largest frame.
+
+The embedded handle starts no maintenance thread. Call `store.sweep()?`
+periodically off latency-sensitive paths. A sweep checks up to 128 buckets
+for expired keys and services up to 128 scheduled hash, set or stream keys.
+It checks whether estimated live data occupies less than
+half the log on removal of expired rows, on the first sweep after reopening
+a nonempty log, or after log growth (at least 64 MiB between growth checks).
+Idle expiry can therefore trigger a rewrite even in small databases.
+
+`store.compact()?` forces a rewrite. It snapshots the index, copies the live
+prefix, then catches up concurrent writes before switching files.
+Up to two additional passes copy large deltas outside the writer guard.
+Writers still pause for the index snapshot, final catch-up, sync and
+installation. Reserve room for a second file and index. Top-level expiry is
+independent of the sweep. The TCP service runs maintenance automatically.
+
+The disk format reserves `state.wal`, `disk.tmp` and `.lock`. Use a separate
+directory from memory-backed persistent stores. There is no automatic
+migration. The [contract tests](../../crates/nazo-state/tests/disk_contract.rs)
+exercise both views, recovery and failure handling. With this feature enabled,
+other byte backends can use `EntryRef::borrowed` for the duration of a callback.
+
+With `disk,search`, embedded stores also support hash and JSON indexes.
+The durable catalog and document projections share each source update's
+commit. Query accelerators use additional RAM and rebuild on demand.
+An indexed directory requires a Search-enabled embedded reader. Drop its
+indexes before switching to the standalone disk TCP service.
+
+See the [Flutter and Dart package](../../packages/nazo_state/README.md) for native and browser bindings.
+
 ## Atomic operations and expiration
 
 `update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. For runtime key lists, `ByteStore::transaction_dyn` and `PersistentStore::transaction_dyn` allow up to 64 distinct keys; the callback returns one change per key or an error. On persistent stores this produces one recoverable write set. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
@@ -44,15 +124,16 @@ An individual WAL frame must fit usize and a single decoded operation must fit
 a host buffer. Oversized images may require a 64-bit host for recovery.
 
 For 32-bit Linux and WebAssembly use `--no-default-features`, adding
-`--features persistence` for Linux or the browser. The default DiskANN engine
-requires a 64-bit native target. The browser package uses the persistence-only
-build. Use WAL files without vector records for portable recovery.
+`--features persistence` for Linux. The default DiskANN engine requires a
+64-bit native target. The browser build includes persistence, time series and
+probabilistic structures. Pass `--search` to `tools/build-browser.sh` to add
+JSON and non-vector Search. Use WAL files without vector records for portable recovery.
 
 ### Linux 32-bit server
 
 The `linux-armv7` (hard-float) and `linux-i686` release archives use glibc,
 jemalloc, TLS and the same server defaults as 64-bit Linux except Vector Sets and Search (FT.*).
-Both features require DiskANN, which only builds on 64-bit hosts.
+The service uses 64-bit DiskANN for vector sets and vector search. Embedded browser and ARMv7 Flutter builds can use text, numeric, tag and geo indexes without DiskANN.
 Use the matching archive or install the target standard library and GNU cross
 compiler, configure Cargo's target linker and run one of these commands.
 
@@ -74,7 +155,9 @@ checkpoints and subsequent writes between x86_64, i686 and ARMv7 Linux. It uses
 the target linkers and runners configured in [CI](../../.github/workflows/ci.yml).
 Android, iOS and OpenHarmony on ARM64 have compile checks. The
 [mobile tests](../../tools/acceptance/mobile.sh) run Rust test executables on
-an x86_64 Android emulator and an ARM64 iOS Simulator. They exchange complete store
+an x86_64 Android emulator and an ARM64 iOS Simulator. Both run the tiered
+cache tests, including eviction, checkpoint and concurrent replacement.
+The recovery tests exchange complete resident store
 directories (including checkpoint generations) with the host in both directions
 and reopen after a process exits immediately after sync without dropping the store.
 
@@ -294,7 +377,9 @@ bad checksums and unknown headers, including the earlier NZWEB001 prototype.
 #### Moving data between native and browser stores
 
 Close the writer before copying. The OPFS file under `nazo-state/<name>` is
-an ordinary NZSTLOG1 journal. Copy it as `state.wal` into an empty native
+an ordinary NZSTLOG1 journal. The browser uses native DB 0 for application
+keys, including binary keys beginning with `0xff`. Use
+`Keyspace::select(backend, 0)` from Rust. Copy the journal as `state.wal` into an empty native
 directory. In the other direction, copy a closed ordinary journal or call
 `store.export_wal(&mut output)?` with an exclusive store and a fresh file.
 Export returns `Unsupported` for live resident vectors. Use a native checkpoint

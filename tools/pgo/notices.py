@@ -122,11 +122,7 @@ def server_features(target, tls):
     return flags
 
 
-def generate(target, tls=False):
-    features = server_features(target, tls)
-    sections = collect(packages(target, SERVER, features, "normal,build"))
-    if "-linux-musl" in target:
-        sections[read(Path(__file__).with_name("LICENSE-musl"))].add("musl libc")
+def search_notices(sections):
     for name, file in [
         ("Friso vocabulary", "search/text/chinese/LICENSE"),
         ("TongWen character mappings", "search/text/chinese/LICENSE-TONGWEN"),
@@ -134,25 +130,39 @@ def generate(target, tls=False):
         ("Boost.Geometry", "search/geometry/LICENSE-BOOST"),
     ]:
         sections[read(NATIVE / file)].add(name)
-    sections[source_notice("suggest/fold.rs", "UNICODE LICENSE")].add("Unicode case folding")
-    sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
     winding = read(NATIVE / "search/geometry/winding.rs").splitlines()
     attribution = "\n".join(x[3:] for x in winding if x.startswith("// "))
     if "Copyright (c)" not in attribution:
         raise ValueError("Missing Boost.Geometry attribution")
     sections[attribution].add("Boost.Geometry")
+
+
+def generate(target, tls=False):
+    features = server_features(target, tls)
+    sections = collect(packages(target, SERVER, features, "normal,build"))
+    if "-linux-musl" in target:
+        sections[read(Path(__file__).with_name("LICENSE-musl"))].add("musl libc")
+    search_notices(sections)
+    sections[source_notice("suggest/fold.rs", "UNICODE LICENSE")].add("Unicode case folding")
+    sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
     variant = "TLS" if tls else "default"
     return render(sections, "server", target, variant)
 
 
-def browser():
+def browser(search=False):
     targets = ("wasm32-unknown-unknown", "wasm64-unknown-unknown")
+    features = ["persistence", "timeseries", "probabilistic"]
+    if search:
+        features.append("search")
+    flags = ["--no-default-features", "--features", ",".join(f"nazo-state/{f}" for f in features)]
     # The browser example also links the package's JS dev dependencies.
     crates = {p["id"]: p for target in targets for p in packages(
-        target, "nazo-state", ["--no-default-features", "--features", "nazo-state/persistence"], "normal,build,dev")}
+        target, "nazo-state", flags, "normal,build,dev")}
     sections = collect(crates.values())
+    if search:
+        search_notices(sections)
     sections[source_notice("number/fpconv.rs", "Boost Software License")].add("fpconv")
-    return render(sections, "browser", ", ".join(targets), "persistence")
+    return render(sections, "browser", ", ".join(targets), ",".join(features))
 
 
 def render(sections, product, target, variant):
@@ -194,9 +204,10 @@ if __name__ == "__main__":
     parser.add_argument("target")
     parser.add_argument("binary", type=Path, nargs="?")
     parser.add_argument("--tls", action="store_true")
+    parser.add_argument("--search", action="store_true")
     args = parser.parse_args()
     if args.target == "browser":
-        (ROOT / "target/web/THIRD_PARTY_NOTICES").write_bytes(browser())
+        (ROOT / "target/web/THIRD_PARTY_NOTICES").write_bytes(browser(args.search))
     elif args.binary:
         print(package(args.binary, args.target, ROOT / "target/official", args.tls))
     else:

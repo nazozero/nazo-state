@@ -61,6 +61,13 @@ pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::
         );
         return Ok(());
     }
+    // Reject on one atomic index snapshot. A candidate write still checks
+    // the condition under its writer guard in case another command won.
+    #[cfg(feature = "disk")]
+    if E::DISK && opt.nx && db.count_existing(&keys)? != 0 {
+        int(out, 0);
+        return Ok(());
+    }
     let mut values = vec![b"".as_slice(); keys.len()];
     for i in 0..n {
         let p = start + i * 2;

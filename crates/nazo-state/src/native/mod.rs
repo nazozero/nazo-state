@@ -58,6 +58,7 @@ pub use list::pages::View as ListPages;
 pub use list::{encode_new_list, list_len, visit_list};
 pub use sequence::SequenceEdit;
 #[cfg(any(feature = "search", feature = "vector"))]
+#[cfg(all(target_pointer_width = "64", not(target_family = "wasm")))]
 mod ann;
 mod metadata;
 mod namespace;
@@ -156,8 +157,19 @@ impl WriteIntent<'_> {
     }
 }
 
+pub(crate) fn unix_millis() -> u64 {
+    crate::time::SystemTime::now()
+        .duration_since(crate::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    /// Can native_put_many accept a batch beyond the resident write-set limit?
+    #[doc(hidden)]
+    const WIDE_PUTS: bool = false;
+
     #[doc(hidden)]
     fn native_hash_read<R>(
         &self,
@@ -315,10 +327,7 @@ pub trait NativeBackend {
         Instant::now()
     }
     fn native_time_millis(&self) -> u64 {
-        crate::time::SystemTime::now()
-            .duration_since(crate::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64
+        unix_millis()
     }
     fn native_entry<R>(
         &self,
@@ -486,6 +495,7 @@ fn owned(change: Change<&[u8]>) -> Change<Vec<u8>> {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+            const WIDE_PUTS: bool = B::WIDE_PUTS;
 #[inline]
 fn native_set_store(&self)->Option<&dyn SetBackend>{(**self).native_set_store()}
 #[inline]
@@ -738,20 +748,21 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
             crate::DuplicateKey,
         ));
     }
+    let mut pending = Some(edit);
     backend.native_search_scope(|read| {
-        let (source, expired) = read.observed_entry(keys[observed_index]);
-        let entries: Vec<_> = keys
+        let (source, expired) = read.try_observed_entry(keys[observed_index])?;
+        let entries = keys
             .iter()
             .enumerate()
             .map(|(i, key)| {
                 if i == observed_index {
-                    source
+                    Ok(source)
                 } else {
-                    read.entry(key)
+                    read.try_entry(key)
                 }
             })
-            .collect();
-        let (edits, result) = edit(&entries, expired)?;
+            .collect::<io::Result<Vec<_>>>()?;
+        let (edits, result) = pending.take().unwrap()(&entries, expired)?;
         crate::TransactionEdit::validate(&edits, &entries)?;
         let edits = keys
             .iter()

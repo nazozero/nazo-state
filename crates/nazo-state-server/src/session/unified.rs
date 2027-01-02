@@ -280,6 +280,12 @@ impl Session {
         if crate::sentinel::enabled() {
             return Ok(false);
         }
+        // Check eviction metadata support after authorization. The session
+        // also parks the client while the maintenance thread checkpoints.
+        #[cfg(feature = "disk")]
+        if E::DISK && matches!(name, b"BLESS" | b"OBJECT" | b"NZCHECKPOINT") {
+            return Ok(false);
+        }
         let last = *ctx.last_cmd_id;
         let previous = crate::commands::metadata::names()
             .get(usize::from(last))

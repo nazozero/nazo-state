@@ -250,7 +250,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn mset(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
-        if pairs.len() > crate::MAX_WRITE_KEYS {
+        if !B::WIDE_PUTS && pairs.len() > crate::MAX_WRITE_KEYS {
             // Wide protocol writes are already distinct and ordered. Direct
             // native callers may supply duplicate keys, with the last value winning.
             if pairs.is_sorted_by(|a, b| a.0 < b.0) {

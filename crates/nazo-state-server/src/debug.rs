@@ -199,7 +199,7 @@ impl Debugger {
             }
             let mut entries = snapshot.as_mut().ok_or(io::ErrorKind::NotFound)?.load()?;
             if options.flush {
-                read.visit(&mut |key, _| {
+                read.visit_live_types(&mut |key, _| {
                     entries.entry(key.to_vec()).or_insert(Change::Delete.into());
                     Ok(())
                 })?;

@@ -59,8 +59,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     }
     #[cfg(feature = "replication")]
     if let Some(&addr) = crate::replication::follower::INITIAL.get() {
-        if !<E::View<'static> as Engine>::ATOMIC_COMMANDS {
-            return Err(io::Error::other("replica requires atomic storage"));
+        if !<E::View<'static> as Engine>::REPLICATION {
+            return Err(io::Error::other("storage does not support replication"));
         }
         waiters.follower.configure(Some(addr))?;
     }
