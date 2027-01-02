@@ -1,6 +1,26 @@
 use super::*;
 
 #[test]
+fn a_lone_turn_only_inherits_recent_contention() {
+    let end = Instant::now();
+    let lone = |now| SyncWindow::contended(now, Some(end), 1, false);
+    assert!(!SyncWindow::contended(end, None, 1, false));
+    assert!(lone(end + Duration::from_micros(199)));
+    assert!(!lone(end + Duration::from_micros(200)));
+    assert!(!lone(end + Duration::from_secs(1)));
+}
+
+#[test]
+fn fresh_contention_can_start_a_new_group_after_idle() {
+    let end = Instant::now();
+    let now = end + Duration::from_secs(1);
+    for previous in [None, Some(end)] {
+        assert!(SyncWindow::contended(now, previous, 2, false));
+        assert!(SyncWindow::contended(now, previous, 1, true));
+    }
+}
+
+#[test]
 fn only_a_cheap_sync_with_spare_workers_can_skip_waiting() {
     let short = Duration::from_micros(20);
     let normal = Duration::from_micros(200);

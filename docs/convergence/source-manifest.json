@@ -1994,8 +1994,8 @@
       "sha256": "08276ce22e605009901b421dd0db65c0cfa3a184653bef5ff32fed465d09a1dc"
     },
     "crates/nazo-state/src/durable/pipeline.rs": {
-      "bytes": 20019,
-      "sha256": "78ea24c67d494698eecb996982f6e713371712567b5ed842c8cf73e326f2c360"
+      "bytes": 20649,
+      "sha256": "0a0625e9c95a17acb66fb402083e8ed79bbc62fd1b33d24eae67c24b8c11dff8"
     },
     "crates/nazo-state/src/durable/recovery.rs": {
       "bytes": 34437,
@@ -2794,8 +2794,8 @@
       "sha256": "efbf436e17a39c4cd9a374c56358d78f7efbfcbb1ddebe7cac5d89f5117c61f7"
     },
     "crates/nazo-state/tests/unit/durable/pipeline.rs": {
-      "bytes": 1878,
-      "sha256": "558c14c95a66dd4e345bbf712a70c9e4735e1edfbb4422a52e18f741e553616b"
+      "bytes": 2572,
+      "sha256": "2da35ee5430688de5dc1e8eba2d2e6e6ac869e6fcc12abeef348fb0f6346c2bf"
     },
     "crates/nazo-state/tests/unit/durable/recovery.rs": {
       "bytes": 1053,

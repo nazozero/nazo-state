@@ -36,6 +36,7 @@ struct SyncWindow {
 
 impl SyncWindow {
     const SHORT: Duration = Duration::from_micros(20);
+    const LONG: Duration = Duration::from_micros(200);
 
     fn new(parallelism: usize) -> Self {
         Self {
@@ -64,8 +65,16 @@ impl SyncWindow {
         } else if self.short_left != 0 {
             Self::SHORT
         } else {
-            Duration::from_micros(200)
+            Self::LONG
         }
+    }
+
+    // Open connections can outlive a burst. Once the owner has been idle
+    // for a full collection window, only current contention justifies a wait.
+    fn contended(now: Instant, last_group: Option<Instant>, turns: u16, interleaved: bool) -> bool {
+        turns > 1
+            || interleaved
+            || last_group.is_some_and(|end| now.duration_since(end) < Self::LONG)
     }
 
     // A parked connection can have input waiting on each group completion.
@@ -251,7 +260,7 @@ impl CommitPort {
                 } else {
                     0
                 });
-                let mut contended = true;
+                let mut last_group = None;
                 let mut retry = None;
                 let mut checkpoint = None;
                 while let Some(first) = if retry.is_some() {
@@ -284,8 +293,12 @@ impl CommitPort {
                     batch.push(first);
                     if !control {
                         let window = sync_window.duration(target);
-                        let start = (gather && (contended || interleaved) && !window.is_zero())
-                            .then(Instant::now);
+                        let start =
+                            (gather && !window.is_zero())
+                                .then(Instant::now)
+                                .filter(|&now| {
+                                    SyncWindow::contended(now, last_group, turns, interleaved)
+                                });
                         while batch.len() < MAX_GROUP {
                             let next = if let Some(start) = start
                                 && turns < target
@@ -314,7 +327,6 @@ impl CommitPort {
                         }
                     }
 
-                    contended = !gather || turns > 1;
                     let mut max_plain = 0u64;
                     for req in &batch {
                         if !req.cut.is_control() {
@@ -363,6 +375,7 @@ impl CommitPort {
                             observer(result)
                         }
                     }
+                    last_group = (gather && turns > 1).then(Instant::now);
                 }
                 if let Some(worker) = checkpoint {
                     drop(worker.sender);
