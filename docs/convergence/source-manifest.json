@@ -1694,8 +1694,8 @@
       "sha256": "9dd95820c766d4faeddecc4ea09d5354f9a5fadf496568735aaeeb1abd7ba2b0"
     },
     "crates/nazo-state/examples/browser/bytes.rs": {
-      "bytes": 3111,
-      "sha256": "f4c25807fbbfe5453f1c4458cc6efc98ba8129f4b26cdae3bbd9231458c73f79"
+      "bytes": 3100,
+      "sha256": "c1bdc7dc4b5af37b74aa04ab37b4d90d0b4b651f06ff1926751fdaa035aa966e"
     },
     "crates/nazo-state/examples/browser/check.js": {
       "bytes": 18414,
@@ -1726,8 +1726,8 @@
       "sha256": "ed9a3f05682233f2d6561bc95bbf63f695a3cd83f72aa264888704b426c05d42"
     },
     "crates/nazo-state/examples/browser/npm/package.json": {
-      "bytes": 1325,
-      "sha256": "e3601bc3e0afc50898a64254dae8b11bdd1ed2b2bf54038761ff0c607c6b24ac"
+      "bytes": 1337,
+      "sha256": "e41a1b3b990238e14e3b9e4ec5da3bc894d0b84c8e06c74b5d2c346c7b48f651"
     },
     "crates/nazo-state/examples/browser/opfs.js": {
       "bytes": 5349,
@@ -3338,8 +3338,8 @@
       "sha256": "72dfe5d5b761199b104bc948188d351cc176dbb8b2d73dffaafebac6f0a3d458"
     },
     "packages/nazo_state/.gitignore": {
-      "bytes": 42,
-      "sha256": "5bf7cabe28ed51b7a53c552d8c4e46d66404007af06778f4c934851591364d98"
+      "bytes": 92,
+      "sha256": "e7057ed828c85ff797c69a8aa46920ac034b0d2d37d5398a9a97b06ff0d02cdd"
     },
     "packages/nazo_state/README.md": {
       "bytes": 21148,
@@ -3432,6 +3432,14 @@
     "packages/nazo_state/pubspec.yaml": {
       "bytes": 624,
       "sha256": "b1ba0b5c9a8dbb60f17e56b4e0c892011d46eab2e643ff2c09c9f71a8dc376aa"
+    },
+    "packages/nazo_state/runtime/wasm32/.gitignore": {
+      "bytes": 12,
+      "sha256": "2b1f4dbc8bed9c14bd27f5f7e92966e327c5784beea49d38a754cfbfaf44a635"
+    },
+    "packages/nazo_state/runtime/wasm64/.gitignore": {
+      "bytes": 12,
+      "sha256": "2b1f4dbc8bed9c14bd27f5f7e92966e327c5784beea49d38a754cfbfaf44a635"
     },
     "packages/nazo_state/test/command_contract.dart": {
       "bytes": 3403,
@@ -3578,9 +3586,9 @@
       "sha256": "85afc769bbabd90e1c30cacebe3a370017f8828b78d3ac9b2e77473ee12fda3a"
     },
     "tools/build-browser.sh": {
-      "bytes": 1656,
+      "bytes": 1662,
       "executable": true,
-      "sha256": "913458bc65515a353458e39d491e35a3b43ca4975f56f48f9ff8e26696e120ee"
+      "sha256": "f96a2b96557fc1c94c7600a5aa8d9883a61886114e6bdf6eb0fbb57c9586c870"
     },
     "tools/capabilities/capability_probe.py": {
       "bytes": 19854,

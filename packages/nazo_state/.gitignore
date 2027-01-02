@@ -1,4 +1,6 @@
 .dart_tool/
 build/
 pubspec.lock
-/runtime/
+/runtime/*.js
+/runtime/LICENSE
+/runtime/THIRD_PARTY_NOTICES

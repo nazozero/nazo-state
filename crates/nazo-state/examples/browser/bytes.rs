@@ -3,7 +3,7 @@ use super::{Store, ops, wal::WalStore};
 use js_sys::Uint8Array;
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(module = "/examples/browser/bytes.js")]
+#[wasm_bindgen(raw_module = "../bytes.js")]
 extern "C" {
     type Reader;
     #[wasm_bindgen(constructor)]
