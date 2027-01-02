@@ -116,9 +116,12 @@ assets from the same browser build as the npm package.
 
 For each package, enable [GitHub Actions publishing](https://dart.dev/tools/pub/automated-publishing)
 in its pub.dev admin page for `nazozero/nazo-state` with tag pattern
-`v{{version}}`. No stored pub.dev credentials are needed. Pull requests
-and manual runs only validate the packages. A matching tag push publishes
-the tested packages after the GitHub release succeeds. The final job
+`v{{version}}`. No stored pub.dev credentials are needed. Pull requests and manual runs with a blank
+release tag only validate the packages. Push a matching tag or enter the
+exact tag in the release workflow on main after correctness CI passes.
+The manual path creates a new tag without moving existing tags and starts
+the release workflow on that tag. Both paths publish the tested packages
+after the GitHub release succeeds. The final job
 checks both versions on pub.dev.
 
 ## Atomic operations and expiration

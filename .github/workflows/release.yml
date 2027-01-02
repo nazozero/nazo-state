@@ -14,6 +14,11 @@ on:
       - .cargo/config.toml
       - Dockerfile
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Leave blank for a dry run. On main, enter the exact version tag to create and publish.'
+        type: string
+        required: false
   push:
     tags: ['v*']
 
@@ -21,7 +26,31 @@ permissions:
   contents: read
 
 jobs:
+  tag:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Tag the verified main commit and dispatch the existing release pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/Cargo.toml?ref=$GITHUB_SHA" |
+            python3 -c 'import sys,tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
+          test "$TAG" = "v$version"
+          test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh run list -R "$repo" --workflow ci.yml --commit "$GITHUB_SHA" --branch main --event push --limit 1 --json conclusion --jq '.[0].conclusion')" = success
+          gh api "repos/$repo/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          # A tag created with GITHUB_TOKEN does not trigger the push workflow.
+          gh workflow run release.yml -R "$repo" --ref "$TAG" -f release_tag="$TAG"
+
   targets:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == '' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
@@ -235,7 +264,7 @@ jobs:
           retention-days: 7
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_tag == github.ref_name))
     needs: [build, browser, crate, dart]
     runs-on: ubuntu-24.04
     permissions:
@@ -298,7 +327,6 @@ jobs:
           gh release edit "$tag" --draft=false
 
   publish-crate:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [publish, targets]
     runs-on: ubuntu-24.04
     permissions:
@@ -319,7 +347,6 @@ jobs:
         run: cargo publish --locked --registry crates-io -p nazo-state
 
   publish-dart:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: publish
     runs-on: ubuntu-24.04
     strategy:
