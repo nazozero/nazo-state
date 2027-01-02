@@ -3,7 +3,7 @@
 from contextlib import closing
 from hashlib import sha1
 
-from compat_support import compare_modes
+from compat_support import compare_modes, record_replies
 from lua_boundary import server
 from matrix import reference
 from wire import Connection
@@ -12,10 +12,7 @@ from wire import Connection
 def exercise(port, version):
     rows = []
     with closing(Connection(port, version)) as client, closing(Connection(port, version)) as peer:
-        def row(label, *args, conn=client):
-            result = conn.request(*args)
-            rows.append((label, result))
-            return result
+        row = record_replies(client, rows)
 
         warm, fresh = b"return 41", b"return 42"
         warm_id, fresh_id = (sha1(source).hexdigest() for source in (warm, fresh))

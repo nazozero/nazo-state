@@ -5,10 +5,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from client_replies import frame
 from hash_expiry import reference
 from streams import server
-from wire import Connection
+from wire import Connection, frame
 
 
 def barrier(client):

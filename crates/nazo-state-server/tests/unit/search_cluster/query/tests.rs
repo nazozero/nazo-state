@@ -611,7 +611,7 @@ fn distributed_plans_resolve_aliases_and_reject_recreated_indexes() {
         })
     };
     let query: &[&[u8]] = &[b"fT.AgGrEgAtE", b"alias", b"*"];
-    let aggregate = || with_args(query, |args| Aggregate::new(catalog, &store, args));
+    let aggregate = || Aggregate::new(catalog, &store, Args::Borrowed(query));
     let missing = "SEARCH_INDEX_NOT_FOUND Index not found: alias";
     assert_eq!(search().err().unwrap().to_string(), missing);
     assert_eq!(aggregate().err().unwrap().to_string(), missing);
@@ -641,6 +641,29 @@ fn distributed_plans_resolve_aliases_and_reject_recreated_indexes() {
         "SEARCH_INDEX_DROPPED_BG The index was dropped during aggregation"
     );
     assert_eq!(render(aggregate().unwrap()).unwrap(), b"*1\r\n:0\r\n");
+}
+
+#[test]
+fn aggregate_shards_keep_existing_sortable_load_aliases() {
+    let store = seed(&[(b"doc:a", b"apple", b"10")]);
+    let runtime = EmbeddedCommands::memory(&store);
+    let command: &[&[u8]] = &[
+        b"FT.AGGREGATE",
+        b"idx",
+        b"*",
+        b"LOAD",
+        b"3",
+        b"@body",
+        b"AS",
+        b"rank",
+    ];
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let expected = runtime.connect(version).command(command).unwrap();
+        if version == RespVersion::Resp2 {
+            assert_eq!(expected, b"*2\r\n:1\r\n*2\r\n$4\r\nrank\r\n$2\r\n10\r\n");
+        }
+        assert_eq!(aggregate_reply(&[&store], command, version), expected);
+    }
 }
 
 #[test]

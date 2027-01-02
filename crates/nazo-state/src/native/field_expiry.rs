@@ -230,6 +230,8 @@ impl Scheduler {
         let mut count = 0;
         for (index, key) in keys.iter().enumerate() {
             let signal = raw.map(|raw| raw.change_signal(key.clone()));
+            // Both resident edits and packed fallbacks are maintenance.
+            // Merely checking a dormant alarm must not count as a client read.
             let _peek = crate::AccessNoTouch::enter();
             let mut alarm = None;
             let staged = backend
@@ -263,7 +265,6 @@ impl Scheduler {
                         Ok((next, true))
                     })
                 });
-            drop(_peek);
             let next = staged.unwrap_or_else(|| {
                 let edit = |entry: Option<crate::EntryRef<'_, [u8]>>| {
                     let result = (|| {

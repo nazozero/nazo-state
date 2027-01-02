@@ -7,6 +7,7 @@ use crate::time::{Instant, SystemTime};
 use std::{
     collections::HashMap,
     io::{self, Seek, SeekFrom},
+    num::NonZeroUsize,
 };
 
 #[cfg(not(target_family = "wasm"))]
@@ -17,12 +18,13 @@ type Op<'a> = Operation<&'a [u8], &'a [u8]>;
 
 struct Pending {
     final_stamp: Stamp,
-    value_len: usize,
+    // Zero may describe an empty byte string or a logical vector. Validate
+    // edits with unknown bounds against the actual body during reconstruction.
+    value_len: Option<NonZeroUsize>,
     history: History,
     materialized: bool,
-    // Member edits after a renewal carry no serialized byte length.
-    vector_edits: bool,
-    last_put: u64,
+    verify_vector: bool,
+    replay_from: u64,
 }
 
 // The last required frame and the physical predecessor are needed in disjoint
@@ -149,16 +151,18 @@ impl<'a> Recovery<'a> {
         #[cfg(not(target_family = "wasm"))]
         {
             const MIN_PARALLEL_BYTES: u64 = 16 * 1024 * 1024;
-            let workers = std::thread::available_parallelism()
-                .map(usize::from)
-                .unwrap_or(1)
-                .min(self.table.shard_count())
-                .min(8);
-            if length >= MIN_PARALLEL_BYTES && workers >= 2 {
-                if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
-                    return Ok(suffix);
+            if length >= MIN_PARALLEL_BYTES && self.table.shard_count() > 1 {
+                let workers = std::thread::available_parallelism()
+                    .map(usize::from)
+                    .unwrap_or(1)
+                    .min(self.table.shard_count())
+                    .min(8);
+                if workers >= 2 {
+                    if let Some(suffix) = self.try_ordinary_parallel(file, length, workers)? {
+                        return Ok(suffix);
+                    }
+                    file.seek(SeekFrom::Start(0))?;
                 }
-                file.seek(SeekFrom::Start(0))?;
             }
         }
         let mut waiting = HashMap::new();
@@ -185,18 +189,17 @@ impl<'a> Recovery<'a> {
                 }
                 Ok(())
             })?;
-            // Length-changing redos can reach the required final size from
-            // a skipped base. Replay just those keys from their last full
-            // image. Ordinary fixed-width renewal recovery stays two-pass.
+            // A skipped image may be resized or promoted to a vector after
+            // a field edit. Both cases need the actual body for replay.
             let mut missing: HashMap<_, _> = waiting
                 .iter_mut()
-                .filter(|(_, row)| !row.materialized)
+                .filter(|(_, row)| !row.materialized || row.verify_vector)
                 .map(|(key, row)| (key.as_slice(), row))
                 .collect();
             if !missing.is_empty() {
                 rescan(file, length, rebuild_end, &mut self.window, |op, seq| {
                     if let Some(row) = missing.get_mut(op.key())
-                        && seq >= row.last_put
+                        && seq >= row.replay_from
                     {
                         rebuild(op, row, self.table, (self.wall, self.mono), dir, seq, true)?;
                     }
@@ -206,7 +209,8 @@ impl<'a> Recovery<'a> {
             for (key, row) in waiting {
                 match row.history {
                     History::Present(len, stamp)
-                        if len == row.value_len && stamp == row.final_stamp => {}
+                        if row.value_len.is_none_or(|n| len == n.get())
+                            && stamp == row.final_stamp => {}
                     History::Vector(stamp) if stamp == row.final_stamp => {}
                     _ => return Err(invalid("renewed value lacks a matching predecessor")),
                 }
@@ -364,7 +368,7 @@ impl<'a> Recovery<'a> {
                                             expires_at,
                                             no_evict,
                                         } => {
-                                            let (h, sid) = table_ref.route_hash(key);
+                                            let (h, sid) = table_ref.write_route(key);
                                             let at = match expires_at {
                                                 None => Some(None),
                                                 Some(s) => {
@@ -385,7 +389,7 @@ impl<'a> Recovery<'a> {
                                             }
                                         }
                                         Operation::Delete { key } => {
-                                            let (h, sid) = table_ref.route_hash(key);
+                                            let (h, sid) = table_ref.write_route(key);
                                             buckets[sid].push((h, key, None, None, false));
                                         }
                                         _ => complex = true,
@@ -475,17 +479,16 @@ fn first(
             Some(stamp) => recovered_deadline(stamp, wall, mono)?.map(Some),
             None => Some(None),
         };
-        if table.restore_renewal(key, value_len, deadline, mono)? {
-            if deadline.is_some() {
-                table.restore_no_evict(key, no_evict)?;
-            }
+        if table.restore_renewal(key, value_len, deadline, mono, no_evict)? {
             return Ok(());
         }
+        let value_len = NonZeroUsize::new(value_len);
         if let Some(row) = waiting.get_mut(key) {
-            if !row.vector_edits && row.value_len != value_len {
+            if value_len.is_some() && row.value_len.is_some() && row.value_len != value_len {
                 return Err(invalid("renewal length mismatch"));
             }
             if deadline.is_some() {
+                row.value_len = value_len;
                 row.history = History::Through(end);
                 row.final_stamp = expires_at;
             } else {
@@ -499,8 +502,8 @@ fn first(
                     value_len,
                     history: History::Through(end),
                     materialized: false,
-                    vector_edits: false,
-                    last_put: 0,
+                    verify_vector: false,
+                    replay_from: 0,
                 },
             );
         }
@@ -527,7 +530,7 @@ fn first(
             {
                 waiting.remove(key);
             } else {
-                row.vector_edits = true;
+                row.value_len = None;
                 row.final_stamp = expires_at;
             }
             Ok(())
@@ -566,10 +569,15 @@ fn first(
             bytes,
             expires_at,
             ..
-        } if row.final_stamp == expires_at && old_len == row.value_len && prefix <= old_len => {
-            row.value_len = prefix
-                .checked_add(bytes.len())
-                .ok_or_else(|| invalid("suffix redo length overflow"))?;
+        } if row.final_stamp == expires_at
+            && row.value_len.is_none_or(|n| n.get() == old_len)
+            && prefix <= old_len =>
+        {
+            row.value_len = NonZeroUsize::new(
+                prefix
+                    .checked_add(bytes.len())
+                    .ok_or_else(|| invalid("suffix redo length overflow"))?,
+            );
             Ok(())
         }
         Operation::SetDelta {
@@ -601,19 +609,21 @@ fn first(
             after,
             expires_at,
             ..
-        } if row.final_stamp == expires_at && row.value_len == before => {
-            row.value_len = after;
+        } if row.final_stamp == expires_at && row.value_len.is_none_or(|n| n.get() == before) => {
+            row.value_len = NonZeroUsize::new(after);
             Ok(())
         }
-        Operation::Field { offset, bytes, .. } if row.final_stamp.is_none() => {
-            check_field(row.value_len, offset, bytes.len())
-        }
+        Operation::Field { offset, bytes, .. } if row.final_stamp.is_none() => row
+            .value_len
+            .map_or(Ok(()), |n| check_field(n.get(), offset, bytes.len())),
         Operation::TimedField {
             offset,
             bytes,
             expires_at,
             ..
-        } if row.final_stamp == Some(expires_at) => check_field(row.value_len, offset, bytes.len()),
+        } if row.final_stamp == Some(expires_at) => row
+            .value_len
+            .map_or(Ok(()), |n| check_field(n.get(), offset, bytes.len())),
         _ => Err(invalid("field redo lacks a matching predecessor")),
     }
 }
@@ -625,6 +635,14 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
     Ok(())
 }
 impl Pending {
+    fn record_base(&mut self, seq: u64, materialized: bool) {
+        // A later replacement must not bypass an earlier deferred check.
+        if !self.verify_vector {
+            self.replay_from = seq;
+        }
+        self.materialized = materialized;
+    }
+
     // A full container delta starts a new history. Incremental deltas
     // must match the physical predecessor even when it is not materialized.
     fn rebuild_delta(
@@ -646,8 +664,7 @@ impl Pending {
             apply()?;
         }
         if full {
-            self.last_put = seq;
-            self.materialized = true;
+            self.record_base(seq, true);
         }
         self.history = History::Present(len, stamp);
         Ok(())
@@ -672,21 +689,22 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let len = ByteStore::renewal_len(value);
-            let keep = force || len == row.value_len || len != value.len();
+            let len = value.len();
+            let keep = force || row.value_len.is_none_or(|n| n.get() == len);
+            // A subsequent vector delta may depend on a copied image.
+            #[cfg(feature = "vector")]
+            let keep = keep || crate::native::vector::diskann_store::is_vector_image(value);
             if keep {
-                table.restore(key, Some(value), None);
-                table.restore_no_evict(key, no_evict)?;
+                table.restore(key, Some(value), None, no_evict);
             } else if row.materialized {
-                table.restore(key, None, None);
+                table.restore(key, None, None, false);
             }
-            row.materialized = keep;
-            row.last_put = seq;
+            row.record_base(seq, keep);
             row.history = History::Present(len, expires_at);
         }
         Operation::Delete { key } => {
             if row.materialized {
-                table.restore(key, None, None);
+                table.restore(key, None, None, false);
             }
             row.materialized = false;
             row.history = History::Absent;
@@ -707,16 +725,25 @@ fn rebuild(
             expires_at,
             no_evict,
         } => {
-            let old = match &mut row.history {
-                History::Present(len, _) if *len != value_len => {
-                    return Err(invalid("renewal length mismatch"));
+            match &mut row.history {
+                History::Present(len, old) => {
+                    if *len != value_len {
+                        if value_len != 0 || !cfg!(feature = "vector") {
+                            return Err(invalid("renewal length mismatch"));
+                        }
+                        row.verify_vector |= !row.materialized;
+                    }
+                    *old = expires_at;
                 }
-                History::Present(_, old) | History::Vector(old) => old,
+                History::Vector(old) => *old = expires_at,
                 _ => return Err(invalid("renewal lacks a predecessor")),
-            };
-            *old = expires_at;
-            if row.materialized {
-                table.restore_no_evict(key, no_evict)?;
+            }
+            // Check the same predecessor as ordinary replay, but keep the
+            // restored row permanent until its final deadline is known.
+            if row.materialized
+                && !table.restore_renewal(key, value_len, Some(None), mono, no_evict)?
+            {
+                return Err(invalid("renewal lacks a predecessor"));
             }
         }
         Operation::Suffix {
@@ -819,7 +846,7 @@ fn rebuild(
                             History::Vector(Some(_)) | History::Present(_, Some(_))
                         )
                     {
-                        table.restore(key, None, None);
+                        table.restore(key, None, None, false);
                     }
                     expires_at.take()
                 }
@@ -863,7 +890,7 @@ fn rebuild(
     Ok(())
 }
 fn rebuild_field(
-    row: &Pending,
+    row: &mut Pending,
     key: &[u8],
     offset: usize,
     bytes: &[u8],
@@ -871,17 +898,20 @@ fn rebuild_field(
     table: &mut ByteStore,
     mono: Instant,
 ) -> io::Result<()> {
-    let History::Present(len, old) = row.history else {
-        return Err(invalid("field redo lacks a matching predecessor"));
-    };
-    if old != stamp {
-        return Err(invalid("field redo lacks a matching predecessor"));
+    match row.history {
+        History::Present(len, old) if old == stamp => {
+            if !row.materialized {
+                return check_field(len, offset, bytes.len());
+            }
+        }
+        History::Vector(old) if old == stamp && row.materialized => {}
+        _ => return Err(invalid("field redo lacks a matching predecessor")),
     }
-    if row.materialized {
-        table.restore_field(key, offset, bytes, None, mono)
-    } else {
-        check_field(len, offset, bytes.len())
-    }
+    // Raw edits detach a native container. Its encoded size now belongs
+    // to the byte predecessor, including for subsequent renewals.
+    let len = table.restore_field(key, offset, bytes, None, mono)?;
+    row.history = History::Present(len, stamp);
+    Ok(())
 }
 
 pub(super) const RENEW_BASE_BYTES: usize = size_of::<(Vec<u8>, Pending)>();

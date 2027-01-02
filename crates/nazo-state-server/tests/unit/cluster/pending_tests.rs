@@ -951,6 +951,30 @@ mod save_current {
         );
     }
 
+    fn retry_save(
+        fixture: &Fixture,
+        db: &impl Engine,
+        connection: &mut Session,
+        out: &mut Vec<u8>,
+        previous: &[u8],
+        routing: &State,
+    ) {
+        out.clear();
+        direct(
+            db,
+            connection,
+            &fixture.waiters,
+            &[b"CLUSTER", b"SAVECONFIG"],
+            out,
+        )
+        .unwrap();
+        assert_eq!(out.as_slice(), crate::resp::OK);
+        assert_eq!(fixture.image(), previous);
+        assert_eq!(fixture.prepared(), 0);
+        assert_routing_unchanged(fixture, routing);
+        assert_available(fixture, db, b"retained");
+    }
+
     #[test]
     fn direct_saveconfig_prepare_failure_keeps_service_and_can_retry() {
         for version in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -981,20 +1005,14 @@ mod save_current {
             assert_eq!(fixture.prepared(), 0);
             assert_routing_unchanged(&fixture, &routing);
             assert_available(&fixture, &db, b"retained");
-            out.clear();
-            direct(
+            retry_save(
+                &fixture,
                 &db,
                 &mut connection,
-                &fixture.waiters,
-                &[b"CLUSTER", b"SAVECONFIG"],
                 &mut out,
-            )
-            .unwrap();
-            assert_eq!(out, crate::resp::OK);
-            assert_eq!(fixture.image(), previous);
-            assert_eq!(fixture.prepared(), 0);
-            assert_routing_unchanged(&fixture, &routing);
-            assert_available(&fixture, &db, b"retained");
+                &previous,
+                &routing,
+            );
         }
     }
 
@@ -1032,20 +1050,14 @@ mod save_current {
             assert_eq!(fixture.prepared(), 0);
             assert_routing_unchanged(&fixture, &routing);
             assert_available(&fixture, &db, b"retained");
-            out.clear();
-            direct(
+            retry_save(
+                &fixture,
                 &db,
                 &mut connection,
-                &fixture.waiters,
-                &[b"CLUSTER", b"SAVECONFIG"],
                 &mut out,
-            )
-            .unwrap();
-            assert_eq!(out, crate::resp::OK);
-            assert_eq!(fixture.image(), previous);
-            assert_eq!(fixture.prepared(), 0);
-            assert_routing_unchanged(&fixture, &routing);
-            assert_available(&fixture, &db, b"retained");
+                &previous,
+                &routing,
+            );
         }
     }
 
@@ -1463,7 +1475,7 @@ fn cancel_migration_before_snapshot_never_publishes_the_target_slot() {
     {
         let mut state = cluster.state.lock().unwrap();
         state.nodes.get_mut(&fixture.peer).unwrap().bus = listener.local_addr().unwrap().port();
-        state.assign_slot(42, &fixture.peer);
+        state.assign_slot(42, fixture.peer.as_str().into());
         cluster.save(&mut state).unwrap();
     }
     let before = fixture.image();

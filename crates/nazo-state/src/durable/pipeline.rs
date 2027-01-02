@@ -67,6 +67,18 @@ impl SyncWindow {
             Duration::from_micros(200)
         }
     }
+
+    // A parked connection can have input waiting on each group completion.
+    // Coalesce a burst of these submissions, but do not delay a batch for
+    // one pipelined client. Both budgets start at the original batch time.
+    fn batch_window(&self, window: Duration, backlogged: usize) -> Duration {
+        const BACKLOG_THRESHOLD: usize = 8;
+        if self.immediate && window == Self::SHORT && backlogged >= BACKLOG_THRESHOLD {
+            Duration::from_micros(70)
+        } else {
+            window
+        }
+    }
 }
 
 struct Request {
@@ -267,6 +279,7 @@ impl CommitPort {
                     let control = first.cut.is_control();
                     let gather = SYNC && target > 1 && !control;
                     let interleaved = first.cut.interleaved;
+                    let mut backlogged = usize::from(first.cut.backlogged);
                     let mut turns = first.turns;
                     batch.push(first);
                     if !control {
@@ -276,7 +289,9 @@ impl CommitPort {
                         while batch.len() < MAX_GROUP {
                             let next = if let Some(start) = start
                                 && turns < target
-                                && let Some(left) = window.checked_sub(start.elapsed())
+                                && let Some(left) = sync_window
+                                    .batch_window(window, backlogged)
+                                    .checked_sub(start.elapsed())
                             {
                                 rx.recv_timeout(left).ok()
                             } else {
@@ -290,6 +305,7 @@ impl CommitPort {
                                 break;
                             }
                             let control = next.cut.is_control();
+                            backlogged += usize::from(next.cut.backlogged);
                             turns = turns.saturating_add(next.turns);
                             batch.push(next);
                             if control {
@@ -448,16 +464,19 @@ impl CommitPort {
         store.journal.try_complete_visible(ticket)
     }
     /// A single completion covers a reactor turn through its last ticket.
-    /// The connection counts guide batching only.
+    /// Connection counts and the pipelined hint guide batching only.
     pub fn submit_turns<const SYNC: bool>(
         &self,
         store: &PersistentStore<SYNC>,
         ticket: u64,
         turns: usize,
         peers: usize,
+        pipelined: bool,
         notify: Completion,
     ) -> bool {
-        if !self.submit(Cut::for_ticket(ticket), turns, peers, Some(notify)) {
+        let mut cut = Cut::for_ticket(ticket);
+        cut.backlogged = pipelined;
+        if !self.submit(cut, turns, peers, Some(notify)) {
             store.journal.fence();
             return false;
         }

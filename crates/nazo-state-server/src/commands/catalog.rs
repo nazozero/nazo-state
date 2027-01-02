@@ -10,34 +10,22 @@ use serde_json::Value;
 fn documents(a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) {
     let resp3 = ver == RespVersion::Resp3;
     let start = out.len();
-    let size = if a.len() == 2 {
-        top().count()
-    } else {
-        a.tail(2).filter_map(named).count()
-    };
-    resp::map_header(out, size, ver);
+    let reply = super::Aggregate::new(out, if resp3 { b'%' } else { b'*' });
+    let mut size = 0;
     let mut emit = |row: &Metadata| {
-        keyspec_string(out, row.display);
-        row.document(out, resp3);
-        if out.len() - start > resp::MAX_FRAME {
-            out.truncate(start);
-            resp::error(out, "-ERR array reply exceeds service limit");
-            return false;
-        }
-        true
+        keyspec_string(reply.out, row.display);
+        row.document(reply.out, resp3);
+        size += if resp3 { 1 } else { 2 };
+        reply.out.len() - start <= resp::MAX_FRAME
     };
-    if a.len() == 2 {
-        for row in top() {
-            if !emit(row) {
-                return;
-            }
-        }
+    let complete = if a.len() == 2 {
+        top().all(&mut emit)
     } else {
-        for row in a.tail(2).filter_map(named) {
-            if !emit(row) {
-                return;
-            }
-        }
+        a.tail(2).filter_map(named).all(emit)
+    };
+    if !complete || reply.finish(size).is_err() {
+        out.truncate(start);
+        resp::error(out, "-ERR array reply exceeds service limit");
     }
 }
 
@@ -170,14 +158,16 @@ pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static str, &'static Metada
 }
 
 fn list_matching(out: &mut Vec<u8>, matches: impl Fn(&Metadata) -> bool) {
-    let names: Vec<_> = metadata::names()
-        .iter()
-        .filter(|row| matches(row))
-        .map(|row| row.display)
-        .collect();
-    count(out, b'*', names.len());
-    for name in names {
-        keyspec_string(out, name);
+    let start = out.len();
+    let reply = super::Aggregate::new(out, b'*');
+    let mut count = 0;
+    for name in metadata::names().iter().filter(|row| matches(row)) {
+        keyspec_string(reply.out, name.display);
+        count += 1;
+    }
+    if reply.finish(count).is_err() {
+        out.truncate(start);
+        resp::error(out, "-ERR array reply exceeds service limit");
     }
 }
 
@@ -284,6 +274,7 @@ fn getkeys(
     Ok(())
 }
 
+#[cfg(feature = "replication")]
 pub(crate) fn key_arguments(
     a: Args<'_>,
     base: usize,
@@ -432,6 +423,20 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
                 let amount = if name == "msetex" {
                     // Reuse the same counted-pair parse as EXEC and the native command.
                     crate::engine::multi_set::count(a.skip(base))?
+                } else if EXECUTION
+                    && matches!(
+                        name,
+                        "zunion"
+                            | "zinter"
+                            | "zdiff"
+                            | "zunionstore"
+                            | "zinterstore"
+                            | "zdiffstore"
+                            | "zintercard"
+                    )
+                {
+                    super::multi_sorted::input_count(name.as_bytes(), a.skip(base), idx)
+                        .map_err(|_| "-ERR Invalid arguments specified for command")?
                 } else {
                     a.get(idx + base)
                         .and_then(|raw| std::str::from_utf8(raw).ok())
@@ -469,18 +474,9 @@ fn visit_key_spec<'a, const EXECUTION: bool>(
     Ok(())
 }
 
+#[cfg(feature = "replication")]
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
-    let verb = a.at(0);
-    let metadata = super::metadata::named(verb).and_then(|(_, metadata)| {
-        if verb.eq_ignore_ascii_case(b"HIMPORT") || verb.eq_ignore_ascii_case(b"BLESS") {
-            a.get(1)
-                .and_then(|sub| super::metadata::child(metadata, sub))
-                .map(|(_, metadata)| metadata)
-        } else {
-            Some(metadata)
-        }
-    });
-    verb.eq_ignore_ascii_case(b"RESTORE") || metadata.is_some_and(|metadata| metadata.writes)
+    metadata::resolve(a).is_some_and(|(_, row)| row.writes)
 }
 
 /// Redis validates container and subcommand arity before mode admission.

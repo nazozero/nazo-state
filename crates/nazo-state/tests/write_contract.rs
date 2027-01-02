@@ -3,9 +3,9 @@
 use nazo_state::{Change, DurableStore, WriteStore};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-
-static NEXT: AtomicU64 = AtomicU64::new(0);
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 
 #[cfg(feature = "key-watch")]
 #[test]
@@ -117,22 +117,6 @@ fn representation_changes_preserve_watch_and_deadline_but_recover_atomically() -
     assert_eq!(reopened.expiration(b"sketch")?, Some(None));
     Ok(())
 }
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        Self(std::env::temp_dir().join(format!(
-            "nazo-write-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        )))
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 #[test]
 fn fixed_prefix_checkpoint_and_format_interoperate_with_sync() {
     let dir = Directory::new();

@@ -69,6 +69,9 @@ pub use durable::CommitPort;
 mod durable;
 #[cfg(feature = "persistence")]
 mod journal;
+#[cfg(all(test, feature = "persistence"))]
+#[path = "../tests/support/directory.rs"]
+mod test_directory;
 #[cfg(feature = "persistence")]
 pub use durable::{
     DurablePreparedRead, DurableStore, OrderedBatch, PersistentStore, WritePreparedRead,

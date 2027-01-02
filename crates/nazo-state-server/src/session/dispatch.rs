@@ -145,6 +145,7 @@ impl Session {
         #[cfg(feature = "replication")] history: Option<History<'_>>,
         reply: &mut impl Reply,
     ) -> io::Result<(bool, bool)> {
+        let _access = self.record.access_scope();
         let Command {
             db,
             args,
@@ -197,7 +198,7 @@ impl Session {
                     client.wake();
                 }
             })) {
-                Ok(()) => self.wait = Some(Box::new(super::Blocked::Checkpoint(pending))),
+                Ok(()) => self.wait = Some(super::Blocked::Checkpoint(pending).into_wait()),
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     crate::resp::error(out, "-TRYAGAIN checkpoint already queued");
                 }
@@ -206,7 +207,7 @@ impl Session {
         }
         if !control {
             let version = self.version;
-            result = engine::execute_observed::<true, _>(
+            result = engine::execute_observed::<false, _>(
                 &named,
                 args,
                 word,
@@ -237,7 +238,7 @@ impl Session {
         drop(tracking);
         let quit = result?;
         if out.get(start..) == Some(b"+QUEUED\r\n")
-            || match self.wait.as_deref() {
+            || match self.blocked() {
                 #[cfg(feature = "timeseries")]
                 Some(super::Blocked::Timeseries(_)) => true,
                 #[cfg(all(feature = "search", feature = "cluster"))]
@@ -246,6 +247,8 @@ impl Session {
             }
         {
             observation.cancel();
+        } else if let Some(state) = self.wait.as_mut() {
+            state.stats = observation.park(args);
         } else if direct != 0 {
             observation.finish(args, &[], direct);
         } else {

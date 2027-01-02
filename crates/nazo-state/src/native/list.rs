@@ -20,11 +20,22 @@ enum PushCondition {
     RequireExisting,
 }
 
+/// Number of items in an encoded list, without traversing its records.
+pub fn list_len(raw: Option<&[u8]>) -> io::Result<usize> {
+    Ok(ring::Head::open(raw)?.count)
+}
+
+/// Visit a complete encoded list in logical order, including wrapped records.
+pub fn visit_list(raw: &[u8], visit: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+    let mut view = ListView::open(Some(raw))?;
+    view.visit_forward(view.h.count, visit)
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0.native_set_read(key, |v| match v {
             super::SetView::List(x) => Ok(x.count()),
-            super::SetView::Bytes(raw) => Ok(ring::Head::open(raw)?.count),
+            super::SetView::Bytes(raw) => list_len(raw),
             _ => Err(super::wrong_type()),
         })
     }
@@ -93,6 +104,51 @@ impl<B: NativeBackend> Native<B> {
         })?;
         Ok(values)
     }
+    /// Search from the end selected by rank. Zero count or maxlen means unlimited.
+    pub fn lpos(
+        &self,
+        key: &[u8],
+        needle: &[u8],
+        rank: i64,
+        count: Option<usize>,
+        maxlen: usize,
+    ) -> io::Result<Vec<usize>> {
+        if rank == 0 {
+            return Err(invalid("ERR rank must not be zero"));
+        }
+        self.0.native_set_read(key, |view| {
+            let (len, mut ring, pages) = match view {
+                super::SetView::List(view) => (view.count(), None, Some(view)),
+                super::SetView::Bytes(raw) => {
+                    let view = ListView::open(raw)?;
+                    (view.h.count, Some(view), None)
+                }
+                _ => return Err(super::wrong_type()),
+            };
+            let mut skip = rank.unsigned_abs() - 1;
+            let limit = count.unwrap_or(1);
+            let mut hits = Vec::new();
+            for offset in 0..if maxlen == 0 { len } else { len.min(maxlen) } {
+                let index = if rank > 0 { offset } else { len - 1 - offset };
+                let matches = if let Some(view) = pages {
+                    view.at(index) == needle
+                } else {
+                    ring.as_mut().unwrap().one(rank > 0)?.as_ref() == needle
+                };
+                if matches {
+                    if skip != 0 {
+                        skip -= 1;
+                    } else {
+                        hits.push(index);
+                        if hits.len() == limit {
+                            break;
+                        }
+                    }
+                }
+            }
+            Ok(hits)
+        })
+    }
     pub fn lindex(&self, key: &[u8], index: i64) -> io::Result<Option<Vec<u8>>> {
         Ok(self.lrange(key, index, index)?.pop())
     }
@@ -124,8 +180,21 @@ impl<B: NativeBackend> Native<B> {
         left: bool,
         count: usize,
         item_max: usize,
-        mut reply_budget: usize,
+        reply_budget: usize,
     ) -> io::Result<Vec<Vec<u8>>> {
+        self.lmpop_existing_bounded(key, left, count, item_max, reply_budget)
+            .map(Option::unwrap_or_default)
+    }
+    /// Distinguish a missing list from an existing list and a zero count
+    /// under the same guard as the pop.
+    pub fn lmpop_existing_bounded(
+        &self,
+        key: &[u8],
+        left: bool,
+        count: usize,
+        item_max: usize,
+        mut reply_budget: usize,
+    ) -> io::Result<Option<Vec<Vec<u8>>>> {
         if let Some(res) = self.pop_pages(key, left, count, item_max, reply_budget) {
             return res;
         }
@@ -135,7 +204,7 @@ impl<B: NativeBackend> Native<B> {
             for _ in 0..count {
                 values.push(view.pop(left, item_max, &mut reply_budget)?);
             }
-            Ok(values)
+            Ok(Some(values))
         })
     }
     fn pop_list<R: Default>(
@@ -147,8 +216,11 @@ impl<B: NativeBackend> Native<B> {
         self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
             let mut view = ListView::open(raw)?;
             let count = count.min(view.h.count);
-            if count == 0 {
+            if view.h.count == 0 {
                 return Ok((Change::Keep.into(), R::default()));
+            }
+            if count == 0 {
+                return Ok((Change::Keep.into(), take(&mut view, 0)?));
             }
             let value = take(&mut view, count)?;
             Ok((ring::retain(raw.unwrap(), view.remaining_head())?, value))

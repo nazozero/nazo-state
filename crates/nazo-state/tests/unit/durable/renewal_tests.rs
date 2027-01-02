@@ -1,21 +1,14 @@
 use super::*;
+use crate::test_directory;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
-
-fn path(name: &str) -> std::path::PathBuf {
-    let time = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    std::env::temp_dir().join(format!("nazo-renew-{name}-{}-{time}", std::process::id()))
-}
 
 #[cfg(feature = "vector")]
 #[test]
 fn vector_checkpoint_can_already_contain_a_post_renewal_member() -> io::Result<()> {
     use crate::native::Native;
-    let dir = path("vector-cut");
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let dir = &test_directory::Directory::new().0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     let db = Native::new(&store);
     let key = Bytes(b"v");
     db.vadd(key.0, b"a", &[1.; 128])?;
@@ -42,63 +35,73 @@ fn vector_checkpoint_can_already_contain_a_post_renewal_member() -> io::Result<(
         no_evict: false,
     }])?;
     drop(store);
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     assert_eq!(store.ttl(key.0)?, Some(None));
     assert_eq!(Native::new(&store).vcard(key.0)?, 2);
     drop(store);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[cfg(feature = "vector")]
 #[test]
 fn copied_vector_survives_byte_and_staged_renewals_after_original_expiry() -> io::Result<()> {
-    use crate::native::Native;
-    let dir = path("copied-vector-renewal");
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    use crate::native::{Native, RowUse, SetBackend, SetPlan, VectorAdd};
+    let dir = &test_directory::Directory::new().0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     let db = Native::new(&store);
     db.vadd(b"src", b"a", &[1.; 128])?;
     db.vadd(b"src", b"b", &[-1.; 128])?;
     let image = store.read(b"src", |v| v.unwrap().to_vec())?;
-    let key = Bytes(b"copy");
+    let key = b"copy".as_slice();
     store.put(
-        key.0,
+        key,
         &image,
         Some(Instant::now() + Duration::from_secs(3600)),
     )?;
-    assert!(db.persist(key.0)?);
-    // A staged renewal after promotion has no serialized predecessor length.
-    let payload = wire::vector_payload(&[2.; 128], 128, 16, 200, 1)?;
-    store.append(&[
-        Operation::Renew {
-            key,
-            value_len: 0,
-            expires_at: None,
-            no_evict: false,
-        },
-        Operation::VectorDelta {
-            key,
-            op: 1,
-            member: Bytes(b"c"),
-            vector: Bytes(&payload),
-            attr: None,
-            expires_at: None,
-            no_evict: false,
-        },
-    ])?;
+    // Persist the raw bytes first. Even without a fixed clock the transaction
+    // can now promote the copy and set a new deadline in the same commit.
+    assert!(db.persist(key)?);
+    let deadline = Instant::now() + Duration::from_secs(14400);
+    store
+        .stage_set(
+            SetPlan {
+                physical: &[key],
+                logical: &[key],
+                member_keys: &[RowUse::Vectors],
+                millis: &|| 0,
+                resident_only: false,
+                bound: 2,
+                changed: |_| {},
+                published: || {},
+            },
+            &mut |batch, _| {
+                let vectors = batch.vector_backend().unwrap();
+                assert_eq!(
+                    vectors.vec_vadd(key, b"c", &[2.; 128], VectorAdd::default())?,
+                    Some(true)
+                );
+                assert_eq!(
+                    batch.change_staged_deadline(key, Some(deadline), &mut |_| true),
+                    Some(true)
+                );
+                Ok(vec![Change::Keep.into()])
+            },
+        )
+        .expect("staged vector transaction")?;
     drop(store);
     for seconds in [0, 7200] {
         let store = WriteStore::open_at(
-            &dir,
+            dir,
             2,
             SystemTime::now() + Duration::from_secs(seconds),
             Instant::now(),
             #[cfg(feature = "fixed-clock")]
             None,
         )?;
-        assert_eq!(store.ttl(key.0)?, Some(None));
-        assert_eq!(Native::new(&store).vcard(key.0)?, 3);
+        assert!(matches!(store.ttl(key)?, Some(Some(_))));
+        assert_eq!(Native::new(&store).vcard(key)?, 3);
     }
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[cfg(feature = "vector")]
@@ -107,8 +110,8 @@ fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()>
     use crate::native::Native;
 
     for checkpoint in [false, true] {
-        let dir = path("copy-replay-clock");
-        let store = WriteStore::open_with_shards(&dir, 2)?;
+        let dir = &test_directory::Directory::new().0;
+        let store = WriteStore::open_with_shards(dir, 2)?;
         let db = Native::new(&store);
         db.vadd(b"src", b"a", &[1.; 128])?;
         db.vadd(b"src", b"b", &[-1.; 128])?;
@@ -134,7 +137,7 @@ fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()>
         // Simulate a two-minute replay starting one minute before the old TTL.
         // PERSIST was logged while all three copies were still live.
         let store = WriteStore::open_at(
-            &dir,
+            dir,
             2,
             wall + Duration::from_secs(3540),
             Instant::now() - Duration::from_secs(120),
@@ -150,7 +153,6 @@ fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()>
         assert!(db.vismember(b"add", b"c")?);
         assert_eq!(db.vgetattr(b"set", b"a")?.unwrap(), br#"{"rev":1}"#);
         drop(store);
-        fs::remove_dir_all(dir)?;
     }
     Ok(())
 }
@@ -159,9 +161,9 @@ fn copied_vector_deltas_use_the_recovery_clock_across_expiry() -> io::Result<()>
 fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
     use crate::native::{Native, RowUse, SetBackend, SetPlan, VectorAdd};
 
-    let dir = path("vector-generation");
+    let dir = &test_directory::Directory::new().0;
     let key = b"v";
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     let db = Native::new(&store);
     db.vadd(key, b"old", &[1.; 128])?;
     assert!(db.pexpire(key, 3_600_000)?);
@@ -170,7 +172,7 @@ fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
     // Natural expiry leaves no DEL in the WAL. Recreate the same key
     // with VADD and PEXPIRE in a single transaction.
     let store = WriteStore::open_at(
-        &dir,
+        dir,
         2,
         SystemTime::now() + Duration::from_secs(7200),
         Instant::now(),
@@ -211,7 +213,7 @@ fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
     // Both deadlines have passed. Rebuilding the persisted generation
     // must neither merge the old member nor inherit its dimension.
     let store = WriteStore::open_at(
-        &dir,
+        dir,
         2,
         SystemTime::now() + Duration::from_secs(18000),
         Instant::now(),
@@ -225,7 +227,7 @@ fn check_recreated_vector<const DIM: usize>() -> io::Result<()> {
     assert!(db.vismember(key, b"new")?);
     assert!(!db.vismember(key, b"old")?);
     drop(store);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[cfg(feature = "vector")]
@@ -246,8 +248,8 @@ fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> i
     use crate::native::Native;
 
     for checkpoint in [false, true] {
-        let dir = path("vector-renew");
-        let store = WriteStore::open_with_shards(&dir, 2)?;
+        let dir = &test_directory::Directory::new().0;
+        let store = WriteStore::open_with_shards(dir, 2)?;
         let db = Native::new(&store);
         let keys: [&[u8]; 3] = [b"persist", b"extend", b"expire"];
         for key in keys {
@@ -275,7 +277,7 @@ fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> i
         for late in [false, true] {
             let wall = SystemTime::now() + Duration::from_secs(if late { 7200 } else { 0 });
             let store = WriteStore::open_at(
-                &dir,
+                dir,
                 2,
                 wall,
                 Instant::now(),
@@ -303,7 +305,6 @@ fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> i
                 assert_eq!(copied.vgetattr(key, b"a")?.unwrap(), br#"{"rev":1}"#);
             }
         }
-        fs::remove_dir_all(dir)?;
     }
     Ok(())
 }
@@ -312,12 +313,12 @@ fn vector_renewal_replays_members_across_expired_wal_and_checkpoint_bases() -> i
 #[test]
 fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() -> io::Result<()> {
     fn check<const SYNC: bool>() -> io::Result<()> {
-        let dir = path("cut");
-        drop(WriteStore::open_with_shards(&dir, 2)?);
+        let dir = &test_directory::Directory::new().0;
+        drop(WriteStore::open_with_shards(dir, 2)?);
         let clock = crate::FixedClock::new();
         let stamp = SystemTime::now() + Duration::from_secs(3600);
         let deadline = clock.to_instant(stamp).unwrap();
-        let db = PersistentStore::<SYNC>::open_with_shards_and_clock(&dir, 2, clock)?;
+        let db = PersistentStore::<SYNC>::open_with_shards_and_clock(dir, 2, clock)?;
         let mut expected = vec![123; 96 * 1024];
         db.put(b"keep", &expected, Some(deadline))?;
         db.put(b"gone", &expected, Some(deadline))?;
@@ -340,20 +341,20 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
         expected[70000..70004].copy_from_slice(b"past");
         expected[3..6].copy_from_slice(b"now");
         drop(db);
-        let wal = crate::journal::fixed::wal(&dir, 2);
+        let wal = crate::journal::fixed::wal(dir, 2);
         let intact = fs::read(&wal)?;
         OpenOptions::new()
             .append(true)
             .open(&wal)?
             .write_all(b"short")?;
-        let db = PersistentStore::<SYNC>::open_at(&dir, 2, stamp, Instant::now(), None)?;
+        let db = PersistentStore::<SYNC>::open_at(dir, 2, stamp, Instant::now(), None)?;
         db.read(b"keep", |v| assert_eq!(v, Some(expected.as_slice())))?;
         db.read(b"replace", |v| assert_eq!(v, Some(&b"new"[..])))?;
         db.read(b"gone", |v| assert!(v.is_none()))?;
         assert_eq!(db.ttl(b"keep")?, Some(None));
         assert_eq!(fs::read(&wal)?, intact);
         drop(db);
-        fs::remove_dir_all(dir)
+        Ok(())
     }
     check::<false>()?;
     check::<true>()
@@ -362,9 +363,9 @@ fn renew_after_expiry_replays_real_fields_across_a_checkpoint_and_torn_tail() ->
 #[test]
 fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() -> io::Result<()> {
     for with_partial_base in [false, true] {
-        let dir = path("invalid");
+        let dir = &test_directory::Directory::new().0;
         let wal = dir.join("state.wal");
-        let mut journal = Journal::open(&dir, |_| Ok(()))?;
+        let mut journal = Journal::open(dir, |_| Ok(()))?;
         let key = Bytes(b"orphan");
         if with_partial_base {
             let op = Operation::Put {
@@ -398,12 +399,11 @@ fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() ->
         let before = fs::read(&wal)?;
         for _ in 0..2 {
             assert_eq!(
-                WriteStore::open(&dir).err().unwrap().kind(),
+                WriteStore::open(dir).err().unwrap().kind(),
                 io::ErrorKind::InvalidData
             );
             assert_eq!(fs::read(&wal)?, before);
         }
-        fs::remove_dir_all(dir)?;
     }
     Ok(())
 }
@@ -411,8 +411,8 @@ fn invalid_final_renewal_leaves_a_torn_tail_and_releases_the_directory_lock() ->
 #[test]
 fn renewal_length_is_checked_for_resident_pending_and_rebuilt_rows() -> io::Result<()> {
     for which in 0..3 {
-        let dir = path("width");
-        let mut journal = Journal::open(&dir, |_| Ok(()))?;
+        let dir = &test_directory::Directory::new().0;
+        let mut journal = Journal::open(dir, |_| Ok(()))?;
         let key = Bytes(b"k");
         let put = Operation::Put {
             no_evict: false,
@@ -440,11 +440,10 @@ fn renewal_length_is_checked_for_resident_pending_and_rebuilt_rows() -> io::Resu
         drop(journal);
         let wal = dir.join("state.wal");
         let original = fs::read(&wal)?;
-        let error = WriteStore::open(&dir).err().unwrap();
+        let error = WriteStore::open(dir).err().unwrap();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert!(error.to_string().contains("length mismatch"));
         assert_eq!(fs::read(wal)?, original);
-        fs::remove_dir_all(dir)?;
     }
     Ok(())
 }
@@ -473,15 +472,15 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
             std::thread::park();
         }
     }
-    let dir = path("kill");
-    drop(WriteStore::open(&dir)?); // Sync reuses this ordinary journal.
+    let dir = &test_directory::Directory::new().0;
+    drop(WriteStore::open(dir)?); // Sync reuses this ordinary journal.
     let mut child = Command::new(std::env::current_exe()?)
         .args([
             "--exact",
             "durable::renewal_tests::acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline",
             "--nocapture",
         ])
-        .env(CHILD, &dir)
+        .env(CHILD, dir)
         .stdout(Stdio::piped())
         .spawn()?;
     let confirmed = io::BufReader::new(child.stdout.take().unwrap())
@@ -494,19 +493,19 @@ fn acknowledged_renewal_and_field_survive_sigkill_after_initial_deadline() -> io
     }
     child.kill()?;
     child.wait()?;
-    let db = DurableStore::open_at(&dir, 4, stamp, Instant::now(), None)?;
+    let db = DurableStore::open_at(dir, 4, stamp, Instant::now(), None)?;
     let mut expected = [0x37; 256];
     expected[..4].copy_from_slice(b"EDIT");
     db.read(b"k", |row| assert_eq!(row, Some(expected.as_slice())))?;
     assert_eq!(db.ttl(b"k")?, Some(None));
     drop(db);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 #[test]
 fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry() -> io::Result<()> {
-    let dir = path("small-renewal");
+    let dir = &test_directory::Directory::new().0;
     let wal = dir.join("state.wal");
-    let store = WriteStore::open_with_shards(&dir, 4)?;
+    let store = WriteStore::open_with_shards(dir, 4)?;
     let deadline = Instant::now() + Duration::from_secs(3600);
     for key_len in [4, 128] {
         let key = vec![0x7b; key_len];
@@ -556,16 +555,16 @@ fn renewal_writer_compares_the_saved_value_bytes_with_the_owned_recovery_entry()
         }
     }
     drop(store);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[test]
 fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::Result<()> {
     for orphan in [false, true] {
         for damage_checksum in [false, true] {
-            let dir = path("late-frame");
+            let dir = &test_directory::Directory::new().0;
             let wal = dir.join("state.wal");
-            let mut journal = Journal::open(&dir, |_| Ok(()))?;
+            let mut journal = Journal::open(dir, |_| Ok(()))?;
             let key = Bytes(b"pending");
             if !orphan {
                 let base = Operation::Put {
@@ -592,7 +591,7 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
             }
             input.extend_from_slice(b"torn");
             fs::write(&wal, &input)?;
-            let error = WriteStore::open(&dir).err().unwrap();
+            let error = WriteStore::open(dir).err().unwrap();
             assert_eq!(error.kind(), io::ErrorKind::InvalidData);
             let expected = if damage_checksum {
                 "journal frame checksum mismatch".to_owned()
@@ -604,7 +603,6 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
             };
             assert_eq!(error.to_string(), expected);
             assert_eq!(fs::read(&wal)?, input);
-            fs::remove_dir_all(dir)?;
         }
     }
     Ok(())
@@ -612,8 +610,8 @@ fn recovery_checks_a_late_corrupt_frame_before_rebuilding_or_repairing() -> io::
 
 #[test]
 fn renewal_reconstructs_resized_suffix_across_expired_images() -> io::Result<()> {
-    let dir = path("resized-suffix");
-    let mut journal = Journal::open(&dir, |_| Ok(()))?;
+    let dir = &test_directory::Directory::new().0;
+    let mut journal = Journal::open(dir, |_| Ok(()))?;
     let key = Bytes(b"k");
     let old = Some(SystemTime::UNIX_EPOCH);
     let ops: [Operation<Bytes<'_>, Bytes<'_>, SystemTime>; 5] = [
@@ -653,18 +651,18 @@ fn renewal_reconstructs_resized_suffix_across_expired_images() -> io::Result<()>
         journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
     }
     drop(journal);
-    let db = WriteStore::open(&dir)?;
+    let db = WriteStore::open(dir)?;
     db.read(b"k", |v| assert_eq!(v, Some(b"Prefix-later".as_slice())))?;
     drop(db);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[cfg(feature = "vector")]
 #[test]
 fn vector_reader_admitted_before_failed_exec_rejects_partial_result() -> io::Result<()> {
     use crate::native::{Native, ScopedSets, vector::diskann_store::arm_next_apply_fault};
-    let dir = path("vector-admission");
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let dir = &test_directory::Directory::new().0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     let key = b"v";
     Native::new(&store).vadd(key, b"a", &[1., 0.])?;
     // Reproduce a reader that passed admission before waiting for the writer.
@@ -685,7 +683,7 @@ fn vector_reader_admitted_before_failed_exec_rejects_partial_result() -> io::Res
     });
     assert!(result.is_err());
     drop(store);
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     assert_eq!(
         Native::new(&store).vgetattr(key, b"a")?.as_deref(),
         Some(&b"{}"[..])
@@ -695,13 +693,13 @@ fn vector_reader_admitted_before_failed_exec_rejects_partial_result() -> io::Res
         Some(&b"yes"[..])
     );
     drop(store);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[test]
 fn only_observed_edits_require_keys_to_fit_the_expiry_mask() -> io::Result<()> {
-    let dir = path("expiry-mask");
-    let store = WriteStore::open_with_shards(&dir, 2)?;
+    let dir = &test_directory::Directory::new().0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
     let names: Vec<_> = (0..=crate::MAX_WRITE_KEYS)
         .map(usize::to_be_bytes)
         .collect();
@@ -718,20 +716,20 @@ fn only_observed_edits_require_keys_to_fit_the_expiry_mask() -> io::Result<()> {
     })?;
     assert_eq!(count, keys.len());
     drop(store);
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[test]
 fn renewed_full_container_deltas_survive_expiry_and_checkpoint() -> io::Result<()> {
     use crate::native::Native;
-    let dir = path("full-container-deltas");
+    let dir = &test_directory::Directory::new().0;
     let source = ByteStore::new(2);
     let native = Native::new(&source);
     native.sadd(b"s", &[b"m"])?;
     native.hset(b"h", b"f", b"value")?;
     native.zadd(b"z", b"m", 3.5)?;
     let keys = [b"s".as_slice(), b"h", b"z"];
-    let db = WriteStore::open_with_shards(&dir, 2)?;
+    let db = WriteStore::open_with_shards(dir, 2)?;
     let now = Instant::now();
     let expired = absolute_deadline(Some(now), SystemTime::UNIX_EPOCH, now)?;
     for key in keys {
@@ -758,7 +756,7 @@ fn renewed_full_container_deltas_survive_expiry_and_checkpoint() -> io::Result<(
     db.durability_barrier()?;
     drop(db);
     for checkpoint in [true, false] {
-        let db = WriteStore::open_with_shards(&dir, 2)?;
+        let db = WriteStore::open_with_shards(dir, 2)?;
         for key in keys {
             let expected = source.get_owned(key).unwrap();
             db.read(key, |value| assert_eq!(value, Some(expected.as_slice())))?;
@@ -768,7 +766,7 @@ fn renewed_full_container_deltas_survive_expiry_and_checkpoint() -> io::Result<(
             db.checkpoint()?;
         }
     }
-    fs::remove_dir_all(dir)
+    Ok(())
 }
 
 #[test]
@@ -822,8 +820,8 @@ fn renewed_expired_deltas_still_validate_the_physical_predecessor() -> io::Resul
             },
         ),
     ] {
-        let dir = path(kind);
-        let mut journal = Journal::open(&dir, |_| Ok(()))?;
+        let dir = &test_directory::Directory::new().0;
+        let mut journal = Journal::open(dir, |_| Ok(()))?;
         let put = Operation::Put {
             key,
             value: Bytes(b"abcd"),
@@ -840,13 +838,148 @@ fn renewed_expired_deltas_still_validate_the_physical_predecessor() -> io::Resul
             journal.append(&postcard::to_stdvec(&[op][..]).unwrap())?;
         }
         drop(journal);
-        let error = WriteStore::open(&dir).err().unwrap();
+        let error = WriteStore::open(dir).err().unwrap();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert_eq!(
             error.to_string(),
             format!("{kind} delta predecessor mismatch")
         );
-        fs::remove_dir_all(dir)?;
     }
+    Ok(())
+}
+
+#[test]
+fn raw_vector_prefix_renewal_uses_physical_length_for_field_edits() -> io::Result<()> {
+    let fixture = test_directory::Directory::new();
+    let dir = &fixture.0;
+    let store = WriteStore::open_with_shards(dir, 2)?;
+    let key = b"doc";
+    let mut body = [7; 512];
+    body[..2].copy_from_slice(&[crate::native::ESC, b'v']);
+    store.put(key, &body, Some(Instant::now() + Duration::from_secs(3600)))?;
+    assert!(store.set_expiration(key, None)?);
+    body[8] = 42;
+    assert!(store.edit_field::<1>(key, 8, |b| {
+        b[0] = 42;
+        Ok(())
+    })?);
+    store.sync()?;
+    drop(store);
+    for seconds in [0, 7200] {
+        let store = WriteStore::open_at(
+            dir,
+            2,
+            SystemTime::now() + Duration::from_secs(seconds),
+            Instant::now(),
+            #[cfg(feature = "fixed-clock")]
+            None,
+        )?;
+        store.read(key, |v| assert_eq!(v, Some(body.as_slice())))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_vector_prefix_does_not_waive_the_renewal_length_check() -> io::Result<()> {
+    for expires_at in [None, Some(SystemTime::UNIX_EPOCH)] {
+        let fixture = test_directory::Directory::new();
+        let mut journal = Journal::open(&fixture.0, |_| Ok(()))?;
+        let key = Bytes(b"raw");
+        let mut body = [7; 512];
+        body[..2].copy_from_slice(&[crate::native::ESC, b'v']);
+        let ops = [
+            Operation::Put {
+                key,
+                value: Bytes(&body),
+                expires_at,
+                no_evict: false,
+            },
+            Operation::Renew {
+                key,
+                value_len: 0,
+                expires_at: None,
+                no_evict: false,
+            },
+        ];
+        journal.append(&postcard::to_stdvec(&ops[..]).unwrap())?;
+        drop(journal);
+        let wal = fixture.0.join("state.wal");
+        let original = fs::read(&wal)?;
+        let error = WriteStore::open(&fixture.0).err().unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(wal)?, original);
+    }
+    Ok(())
+}
+
+#[test]
+fn later_replacement_cannot_hide_an_invalid_renewal_after_a_field_edit() -> io::Result<()> {
+    let dir = &test_directory::Directory::new().0;
+    let mut journal = Journal::open(dir, |_| Ok(()))?;
+    let key = Bytes(b"raw");
+    let stamp = SystemTime::UNIX_EPOCH;
+    let ops = [
+        Operation::Put {
+            key,
+            value: Bytes(b"abc"),
+            expires_at: Some(stamp),
+            no_evict: false,
+        },
+        Operation::TimedField {
+            key,
+            offset: 0,
+            bytes: Bytes(b"\xffv"),
+            expires_at: stamp,
+        },
+        Operation::Renew {
+            key,
+            value_len: 0,
+            expires_at: None,
+            no_evict: false,
+        },
+        Operation::Put {
+            key,
+            value: Bytes(b"next"),
+            expires_at: Some(stamp),
+            no_evict: false,
+        },
+        Operation::Renew {
+            key,
+            value_len: 4,
+            expires_at: None,
+            no_evict: false,
+        },
+    ];
+    journal.append(&postcard::to_stdvec(&ops[..]).unwrap())?;
+    drop(journal);
+    let error = WriteStore::open(dir).err().unwrap();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_renewal_followed_by_byte_edit_reconstructs_the_materialized_predecessor() -> io::Result<()>
+{
+    use crate::native::Native;
+    let fixture = test_directory::Directory::new();
+    let store = WriteStore::open_with_shards(&fixture.0, 2)?;
+    let key = b"vectors";
+    Native::new(&store).vadd(key, b"one", &[1.; 256])?;
+    store.set_expiration(key, Some(Instant::now() + Duration::from_secs(3600)))?;
+    store.set_expiration(key, None)?;
+    let len = store.read(key, |v| v.unwrap().len())?;
+    assert!(store.edit_field::<1>(key, len - 1, |_| Ok(()))?);
+    store.sync()?;
+    drop(store);
+    let store = WriteStore::open_at(
+        &fixture.0,
+        2,
+        SystemTime::now() + Duration::from_secs(7200),
+        Instant::now(),
+        #[cfg(feature = "fixed-clock")]
+        None,
+    )?;
+    assert_eq!(Native::new(&store).vcard(key)?, 1);
     Ok(())
 }

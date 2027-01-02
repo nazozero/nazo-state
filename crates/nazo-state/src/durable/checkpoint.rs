@@ -85,6 +85,13 @@ impl SnapshotFile {
         mut before_row: impl FnMut(&mut Vec<u8>, usize),
     ) -> io::Result<()> {
         use crate::byte_memory::SnapshotValue;
+        #[cfg(feature = "vector")]
+        let value = match value {
+            SnapshotValue::Vector(v) if v.inner.needs_logical_checkpoint() => {
+                SnapshotValue::Bytes(v.borrow_vector())
+            }
+            other => other,
+        };
         // Postcard Put up to its value body. Resident containers write the
         // body directly without first materializing a contiguous image.
         let mut prefix = |size: usize| {

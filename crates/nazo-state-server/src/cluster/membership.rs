@@ -10,12 +10,7 @@ use std::{
 };
 
 pub(super) fn has_keys(read: &dyn nazo_state::TransactionRead) -> io::Result<bool> {
-    let mut occupied = false;
-    read.visit_stored_keys(&mut |physical| {
-        occupied |= nazo_state::DatabaseId(0).logical_key(physical).is_some();
-        Ok(())
-    })?;
-    Ok(occupied)
+    read.any_stored_key(&mut |physical| nazo_state::DatabaseId(0).logical_key(physical).is_some())
 }
 
 impl State {

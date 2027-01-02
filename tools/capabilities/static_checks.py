@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -52,6 +53,39 @@ class FeatureChecks(unittest.TestCase):
             expected = harness.feature_contract(self.case("service", [feature]), self.docs)
             self.assertNotIn("replication", expected[harness.CORE])
             self.assertNotIn("replication", expected[harness.SERVICE])
+
+    def test_direct_core_feature_does_not_select_service_feature(self):
+        expected = harness.feature_contract(self.case("service", ["nazo-state/timeseries"]), self.docs)
+        self.assertEqual(expected[harness.SERVICE], [])
+        self.assertIn("timeseries", expected[harness.CORE])
+
+    def test_service_log_checks_original_libraries_and_lua_absence(self):
+        repo = harness.HERE.parents[1]
+        rows = []
+        for name, features in ((harness.CORE, ["fixed-clock", "key-watch", "persistence", "json", "search"]),
+                               (harness.SERVICE, [])):
+            row = artifact(name, features)
+            row["target"]["name"] = name.replace("-", "_")
+            row["manifest_path"] = str(repo / harness.MANIFESTS[name])
+            row["profile"]["debuginfo"] = 2
+            rows.append(row)
+        rows.append({"reason": "build-finished", "success": True})
+        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, CAPABILITY_CASE="core-search",
+                CAPABILITY_FEATURES="nazo-state/search", CAPABILITY_DEFAULT="false"):
+            directory = Path(work)
+
+            def gate(items):
+                (directory / "service.log").write_text("Compiling...\n" + "\n".join(map(json.dumps, items)))
+                with patch("builtins.print"):
+                    harness.verify_service_log(repo, directory)
+
+            gate(rows)
+            result = json.loads((directory / "features.json").read_text())
+            self.assertEqual(result["expected"], result["observed"])
+            for invalid in (rows[1:], rows + [artifact("omnilua", [])],
+                            rows + [{**rows[1], "features": ["search"]}]):
+                with self.assertRaises(harness.ContractError):
+                    gate(invalid)
 
     def test_union_preserves_service_empty(self):
         expected = harness.feature_contract(self.case("union", default=True), self.docs)
@@ -172,7 +206,9 @@ class PlanningChecks(unittest.TestCase):
     def test_build_cli_is_locked_offline_and_feature_explicit(self):
         args = harness.parser().parse_args(["--repo", "/repo", "--output", "/out"])
         case = {"manifest": "Cargo.toml", "package": harness.SERVICE, "default_features": False, "features": ["cluster"]}
-        command = harness.cargo_command({"toolchain": "1.100.0"}, "test", args, case)
+        channel = harness.rust_channel(harness.HERE.parents[1])
+        command = harness.cargo_command({"toolchain": channel}, "test", args, case)
+        self.assertEqual(command[:3], ["cargo", "+" + channel, "test"])
         self.assertIn("--locked", command)
         self.assertIn("--offline", command)
         self.assertIn("--no-default-features", command)
@@ -183,6 +219,24 @@ class PlanningChecks(unittest.TestCase):
         source = (harness.HERE / "run_capability_ci.py").read_text()
         self.assertNotIn("shell=True", source)
         self.assertIn("start_new_session=True", source)
+
+    def test_only_exact_rust_releases_are_valid(self):
+        with tempfile.TemporaryDirectory() as work:
+            repo = Path(work)
+            for value in ("stable", "1.101", "1.101.0-beta"):
+                (repo / "rust-toolchain.toml").write_text(f'[toolchain]\nchannel = "{value}"\n')
+                with self.assertRaises(harness.ContractError):
+                    harness.rust_channel(repo)
+
+    def test_case_selection_preserves_order_and_prerequisites(self):
+        repo = harness.HERE.parents[1]
+        matrix = harness.HERE / "matrix.json"
+        positive, negative = "feature-union-positive", "core-api-absent"
+        chosen = harness.select_matrix(repo, matrix, [negative, positive])
+        self.assertEqual([case["id"] for case in chosen["cases"]], [positive, negative])
+        for invalid in ([negative], ["unknown"], [positive, positive]):
+            with self.assertRaises(harness.ContractError):
+                harness.select_matrix(repo, matrix, invalid)
 
     def test_selected_core_union_is_the_shared_fixture(self):
         matrix = json.loads((harness.HERE / "matrix.json").read_text())

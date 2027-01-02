@@ -35,3 +35,42 @@ fn composed_patches_preserve_order_and_reject_extent_or_budget_changes() {
     assert!(first.append(&BytePatch::new(13), 1024).is_err());
     assert!(first.apply(&mut [0; 11]).is_err());
 }
+
+#[test]
+fn complete_value_fallback_preserves_errors_and_deadlines() -> io::Result<()> {
+    let expires_at = Some(std::time::Instant::now());
+    let entry = Some(EntryRef {
+        value: b"abc".as_slice(),
+        allocated_bytes: 0,
+        access_word: 0,
+        access: None,
+        no_evict: false,
+        expires_at,
+    });
+    let (change, result) =
+        ByteEdit::prepare_change::<()>(entry, |_| Err(io::Error::other("prepare")));
+    assert!(matches!(change, Change::Keep));
+    assert_eq!(result.unwrap_err().to_string(), "prepare");
+    let patch =
+        |len| ByteEdit::prepare_change(entry, |_| Ok((ByteEdit::Patch(BytePatch::new(len)), 1)));
+    let (change, result) = patch(4);
+    assert!(matches!(change, Change::Keep));
+    assert!(result.is_err());
+    let (change, result) = patch(3);
+    assert!(matches!(change, Change::Keep));
+    assert_eq!(result?, 1);
+    let (change, result) = ByteEdit::prepare_change(entry, |_| {
+        Ok((ByteEdit::Patch(BytePatch::single(3, 1, b"x")?), 2))
+    });
+    let Change::Put {
+        value,
+        expires_at: after,
+    } = change
+    else {
+        panic!()
+    };
+    assert_eq!(result?, 2);
+    assert_eq!(value, b"axc");
+    assert_eq!(after, expires_at);
+    Ok(())
+}

@@ -85,7 +85,7 @@ macro_rules! define_dyn_engine {
             ) -> io::Result<()>;
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 visit: &mut ScanVisitor<'_>,
@@ -139,12 +139,12 @@ macro_rules! define_dyn_engine {
             }
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 visit: &mut ScanVisitor<'_>,
             ) -> io::Result<u64> {
-                <E as Engine>::scan_keys(self, id, cursor, count, visit)
+                <E as Engine>::scan_keys(self, with_values, cursor, count, visit)
             }
             fn remove_many(&self, keys: &[&[u8]]) -> io::Result<usize> {
                 <E as Engine>::remove_many(self, keys.iter().copied())
@@ -171,6 +171,9 @@ macro_rules! define_dyn_engine {
         pub(crate) struct DynEngineRef<'a>(pub(crate) &'a dyn DynEngine);
 
         impl Engine for DynEngineRef<'_> {
+            fn erased(&self) -> DynEngineRef<'_> {
+                DynEngineRef(self.0)
+            }
             $(
                 $(#[$d_meta])*
                 fn $d_name(&self $(, $d_arg: $d_ty)*) $(-> $d_ret)? {
@@ -234,12 +237,12 @@ macro_rules! define_dyn_engine {
             }
             fn scan_keys(
                 &self,
-                id: u64,
+                with_values: bool,
                 cursor: u64,
                 count: usize,
                 mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
             ) -> io::Result<u64> {
-                self.0.scan_keys(id, cursor, count, &mut visit)
+                self.0.scan_keys(with_values, cursor, count, &mut visit)
             }
             fn remove_many<'a>(
                 &self,

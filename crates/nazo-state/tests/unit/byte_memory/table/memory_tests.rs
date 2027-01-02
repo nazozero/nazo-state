@@ -129,9 +129,13 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     let now = Instant::now();
     let deadline = now + Duration::from_secs(60);
     store.configure_access(config(AccessMode::Lru)).unwrap();
-    store.restore(key, Some(b"abcd"), None);
+    store.restore(key, Some(b"abcd"), None, false);
     check(&store);
-    store.restore_no_evict(key, true).unwrap();
+    assert!(
+        store
+            .restore_renewal(key, 4, Some(None), now, true)
+            .unwrap()
+    );
     check(&store);
     store.restore_suffix(key, 4, 2, b"XYZ", None, now).unwrap();
     check(&store);
@@ -139,20 +143,36 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
     check(&store);
     store.restore_deadline(key, deadline, now).unwrap();
     check(&store);
-    assert!(store.restore_renewal(key, 5, Some(None), now).unwrap());
+    assert!(
+        store
+            .restore_renewal(key, 5, Some(None), now, false)
+            .unwrap()
+    );
     check(&store);
     let before = store.memory_usage();
-    assert!(store.restore_no_evict(b"missing", true).is_err());
+    assert!(
+        !store
+            .restore_renewal(b"missing", 4, Some(None), now, true)
+            .unwrap()
+    );
     assert!(store.restore_deadline(b"missing", deadline, now).is_err());
     assert!(store.restore_suffix(key, 99, 0, b"x", None, now).is_err());
     assert!(store.restore_field(key, 99, b"x", None, now).is_err());
-    assert!(store.restore_renewal(key, 99, Some(None), now).is_err());
-    assert!(!store.restore_renewal(b"missing", 5, None, now).unwrap());
+    assert!(
+        store
+            .restore_renewal(key, 99, Some(None), now, false)
+            .is_err()
+    );
+    assert!(
+        !store
+            .restore_renewal(b"missing", 5, None, now, false)
+            .unwrap()
+    );
     assert_eq!(store.memory_usage(), before);
     check(&store);
-    assert!(store.restore_renewal(key, 5, None, now).unwrap());
+    assert!(store.restore_renewal(key, 5, None, now, false).unwrap());
     check(&store);
-    store.restore(key, None, None);
+    store.restore(key, None, None, false);
     check(&store);
     store.put(key, &[9; 512], None).unwrap();
     check(&store);
@@ -160,6 +180,25 @@ fn publication_accounting_covers_exclusive_restore_and_rejection() {
         .configure_access(config(AccessMode::Disabled))
         .unwrap();
     check(&store);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn renewing_a_resident_row_does_not_encode_a_second_copy() -> std::io::Result<()> {
+    use crate::native::Native;
+
+    let mut store = ByteStore::new(1);
+    let items = [&[7; 512][..]; 128];
+    Native::new(&store).rpush(b"reference", &items)?;
+    let len = store.read(b"reference", |raw| raw.unwrap().len());
+    for key in [b"s".as_slice(), b"packed-long-key-over-sixteen"] {
+        Native::new(&store).rpush(key, &items)?;
+        assert_eq!(store.key_memory(key).unwrap().encoding, "native-list");
+        let before = store.memory_usage();
+        assert!(store.restore_renewal(key, len, Some(None), Instant::now(), false)?);
+        assert_eq!(store.memory_usage(), before);
+    }
+    Ok(())
 }
 
 #[test]
@@ -243,7 +282,7 @@ fn vector_owner_and_deadlines_do_not_require_a_cached_image() -> std::io::Result
         let expected = {
             let guard = table.read();
             let bucket = guard.find(store.write_route(key).0, key).unwrap();
-            assert!(guard.capture_access(Some(bucket)).is_some());
+            assert!(guard.capture_access(Some(bucket), true).is_some());
             let vector = guard.resident_vector(bucket).unwrap();
             assert!(!vector.inner.image_was_materialized());
             let owner = size_of::<resident::Container>() + suffix;
@@ -1396,5 +1435,70 @@ fn expired_vector_edits_respect_paused_reclamation() -> std::io::Result<()> {
     store.set_expiry_pause(0);
     assert!(!db.vrem(key, b"a")?);
     assert!(table.read().find(hash, key).is_none());
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn scoped_vector_read_emits_inline_access_without_container_delta() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let db = crate::native::Native::new(&store);
+    let key = b"v";
+    db.vadd(key, b"a", &[1., 0.])?;
+    assert_eq!(store.key_memory(key).unwrap().frequency, 5);
+
+    // Read-only scoped VSIM emits inline TransactionEdit::Access (no Box<ContainerDelta>).
+    let mut emitted_access = false;
+    store.transaction_scope(|read| {
+        let entry = read.scope_entry(key);
+        let mut sets = crate::native::ScopedSets::new(|_| {});
+        assert!(sets.bind(key, entry, 0, 1));
+        let vec_db = sets.backend().unwrap().vector_backend().unwrap();
+        let hits = vec_db
+            .vec_vsearch(
+                key,
+                crate::native::VectorQuery::Element(b"a"),
+                &crate::native::VectorSearch::default(),
+            )?
+            .unwrap()
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| {
+            assert!(
+                matches!(edit, crate::TransactionEdit::Access(_)),
+                "expected inline Access edit, got {edit:?}"
+            );
+            emitted_access = true;
+            edits.push((key.to_vec(), edit));
+        })?;
+        Ok((edits, ()))
+    })?;
+    assert!(emitted_access);
+    assert_eq!(store.key_memory(key).unwrap().frequency, 6);
+
+    // Under NO-TOUCH, unchanged access emits no edit at all.
+    let mut emitted_any = false;
+    store.transaction_scope(|read| {
+        let _no_touch = crate::AccessNoTouch::enter();
+        let entry = read.scope_entry(key);
+        let mut sets = crate::native::ScopedSets::new(|_| {});
+        assert!(sets.bind(key, entry, 0, 1));
+        let vec_db = sets.backend().unwrap().vector_backend().unwrap();
+        let _ = vec_db.vec_vcard(key)?;
+        let mut edits = Vec::new();
+        sets.finish(|_, edit| {
+            emitted_any = true;
+            edits.push((key.to_vec(), edit));
+        })?;
+        Ok((edits, ()))
+    })?;
+    assert!(!emitted_any);
+    assert_eq!(store.key_memory(key).unwrap().frequency, 6);
     Ok(())
 }

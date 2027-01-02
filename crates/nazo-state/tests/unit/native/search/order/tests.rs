@@ -677,7 +677,7 @@ fn raw_document_is_not_a_search_projection() {
     assert!(projection::admitted(&raw).is_err());
     assert!(
         index
-            .parse_document(0, b"d:key", b"d:key", raw.into())
+            .parse_document(0, b"d:key", b"d:key", raw.into(), 0)
             .is_err()
     );
 }

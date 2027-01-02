@@ -15,7 +15,7 @@ pub(super) fn run(
     let key = a.get(1).unwrap_or(b"");
     match name {
         b"HMGET" if n >= 3 => {
-            let fields: Vec<_> = a.tail(2).collect();
+            let fields: smallvec::SmallVec<[_; 8]> = a.tail(2).collect();
             db.hread_fields(key, &fields, |values| {
                 count(out, b'*', values.len());
                 for v in values {
@@ -74,7 +74,7 @@ pub(super) fn run(
             bulk(out, Some(value.as_bytes()));
         }
         b"LPUSHX" | b"RPUSHX" if n >= 3 => {
-            let values: Vec<_> = a.tail(2).collect();
+            let values: smallvec::SmallVec<[_; 1]> = a.tail(2).collect();
             let length = db.lpush_exists(key, &values, name == b"LPUSHX")?;
             if length > 0 {
                 engine.list_pushed(key)
@@ -84,20 +84,19 @@ pub(super) fn run(
         b"LPOP" | b"RPOP" if n == 3 => {
             let limit = super::parse_limit(a.at(2))
                 .map_err(|_| invalid("ERR value is out of range, must be positive"))?;
-            if !engine.contains_key(key)? {
-                out.extend_from_slice(resp::nil_array(ver))
-            } else {
-                let values = db.lmpop_bounded(
-                    key,
-                    name == b"LPOP",
-                    limit,
-                    resp::MAX_BULK,
-                    resp::MAX_FRAME - 64,
-                )?;
+            if let Some(values) = db.lmpop_existing_bounded(
+                key,
+                name == b"LPOP",
+                limit,
+                resp::MAX_BULK,
+                resp::MAX_FRAME - 64,
+            )? {
                 count(out, b'*', values.len());
                 for v in values {
                     bulk(out, Some(&v));
                 }
+            } else {
+                out.extend_from_slice(resp::nil_array(ver));
             }
         }
         b"LSET" if n == 4 => {
@@ -149,27 +148,7 @@ pub(super) fn run(
                     return Err(invalid("ERR syntax error"));
                 }
             }
-            let values = db.lrange(key, 0, -1)?;
-            let mut found = Vec::new();
-            let mut skip = rank.unsigned_abs() - 1;
-            let indices: Box<dyn Iterator<Item = usize>> = if rank < 0 {
-                Box::new((0..values.len()).rev())
-            } else {
-                Box::new(0..values.len())
-            };
-            for i in indices.take(if maxlen == 0 { usize::MAX } else { maxlen }) {
-                if values[i] != a.at(2) {
-                    continue;
-                }
-                if skip > 0 {
-                    skip -= 1;
-                    continue;
-                }
-                found.push(i);
-                if limit.map_or(found.len() == 1, |n| n != 0 && found.len() >= n) {
-                    break;
-                }
-            }
+            let found = db.lpos(key, a.at(2), rank, limit, maxlen)?;
             if limit.is_some() {
                 count(out, b'*', found.len());
                 for i in found {

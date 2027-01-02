@@ -175,7 +175,7 @@ struct State {
     forgotten: BTreeMap<String, std::time::SystemTime>,
     importing: BTreeMap<u16, String>,
     migrating: BTreeMap<u16, String>,
-    owners: Vec<Option<String>>,
+    owners: Vec<Option<Arc<str>>>,
     unclaimed: BTreeSet<u16>,
     epoch: u64,
     voted_epoch: u64,
@@ -455,13 +455,16 @@ impl State {
         }
         let mut owners = vec![None; SLOT_COUNT];
         for n in self.nodes().filter(|n| n.master.is_none()) {
+            let id: Arc<str> = Arc::from(n.id.as_str());
             for (slot, owner) in owners.iter_mut().enumerate() {
                 if owns(n, slot as u16)
                     && owner
                         .as_ref()
-                        .is_none_or(|(epoch, id): &(u64, String)| (*epoch, id) < (n.epoch, &n.id))
+                        .is_none_or(|(epoch, previous): &(u64, Arc<str>)| {
+                            (*epoch, previous) < (n.epoch, &id)
+                        })
                 {
-                    *owner = Some((n.epoch, n.id.clone()));
+                    *owner = Some((n.epoch, Arc::clone(&id)));
                 }
             }
         }
@@ -481,8 +484,8 @@ impl State {
             node.slots.fill(0);
         }
         for (slot, id) in self.owners.iter().enumerate() {
-            if let Some(id) = id {
-                let owner = if id == &self.own.id {
+            if let Some(id) = id.as_deref() {
+                let owner = if id == self.own.id {
                     &mut self.own
                 } else {
                     self.nodes.get_mut(id).unwrap()
@@ -502,6 +505,7 @@ impl State {
             return false;
         }
         if node.master.is_none() {
+            let mut id = None;
             for slot in 0..SLOT_COUNT as u16 {
                 let index = usize::from(slot);
                 let byte = index / 8;
@@ -514,14 +518,16 @@ impl State {
                         && (self.unclaimed.contains(&slot)
                             || self.owner(slot).is_none_or(|old| old.epoch < node.epoch))
                     {
-                        if let Some(old) = self.owners[index].as_ref() {
-                            if old == &self.own.id {
+                        if let Some(old) = self.owners[index].as_deref() {
+                            if old == self.own.id {
                                 self.own.slots[byte] &= !mask;
                             } else if let Some(old) = self.nodes.get_mut(old) {
                                 old.slots[byte] &= !mask;
                             }
                         }
-                        self.owners[index] = Some(node.id.clone());
+                        self.owners[index] = Some(Arc::clone(
+                            id.get_or_insert_with(|| Arc::from(node.id.as_str())),
+                        ));
                         self.unclaimed.remove(&slot);
                     } else {
                         node.slots[byte] &= !mask;
@@ -543,7 +549,7 @@ impl State {
         self.nodes.insert(node.id.clone(), node);
         changed
     }
-    fn assign_slot(&mut self, slot: u16, id: &str) {
+    fn assign_slot(&mut self, slot: u16, id: Arc<str>) {
         let index = usize::from(slot);
         let byte = index / 8;
         let mask = 1 << (slot % 8);
@@ -551,18 +557,19 @@ impl State {
         for node in self.nodes.values_mut() {
             node.slots[byte] &= !mask;
         }
-        let node = if id == self.own.id {
+        let local = id.as_ref() == self.own.id;
+        let node = if local {
             &mut self.own
         } else {
-            self.nodes.get_mut(id).unwrap()
+            self.nodes.get_mut(id.as_ref()).unwrap()
         };
         node.slots[byte] |= mask;
-        self.owners[index] = Some(id.to_owned());
+        self.owners[index] = Some(id);
         self.unclaimed.remove(&slot);
         // Only closing an import on this primary can generate a new epoch.
         // Foreign nodes advertise their own epochs; a local NODE assignment
         // must never invent an epoch on their behalf.
-        if id == self.own.id && self.importing.remove(&slot).is_some() {
+        if local && self.importing.remove(&slot).is_some() {
             let latest = self.latest_epoch();
             if self.own.epoch == 0 || self.own.epoch != latest {
                 self.epoch = latest + 1;
@@ -576,8 +583,8 @@ impl State {
             .fold(self.epoch, u64::max)
     }
     fn owner(&self, slot: u16) -> Option<&Node> {
-        let id = self.owners.get(usize::from(slot))?.as_ref()?;
-        if id == &self.own.id {
+        let id = self.owners.get(usize::from(slot))?.as_deref()?;
+        if id == self.own.id {
             Some(&self.own)
         } else {
             self.nodes.get(id)
@@ -1429,19 +1436,24 @@ impl Cluster {
         }
         let target = target as u16;
         let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        if get && limit == 0 {
+            array(out, 0);
+            return Ok(());
+        }
         db.command_scope(|read| {
             let mut keys = Vec::new();
             let mut count = 0;
-            read.visit_stored_keys(&mut |physical| {
+            read.any_stored_key(&mut |physical| {
                 if let Some(key) = nazo_state::DatabaseId(0).logical_key(physical)
                     && slot(key) == target
                 {
-                    count += 1;
-                    if get && keys.len() < limit {
+                    if get {
                         keys.push(key.to_vec());
+                        return keys.len() == limit;
                     }
+                    count += 1;
                 }
-                Ok(())
+                false
             })?;
             if get {
                 array(out, keys.len());
@@ -1495,17 +1507,12 @@ impl Cluster {
                     state.importing.insert(target, id);
                 } else if kind.eq_ignore_ascii_case(b"NODE") {
                     let transferring = id != state.own.id && owns(&state.own, target);
-                    let mut occupied = false;
-                    if transferring || state.migrating.contains_key(&target) {
-                        read.visit_stored_keys(&mut |physical| {
-                            if !occupied
-                                && let Some(key) = nazo_state::DatabaseId(0).logical_key(physical)
-                            {
-                                occupied = slot(key) == target;
-                            }
-                            Ok(())
+                    let occupied = (transferring || state.migrating.contains_key(&target))
+                        && read.any_stored_key(&mut |physical| {
+                            nazo_state::DatabaseId(0)
+                                .logical_key(physical)
+                                .is_some_and(|key| slot(key) == target)
                         })?;
-                    }
                     if transferring && occupied {
                         fail(out, &format!("Can't assign hashslot {target} to a different node while I still hold keys for this hash slot."));
                         return Ok((Vec::new(), ()));
@@ -1513,7 +1520,7 @@ impl Cluster {
                     if !occupied {
                         state.migrating.remove(&target);
                     }
-                    state.assign_slot(target, &id);
+                    state.assign_slot(target, Arc::from(id.as_str()));
                 } else {
                     fail(out, "Invalid CLUSTER SETSLOT action or number of arguments. Try CLUSTER HELP");
                     return Ok((Vec::new(), ()));

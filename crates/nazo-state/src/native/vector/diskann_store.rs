@@ -476,17 +476,25 @@ const FLAT: u8 = 0;
 const LINKING: u8 = 1;
 const LINKED: u8 = 2;
 // Scan at most 4096 rows within the existing per-encoding byte budget.
-fn flat_limit(enc: Quantization, dim: usize) -> usize {
+pub(super) fn flat_limit(enc: Quantization, dim: usize) -> usize {
     ann::flat_limit(enc.bytes(dim), enc != Quantization::Float)
 }
 
-struct Q8Scale {
+pub(super) struct Q8Scale {
     range: f32,
     inv_norm: f32,
 }
 
 impl Q8Scale {
-    fn new(raw: &[u8], range: f32) -> Self {
+    pub(super) fn scores(&self, dot: f32, query_range: f32, dim: usize) -> (f32, f32) {
+        // Query norm is constant across the heap. A zero row has dot zero.
+        (
+            -dot * self.inv_norm,
+            q8_distance(dot, query_range, self.range, dim),
+        )
+    }
+
+    pub(super) fn new(raw: &[u8], range: f32) -> Self {
         Self {
             range,
             inv_norm: q8_dot(raw, raw).max(1.0).sqrt().recip(),
@@ -575,9 +583,7 @@ impl Flat {
                                 Some(bias) => packed_q8_dot(arch, &query.data, raw, bias),
                                 None => q8_dot(&query.data, raw),
                             };
-                            // Query norm is constant across the heap. A zero row has dot zero.
-                            let rank = -dot * scale.inv_norm;
-                            let dist = q8_distance(dot, query.range, scale.range, dim);
+                            let (rank, dist) = scale.scores(dot, query.range, dim);
                             visit(flat.ids[i], rank, dist, raw);
                         } else {
                             let row = Embedding {
@@ -1730,9 +1736,7 @@ impl NativeVector {
                 .then(|| self.flat.read());
             // Match DiskANN's Q8 cosine selection while all rows are flat.
             // Mixed scans must use one metric across both partitions.
-            let cosine = self.enc == Quantization::Q8
-                && !opt.truth
-                && opt.count < len
+            let cosine = opt.cosine_selection(self.enc, len)
                 && block.is_some()
                 && self.phase.load(AOrd::Relaxed) == FLAT;
             if let Some(flat) = block {
@@ -1783,13 +1787,7 @@ impl NativeVector {
                     consider(id, dist, dist);
                 });
             }
-            let mut res = if cosine {
-                let mut rows = heap.into_vec();
-                rows.sort_unstable_by(|a, b| a.dist.total_cmp(&b.dist));
-                rows
-            } else {
-                heap.into_sorted_vec()
-            };
+            let mut res = Candidate::finish(heap, cosine);
             if let Some(values) = tie_query {
                 rank_boundary(
                     &mut res,

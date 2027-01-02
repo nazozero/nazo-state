@@ -1,4 +1,4 @@
-import { busy, maxPending, methods, releasing, transfer, Watches } from "./wire.js";
+import { busy, maxPending, releasing, retryable, supported, transfer, Watches } from "./wire.js";
 
 // One named SharedWorker per database. The owner holds the only Wasm store.
 const clients = new Set();
@@ -116,7 +116,7 @@ async function execute(client, method, args) {
             return count;
         }
     }
-    if (!["set", "get", "delete"].includes(method) && !methods.includes(method))
+    if (!supported.has(method))
         throw Error("Unknown database operation");
     if (!writer) await attach(client);
     try {
@@ -128,7 +128,7 @@ async function execute(client, method, args) {
         if (writer) throw error;
         // The WAL may already contain the write. Ask affected observers to re-read.
         watches.published(method, args);
-        if (client.gone || !["get", "mget", "snapshot", "xlen", "xrange", "xread", "xpending_count"].includes(method))
+        if (client.gone || !retryable.has(method))
             throw error;
         await attach(client);
         return request(method, ...args);

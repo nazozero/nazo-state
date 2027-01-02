@@ -48,7 +48,7 @@ impl Backend for ByteStore {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.read_many_all(keys, read)
     }
     fn update_field_bytes<const N: usize>(
         &self,
@@ -72,7 +72,7 @@ impl Backend for ByteStore {
         Ok(self.ttl(key))
     }
     fn expire_bytes(&self, key: &[u8], at: Option<Instant>) -> io::Result<bool> {
-        self.expire(key, at)
+        self.expire_metadata::<true>(key, at, |_| true)
     }
     fn update_bytes<R, W: crate::OwnedBytes>(
         &self,
@@ -103,7 +103,7 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        self.read_many_dyn(keys, read)
+        self.read_many_all(keys, read)
     }
     fn update_field_bytes<const N: usize>(
         &self,
@@ -120,7 +120,7 @@ impl<const SYNC: bool> Backend for crate::PersistentStore<SYNC> {
         self.contains_key(key)
     }
     fn delete_bytes(&self, key: &[u8]) -> io::Result<bool> {
-        self.update(key, |entry| (Change::Delete, entry.is_some()))
+        self.delete_live(key)
     }
     fn ttl_bytes(&self, key: &[u8]) -> io::Result<Option<Option<Duration>>> {
         self.ttl(key)

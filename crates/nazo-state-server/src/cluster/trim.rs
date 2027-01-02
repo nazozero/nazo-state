@@ -26,28 +26,23 @@ impl Cluster {
                     }
                 }
             }
-            let mut removed = Vec::new();
+            let _peek = nazo_state::AccessNoTouch::enter();
+            let mut changes = Vec::new();
             read.visit_stored_keys(&mut |physical| {
                 if let Some(key) = DatabaseId(0).logical_key(physical) {
                     let slot = slot(key);
                     if selected[usize::from(slot)] && read.entry(physical).is_some() {
-                        removed.push(physical.to_vec());
+                        changes.push((physical.to_vec(), Change::Delete.into()));
                     }
                 }
                 Ok(())
             })?;
             #[cfg(feature = "search")]
-            let keys = removed.iter().map(Vec::as_slice).collect::<Vec<_>>();
-            let changes: Vec<_> = removed
-                .iter()
-                .map(|key| (key.clone(), Change::Delete.into()))
-                .collect();
-            #[cfg(feature = "search")]
             let changes = nazo_state::native::search::order::scope_changes(
                 read,
                 changes,
                 now,
-                &keys,
+                &[], // All edits are deletes. No live field projection is needed.
                 db.search_indexing_options(),
             )?;
             #[cfg(not(feature = "search"))]

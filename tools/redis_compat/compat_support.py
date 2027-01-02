@@ -23,6 +23,15 @@ def wire_array(*items):
     return ["*", list(items)]
 
 
+def record_replies(client, rows):
+    def row(label, *args, conn=client):
+        result = conn.request(*args)
+        rows.append((label, result))
+        return result
+
+    return row
+
+
 def compare_modes(description, reference, server, exercise, *, language_differences=None):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', required=True)
@@ -97,7 +106,7 @@ def module_parser(description=None, *, server_type=Path, require_nazo=False):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--redis-server', type=server_type, required=True)
     parser.add_argument('--modules', type=Path, required=True)
-    parser.add_argument('--nazo-server', type=server_type, required=require_nazo)
+    parser.add_argument('--nazo-server', '--candidate', type=server_type, required=require_nazo)
     parser.add_argument('--output', type=Path, required=True)
     return parser
 

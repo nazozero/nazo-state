@@ -5,7 +5,7 @@ use crate::{DuplicateKey, EntryRef, TransactionEdit};
 use std::io;
 
 type ScopeCallback<'a> =
-    dyn FnMut(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, ())> + 'a;
+    dyn FnMut(&dyn TransactionRead) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> + 'a;
 type ScopeCommit<'a> =
     dyn FnMut(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()> + 'a;
 
@@ -34,6 +34,11 @@ pub trait TransactionRead {
     /// Empty predecessor for a missing peer of a multi-set operation.
     /// Implementations without overlay support use their normal byte path.
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
+        None
+    }
+    /// Empty predecessor for a vector set created in this scope.
+    #[cfg(feature = "vector")]
+    fn vacant_vector(&self) -> Option<super::ScopeEntry<'_>> {
         None
     }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
@@ -81,6 +86,16 @@ pub trait TransactionRead {
             Ok(())
         })
     }
+    /// Test physically retained keys, including expired rows. The predicate
+    /// stops at its first match and must not re-enter the store.
+    fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> io::Result<bool> {
+        let mut found = false;
+        self.visit_stored_keys(&mut |key| {
+            found = found || predicate(key);
+            Ok(())
+        })?;
+        Ok(found)
+    }
     /// Borrow every retained key, including expired rows awaiting reclamation.
     /// This cold metadata view neither reads values nor observes an expiration.
     fn visit_stored_keys(&self, visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>)
@@ -109,6 +124,17 @@ fn slot(ids: &[usize], id: usize) -> usize {
     }
 }
 impl Locked<'_> {
+    fn bucket_entry<'a>(
+        &self,
+        table: &'a Table,
+        bucket: super::table::Bucket,
+    ) -> Option<EntryRef<'a, [u8]>> {
+        if self.physical {
+            Some(table.physical_entry(bucket))
+        } else {
+            table.entry(bucket, clock::fixed(&self.at))
+        }
+    }
     fn table(&self, id: usize) -> &Table {
         self.tables[slot(self.subset, id)]
     }
@@ -140,6 +166,10 @@ impl TransactionRead for Locked<'_> {
             .collect()
         });
     }
+    #[cfg(feature = "vector")]
+    fn vacant_vector(&self) -> Option<super::ScopeEntry<'_>> {
+        Some(self.store.vacant_vector())
+    }
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
         Some(super::ScopeEntry::Set {
             base: self
@@ -153,62 +183,57 @@ impl TransactionRead for Locked<'_> {
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         let (hash, id) = self.store.write_route(key);
         let t = self.table(id);
-        if let Some(b) = t.find(hash, key)
-            && let Some(row) = t.scope_set(
-                b,
-                self.store,
-                self.peers.get().and_then(|m| m.get(key)).map(Box::as_ref),
-            )
-        {
+        let Some(b) = t.find(hash, key) else {
+            return super::ScopeEntry::Bytes(None);
+        };
+        if let Some(row) = t.scope_set(
+            b,
+            self.store,
+            self.peers.get().and_then(|m| m.get(key)).map(Box::as_ref),
+        ) {
             if !self.physical && row.deadline().is_some_and(|at| at <= self.at) {
                 return super::ScopeEntry::Bytes(None);
             }
             return row;
         }
-        super::ScopeEntry::Bytes(self.entry(key))
+        super::ScopeEntry::Bytes(self.bucket_entry(t, b))
     }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         let (hash, shard) = self.store.write_route(key);
         let t = self.table(shard);
-        if let Some(b) = t.find(hash, key)
-            && let Some(s) = t.resident(b)
+        let Some(b) = t.find(hash, key) else {
+            return crate::native::SetView::Bytes(None);
+        };
+        if let Some(s) = t.resident(b)
             && !s.has_terms()
         {
             if !self.physical {
-                if t.deadline(hash, key)
-                    .flatten()
-                    .is_some_and(|at| at <= self.at)
-                {
+                if t.bucket_deadline(b).is_some_and(|at| at <= self.at) {
                     return crate::native::SetView::Bytes(None);
                 }
-                t.observe_set(b);
+                t.observe_bucket(b);
             }
             return crate::native::SetView::Resident(s);
         }
-        crate::native::SetView::Bytes(self.entry(key).map(|e| e.value))
+        crate::native::SetView::Bytes(self.bucket_entry(t, b).map(|e| e.value))
     }
 
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
-        let (hash, shard) = self.store.write_route(key);
-        if self.physical {
-            let table = self.table(shard);
-            return table
-                .find(hash, key)
-                .map(|bucket| table.physical_entry(bucket));
-        }
-        self.table(shard)
-            .locate(hash, key, clock::fixed(&self.at))
-            .and_then(|(_, entry)| entry)
+        self.observed_entry(key).0
     }
 
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
+        let (hash, shard) = self.store.write_route(key);
+        let table = self.table(shard);
         if self.physical {
             // A replaying master's physical predecessors remain valid until
             // its explicit deletion. They must not trigger local reclamation.
-            return (self.entry(key), false);
+            let entry = table
+                .find(hash, key)
+                .map(|bucket| table.physical_entry(bucket));
+            return (entry, false);
         }
-        let (hash, shard) = self.store.write_route(key);
-        match self.table(shard).locate(hash, key, clock::fixed(&self.at)) {
+        match table.locate(hash, key, clock::fixed(&self.at)) {
             Some((_, entry)) => (entry, entry.is_none()),
             None => (None, false),
         }
@@ -223,6 +248,13 @@ impl TransactionRead for Locked<'_> {
         self.at
     }
 
+    fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> io::Result<bool> {
+        Ok(self
+            .tables
+            .iter()
+            .any(|table| table.any_stored_key(predicate)))
+    }
+
     fn visit_stored_keys(
         &self,
         visitor: &mut dyn FnMut(&[u8]) -> io::Result<()>,
@@ -234,18 +266,9 @@ impl TransactionRead for Locked<'_> {
     }
 
     fn visit(&self, visitor: &mut TransactionVisitor<'_>) -> io::Result<()> {
+        let at = (!self.physical).then_some(self.at);
         for table in self.tables {
-            table.visit_payloads(|key, _, expires_at, _| {
-                if self.physical || expires_at.is_none_or(|at| at > self.at) {
-                    let hash = self.store.write_route(key).0;
-                    let row = table
-                        .find(hash, key)
-                        .map(|bucket| table.physical_entry(bucket))
-                        .expect("visited row remains guarded");
-                    visitor(key, row)?;
-                }
-                Ok(())
-            })?;
+            table.visit_entries(at, visitor)?;
         }
         Ok(())
     }
@@ -261,6 +284,7 @@ impl TransactionEdit {
     ) -> Option<EntryRef<'a, [u8]>> {
         match self {
             Self::ContainerDelta(_)
+            | Self::Access(_)
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
@@ -294,7 +318,7 @@ impl ByteStore {
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        self.transaction_scope_after(run, |_, _| Ok(()), published)
+        self.transaction_scope_mode_after(false, run, |_, _| Ok(()), published)
     }
 
     /// Replay an authoritative transaction against physical predecessors,
@@ -309,7 +333,7 @@ impl ByteStore {
         self.transaction_scope_mode_after(true, run, |_, _| Ok(()), published)
     }
 
-    #[inline]
+    #[cfg(test)]
     pub(crate) fn transaction_scope_after<R>(
         &self,
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
@@ -340,7 +364,6 @@ impl ByteStore {
         mut on_apply_error: impl FnMut(&io::Error),
         published: impl FnOnce(),
     ) -> io::Result<R> {
-        let _reclaim = super::access::ReclaimOnExit(self);
         let mut result = None;
         let mut run = Some(run);
         let mut commit = Some(commit);
@@ -348,7 +371,7 @@ impl ByteStore {
         let mut edit = |read: &dyn TransactionRead| {
             let (edits, value) = run.take().unwrap()(read)?;
             result = Some(value);
-            Ok((edits, ()))
+            Ok(edits)
         };
         let mut commit = |read: &dyn TransactionRead, edits: &[(Vec<u8>, TransactionEdit)]| {
             commit.take().unwrap()(read, edits)
@@ -366,7 +389,7 @@ impl ByteStore {
     }
 
     #[inline(never)]
-    fn transaction_scope_core(
+    pub(crate) fn transaction_scope_core(
         &self,
         physical: bool,
         subset: &[usize],
@@ -375,6 +398,7 @@ impl ByteStore {
         on_apply_error: &mut dyn FnMut(&io::Error),
         published: &mut dyn FnMut(),
     ) -> io::Result<()> {
+        let _reclaim = super::access::ReclaimOnExit(self);
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
@@ -398,7 +422,7 @@ impl ByteStore {
             physical,
         };
         let _ = pending.insert(run(&read)?);
-        let (edits, _) = pending.as_ref().unwrap();
+        let edits = pending.as_ref().unwrap();
         let mut ordered: Vec<_> = edits.iter().map(|(key, _)| key.as_slice()).collect();
         ordered.sort_unstable();
         if ordered.windows(2).any(|pair| pair[0] == pair[1]) {
@@ -406,6 +430,10 @@ impl ByteStore {
         }
         let mut protection = Vec::with_capacity(edits.len());
         for (key, edit) in edits {
+            if matches!(edit, TransactionEdit::Access(_)) {
+                protection.push(false);
+                continue;
+            }
             if let TransactionEdit::ContainerDelta(delta) = edit {
                 // A Set never enters the document index. A matching Hash
                 // must have staged its secondary records in this same scope.
@@ -426,7 +454,7 @@ impl ByteStore {
             protection.push(row.is_some_and(|row| row.no_evict));
         }
         commit(&read, edits)?;
-        let edits = std::mem::take(&mut pending.as_mut().unwrap().0);
+        let edits = pending.take().unwrap();
         drop(read);
         drop(views);
         let mut retired = Vec::new();
@@ -437,8 +465,10 @@ impl ByteStore {
             // Reuse a validated directory on first access. Never install a
             // speculative base on failure, deletion or a byte replacement.
             let mut temp = None;
-            if matches!(edit, TransactionEdit::ContainerDelta(_))
-                && let Some(map) = peers.get_mut()
+            if matches!(
+                edit,
+                TransactionEdit::ContainerDelta(_) | TransactionEdit::Access(_)
+            ) && let Some(map) = peers.get_mut()
             {
                 if map.get(&key).is_some_and(|slot| match &**slot {
                     Container::Set(s) => s.should_promote(),
@@ -456,7 +486,7 @@ impl ByteStore {
                     }
                 }
             }
-            if !self.prepare_compact_edit(table, bucket, &key, temp, &mut edit) {
+            if !self.prepare_container_edit(table, bucket, &key, temp, &mut edit) {
                 continue;
             }
             if let Some(value) = self

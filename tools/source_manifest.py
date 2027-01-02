@@ -20,6 +20,10 @@ def inputs(output):
         ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
     )
     paths = sorted(set(p.decode() for p in raw.split(b"\0") if p))
+    # Read the Git mode even on hosts without a POSIX executable bit.
+    staged = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "--stage"])
+    executable = {row.split(b"\t", 1)[1].decode() for row in staged.split(b"\0")
+                  if row.startswith(b"100755 ")}
     entries = {}
     for rel in paths:
         p = ROOT / rel
@@ -30,6 +34,8 @@ def inputs(output):
         if not p.is_file():
             continue
         entries[rel] = {"sha256": digest(p), "bytes": p.stat().st_size}
+        if rel in executable:
+            entries[rel]["executable"] = True
     return entries
 
 

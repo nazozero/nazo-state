@@ -281,6 +281,45 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
 }
 
 #[test]
+fn pipelined_writes_resume_after_an_input_gap_and_recover_in_order() {
+    for mode in ["always", "everysec"] {
+        let dir = data_directory();
+        let server = Server::start(&dir.0, mode);
+        let mut other = server.connect();
+        let mut writer = server.connect();
+        writer.set_nodelay(true).unwrap();
+        okay(&mut other, &[b"SET", b"seq", b"0"]);
+
+        // Leave a write outstanding while sending the next one. At the end
+        // only a partial request is readable when the last reply is due.
+        let mut increment = Vec::new();
+        request(&mut increment, &[b"INCR", b"seq"]);
+        let (prefix, suffix) = increment.split_at(increment.len() - 1);
+        writer.write_all(&increment).unwrap();
+        for i in 1..=64 {
+            writer
+                .write_all(if i == 64 { prefix } else { &increment })
+                .unwrap();
+            let expected = format!(":{i}\r\n");
+            let mut reply = vec![0; expected.len()];
+            writer.read_exact(&mut reply).unwrap();
+            assert_eq!(reply, expected.as_bytes());
+        }
+        // No new WAL completion can rescue a missing read registration.
+        writer.write_all(suffix).unwrap();
+        let mut reply = [0; 5];
+        writer.read_exact(&mut reply).unwrap();
+        assert_eq!(&reply, b":65\r\n");
+        assert_eq!(get(&mut writer, b"seq"), b"65");
+        okay(&mut other, &[b"NZSYNC"]);
+        drop(server);
+
+        let reopened = Server::start(&dir.0, mode);
+        assert_eq!(get(&mut reopened.connect(), b"seq"), b"65");
+    }
+}
+
+#[test]
 fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
     for mode in ["always", "no"] {
         let directory = data_directory();

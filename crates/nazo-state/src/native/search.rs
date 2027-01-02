@@ -348,7 +348,8 @@ impl Schema {
             .find(|(_, field)| field.name == name)
     }
 
-    fn resolve<'a>(&'a self, name: &'a [u8]) -> (&'a [u8], Option<&'a Field>) {
+    /// Resolve a declared alias or use the supplied source name directly.
+    pub fn resolve<'a>(&'a self, name: &'a [u8]) -> (&'a [u8], Option<&'a Field>) {
         match self.field(name) {
             Some((_, field)) => (&field.source, Some(field)),
             None => (name, None),
@@ -948,6 +949,17 @@ pub fn document_fields(
     raw: &[u8],
     now: u64,
 ) -> io::Result<Option<DocumentFields>> {
+    document_fields_where(kind, raw, now, |_| true)
+}
+
+/// Copy only selected hash fields. An empty projection of a live document
+/// remains distinguishable from a missing or fully expired document.
+pub fn document_fields_where(
+    kind: DocumentKind,
+    raw: &[u8],
+    now: u64,
+    keep: impl Fn(&[u8]) -> bool,
+) -> io::Result<Option<DocumentFields>> {
     if DocumentKind::physical(raw) != Some(kind) {
         return Ok(None);
     }
@@ -958,11 +970,13 @@ pub fn document_fields(
         }
         DocumentKind::Hash => {
             let mut fields = Vec::new();
-            super::visit_hash_fields(raw, now, |name, value, _| {
-                fields.push((name.to_vec(), value.to_vec()));
+            let live = super::visit_hash_fields(raw, now, |name, value, _| {
+                if keep(name) {
+                    fields.push((name.to_vec(), value.to_vec()));
+                }
                 Ok(())
             })?;
-            Ok((!fields.is_empty()).then_some(DocumentFields::Hash(fields)))
+            Ok((live != 0).then_some(DocumentFields::Hash(fields)))
         }
     }
 }
@@ -1537,11 +1551,11 @@ impl SearchIndex {
         source: &[u8],
         name: &[u8],
         raw: Arc<[u8]>,
+        now: u64,
     ) -> io::Result<(Option<ParsedDocument>, Vec<statistics::Rejection>)> {
         if raw.len() > projection::MAX_BYTES {
             return Err(invalid("ERR document exceeds search index limit"));
         }
-        let now = wall_millis();
         let mut doc = Document {
             extras: None,
             bytes: size_of::<Document>() + raw.len() * 2 + source.len() + 2 * size_of::<usize>(),
@@ -1897,6 +1911,17 @@ impl SearchIndex {
         cache: Option<&order::Cache>,
         snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
     ) -> io::Result<()> {
+        self.refresh_at(cache, wall_millis(), snapshot)
+    }
+
+    /// Refresh at the observation time (Unix milliseconds) of the source snapshot.
+    /// A staged command must keep this fixed even when a query runs for a long time.
+    pub fn refresh_at(
+        &mut self,
+        cache: Option<&order::Cache>,
+        now: u64,
+        snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
+    ) -> io::Result<()> {
         if let Some(cache) = cache
             && !self.data.memory.belongs_to(cache)
         {
@@ -1920,7 +1945,6 @@ impl SearchIndex {
             live: Option<(usize, Option<u64>)>,
             posting: Option<Pending>,
         }
-        let now = wall_millis();
         let mut rows = hashbrown::HashMap::<Vec<u8>, Capture, ahash::RandomState>::default();
         let mut shards = BTreeSet::new();
         // Shards arrive out of order, but we apply postings in sequence order.
@@ -2183,26 +2207,31 @@ impl SearchIndex {
                 }
                 let started = Instant::now();
                 let mut rejected = false;
-                let parsed =
-                    match self.parse_document(change.shard, &source, display, Arc::clone(&raw)) {
-                        Ok((parsed, warnings)) => {
-                            for warning in warnings {
-                                self.counters.reject(display, warning);
-                            }
-                            parsed
+                let parsed = match self.parse_document(
+                    change.shard,
+                    &source,
+                    display,
+                    Arc::clone(&raw),
+                    now,
+                ) {
+                    Ok((parsed, warnings)) => {
+                        for warning in warnings {
+                            self.counters.reject(display, warning);
                         }
-                        Err(error) if statistics::rejection(&error) => {
-                            let error = *error
-                                .into_inner()
-                                .unwrap()
-                                .downcast::<statistics::Rejection>()
-                                .unwrap();
-                            self.counters.reject(display, error);
-                            rejected = true;
-                            None
-                        }
-                        Err(error) => return Err(error),
-                    };
+                        parsed
+                    }
+                    Err(error) if statistics::rejection(&error) => {
+                        let error = *error
+                            .into_inner()
+                            .unwrap()
+                            .downcast::<statistics::Rejection>()
+                            .unwrap();
+                        self.counters.reject(display, error);
+                        rejected = true;
+                        None
+                    }
+                    Err(error) => return Err(error),
+                };
                 self.remove(&source)?;
                 if let Some(ParsedDocument { mut doc, vectors }) = parsed {
                     #[cfg(any(target_pointer_width = "32", target_family = "wasm"))]
@@ -2711,22 +2740,31 @@ impl SearchIndex {
             } else {
                 0..usize::MAX
             };
-            let mut docs = if let Some(names) = &plan.hits {
-                names
+            if let Some(selection::Names::Posting(posting, ..)) = &plan.hits {
+                matches.reserve(page.end.min(posting.len()).saturating_sub(page.start));
+                for (ordinal, (name, doc)) in posting
                     .iter()
                     .take(page.end)
                     .skip(page.start)
-                    .filter_map(|name| self.data.docs.get_key_value(name))
-                    .collect::<Vec<_>>()
+                    .filter_map(|(_, key)| self.data.docs.get_key_value(key.as_ref()))
+                    .enumerate()
+                {
+                    matches.push(hit(ordinal, name, doc, None)?);
+                }
             } else {
-                self.data.docs.iter().collect::<Vec<_>>()
-            };
-            matches.reserve(docs.len());
-            if !ordered {
+                let mut docs = if let Some(names) = &plan.hits {
+                    names
+                        .iter()
+                        .filter_map(|name| self.data.docs.get_key_value(name))
+                        .collect::<Vec<_>>()
+                } else {
+                    self.data.docs.iter().collect::<Vec<_>>()
+                };
+                matches.reserve(docs.len());
                 docs.sort_unstable_by(|(ka, a), (kb, b)| a.order.cmp(&b.order).then(ka.cmp(kb)));
-            }
-            for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
-                matches.push(hit(ordinal, name, doc, None)?);
+                for (ordinal, (name, doc)) in docs.into_iter().enumerate() {
+                    matches.push(hit(ordinal, name, doc, None)?);
+                }
             }
         }
         options.check_deadline()?;

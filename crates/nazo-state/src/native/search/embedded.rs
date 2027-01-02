@@ -14,10 +14,10 @@ pub struct Indexes(BTreeMap<Vec<u8>, SearchIndex>);
 
 fn edit_catalog<R>(
     db: &impl NativeBackend,
-    edit: impl FnOnce(&mut order::Catalog) -> io::Result<R>,
+    edit: impl FnOnce(&mut order::Stored) -> io::Result<R>,
 ) -> io::Result<R> {
     db.native_search_scope(|read| {
-        let mut image = order::Catalog::decode(read.entry(order::CATALOG).map(|row| row.value))?;
+        let mut image = order::Stored::decode(read.entry(order::CATALOG).map(|row| row.value))?;
         let result = edit(&mut image)?;
         let raw = if image.0.is_empty() && image.1.is_empty() && image.2.is_empty() {
             None
@@ -129,7 +129,7 @@ impl Indexes {
     }
 
     pub fn list(db: &impl NativeBackend) -> io::Result<Vec<Vec<u8>>> {
-        let names = db.native_read(order::CATALOG, order::Catalog::decode)??.0;
+        let names = db.native_read(order::CATALOG, order::Stored::decode)??.0;
         Ok(names.into_iter().map(|(name, _)| name).collect())
     }
 
@@ -145,7 +145,7 @@ impl Indexes {
     ) -> io::Result<(usize, Vec<SearchMatch<'_>>)> {
         if !self.0.contains_key(name) {
             let (_, schema) = db
-                .native_read(order::CATALOG, order::Catalog::decode)??
+                .native_read(order::CATALOG, order::Stored::decode)??
                 .0
                 .into_iter()
                 .find(|(n, _)| n == name)

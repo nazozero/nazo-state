@@ -144,9 +144,10 @@ impl Session {
                 }
                 if cmd.touches_storage() {
                     let Some(guard) = waiters.deferred.independent(db, *db_id, cmd, args) else {
-                        self.wait = Some(Box::new(super::Blocked::DeferredBarrier(
-                            waiters.deferred.since(revision),
-                        )));
+                        self.wait = Some(
+                            super::Blocked::DeferredBarrier(waiters.deferred.since(revision))
+                                .into_wait(),
+                        );
                         return Ok(false);
                     };
                     _guard = guard;
@@ -211,51 +212,46 @@ impl Session {
         let stats = &waiters.clients.diagnostics;
         let obs_flags = stats.obs_flags();
         let cpu_start = ctx.turn_cpu;
-        let count = if ctx.tsc_ready {
-            let t0 = clock::read_tsc();
-            let count = db.put_many_borrowed_prefix(pairs)?;
-            if count != 0 {
-                let delta = clock::elapsed_ticks(t0, clock::read_tsc());
-                out.reserve(count * 5);
-                for _ in 0..count {
-                    out.extend_from_slice(crate::resp::OK);
-                }
-                if let Some(fresh) = stats.record_fast_batch_ticks(
+        enum Start {
+            Ticks(u64),
+            Time(std::time::Instant),
+        }
+        let start = if ctx.tsc_ready {
+            Start::Ticks(clock::read_tsc())
+        } else {
+            Start::Time(std::time::Instant::now())
+        };
+        let count = db.put_many_borrowed_prefix(pairs)?;
+        if count != 0 {
+            let pairs = &pairs[..count];
+            let fresh = match start {
+                Start::Ticks(t0) => stats.record_fast_batch_ticks(
                     cmd,
-                    &pairs[..count],
-                    delta,
+                    pairs,
+                    clock::elapsed_ticks(t0, clock::read_tsc()),
                     obs_flags,
                     ctx.ticks_2us,
                     &self.record,
                     cpu_start,
                     ctx.shard,
-                ) {
-                    ctx.turn_cpu = Some(fresh);
-                }
-            }
-            count
-        } else {
-            let t0 = std::time::Instant::now();
-            let count = db.put_many_borrowed_prefix(pairs)?;
-            if count != 0 {
-                let nanos = t0.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
-                out.reserve(count * 5);
-                for _ in 0..count {
-                    out.extend_from_slice(crate::resp::OK);
-                }
-                if let Some(fresh) = stats.record_fast_batch_nanos(
+                ),
+                Start::Time(t0) => stats.record_fast_batch_nanos(
                     cmd,
-                    &pairs[..count],
-                    nanos,
+                    pairs,
+                    t0.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64,
                     &self.record,
                     cpu_start,
                     ctx.shard,
-                ) {
-                    ctx.turn_cpu = Some(fresh);
-                }
+                ),
+            };
+            if fresh.is_some() {
+                ctx.turn_cpu = fresh;
             }
-            count
-        };
+            out.reserve(count * crate::resp::OK.len());
+            for _ in pairs {
+                out.extend_from_slice(crate::resp::OK);
+            }
+        }
         drop(admission);
         Ok(count)
     }
@@ -679,20 +675,19 @@ fn execute_scoped<const IS_TCP: bool, E: Engine>(
     embedded_sec: Option<u32>,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, crate::resp_codec::RespVersion) -> usize,
 ) -> io::Result<usize> {
+    // Pass arguments once, even when the tracking scope also inspects them.
+    let execute = |args| engine::execute_core_reply(named, cmd, args, out, version, emit);
     if !cmd.touches_storage() && matches!(tracking, InlineTracking::Off) {
-        return engine::execute_core_reply(named, cmd, args, out, version, emit);
+        return execute(args);
     }
     let _clock = cmd
         .needs_command_clock(args.len())
         .then(crate::command_clock::CommandClock::enter);
     let _access = enter_access::<IS_TCP>(record, embedded_sec);
-    // Only capture the command arguments when tracking needs them.
     if matches!(tracking, InlineTracking::Off) {
-        return engine::execute_core_reply(named, cmd, args, out, version, emit);
+        return execute(args);
     }
-    with_tracking::<E, _>(waiters, record, args, tracking, || {
-        engine::execute_core_reply(named, cmd, args, out, version, emit)
-    })
+    with_tracking::<E, _>(waiters, record, args, tracking, execute)
 }
 
 #[inline(always)]
@@ -713,17 +708,17 @@ fn enter_access<const IS_TCP: bool>(
 }
 
 #[cold]
-fn with_tracking<E: Engine, T>(
+fn with_tracking<'a, E: Engine, T>(
     waiters: &Waiters,
     record: &std::sync::Arc<crate::client::Record>,
-    args: Args<'_>,
+    args: Args<'a>,
     tracking: InlineTracking,
-    execute: impl FnOnce() -> io::Result<T>,
+    execute: impl FnOnce(Args<'a>) -> io::Result<T>,
 ) -> io::Result<T> {
     let _scope = waiters.tracking.enter(record, false);
     let read = matches!(tracking, InlineTracking::Client)
         .then(|| crate::client::tracking::read(args, E::STAGED));
-    let result = execute();
+    let result = execute(args);
     if let Some(read) = read {
         read.finish(result.is_ok());
         record.complete_tracking(TrackingCompletion::ORDINARY);
@@ -746,12 +741,11 @@ fn execute_native_scoped<const IS_TCP: bool, E: Engine>(
 ) -> io::Result<()> {
     let _clock = crate::command_clock::CommandClock::enter();
     let _access = enter_access::<IS_TCP>(record, embedded_sec);
+    let mut execute = |args| engine::execute_native_unified(named, name, args, out, version, emit);
     if matches!(tracking, InlineTracking::Off) {
-        return engine::execute_native_unified(named, name, args, out, version, emit);
+        return execute(args);
     }
-    with_tracking::<E, _>(waiters, record, args, tracking, || {
-        engine::execute_native_unified(named, name, args, out, version, emit)
-    })
+    with_tracking::<E, _>(waiters, record, args, tracking, execute)
 }
 
 impl<'a> UnifiedCtx<'a> {

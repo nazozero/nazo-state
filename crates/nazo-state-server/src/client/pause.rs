@@ -467,7 +467,7 @@ impl Registry {
         self.pause.failover.store(generation, Ordering::SeqCst);
     }
     #[cfg(feature = "replication")]
-    pub(crate) fn failover_cancel(&self, generation: u64) {
+    fn clear_failover(&self, generation: u64) -> bool {
         if self
             .pause
             .failover
@@ -476,7 +476,14 @@ impl Registry {
         {
             self.pause
                 .set_mode(crate::modes::FAILOVER, false, Ordering::Release);
+            true
+        } else {
+            false
         }
+    }
+    #[cfg(feature = "replication")]
+    pub(crate) fn failover_cancel(&self, generation: u64) {
+        self.clear_failover(generation);
         self.wake_waiting();
     }
     #[cfg(feature = "replication")]
@@ -492,14 +499,7 @@ impl Registry {
     #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
         let _control = self.pause.control.lock().unwrap();
-        if self
-            .pause
-            .failover
-            .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
-            .is_ok()
-        {
-            self.pause
-                .set_mode(crate::modes::FAILOVER, false, Ordering::Release);
+        if self.clear_failover(generation) {
             db.set_expiry_pause(self.pause.expiry_deadline(None));
             self.wake_waiting();
         }
@@ -550,7 +550,7 @@ impl Registry {
     }
     pub(crate) fn wake_waiting(&self) {
         for client in self.live() {
-            if client.waiting.load(Ordering::Acquire) {
+            if client.waiting() {
                 client.wake();
             }
         }

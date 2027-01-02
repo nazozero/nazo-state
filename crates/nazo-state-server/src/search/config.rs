@@ -16,6 +16,19 @@ pub(crate) enum TimeoutPolicy {
     Fail,
 }
 impl TimeoutPolicy {
+    // Both partial-result modes share the local query policy. Preserve the
+    // configured spelling for GET and keep storage failures separate.
+    pub(super) fn exhausted(self) -> io::Result<()> {
+        match self {
+            Self::Return | Self::ReturnStrict => Ok(()),
+            Self::Fail => Err(invalid("SEARCH_TIMEOUT Timeout limit was reached")),
+        }
+    }
+    fn parse(raw: &[u8]) -> Option<Self> {
+        [Self::Return, Self::ReturnStrict, Self::Fail]
+            .into_iter()
+            .find(|option| raw.eq_ignore_ascii_case(option.bytes()))
+    }
     fn bytes(self) -> &'static [u8] {
         match self {
             Self::Return => b"return",
@@ -164,16 +177,13 @@ impl Settings {
             .find(|(candidate, _)| candidate.eq_ignore_ascii_case(name))?;
         Some((|| {
             if legacy == b"ON_TIMEOUT" {
-                if ![b"return".as_slice(), b"fail", b"return-strict"]
-                    .iter()
-                    .any(|option| value.eq_ignore_ascii_case(option))
-                {
-                    return Err(
-                        "argument(s) must be one of the following: return, fail, return-strict"
-                            .to_owned(),
-                    );
-                }
-            } else if legacy != b"DEFAULT_SCORER" {
+                self.on_timeout = TimeoutPolicy::parse(value).ok_or_else(|| {
+                    "argument(s) must be one of the following: return, fail, return-strict"
+                        .to_owned()
+                })?;
+                return Ok(());
+            }
+            let number = if legacy != b"DEFAULT_SCORER" {
                 use nazo_state::Codec;
                 let number = nazo_state::DecimalI64::decode(value)
                     .map_err(|_| "argument couldn't be parsed into an integer".to_owned())?;
@@ -196,8 +206,11 @@ impl Settings {
                         .map_err(|_| "argument couldn't be parsed into an integer".to_owned())?;
                     return Ok(());
                 }
-            }
-            self.set(legacy, value).map_err(|error| {
+                Some(number)
+            } else {
+                None
+            };
+            self.apply(legacy, value, number).map_err(|error| {
                 let message = error.to_string();
                 message
                     .split_once(' ')
@@ -205,6 +218,19 @@ impl Settings {
             })
         })())
     }
+    pub(super) fn deadline(
+        self,
+        start: std::time::Instant,
+        requested: Option<u64>,
+    ) -> Option<std::time::Instant> {
+        let timeout = requested.unwrap_or(self.timeout);
+        if timeout == 0 {
+            None
+        } else {
+            start.checked_add(std::time::Duration::from_millis(timeout))
+        }
+    }
+
     pub(super) fn query(self, dialect: Option<u8>) -> QueryOptions {
         QueryOptions {
             scorer: self.scorer.base,
@@ -234,21 +260,19 @@ impl Settings {
         Ok(())
     }
     pub(crate) fn set(&mut self, name: &[u8], raw: &[u8]) -> io::Result<()> {
-        match name.to_ascii_uppercase().as_slice() {
-            b"TIMEOUT" => self.timeout = integer(raw, 0)? as u64,
+        self.apply(&name.to_ascii_uppercase(), raw, None)
+    }
+
+    fn apply(&mut self, name: &[u8], raw: &[u8], number: Option<i64>) -> io::Result<()> {
+        let parse = |min| number.map_or_else(|| integer(raw, min), Ok);
+        match name {
+            b"TIMEOUT" => self.timeout = parse(0)? as u64,
             b"ON_TIMEOUT" => {
-                self.on_timeout = if raw.eq_ignore_ascii_case(b"return") {
-                    TimeoutPolicy::Return
-                } else if raw.eq_ignore_ascii_case(b"return-strict") {
-                    TimeoutPolicy::ReturnStrict
-                } else if raw.eq_ignore_ascii_case(b"fail") {
-                    TimeoutPolicy::Fail
-                } else {
-                    return Err(invalid("SEARCH_VALUE_BAD Invalid ON_TIMEOUT value"));
-                };
+                self.on_timeout = TimeoutPolicy::parse(raw)
+                    .ok_or_else(|| invalid("SEARCH_VALUE_BAD Invalid ON_TIMEOUT value"))?;
             }
             b"DEFAULT_DIALECT" => {
-                let value = integer(raw, 1)?;
+                let value = parse(1)?;
                 if value > 4 {
                     return Err(invalid(
                         "SEARCH_VALUE_BAD Default dialect version cannot be higher than 4",
@@ -263,7 +287,7 @@ impl Settings {
                     .ok_or_else(|| invalid("SEARCH_VALUE_BAD Invalid default scorer value"))?;
             }
             b"MAXSEARCHRESULTS" | b"MAXAGGREGATERESULTS" => {
-                let number = integer(raw, i64::MIN)?;
+                let number = parse(i64::MIN)?;
                 let value = if number < 0 {
                     UNLIMITED
                 } else {
@@ -276,7 +300,7 @@ impl Settings {
                 }
             }
             b"MAX_AGGREGATE_GROUPS" => {
-                let value = integer(raw, 1)?;
+                let value = parse(1)?;
                 if value > 1 << 26 {
                     return Err(invalid(
                         "SEARCH_LIMIT_OVER Value exceeds maximum possible aggregate groups",
@@ -284,13 +308,13 @@ impl Settings {
                 }
                 self.max_groups = value as usize;
             }
-            b"CURSOR_MAX_IDLE" => self.cursor_idle = (integer(raw, 1)? as u64).min(u32::MAX as u64),
+            b"CURSOR_MAX_IDLE" => self.cursor_idle = (parse(1)? as u64).min(u32::MAX as u64),
             b"INDEX_CURSOR_LIMIT" => {
-                self.cursor_limit = usize::try_from(integer(raw, 0)?)
+                self.cursor_limit = usize::try_from(parse(0)?)
                     .map_err(|_| invalid("SEARCH_PARSE_ARGS Value is outside acceptable bounds"))?
             }
             b"BM25STD_TANH_FACTOR" => {
-                let value = integer(raw, 1)?;
+                let value = parse(1)?;
                 if value > 10_000 {
                     return Err(invalid(
                         "SEARCH_LIMIT_OVER BM25STD_TANH_FACTOR must be between 1 and 10000 inclusive",
@@ -298,17 +322,17 @@ impl Settings {
                 }
                 self.tanh_factor = value as usize;
             }
-            b"MINPREFIX" => self.min_prefix = integer(raw, 1)?.min(i64::from(u32::MAX)) as usize,
+            b"MINPREFIX" => self.min_prefix = parse(1)?.min(i64::from(u32::MAX)) as usize,
             b"MIN_PHONETIC_TERM_LEN" => {
-                self.min_phonetic = u32::try_from(integer(raw, 1)?).map_err(|_| {
+                self.min_phonetic = u32::try_from(parse(1)?).map_err(|_| {
                     invalid("SEARCH_PARSE_ARGS Could not convert argument to expected type")
                 })? as usize
             }
             b"MAXEXPANSIONS" | b"MAXPREFIXEXPANSIONS" => {
-                self.max_expansions = integer(raw, 1)?.min(i64::from(u32::MAX)) as usize
+                self.max_expansions = parse(1)?.min(i64::from(u32::MAX)) as usize
             }
             b"MINSTEMLEN" => {
-                let value = integer(raw, 1)?;
+                let value = parse(1)?;
                 if value < 2 {
                     return Err(invalid(
                         "SEARCH_SYNTAX Minimum stem length cannot be lower than 2",

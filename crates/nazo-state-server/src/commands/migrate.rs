@@ -125,7 +125,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
         return Ok(());
     }
     let (mut copy, mut replace, mut username, mut password) = (false, false, None, None);
-    let mut requested = vec![a.at(3)];
+    let mut requested = a.range(3..4);
     let mut index = 6;
     while let Some(option) = next_option(a, &mut index) {
         match option {
@@ -144,7 +144,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
                     );
                     return Ok(());
                 }
-                requested = a.tail(index).collect();
+                requested = a.skip(index);
                 break;
             }
             MigrationOption::Invalid => {
@@ -159,7 +159,7 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
         return Ok(());
     };
     let timeout = Duration::from_millis(if timeout <= 0 { 1000 } else { timeout as u64 });
-    let mut locked = requested.clone();
+    let mut locked: Vec<_> = requested.tail(0).collect();
     locked.sort_unstable();
     locked.dedup();
     let now = engine.command_time();
@@ -168,8 +168,8 @@ pub(super) fn run(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::R
             .map(|_| Change::Keep.into())
             .collect::<Vec<_>>();
         let present = requested
-            .iter()
-            .filter_map(|&key| {
+            .tail(0)
+            .filter_map(|key| {
                 let index = locked.binary_search(&key).unwrap();
                 let entry = rows[index]?;
                 if entry.expires_at.is_some_and(|at| at < now) {

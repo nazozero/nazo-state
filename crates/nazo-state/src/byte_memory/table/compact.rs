@@ -481,6 +481,21 @@ struct Wide<P> {
     stamp: AtomicU32,
     header: u32,
 }
+fn wide_deadline(header: u32) -> u32 {
+    match (header & !NO_EVICT) >> WIDE_SHIFT {
+        0 => PERMANENT,
+        WIDE_ESCAPE => BY_KEY,
+        n => n - 1,
+    }
+}
+fn with_wide_deadline(header: u32, id: u32) -> u32 {
+    let tag = match id {
+        PERMANENT => 0,
+        BY_KEY => WIDE_ESCAPE,
+        n => n + 1,
+    };
+    (header & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT)
+}
 const WIDE_SHIFT: u32 = 13;
 const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
 impl<P> Wide<P> {
@@ -580,19 +595,10 @@ impl<P: Backing> Body for Wide<P> {
         data
     }
     fn stored_deadline(&self) -> u32 {
-        match (self.header & !NO_EVICT) >> WIDE_SHIFT {
-            0 => PERMANENT,
-            WIDE_ESCAPE => BY_KEY,
-            n => n - 1,
-        }
+        wide_deadline(self.header)
     }
     fn set_stored_deadline(&mut self, id: u32) {
-        let tag = match id {
-            PERMANENT => 0,
-            BY_KEY => WIDE_ESCAPE,
-            n => n + 1,
-        };
-        self.header = (self.header & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT);
+        self.header = with_wide_deadline(self.header, id);
     }
 }
 // Fixed-width owners keep the descriptor after the key. Empty buckets
@@ -675,21 +681,10 @@ impl<const N: usize> Body for Dense<N> {
         data
     }
     fn stored_deadline(&self) -> u32 {
-        match (self.header() & !NO_EVICT) >> WIDE_SHIFT {
-            0 => PERMANENT,
-            WIDE_ESCAPE => BY_KEY,
-            n => n - 1,
-        }
+        wide_deadline(self.header())
     }
     fn set_stored_deadline(&mut self, id: u32) {
-        let tag = match id {
-            PERMANENT => 0,
-            BY_KEY => WIDE_ESCAPE,
-            n => n + 1,
-        };
-        self.set_header(
-            (self.header() & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT),
-        );
+        self.set_header(with_wide_deadline(self.header(), id));
     }
 }
 // A shard has exactly one inline table. Small tables can widen before a new key
@@ -1044,56 +1039,16 @@ impl<B: Body> Bank<B> {
 
         row.assign(time, None);
     }
-    fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
-        &mut self,
-        h: u64,
-        k: &[u8],
-        at: Option<Instant>,
-        accept: F,
-        time: &mut Deadlines,
-    ) -> Result<bool, F> {
-        let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
-            return Err(accept);
-        };
-        let bucket = entry.bucket_index();
-        let old = entry.get().expiry(time);
-        if old.is_some_and(|d| Instant::now() >= d) {
-            return Ok(false);
-        }
-        if let Some(access) = &self.access {
-            entry.get().body.access(access, bucket).read_touch();
-        }
-        if !accept(old) {
-            return Ok(false);
-        }
-        entry.get_mut().assign(time, at);
-        if let Some(at) = at {
-            self.remember_deadline(bucket, at, time);
-        }
-        if let Some(cell) = self.cell(bucket) {
-            cell.modified();
-        }
-        Ok(true)
-    }
-    fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
+    fn contains_permanent(&self, h: u64, k: &[u8]) -> bool {
         if let Some(access) = &self.access {
             let Some(i) = self.find(h, k) else {
                 return false;
             };
             let row = self.rows.get_bucket(i).unwrap();
-            if !permanent
-                && row.body.stored_deadline() != PERMANENT
-                && row.expiry(time).is_some_and(|d| Instant::now() >= d)
-            {
-                return false;
-            }
             row.body.access(access, i).read_touch();
             return true;
         }
-        let Some(row) = self.rows.find(h, |r| r.body.matches(k)) else {
-            return false;
-        };
-        permanent || row.expiry(time).is_none_or(|d| Instant::now() < d)
+        self.rows.find(h, |r| r.body.matches(k)).is_some()
     }
     fn replace_if_present(
         &mut self,
@@ -1101,18 +1056,20 @@ impl<B: Body> Bank<B> {
         k: &[u8],
         v: &[u8],
         time: &mut Deadlines,
-    ) -> Option<bool> {
-        let row = self.rows.find_mut(h, |r| r.body.matches(k))?;
+    ) -> Option<(usize, bool)> {
+        let mut entry = self.rows.find_entry(h, |r| r.body.matches(k)).ok()?;
+        let bucket = entry.bucket_index();
+        let row = entry.get_mut();
         if row.body.stored_deadline() != PERMANENT
             && row.expiry(time).is_some_and(|d| Instant::now() >= d)
         {
-            return Some(false);
+            return Some((bucket, false));
         }
         let before = row.body.footprint();
         row.body.overwrite(v);
         self.allocated = self.allocated - before + row.body.footprint();
         row.assign(time, None);
-        Some(true)
+        Some((bucket, true))
     }
     fn exchange<const RETURN_OLD: bool, const TRACK_ACCESS: bool>(
         &mut self,
@@ -1362,6 +1319,23 @@ impl Compact {
         }
     }
 
+    pub(super) fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> bool {
+        visit!(&self.width, bank => bank.rows.iter().any(|row| predicate(row.body.key())))
+    }
+
+    pub(super) fn visit_buckets(
+        &self,
+        visit: &mut impl FnMut(usize, &[u8], Option<Instant>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        visit!(&self.width, bank => {
+            for i in bank.rows.iter_buckets() {
+                let row = bank.rows.get_bucket(i).unwrap();
+                visit(i, row.body.key(), row.expiry(&self.time))?;
+            }
+        });
+        Ok(())
+    }
+
     pub(super) fn visit_rows(
         &self,
         visit: &mut impl FnMut(super::super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
@@ -1401,14 +1375,8 @@ impl Compact {
     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
         visit!(&mut self.width,bank=>match settings {None=>bank.access=None,Some(settings)=>bank.enable_access(settings)});
     }
-    pub(super) fn access_word(&self, index: usize) -> u32 {
-        visit!(&self.width,bank=>bank.cell(index).map_or(0,|a|a.word()))
-    }
-    pub(super) fn set_access_word(&self, index: usize, word: u32) {
-        visit!(&self.width,bank=>if let Some(a)=bank.cell(index){a.set(word)});
-    }
-    pub(super) fn modified(&self, index: usize) {
-        visit!(&self.width,bank=>if let Some(a)=bank.cell(index){a.modified()});
+    pub(super) fn cell(&self, index: usize) -> Option<access::AccessRef<'_>> {
+        visit!(&self.width,bank=>bank.cell(index))
     }
     pub(super) fn key_memory(&self, index: usize) -> (usize, Option<(u64, u8)>, &'static str) {
         visit!(&self.width,bank=> {
@@ -1442,11 +1410,7 @@ impl Compact {
         }
     }
     pub(super) fn deadline_bytes(&self) -> usize {
-        let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
-        let excess = self.time.excess.as_ref().map_or(0, |x| {
-            x.rows.allocation_size() + std::mem::size_of::<OverflowDeadlines>() + x.key_bytes
-        });
-        deadlines + excess
+        self.time.bytes()
     }
     #[cfg(test)]
     pub(super) fn assert_accounting(&self) {
@@ -1481,10 +1445,15 @@ impl Compact {
         }
     }
     #[inline(always)]
-    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
-        visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))
+    pub(super) fn contains_permanent(&self, h: u64, k: &[u8]) -> bool {
+        visit!(&self.width,b=>b.contains_permanent(h,k))
     }
-    pub(super) fn replace_if_present(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<bool> {
+    pub(super) fn replace_if_present(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<(usize, bool)> {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
@@ -1666,7 +1635,7 @@ impl Compact {
         })
     }
     pub(super) fn permanent(&self) -> bool {
-        self.time.live == 0 && !self.time.has_excess()
+        self.time.is_empty()
     }
 
     pub(super) fn take_checked<E>(
@@ -1721,15 +1690,6 @@ impl Compact {
     }
     pub(super) fn remove(&mut self, i: usize) {
         visit!(&mut self.width, bank => bank.remove(i,&mut self.time))
-    }
-    pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
-        &mut self,
-        h: u64,
-        k: &[u8],
-        at: Option<Instant>,
-        accept: F,
-    ) -> Result<bool, F> {
-        visit!(&mut self.width,b=>b.expire_if(h,k,at,accept,&mut self.time))
     }
     pub(super) fn reclaim_idle(&mut self) -> bool {
         self.time.reclaim_idle()

@@ -199,7 +199,7 @@ impl Engine for Disk {
     }
     fn scan_keys(
         &self,
-        _id: u64,
+        _with_values: bool,
         cursor: u64,
         count: usize,
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,

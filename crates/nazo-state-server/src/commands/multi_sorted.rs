@@ -185,6 +185,24 @@ fn intersection_count(sources: &mut [Members<'_>], limit: usize) -> usize {
         .count()
 }
 
+pub(super) fn input_count(name: &[u8], a: Args<'_>, number: usize) -> io::Result<usize> {
+    let length = integer::<i64>(a.at(number))?;
+    if length < 1 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!(
+                "ERR at least 1 input key is needed for '{}' command",
+                String::from_utf8_lossy(name).to_ascii_lowercase()
+            ),
+        ));
+    }
+    let length = usize::try_from(length).map_err(|_| invalid("ERR syntax error"))?;
+    if length > a.len() - number - 1 {
+        return Err(invalid("ERR syntax error"));
+    }
+    Ok(length)
+}
+
 pub(super) fn run<E: Engine>(
     engine: &E,
     name: &[u8],
@@ -207,30 +225,15 @@ pub(super) fn run<E: Engine>(
         resp::wrong_arity(out, name);
         return Ok(true);
     }
-    let length = integer::<i64>(a.at(number))?;
-    if length < 1 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!(
-                "ERR at least 1 input key is needed for '{}' command",
-                String::from_utf8_lossy(name).to_ascii_lowercase()
-            ),
-        ));
-    }
-    let length = usize::try_from(length).map_err(|_| invalid("ERR syntax error"))?;
-    if length > a.len() - number - 1 {
-        return Err(invalid("ERR syntax error"));
-    }
-    let source: Vec<_> = a.tail(number + 1).take(length).collect();
+    let length = input_count(name, a, number)?;
+    let source = a.tail(number + 1).take(length);
     if output == Output::Store {
-        let mut keys = source.clone();
-        keys.push(a.at(1));
+        let mut keys: Vec<_> = source.clone().chain([a.at(1)]).collect();
         keys.sort_unstable();
         keys.dedup();
         let size = engine.indexed_commit(&keys, |original| {
             let values: Vec<_> = source
-                .iter()
-                .map(|key| original[keys.binary_search(key).unwrap()].map(|row| row.value))
+                .map(|key| original[keys.binary_search(&key).unwrap()].map(|row| row.value))
                 .collect();
             let (sources, options) = prepare(&values, a, number + 1 + length, operation, output)?;
             let result = combine(sources, operation, &options);
@@ -245,6 +248,7 @@ pub(super) fn run<E: Engine>(
         })?;
         super::sorted_transfer::stored(engine, a.at(1), size, out);
     } else {
+        let source: Vec<_> = source.collect();
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
             let (mut sources, options) =
                 prepare(values, a, number + 1 + length, operation, output)?;

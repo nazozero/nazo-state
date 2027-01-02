@@ -283,8 +283,12 @@ impl<B: NativeBackend> Native<B> {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         let now = self.0.native_time_millis();
+        // The initial field lookup observed this key. Reclaiming an expired
+        // field must not add a second LFU hit or suppress nested user reads.
+        let retry = crate::AccessNoTouch::enter();
         if !self.0.native_lazy_expiry_enabled() {
             return self.0.native_read(key, |raw| {
+                drop(retry);
                 let values = names
                     .iter()
                     .map(|name| find(raw, name, now).map(|field| field.map(|f| f.value)))
@@ -293,6 +297,7 @@ impl<B: NativeBackend> Native<B> {
             })?;
         }
         self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
+            drop(retry);
             let mut changed = false;
             for &name in names {
                 if fields.get(name).is_some_and(|field| field.expired(now)) {

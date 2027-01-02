@@ -204,6 +204,7 @@ impl Debugger {
                     Ok(())
                 })?;
             } else if !options.merge {
+                let _peek = nazo_state::AccessNoTouch::enter();
                 for key in entries.keys() {
                     if read.entry(key).is_some() {
                         return Err(io::Error::other("duplicate snapshot key"));
@@ -292,3 +293,7 @@ pub(crate) fn command(
     }
     true
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/debug.rs"]
+mod tests;

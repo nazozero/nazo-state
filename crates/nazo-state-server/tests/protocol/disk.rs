@@ -203,6 +203,7 @@ fn invalid_storage_options_never_admit_clients_or_create_data() {
         &["tiered", "1mb", "--appendfsync", "everysec"],
         &["disk", "--ack-after-write", "no"],
         &["disk", "--maxmemory", "1024"],
+        &["tiered", "1mb", "--maxmemory-policy", "allkeys-lru"],
         &["disk", "--dbfilename", "state.WAL"],
         &["disk", "--dbfilename", "DISK.tmp"],
         &["tiered", "1024", "--dbfilename", ".lock"],
@@ -546,9 +547,27 @@ fn failed_checkpoint_discards_pipeline_suffix_and_allows_retry() {
         b"-MISCONF storage operation failed\r\n",
     );
     assert_eq!(conn.read(&mut [0]).unwrap(), 0);
+    // A suppressed error must still close the connection and discard the write.
+    for mode in [b"SKIP".as_slice(), b"OFF"] {
+        let mut quiet = server.connect();
+        expect(
+            &mut quiet,
+            &[
+                &[b"CLIENT", b"REPLY", mode],
+                &[b"NZCHECKPOINT"],
+                &[b"SET", b"suffix", b"forbidden"],
+            ],
+            b"",
+        );
+        assert_eq!(quiet.read(&mut [0]).unwrap(), 0);
+    }
+    let mut retry = server.connect();
+    retry.write_all(&frame(&[b"INFO", b"ERRORSTATS"])).unwrap();
+    let stats = String::from_utf8(message(&mut retry, RespVersion::Resp2)).unwrap();
+    assert!(stats.contains("errorstat_MISCONF:count=3\r\n"), "{stats}");
     std::fs::remove_dir(temporary).unwrap();
     expect(
-        &mut server.connect(),
+        &mut retry,
         &[&[b"NZCHECKPOINT"], &[b"GET", b"suffix"]],
         b"+OK\r\n$-1\r\n",
     );

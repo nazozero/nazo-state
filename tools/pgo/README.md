@@ -43,7 +43,7 @@ python3 -B tools/pgo/release.py
   It replays the current LLD inputs and checks the address order of all
   selected distinct symbols. No symbol file is needed in the checkout.
   The layout writers send all four batches before draining any replies.
-* Missing llvm-nm, failed linker capture or failed order verification falls
+* Missing llvm-nm or failed order verification falls
   back to P1 with diagnostics. Layout-only startup and shutdown timeouts
   also fall back to P1. An unexpected server exit, bad PING reply or command
   error fails the release. Required profile training and the final smoke
@@ -82,8 +82,13 @@ The graph is conservative and includes build tools that may not be linked.
 New license expressions and missing texts require review. Run
 `python3 -B tools/pgo/test_notices.py` after changing dependencies.
 
-Two published crates omit their MIT text. The copies in `licenses/` come from
+The single-file TLS build uses `--single-tls` and writes to `target/official/single-tls/`.
+
+Three published crates omit their MIT text. The copies in `licenses/` come from
+the bundled `diskann-wide-0.64.0` notice,
 [i_key_sort 0.10.3](https://github.com/iShape-Rust/iKeySort/blob/10a9a72f0cdae785dd2185896eed138b09945515/LICENSE)
 and [pagefind_stem 0.2.0](https://github.com/CloudCannon/pagefind/blob/71c7a7d20f87c03ad67f4cbb50ce60bfc1900580/LICENSE).
 Review these sources when updating either crate. The Snowball notice also covers
 the generated stemming algorithms in `pagefind_stem`.
+
+Release jobs use `--distribute PLATFORM` to stage the built executable and notices directly into the public archive. A compile or link failure stops the build. Use `--p1` to explicitly skip linker capture.

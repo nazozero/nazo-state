@@ -8,11 +8,10 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-from client_replies import frame
 from client_tracking import barrier
 from hash_expiry import reference
 from streams import server
-from wire import Connection, recording
+from wire import Connection, frame, recording
 
 
 KEY = 'tracking:expired'
@@ -48,11 +47,10 @@ def suite(port, version, *, setup=(), test_cases=None, emit=None):
                 pushes = []
                 observed = None
                 if client.observations is not None:
-                    observed = dict(port=client.port,
-                        request_hex=[(a if isinstance(a, bytes) else str(a).encode()).hex() for a in args])
+                    observed = dict(port=client.port, request_hex=[])
                     client.observations.append(observed)
                 try:
-                    client.sock.sendall(frame(args))
+                    client.sock.sendall(frame(args, observed['request_hex'] if observed else None))
                     while True:
                         result = client.read()
                         if result[0] != '>':

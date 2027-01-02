@@ -2,7 +2,7 @@
 use crate::{
     blocking_list::Operation,
     commands::{key_range, metadata::Metadata},
-    engine::{Engine, execute_version},
+    engine::{Engine, execute_buffered},
     pipeline::{Rows, Staged},
     resp::{self, Args, error},
     resp_codec::RespVersion,
@@ -37,6 +37,9 @@ pub(super) struct Transaction {
     bytes: usize,
     poisoned: bool,
     sets_memory_limit: bool,
+    writes: bool,
+    controls_pause: bool,
+    deny_oom: bool,
     #[cfg(feature = "lua")]
     extensions: queued::Plan,
     client: Option<std::sync::Arc<crate::client::Record>>,
@@ -51,8 +54,16 @@ pub(super) struct Watches(indexmap::IndexMap<Vec<u8>, KeyWatch>);
 
 // Both EXEC loops filter the previous reply at the next iteration or at exit.
 // Only bytes surviving suppression count toward the frame limit.
-fn reply_exceeds_limit(state: &crate::client::ReplyState, out: &[u8], start: usize) -> bool {
-    out.len() > resp::MAX_FRAME && (state.enabled() || start > resp::MAX_FRAME)
+fn finish_child(
+    state: &crate::client::ReplyState,
+    out: &mut Vec<u8>,
+    start: usize,
+) -> io::Result<()> {
+    state.filter(out, start);
+    if out.len() > resp::MAX_FRAME {
+        return Err(io::Error::other("transaction result exceeds service limit"));
+    }
+    Ok(())
 }
 
 impl Watches {
@@ -163,98 +174,100 @@ impl<'a> LockedAttempt<'a> {
         let mut current = self.selected;
         let mut range = rows.select_database(qualified, current);
         let mut reply_start = self.reply.len();
-        for command in &transaction.commands {
-            self.replies.filter(&mut self.reply, reply_start);
+        'commands: for command in &transaction.commands {
+            finish_child(&self.replies, &mut self.reply, reply_start)?;
             reply_start = self.reply.len();
             let args = command.args();
             if !crate::acl::current_multi(args, &mut self.reply) {
                 continue;
             }
             let monitor = crate::client::monitor::Command::enter(args, current);
-            if self.replies.command(args, &mut self.reply) {
-                continue;
-            }
-            if crate::client::pause::control(args)
-                && self.pause.command(args, db.command_time(), &mut self.reply)
-            {
-                continue;
-            }
-            if command.defer(&mut self.delayed, &self.reply, &self.replies, ver) {
-                continue;
-            }
-            if args.at(0).eq_ignore_ascii_case(b"CONFIG")
-                && waiters
-                    .config
-                    .apply(db, waiters, args, ver, &mut self.reply)?
-            {
-                continue;
-            }
-            match command.keys {
-                Keys::Select => {
-                    match waiters.selected_database(args.at(1)) {
-                        Ok(id) => {
-                            current = id;
-                            monitor.database(id);
-                            range = rows.select_database(qualified, id);
-                            self.reply.extend_from_slice(resp::OK);
+            let probe = crate::diagnostics::Probe::start(args);
+            let child_start = reply_start;
+            'run: {
+                if self.replies.command(args, &mut self.reply) {
+                    break 'run;
+                }
+                if crate::client::pause::control(args)
+                    && self.pause.command(args, db.command_time(), &mut self.reply)
+                {
+                    break 'run;
+                }
+                if command.defer(&mut self.delayed, &self.reply, &self.replies, ver) {
+                    continue 'commands;
+                }
+                if args.at(0).eq_ignore_ascii_case(b"CONFIG")
+                    && waiters
+                        .config
+                        .apply(db, waiters, args, ver, &mut self.reply)?
+                {
+                    break 'run;
+                }
+                match command.keys {
+                    Keys::Select => {
+                        match waiters.selected_database(args.at(1)) {
+                            Ok(id) => {
+                                current = id;
+                                monitor.database(id);
+                                range = rows.select_database(qualified, id);
+                                self.reply.extend_from_slice(resp::OK);
+                            }
+                            Err(reason) => error(&mut self.reply, reason),
                         }
+                        break 'run;
+                    }
+                    Keys::Transfer(kind) => {
+                        rows.execute_transfer(
+                            kind,
+                            args,
+                            current,
+                            waiters,
+                            qualified,
+                            &mut self.reply,
+                        )?;
+                        break 'run;
+                    }
+                    _ => {}
+                }
+                let keys = &keys[range.clone()];
+                if transaction.execute_session_command(args, waiters, &mut self.reply) {
+                    break 'run;
+                }
+                #[cfg(feature = "lua")]
+                if control(command, current, &mut self.reply)? {
+                    break 'run;
+                }
+                let close = if matches!(command.keys, Keys::BlockingList) {
+                    match blocking.next().expect("planned blocking operation") {
+                        Ok(op) => op.immediate(
+                            args,
+                            keys,
+                            &mut rows,
+                            (at, db.memory_view(), db.lazy_expiry_enabled()),
+                            ver,
+                            &mut self.reply,
+                        )?,
                         Err(reason) => error(&mut self.reply, reason),
                     }
-                    continue;
-                }
-                Keys::Transfer(kind) => {
-                    rows.execute_transfer(
-                        kind,
-                        args,
-                        current,
+                    false
+                } else {
+                    command.execute_staged(
+                        db,
                         waiters,
-                        qualified,
-                        &mut self.reply,
-                    )?;
-                    continue;
-                }
-                _ => {}
-            }
-            let keys = &keys[range.clone()];
-            if transaction.execute_session_command(args, waiters, &mut self.reply) {
-                continue;
-            }
-            #[cfg(feature = "lua")]
-            if control(command, current, &mut self.reply)? {
-                if reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
-                    return Err(io::Error::other("transaction result exceeds service limit"));
-                }
-                continue;
-            }
-            let close = if matches!(command.keys, Keys::BlockingList) {
-                match blocking.next().expect("planned blocking operation") {
-                    Ok(op) => op.immediate(
-                        args,
+                        ver,
                         keys,
                         &mut rows,
-                        (at, db.memory_view(), db.lazy_expiry_enabled()),
-                        ver,
                         &mut self.reply,
-                    )?,
-                    Err(reason) => error(&mut self.reply, reason),
+                        reply_start,
+                    )?
+                };
+                if close {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
                 }
-                false
-            } else {
-                command.execute_staged(
-                    db,
-                    waiters,
-                    ver,
-                    keys,
-                    &mut rows,
-                    &mut self.reply,
-                    reply_start,
-                )?
-            };
-            if close || reply_exceeds_limit(&self.replies, &self.reply, reply_start) {
-                return Err(io::Error::other("transaction result exceeds service limit"));
             }
+            probe.finish(args, &self.reply[child_start..], 0);
         }
-        self.replies.filter(&mut self.reply, reply_start);
+        finish_child(&self.replies, &mut self.reply, reply_start)?;
         self.selected = current;
         Ok((rows.finish_edits(), rows.list_pushes))
     }
@@ -436,9 +449,7 @@ fn plan_word(
         b"SORT" | b"SORT_RO" => nested((Keys::Scope, arity)),
         b"INCRBYFLOAT" | b"INCREX" => nested((one, arity)),
         b"LCS" => nested((range(), arity)),
-        b"ARGET" | b"ARSEEK" | b"ARLEN" | b"ARCOUNT" | b"ARNEXT" | b"ARGETRANGE" | b"ARMGET"
-        | b"ARDEL" | b"ARINSERT" | b"ARLASTITEMS" | b"ARSET" | b"ARMSET" | b"ARDELRANGE"
-        | b"ARRING" | b"ARSCAN" | b"AROP" | b"ARGREP" | b"ARINFO" => nested((one, arity)),
+        _ if crate::commands::array_command(name) => nested((one, arity)),
         b"SPOP" => nested((
             Keys::Members(if n == 3 {
                 std::str::from_utf8(a.at(2))
@@ -711,19 +722,22 @@ fn plan_word(
 }
 
 #[cfg(feature = "timeseries")]
-fn missing_compaction_target(
+fn missing_compaction_targets(
     qualified: &[(u64, &[u8])],
     original: &[Option<EntryRef<'_, [u8]>>],
-) -> io::Result<Option<(u64, Vec<u8>)>> {
+) -> io::Result<Vec<(u64, Vec<u8>)>> {
+    let mut missing = Vec::new();
     for ((db, _), entry) in qualified.iter().zip(original) {
         let Some(row) = entry else { continue };
         for dest in nazo_state::native::timeseries::TimeSeries::related(row.value)? {
             if qualified.binary_search(&(*db, dest)).is_err() {
-                return Ok(Some((*db, dest.to_vec())));
+                missing.push((*db, dest.to_vec()));
             }
         }
     }
-    Ok(None)
+    missing.sort_unstable();
+    missing.dedup();
+    Ok(missing)
 }
 
 impl Transaction {
@@ -753,7 +767,9 @@ impl Transaction {
     ) -> io::Result<()> {
         let mut controls = Vec::with_capacity(delayed.len());
         let deferred_jobs = crate::persistence::Batch::enter();
+        let mut bytes = reply.len();
         for (at, args, emit, ver) in delayed {
+            let probe = crate::diagnostics::Probe::start(args);
             let mut control_reply = Vec::new();
             if client_control(args) {
                 let current = self
@@ -768,12 +784,17 @@ impl Transaction {
                 #[cfg(feature = "replication")]
                 waiters.follower.command(args, &mut control_reply);
             }
-            controls.push((at, emit, control_reply));
-        }
-        for (at, emit, control_reply) in controls.into_iter().rev() {
+            probe.finish_deferred(args, &control_reply);
             if emit {
-                reply.splice(at..at, control_reply);
+                bytes = bytes.saturating_add(control_reply.len());
+                if bytes > resp::MAX_FRAME {
+                    return Err(io::Error::other("transaction result exceeds service limit"));
+                }
+                controls.push((at, control_reply));
             }
+        }
+        for (at, control_reply) in controls.into_iter().rev() {
+            reply.splice(at..at, control_reply);
         }
         drop(deferred_jobs);
         Ok(())
@@ -956,7 +977,7 @@ impl Transaction {
             args,
             false,
             #[cfg(feature = "replication")]
-            Some(_waiters.primary.clone()),
+            _waiters.primary.clone(),
             #[cfg(feature = "replication")]
             self.write_offset,
             reply,
@@ -997,16 +1018,10 @@ impl Transaction {
     }
 
     pub(super) fn controls_pause(&self) -> bool {
-        self.commands.iter().any(|command| {
-            crate::client::pause::control(command.args())
-                || crate::hash_slot::changes_slots(command.args())
-                || crate::client::pause::changes_replication_role(command.args().at(0))
-        })
+        self.controls_pause
     }
     pub(super) fn writes(&self) -> bool {
-        self.commands
-            .iter()
-            .any(|command| crate::commands::replica_write(command.args()))
+        self.writes
     }
     pub(super) fn deny_oom(
         &self,
@@ -1014,11 +1029,11 @@ impl Transaction {
         #[cfg_attr(not(feature = "lua"), allow(unused_variables))]
         waiters: &crate::session::Waiters,
     ) -> io::Result<bool> {
+        if self.deny_oom {
+            return Ok(true);
+        }
+        #[cfg(feature = "lua")]
         for command in &self.commands {
-            if crate::memory_controls::deny_oom(command.args()) {
-                return Ok(true);
-            }
-            #[cfg(feature = "lua")]
             if matches!(command.keys, Keys::Extension(_))
                 && crate::scripting::command_denies_oom(db, waiters, command.args())?
             {
@@ -1031,28 +1046,14 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
-        let metadata = crate::commands::acl_metadata(args);
-        let row = metadata.map(|(_, row)| row);
-        if metadata
-            .as_ref()
-            .is_some_and(|(_, row)| row.details().flags().contains(&"no_multi"))
-        {
+        let row = crate::commands::metadata::resolve(args).map(|(_, row)| row);
+        if row.is_some_and(|row| row.details().flags().contains(&"no_multi")) {
             self.poisoned = true;
             resp::error(out, "-ERR Command not allowed inside a transaction");
             return;
         }
         if crate::persistence::is_command(args.at(0)) && !crate::persistence::valid_arity(args, out)
         {
-            self.poisoned = true;
-            return;
-        }
-        if args.at(0).eq_ignore_ascii_case(b"PUBSUB")
-            && !crate::session::pubsub::validate_introspection(args, out)
-        {
-            self.poisoned = true;
-            return;
-        }
-        if args.at(0).eq_ignore_ascii_case(b"HIMPORT") && !crate::himport::validate(args, out) {
             self.poisoned = true;
             return;
         }
@@ -1076,6 +1077,10 @@ impl Transaction {
         }
         let verb = args.at(0);
         let needs_child = verb.eq_ignore_ascii_case(b"CLIENT")
+            || verb.eq_ignore_ascii_case(b"CONFIG")
+            || verb.eq_ignore_ascii_case(b"BLESS")
+            || verb.eq_ignore_ascii_case(b"PUBSUB")
+            || verb.eq_ignore_ascii_case(b"HIMPORT")
             || verb.eq_ignore_ascii_case(b"ACL")
             || (cfg!(feature = "cluster") && verb.eq_ignore_ascii_case(b"CLUSTER"))
             || (args.len() > 1 && verb.eq_ignore_ascii_case(b"COMMAND"));
@@ -1097,7 +1102,7 @@ impl Transaction {
                 } else {
                     resp::wrong_arity(out, args.at(0));
                 }
-            } else if metadata.is_none() {
+            } else if row.is_none() {
                 resp::unknown_command(out, args);
             } else {
                 out.extend_from_slice(b"-ERR ");
@@ -1126,6 +1131,13 @@ impl Transaction {
         if matches!(command.keys, Keys::None) && crate::config::sets_memory_limit(args) {
             self.sets_memory_limit = true;
         }
+        if let Some(row) = row {
+            self.writes |= row.writes;
+            self.deny_oom |= row.deny_oom;
+        }
+        self.controls_pause |= crate::client::pause::control(args)
+            || crate::hash_slot::changes_slots(args)
+            || crate::client::pause::changes_replication_role(verb);
         self.commands.push(command);
         out.extend_from_slice(b"+QUEUED\r\n");
     }
@@ -1247,7 +1259,7 @@ impl Transaction {
         )]
         loop {
             #[cfg(feature = "timeseries")]
-            let mut missing = None;
+            let mut missing = Vec::new();
             #[cfg(feature = "timeseries")]
             let qualified = discovered
                 .iter()
@@ -1316,8 +1328,8 @@ impl Transaction {
                     // before any queued command has observable effects.
                     #[cfg(feature = "timeseries")]
                     if has_series {
-                        missing = missing_compaction_target(&qualified, original)?;
-                        if missing.is_some() {
+                        missing = missing_compaction_targets(&qualified, original)?;
+                        if !missing.is_empty() {
                             return Ok((
                                 (0..original.len()).map(|_| Change::Keep.into()).collect(),
                                 (false, Vec::new()),
@@ -1427,8 +1439,8 @@ impl Transaction {
                 );
             }
             #[cfg(feature = "timeseries")]
-            if let Some(key) = missing {
-                discovered.push(key);
+            if !missing.is_empty() {
+                discovered.extend(missing);
                 continue;
             }
             #[cfg(feature = "lua")]
@@ -1485,29 +1497,17 @@ fn member_plan(
     let mut bound = 0usize;
     for (key, kind) in declarations {
         let role = &mut roles[keys.binary_search(key).ok()?];
-        if matches!(kind, Keys::PagedSequence) {
-            bound = bound.checked_add(1)?;
-            *role = if matches!(*role, Value | Sequences) {
-                Sequences
-            } else {
-                Bytes
-            };
-            continue;
-        }
-        if let Keys::Scores(n) = kind {
-            bound = bound.checked_add(*n)?;
-            *role = if matches!(*role, Value | Scores) {
-                Scores
-            } else {
-                Bytes
-            };
-            continue;
-        }
-        #[cfg(feature = "vector")]
-        if let Keys::Vectors(n) = kind {
-            bound = bound.checked_add(*n)?;
-            *role = if matches!(*role, Value | Vectors) {
-                Vectors
+        let overlay = match kind {
+            Keys::PagedSequence => Some((Sequences, 1)),
+            Keys::Scores(n) => Some((Scores, *n)),
+            #[cfg(feature = "vector")]
+            Keys::Vectors(n) => Some((Vectors, *n)),
+            _ => None,
+        };
+        if let Some((target, cost)) = overlay {
+            bound = bound.checked_add(cost)?;
+            *role = if *role == Value || *role == target {
+                target
             } else {
                 Bytes
             };
@@ -1684,7 +1684,7 @@ impl Command {
         reply: &mut Vec<u8>,
         reply_start: usize,
     ) -> io::Result<bool> {
-        match execute_version(db, self.args(), reply, ver) {
+        match execute_buffered(db, self.args(), reply, ver) {
             Err(e)
                 if matches!(self.keys, Keys::ReadBytes)
                     && e.kind() == io::ErrorKind::InvalidInput =>
@@ -1788,6 +1788,7 @@ impl<'a> AtomicRows<'a> {
             if !matches!(
                 self.changes[index],
                 TransactionEdit::Value(Change::Keep)
+                    | TransactionEdit::Access(_)
                     | TransactionEdit::Touch
                     | TransactionEdit::Representation { .. }
             ) {
@@ -1968,7 +1969,9 @@ impl Rows for AtomicRows<'_> {
         let edit = self.changes.get(index)?;
         let value = match edit {
             // Only take_edit produces final patches, after the last private read.
-            TransactionEdit::ContainerDelta(_) | TransactionEdit::Patch { .. } => {
+            TransactionEdit::ContainerDelta(_)
+            | TransactionEdit::Access(_)
+            | TransactionEdit::Patch { .. } => {
                 unreachable!("unmaterialized transaction row")
             }
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,

@@ -69,6 +69,16 @@ impl ByteStore {
         self.visit_live_payloads(|key, value| visit(key, value.as_bytes()))
     }
 
+    /// Visit live keys at one cut without encoding their values. The visitor
+    /// holds shard read guards and must not re-enter this store.
+    #[doc(hidden)]
+    pub fn visit_live_keys(
+        &self,
+        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.visit_live_payloads(|key, _| visit(key))
+    }
+
     pub(crate) fn visit_live_payloads(
         &self,
         mut visit: impl FnMut(&[u8], super::SnapshotValue<'_>) -> io::Result<()>,
@@ -96,6 +106,17 @@ impl ByteStore {
         visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
         self.scan_prefixes::<true>(cursor, count, visit)
+    }
+
+    /// Same cursor and guard contract as scan_keys, without reading values.
+    #[doc(hidden)]
+    pub fn scan_keys_only(
+        &self,
+        cursor: u64,
+        count: usize,
+        mut visit: impl FnMut(&[u8]) -> io::Result<bool>,
+    ) -> io::Result<u64> {
+        self.scan_prefixes::<false>(cursor, count, |k, _| visit(k))
     }
 
     pub(super) fn scan_prefixes<const VALUE: bool>(
@@ -179,11 +200,15 @@ impl ByteStore {
         }
         let tables: Vec<_> = self.shards.iter().map(|s| s.table.read()).collect();
         let now = Instant::now();
-        let wall_ms = crate::time::SystemTime::now()
-            .duration_since(crate::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
-            .min(u64::MAX as u128) as u64;
+        let wall_ms = if ordered {
+            crate::time::SystemTime::now()
+                .duration_since(crate::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis()
+                .min(u64::MAX as u128) as u64
+        } else {
+            0
+        };
         let mut snapshot = ordered.then(|| {
             crate::native::search::order::Snapshot::new(wall_ms, Some(self.search_cache()))
         });
@@ -200,7 +225,11 @@ impl ByteStore {
             }
             visit(id, None)?;
             let mut deadline = None;
-            table.visit_rows(|(key, value, until, _)| {
+            table.visit_payloads(|key, value, until, _| {
+                if until.is_some_and(|at| at <= now) {
+                    return Ok(());
+                }
+                let value = value.as_bytes();
                 let (value, field_deadline) = if let Some(snapshot) = &mut snapshot {
                     snapshot.value(key, value, |source| {
                         let h = self.hash.hash_bytes(source);
@@ -218,17 +247,15 @@ impl ByteStore {
                         ))
                     }))
                     .min();
-                if until.is_none_or(|at| at > now)
-                    && visit(
-                        id,
-                        Some(crate::native::search::IndexDocument {
-                            key,
-                            value: &value,
-                            deadline: until,
-                            field_deadline,
-                        }),
-                    )?
-                    && let Some(at) = expires
+                if visit(
+                    id,
+                    Some(crate::native::search::IndexDocument {
+                        key,
+                        value: &value,
+                        deadline: until,
+                        field_deadline,
+                    }),
+                )? && let Some(at) = expires
                 {
                     deadline = Some(deadline.map_or(at, |old: Instant| old.min(at)));
                 }

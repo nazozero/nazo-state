@@ -18,6 +18,14 @@ pub(crate) fn epoch_millis(at: Instant) -> Option<u128> {
 pub type LiveRowVisitor<'a> = dyn FnMut(&[u8], &[u8]) -> io::Result<()> + 'a;
 
 pub trait Engine {
+    /// Erase only the first concrete view. Nested extension calls can already
+    /// carry a dynamic view through a script host.
+    fn erased(&self) -> DynEngineRef<'_>
+    where
+        Self: Sized,
+    {
+        DynEngineRef(self)
+    }
     #[doc(hidden)]
     fn opaque_search_catalog(&self) -> bool {
         false
@@ -408,6 +416,7 @@ pub trait Engine {
         _ticket: u64,
         _turns: usize,
         _peers: usize,
+        _pipelined: bool,
         _notify: Box<dyn FnOnce(Result<(), io::ErrorKind>) + Send>,
     ) -> bool {
         true
@@ -427,11 +436,11 @@ pub trait Engine {
         Ok(0)
     }
 
-    /// The second argument is only guaranteed to contain enough bytes for
-    /// native::value_type. Disk scans never fetch a payload for a type filter.
+    /// A key-only scan can skip the payload. With values requested, the
+    /// visitor only needs enough bytes for native::value_type.
     fn scan_keys(
         &self,
-        _id: u64,
+        _with_values: bool,
         _cursor: u64,
         _count: usize,
         _visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
@@ -629,10 +638,7 @@ pub trait Engine {
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(nazo_state::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.update(key, |entry| {
-            match prepare(entry).and_then(|(edit, result)| Ok((edit.into_change(entry)?, result))) {
-                Ok((change, result)) => (change, Ok(result)),
-                Err(error) => (Change::Keep, Err(error)),
-            }
+            nazo_state::ByteEdit::prepare_change(entry, prepare)
         })?
     }
     fn update_borrowed<'a, R>(

@@ -47,6 +47,16 @@ impl Ord for Candidate {
     }
 }
 impl Candidate {
+    fn finish(heap: BinaryHeap<Self>, cosine: bool) -> Vec<Self> {
+        if cosine {
+            let mut rows = heap.into_vec();
+            rows.sort_unstable_by(|a, b| a.dist.total_cmp(&b.dist));
+            rows
+        } else {
+            heap.into_sorted_vec()
+        }
+    }
+
     fn offer(
         heap: &mut BinaryHeap<Self>,
         k: usize,
@@ -125,6 +135,10 @@ pub struct VectorSearch<'a> {
     pub attributes: bool,
 }
 impl VectorSearch<'_> {
+    fn cosine_selection(&self, enc: Quantization, len: usize) -> bool {
+        enc == Quantization::Q8 && !self.truth && self.filter.is_none() && self.count < len
+    }
+
     // VSIM compares the half-distance and EPSILON as floats. Only the
     // returned similarity is computed in double precision.
     fn excludes(&self, distance: f32) -> bool {
@@ -580,7 +594,13 @@ impl<B: NativeBackend> Native<B> {
         self.with_vectors(key, |v| {
             let mut out = Vec::new();
             let Some(v) = v else { return Ok(out) };
-            for i in 0..v.count {
+            let first = if start == b"-" {
+                0
+            } else {
+                let (pos, exact) = v.lower_bound(&start[1..])?;
+                pos + usize::from(start[0] == b'(' && exact.is_some())
+            };
+            for i in first..v.count {
                 if count >= 0 && out.len() == count as usize {
                     break;
                 }
@@ -588,9 +608,7 @@ impl<B: NativeBackend> Native<B> {
                 if past_end(name, end) {
                     break;
                 }
-                if after_start(name, start) {
-                    out.push(name.to_vec());
-                }
+                out.push(name.to_vec());
             }
             Ok(out)
         })
@@ -668,6 +686,8 @@ impl<B: NativeBackend> Native<B> {
                 |name| Ok(v.find(name)?.map(|(_, row)| row.embedding)),
             )?;
             let (k, _) = q.limits(opt);
+            let cosine = opt.cosine_selection(c.enc, v.count)
+                && v.count <= diskann_store::flat_limit(c.enc, c.dim);
             let mut best = BinaryHeap::with_capacity(k.min(v.count));
             for id in 0..v.count {
                 let row = v.row(id)?;
@@ -676,10 +696,18 @@ impl<B: NativeBackend> Native<B> {
                 {
                     continue;
                 }
-                let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
-                Candidate::offer(&mut best, k, opt, id as u64, dist, dist, &[]);
+                let (rank, dist) = if cosine {
+                    let scale =
+                        diskann_store::Q8Scale::new(&row.embedding.data, row.embedding.range);
+                    let dot = encoding::q8_dot(&q.embedding.data, &row.embedding.data);
+                    scale.scores(dot, q.embedding.range, c.dim)
+                } else {
+                    let dist = c.enc.distance(c.dim, &q.embedding, &row.embedding);
+                    (dist, dist)
+                };
+                Candidate::offer(&mut best, k, opt, id as u64, rank, dist, &[]);
             }
-            let mut rows = best.into_sorted_vec();
+            let mut rows = Candidate::finish(best, cosine);
             if let Some(values) = q.tie {
                 diskann_store::rank_boundary(
                     &mut rows,

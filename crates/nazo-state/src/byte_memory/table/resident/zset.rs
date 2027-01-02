@@ -13,6 +13,9 @@ pub struct NativeZSet {
     totals: Arc<Totals>,
 }
 impl NativeZSet {
+    pub(super) fn allocated(&self) -> usize {
+        self.owner_bytes() + self.image.get().map_or(0, |b| b.len())
+    }
     pub(crate) fn visit_range(
         &self,
         mut range: std::ops::Range<usize>,
@@ -95,9 +98,6 @@ impl NativeZSet {
     }
     pub(super) fn image(&self) -> &[u8] {
         super::directory::cached_image(&self.image, &self.totals, || self.encode())
-    }
-    pub(super) fn into_image(mut self) -> Box<[u8]> {
-        self.invalidate().unwrap_or_else(|| self.encode())
     }
     pub(in crate::byte_memory) fn borrow_zset(&self) -> &[u8] {
         &self.image()[..self.canonical_len()]
@@ -245,18 +245,13 @@ impl ByteStore {
             return None;
         }
         let (hash, id) = self.write_route(key);
-        let mut prior = None;
-        let mut retired = None;
         let mut prepared = None;
         let guard = self.shards[id].table.prepare();
         if self.set_needs_index(key) {
             return None;
         }
         let b = guard.find(hash, key)?;
-        let at = guard.set_deadline_at(b);
-        if at.is_some_and(|d| !fixed || d <= Instant::now()) {
-            return None;
-        }
+        let at = guard.editable_deadline(b, fixed)?;
         let base = if let Some(h) = guard.resident_zset(b) {
             h
         } else {
@@ -270,36 +265,15 @@ impl ByteStore {
             Ok(n) => n,
             Err(e) => return Some(Err(e)),
         };
-        if !ops.is_empty()
-            && let Err(e) = submit(
-                &ops,
-                base.canonical_len(),
-                len,
-                at,
-                guard.bucket_protected(b),
-            )
-        {
-            return Some(Err(e));
-        }
-        let mut t = guard.track();
-        if len == 0 {
-            t.touch(key);
-            retired = t.remove(b);
-        } else {
-            if let Some(h) = prepared {
-                prior = Some(t.install_directory(b, Container::ZSet(*h)))
-            }
-            if !ops.is_empty() {
-                retired = t.publish_zset(b, &ops, len);
-                t.modified(b);
-                t.touch(key);
-            } else {
-                t.observe_set(b)
-            }
-        }
-        drop(t);
-        drop((prior, retired));
-        Some(Ok(()))
+        let before = base.canonical_len();
+        Some(guard.publish_directory(
+            key,
+            b,
+            (!ops.is_empty()).then_some(len),
+            || prepared.map(|h| Container::ZSet(*h)),
+            |protected| submit(&ops, before, len, at, protected),
+            |t| t.publish_zset(b, &ops, len),
+        ))
     }
 }
 
@@ -453,7 +427,6 @@ impl<'a> Pending<'a> {
                 len: self.base.canonical_len(),
                 count: self.base.count(),
                 terms: 0,
-                changed,
                 access,
             })
         })
@@ -479,7 +452,7 @@ impl ByteStore {
             return None;
         }
         let b = guard.find(route.0, key)?;
-        let at = guard.set_deadline_at(b);
+        let at = guard.bucket_deadline(b);
         if at.is_some_and(|v| v <= Instant::now()) {
             return None;
         }

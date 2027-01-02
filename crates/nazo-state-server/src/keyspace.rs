@@ -13,6 +13,8 @@ pub(super) fn swap<E: Engine + ?Sized>(
         return Ok(());
     }
     let _tracking = crate::client::tracking::ignore();
+    // Reading both namespaces to stage an exchange is not a client access.
+    let _peek = nazo_state::AccessNoTouch::enter();
     let changed = engine.command_scope(|read| {
         let mut logical = std::collections::BTreeSet::new();
         read.visit_live_types(&mut |physical, _| {

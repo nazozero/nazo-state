@@ -174,6 +174,8 @@ fn replication_snapshot_filters_function_catalog_independently_of_data() {
     use crate::engine::{Engine, Memory};
     use crate::rdb::SnapshotOptions;
     let db = Memory::new(1);
+    db.configure_access(crate::test_engine::COUNT_ACCESSES)
+        .unwrap();
     let raw = encode(&[SOURCE], 1, SOURCE.len()).unwrap();
     db.commit_lookup(&[super::KEY], |_, _| {
         Ok((
@@ -194,6 +196,8 @@ fn replication_snapshot_filters_function_catalog_independently_of_data() {
         None,
     )
     .unwrap();
+    let frequency = || db.key_memory(super::KEY).unwrap().frequency;
+    let before = frequency();
     for (exclude_data, exclude_functions) in
         [(false, false), (true, false), (true, true), (false, true)]
     {
@@ -212,6 +216,7 @@ fn replication_snapshot_filters_function_catalog_independently_of_data() {
                 ))
             })
             .unwrap();
+        assert_eq!(frequency(), before);
         assert_eq!(
             image.windows(SOURCE.len()).any(|v| v == SOURCE),
             !exclude_functions

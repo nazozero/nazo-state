@@ -36,9 +36,9 @@ pub(crate) fn configure(args: &mut Vec<OsString>) -> Result<(), Box<dyn std::err
                 }
                 args.drain(i..i + 2);
             }
-            Some("--replicaof") => i += 3,
-            Some("--sentinel") => i += 1,
-            Some(flag) if flag.starts_with("--") => i += 2,
+            Some(flag) if flag.starts_with("--") => {
+                i += 1 + crate::config::option_values(&flag.as_bytes()[2..]);
+            }
             _ => i += 1,
         }
     }

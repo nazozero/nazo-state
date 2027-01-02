@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from wire import recording
+from wire import recording, successful_reply
 
 
 def command_name(row, inventory):
@@ -60,8 +60,7 @@ def collect_flows(args, inventory):
             counts = {role: Counter(command_name(row, inventory) for row in actual if "request_hex" in row)
                       for role, actual in records.items()}
             successful = {role: Counter(command_name(row, inventory) for row in actual
-                                       if "request_hex" in row and row.get("response", ["-"])[0] != "-"
-                                       and row.get("response") not in (None, ["+", "QUEUED"]))
+                                       if "request_hex" in row and successful_reply(row.get("response")))
                           for role, actual in records.items()}
             commands = sorted(counts["reference"].keys() & counts["candidate"].keys())
             item = {"name": f"{name}/RESP{protocol}", "protocol": protocol,

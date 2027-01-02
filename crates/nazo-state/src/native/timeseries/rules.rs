@@ -20,7 +20,8 @@ pub struct Rule<'a> {
     pub aggregation: &'a [u8],
     pub width: u64,
     pub align: u64,
-    /// Samples already present when the rule is installed are not ingested.
+    /// The first forward timestamp at installation. Creating a rule does not
+    /// backfill it, but corrections recompute from all retained source rows.
     pub first: u64,
     pub state: OpenBucket,
 }
@@ -132,15 +133,44 @@ fn keep_ttl(entry: Option<EntryRef<'_, [u8]>>, data: Vec<u8>) -> TransactionEdit
     .into()
 }
 
-// A destination may have expired or been replaced independently of its source.
+// Dependency discovery extends a snapshot. Only newly locked keys count as
+// logical reads when a previous attempt already observed the source.
+fn observe_linked(entries: &[Option<EntryRef<'_, [u8]>>]) {
+    for access in entries.iter().flatten().filter_map(|entry| entry.access) {
+        access.observe();
+    }
+}
+
+// A linked key may have expired or been replaced independently.
+fn linked_series(value: Option<&[u8]>) -> io::Result<Option<TimeSeries<'_>>> {
+    value
+        .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
+        .map(TimeSeries::open)
+        .transpose()
+}
+
+impl TimeSeries<'_> {
+    /// Resolve the open bucket against the source in this same snapshot.
+    pub fn reconcile_source(&mut self, key: &[u8], source: Option<&[u8]>) -> io::Result<()> {
+        let source = linked_series(source)?;
+        let rule = source
+            .as_ref()
+            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
+        self.meta.latest = rule.and_then(Rule::latest);
+        if rule.is_none() {
+            self.meta.source = None;
+        }
+        Ok(())
+    }
+}
+
 pub(super) fn destination<'a>(
     source: &[u8],
     entry: Option<EntryRef<'a, [u8]>>,
 ) -> io::Result<Option<TimeSeries<'a>>> {
-    let Some(entry) = entry.filter(|e| e.value.starts_with(&[super::super::ESC, TAG])) else {
+    let Some(dst) = linked_series(entry.map(|e| e.value))? else {
         return Ok(None);
     };
-    let dst = TimeSeries::open(entry.value)?;
     Ok((dst.meta.source == Some(source)).then_some(dst))
 }
 
@@ -152,50 +182,50 @@ fn update_destination(
     edit: SampleEdit,
     dst: &mut TimeSeries<'_>,
 ) -> io::Result<Vec<u8>> {
-    let mut sealed = dst.samples().collect::<io::Result<Vec<_>>>()?;
+    // Forward ingestion touches at most one sealed bucket. Only historical
+    // corrections and deletion need the existing buckets for reconciliation.
+    if let SampleEdit::Add(t) = edit
+        && old_last.is_none_or(|s| t > s.0)
+    {
+        let bucket = rule.bucket(t);
+        let incoming = *rows.last().filter(|s| s.0 == t).ok_or_else(corrupt)?;
+        if let Some(previous) = rule.state.start.filter(|&start| bucket > start) {
+            let had_valid = rule.state.valid;
+            if had_valid {
+                if Context::accepts(rule.aggregation, incoming.1) {
+                    rule.state.context.finish_with_next(incoming);
+                }
+                dst.upsert((previous, rule.state.context.value(rule.aggregation)))?;
+            }
+            let seed = if had_valid {
+                rule.state.context.previous()
+            } else {
+                None
+            };
+            rule.state.context.reset(rule.aggregation)?;
+            rule.state.context.set_bounds(bucket, rule.end(bucket));
+            if let Some(sample) = seed {
+                rule.state.context.seed_previous(sample);
+            }
+            rule.state.valid = false;
+            rule.state.start = Some(bucket);
+        } else if rule.state.start.is_none() {
+            rule.state.start = Some(bucket);
+            rule.state.context.set_bounds(bucket, rule.end(bucket));
+        }
+        if Context::accepts(rule.aggregation, incoming.1) {
+            rule.state.context.append(rule.aggregation, incoming);
+            rule.state.valid = true;
+        }
+        dst.meta.latest = rule.latest();
+        return dst.encode();
+    }
     let mut recompute = BTreeSet::new();
+    let mut sealed = dst.samples().collect::<io::Result<Vec<_>>>()?;
     match edit {
         SampleEdit::Add(t) => {
             let bucket = rule.bucket(t);
-            if old_last.is_none_or(|s| t > s.0) {
-                let incoming = rows
-                    .binary_search_by_key(&t, |s| s.0)
-                    .ok()
-                    .map(|i| rows[i])
-                    .ok_or_else(corrupt)?;
-                if let Some(previous) = rule.state.start.filter(|&start| bucket > start) {
-                    let had_valid = rule.state.valid;
-                    if had_valid {
-                        if Context::accepts(rule.aggregation, incoming.1) {
-                            rule.state.context.finish_with_next(incoming);
-                        }
-                        set_bucket(
-                            &mut sealed,
-                            previous,
-                            Some((previous, rule.state.context.value(rule.aggregation))),
-                        );
-                    }
-                    let seed = if had_valid {
-                        rule.state.context.previous()
-                    } else {
-                        None
-                    };
-                    rule.state.context.reset(rule.aggregation)?;
-                    rule.state.context.set_bounds(bucket, rule.end(bucket));
-                    if let Some(sample) = seed {
-                        rule.state.context.seed_previous(sample);
-                    }
-                    rule.state.valid = false;
-                    rule.state.start = Some(bucket);
-                } else if rule.state.start.is_none() {
-                    rule.state.start = Some(bucket);
-                    rule.state.context.set_bounds(bucket, rule.end(bucket));
-                }
-                if Context::accepts(rule.aggregation, incoming.1) {
-                    rule.state.context.append(rule.aggregation, incoming);
-                    rule.state.valid = true;
-                }
-            } else if old_last.is_none_or(|s| bucket >= rule.bucket(s.0)) {
+            if old_last.is_some_and(|s| bucket >= rule.bucket(s.0)) {
                 // A correction can turn a skipped NaN into the first valid sample.
                 // Keep the seal decision and LATEST on the same recomputed state.
                 rule.state = rule.calculate(rows, bucket, cutoff, Recompute::Open)?;
@@ -263,33 +293,18 @@ fn set_bucket(samples: &mut Vec<Sample>, bucket: u64, value: Option<Sample>) {
         (Err(_), None) => {}
     }
 }
-fn reconcile<'a>(
+fn reconcile(
     view: &mut TimeSeries<'_>,
     key: &[u8],
     keys: &[&[u8]],
-    values: &[Option<&'a [u8]>],
+    values: &[Option<&[u8]>],
 ) -> io::Result<()> {
-    let get = |name: &[u8]| -> io::Result<Option<TimeSeries<'a>>> {
-        let Some(i) = keys.iter().position(|k| *k == name) else {
-            return Ok(None);
-        };
-        values[i]
-            .filter(|v| v.starts_with(&[super::super::ESC, TAG]))
-            .map(TimeSeries::open)
-            .transpose()
-    };
+    let get = |name: &[u8]| keys.iter().position(|k| *k == name).and_then(|i| values[i]);
     if let Some(source) = view.meta.source {
-        let source = get(source)?;
-        let rule = source
-            .as_ref()
-            .and_then(|s| s.meta.rules.iter().find(|r| r.dest == key));
-        view.meta.latest = rule.and_then(Rule::latest);
-        if rule.is_none() {
-            view.meta.source = None;
-        }
+        view.reconcile_source(key, get(source))?;
     }
     for rule in std::mem::take(&mut view.meta.rules) {
-        if get(rule.dest)?.is_some_and(|v| v.meta.source == Some(key)) {
+        if linked_series(get(rule.dest))?.is_some_and(|v| v.meta.source == Some(key)) {
             view.meta.rules.push(rule);
         }
     }
@@ -328,7 +343,19 @@ impl<B: NativeBackend> Native<B> {
                 (read.take().expect("single visit"))(view).map(Edit::Applied)
             };
             let result = if extra.is_empty() {
-                self.0.native_read(key, |v| visit(&[v]))??
+                // Defer the first observation until we know whether a linked
+                // read will already observe this key in its complete snapshot.
+                let probe = crate::AccessNoTouch::enter();
+                self.0.native_entry(key, |entry| {
+                    drop(probe);
+                    let result = visit(&[entry.map(|v| v.value)]);
+                    if !matches!(result, Ok(Edit::Discover(_)))
+                        && let Some(access) = entry.and_then(|v| v.access)
+                    {
+                        access.observe();
+                    }
+                    result
+                })??
             } else {
                 self.0.native_read_many(&keys, visit)??
             };
@@ -362,10 +389,16 @@ impl<B: NativeBackend> Native<B> {
             None
         };
         let mut extra = Vec::<Vec<u8>>::new();
+        let mut observed = 0;
         loop {
             let mut keys = vec![source, dest];
             keys.extend(extra.iter().map(Vec::as_slice));
+            let retry = (observed != 0).then(crate::AccessNoTouch::enter);
             let missing = self.0.native_transaction(&keys, |entries| {
+                if let Some(retry) = retry {
+                    drop(retry);
+                    observe_linked(&entries[observed..]);
+                }
                 let values: Vec<_> = entries.iter().map(|v| v.map(|e| e.value)).collect();
                 let mut missing = Vec::new();
                 for value in values[..2].iter().flatten() {
@@ -429,6 +462,7 @@ impl<B: NativeBackend> Native<B> {
             if missing.is_empty() {
                 return Ok(());
             }
+            observed = keys.len();
             extra.extend(missing);
         }
     }
@@ -461,13 +495,18 @@ impl<B: NativeBackend> Native<B> {
             };
             let mut keys = vec![key];
             keys.extend(dests.iter().map(Vec::as_slice));
+            // The initial edit already observed the source. A destination
+            // counts only once the locked rule set matches this attempt.
+            let retry = crate::AccessNoTouch::enter();
             progress = self.0.native_transaction(&keys, |old| {
+                drop(retry);
                 let mut source = edit.open(old[0].map(|e| e.value), create)?;
                 let mut changes: Vec<TransactionEdit> =
                     (0..keys.len()).map(|_| Change::Keep.into()).collect();
                 if !source.meta.rules.iter().map(|r| r.dest).eq(keys[1..].iter().copied()) {
                     return Ok((changes, Edit::Discover(destinations(&source))));
                 }
+                observe_linked(&old[1..]);
                 // The locked destinations now follow the source's rule order.
                 let prev = source.last;
                 let (changed, result) = apply(&mut source, &old[1..])?;

@@ -654,7 +654,7 @@ fn nonempty(hir: &Hir, budget: &mut usize) -> io::Result<Hir> {
 // semantics, before the HIR engine factors alternatives into character classes.
 enum Shape {
     Literal,
-    Class(Vec<u8>),
+    Class { simple: bool },
     Anchor(Look),
     Concat(Vec<Shape>),
     Alt(Vec<Shape>),
@@ -665,7 +665,15 @@ impl Shape {
         match hir.kind() {
             HirKind::Literal(value) if !value.0.is_empty() => Self::Literal,
             HirKind::Class(Class::Bytes(set)) => {
-                Self::Class(set.iter().flat_map(|r| r.start()..=r.end()).collect())
+                let mut bytes = set.iter().flat_map(|r| r.start()..=r.end());
+                match (bytes.next(), bytes.next(), bytes.next()) {
+                    (None, _, _) => Self::Other,
+                    (Some(_), None, _) => Self::Literal,
+                    (Some(a), Some(b), None) => Self::Class {
+                        simple: a.eq_ignore_ascii_case(&b),
+                    },
+                    _ => Self::Class { simple: false },
+                }
             }
             HirKind::Look(look) => Self::Anchor(*look),
             _ => Self::Other,
@@ -691,10 +699,7 @@ impl Shape {
     fn simple(&self, nocase: bool) -> bool {
         match self {
             Self::Literal => true,
-            Self::Class(bytes) => {
-                bytes.len() == 1
-                    || (nocase && bytes.len() == 2 && bytes[0].eq_ignore_ascii_case(&bytes[1]))
-            }
+            Self::Class { simple } => nocase && *simple,
             Self::Concat(parts) => parts.iter().all(|p| p.simple(nocase)),
             _ => false,
         }
@@ -702,7 +707,7 @@ impl Shape {
     fn alternatives(&self, nocase: bool) -> bool {
         match self {
             Self::Alt(parts) => parts.iter().all(|p| p.alternatives(nocase)),
-            Self::Class(bytes) => !bytes.is_empty(),
+            Self::Class { .. } => true,
             _ => self.simple(nocase),
         }
     }
@@ -781,40 +786,24 @@ fn fold_literal_expression(hir: Hir, nocase: bool) -> Hir {
 }
 
 fn add_class(set: &mut [bool; 256], name: &[u8]) -> io::Result<()> {
-    if ![
-        b"alnum".as_slice(),
-        b"alpha",
-        b"cntrl",
-        b"digit",
-        b"graph",
-        b"lower",
-        b"print",
-        b"punct",
-        b"space",
-        b"upper",
-        b"xdigit",
-    ]
-    .contains(&name)
-    {
-        return Err(invalid("Unknown character class name"));
+    fn populate(set: &mut [bool; 256], accepts: impl Fn(u8) -> bool) {
+        for (i, yes) in set.iter_mut().enumerate() {
+            *yes |= accepts(i as u8);
+        }
     }
-    for (i, yes) in set.iter_mut().enumerate() {
-        let b = i as u8;
-        *yes |= match name {
-            b"alnum" => b.is_ascii_alphanumeric(),
-            b"alpha" => b.is_ascii_alphabetic(),
-            b"ascii" => b.is_ascii(),
-            b"blank" => matches!(b, b' ' | b'\t'),
-            b"cntrl" => b.is_ascii_control(),
-            b"digit" => b.is_ascii_digit(),
-            b"graph" => b.is_ascii_graphic(),
-            b"lower" => b.is_ascii_lowercase(),
-            b"print" => b.is_ascii_graphic() || b == b' ',
-            b"punct" => b.is_ascii_punctuation(),
-            b"space" => b.is_ascii_whitespace() || b == 11,
-            b"upper" => b.is_ascii_uppercase(),
-            _ => b.is_ascii_hexdigit(),
-        };
+    match name {
+        b"alnum" => populate(set, |b| b.is_ascii_alphanumeric()),
+        b"alpha" => populate(set, |b| b.is_ascii_alphabetic()),
+        b"cntrl" => populate(set, |b| b.is_ascii_control()),
+        b"digit" => populate(set, |b| b.is_ascii_digit()),
+        b"graph" => populate(set, |b| b.is_ascii_graphic()),
+        b"lower" => populate(set, |b| b.is_ascii_lowercase()),
+        b"print" => populate(set, |b| b.is_ascii_graphic() || b == b' '),
+        b"punct" => populate(set, |b| b.is_ascii_punctuation()),
+        b"space" => populate(set, |b| b.is_ascii_whitespace() || b == 11),
+        b"upper" => populate(set, |b| b.is_ascii_uppercase()),
+        b"xdigit" => populate(set, |b| b.is_ascii_hexdigit()),
+        _ => return Err(invalid("Unknown character class name")),
     }
     Ok(())
 }

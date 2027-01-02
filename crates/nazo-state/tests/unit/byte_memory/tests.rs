@@ -907,8 +907,8 @@ fn equal_hashes_still_compare_the_whole_key() {
         let h = 5;
         t.upsert(&hash, h, a, b"a", None);
         t.upsert(&hash, h, b, b"b", None);
-        assert_eq!(t.read(h, a), Some(b"a".as_slice()));
-        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+        assert_eq!(t.read_at(h, a, Instant::now), Some(b"a".as_slice()));
+        assert_eq!(t.read_at(h, b, Instant::now), Some(b"b".as_slice()));
         assert_eq!(
             t.take::<true>(h, a, |_| {})
                 .0
@@ -916,7 +916,7 @@ fn equal_hashes_still_compare_the_whole_key() {
                 .as_deref(),
             Some(b"a".as_slice())
         );
-        assert_eq!(t.read(h, b), Some(b"b".as_slice()));
+        assert_eq!(t.read_at(h, b, Instant::now), Some(b"b".as_slice()));
     }
 }
 
@@ -1103,6 +1103,13 @@ fn permanent_only_sweeps_preserve_the_position_for_the_first_deadline() {
 
 thread_local! {
     static BEFORE_ENTRY_LOCK: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(all(feature = "persistence", target_os = "linux"))]
+impl ByteStore {
+    pub(crate) fn on_next_entry_lock(action: impl FnOnce() + 'static) {
+        BEFORE_ENTRY_LOCK.set(Some(Box::new(action)));
+    }
 }
 
 pub(super) fn before_entry_lock() {

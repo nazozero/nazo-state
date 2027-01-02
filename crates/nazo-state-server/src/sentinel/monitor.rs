@@ -608,12 +608,12 @@ fn check_quorum(
     peers: &mut BTreeMap<Address, Peer>,
     keep: &mut std::collections::BTreeSet<Address>,
 ) {
-    let Some(s) = owned_snapshot(this, name, owner) else {
+    let Some((master, settings)) = owned_snapshot(this, name, owner, QuorumSettings::from_state)
+    else {
         return;
     };
-    let m = &s.masters[name];
-    let observed = observe_quorum(&s, m, peers, keep);
-    apply_quorum_observation(this, name, m, observed);
+    let observed = observe_quorum(&settings, &master, peers, keep);
+    apply_quorum_observation(this, name, &master, observed);
 }
 
 struct QuorumObservation {
@@ -622,8 +622,24 @@ struct QuorumObservation {
     replies: Vec<(String, bool, String, u64)>,
 }
 
+struct QuorumSettings {
+    id: String,
+    epoch: u64,
+    user: String,
+    password: String,
+}
+impl QuorumSettings {
+    fn from_state(state: &State) -> Self {
+        Self {
+            id: state.id.clone(),
+            epoch: state.epoch,
+            user: state.config["sentinel-user"].clone(),
+            password: state.config["sentinel-pass"].clone(),
+        }
+    }
+}
 fn observe_quorum(
-    s: &State,
+    s: &QuorumSettings,
     m: &Master,
     peers: &mut BTreeMap<Address, Peer>,
     keep: &mut std::collections::BTreeSet<Address>,
@@ -644,14 +660,9 @@ fn observe_quorum(
         keep.insert(node.address.clone());
         let peer = peers
             .entry(node.address.clone())
-            .or_insert_with(|| Peer::new(&s.config["sentinel-user"], &s.config["sentinel-pass"]));
+            .or_insert_with(|| Peer::new(&s.user, &s.password));
         let result = peer
-            .connect(
-                &node.address,
-                &s.config["sentinel-user"],
-                &s.config["sentinel-pass"],
-                timeout(m),
-            )
+            .connect(&node.address, &s.user, &s.password, timeout(m))
             .and_then(|link| {
                 link.command(&[
                     b"SENTINEL",
@@ -894,18 +905,32 @@ fn advance(this: &Sentinel, name: &str, peers: &mut BTreeMap<Address, Peer>) {
     }
 }
 
-fn owned_snapshot(this: &Sentinel, name: &str, owner: &Master) -> Option<State> {
+fn owned_snapshot<T>(
+    this: &Sentinel,
+    name: &str,
+    owner: &Master,
+    settings: impl FnOnce(&State) -> T,
+) -> Option<(Master, T)> {
     let state = this.state.lock().unwrap();
     let master = state.masters.get(name)?;
-    (master.incarnation == owner.incarnation).then(|| state.clone())
+    (master.incarnation == owner.incarnation).then(|| (master.clone(), settings(&state)))
 }
 
 fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeMap<Address, Peer>) {
-    let Some(s) = owned_snapshot(this, name, owner) else {
+    let Some((master, (tilted, publish, election, reconfigure))) =
+        owned_snapshot(this, name, owner, |s| {
+            (
+                s.tilt_until.is_some(),
+                s.debug["PUBLISH-PERIOD"],
+                s.debug["ELECTION-TIMEOUT"],
+                s.debug["SLAVE-RECONF-TIMEOUT"],
+            )
+        })
+    else {
         return;
     };
-    let m = &s.masters[name];
-    if s.tilt_until.is_some() || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+    let m = &master;
+    if tilted || this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
         return;
     }
     let Some(f) = m.failover.clone() else {
@@ -918,8 +943,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
         for n in m.replicas.values() {
             if n.available(m.down_after)
                 && n.info_at.is_some()
-                && ((n.role == "master"
-                    && elapsed(n.role_at) > s.debug["PUBLISH-PERIOD"].saturating_mul(4))
+                && ((n.role == "master" && elapsed(n.role_at) > publish.saturating_mul(4))
                     || (n.role == "slave"
                         && n.master.as_ref().is_some_and(|a| a != &m.node.address)
                         && elapsed(n.config_at) > m.failover_timeout))
@@ -930,7 +954,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
         return;
     };
     let phase_timeout = if f.phase == "wait_start" {
-        s.debug["ELECTION-TIMEOUT"].min(m.failover_timeout)
+        election.min(m.failover_timeout)
     } else {
         m.failover_timeout
     };
@@ -1036,7 +1060,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
             sent += 1;
         }
     }
-    if pending == 0 || elapsed(f.started) > s.debug["SLAVE-RECONF-TIMEOUT"] {
+    if pending == 0 || elapsed(f.started) > reconfigure {
         finish_failover(this, name, m, &f);
     }
 }

@@ -98,24 +98,24 @@ fn add(
     Ok(())
 }
 
-fn search(
-    db: &Native<impl NativeBackend>,
+enum ParsedQuery<'a> {
+    Element(&'a [u8]),
+    Values(Vec<f32>),
+}
+
+fn parse_search(
     a: Args<'_>,
-    out: &mut Vec<u8>,
-    v: RespVersion,
-) -> io::Result<()> {
-    // Redis checks the key type before parsing the query and its options.
-    if db.vcard(a.at(1))? == 0 {
-        count(out, b'*', 0);
-        return Ok(());
-    }
-    let values;
+) -> io::Result<(
+    ParsedQuery<'_>,
+    VectorSearch<'static>,
+    Option<VectorFilter>,
+    bool,
+)> {
     let (query, mut i) = if a.at(2).eq_ignore_ascii_case(b"ELE") {
-        (VectorQuery::Element(a.at(3)), 4)
+        (ParsedQuery::Element(a.at(3)), 4)
     } else {
         let (raw, pos) = input(a, 2)?;
-        values = raw;
-        (VectorQuery::Values(&values), pos)
+        (ParsedQuery::Values(raw), pos)
     };
     let mut opt = VectorSearch::default();
     let mut filter = None;
@@ -163,6 +163,32 @@ fn search(
             return Err(invalid("ERR syntax error in VSIM command"));
         }
     }
+    Ok((query, opt, filter, scores))
+}
+
+fn search(
+    db: &Native<impl NativeBackend>,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<()> {
+    // Parse and compile options outside the shard guard so valid searches
+    // perform a single physical lookup and count access once.
+    let (parsed_query, mut opt, filter, scores) = match parse_search(a) {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            // Redis checks key type and existence before reporting syntax errors.
+            if db.vcard(a.at(1))? == 0 {
+                count(out, b'*', 0);
+                return Ok(());
+            }
+            return Err(err);
+        }
+    };
+    let query = match &parsed_query {
+        ParsedQuery::Element(ele) => VectorQuery::Element(ele),
+        ParsedQuery::Values(vals) => VectorQuery::Values(vals),
+    };
     opt.filter = filter.as_ref();
     let Some(hits) = db.vsearch(a.at(1), query, &opt)? else {
         count(out, b'*', 0);

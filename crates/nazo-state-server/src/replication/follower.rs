@@ -464,10 +464,19 @@ fn line(r: &mut BufReader<impl Read>) -> io::Result<String> {
     if bytes == b"\n" {
         return Ok(String::new());
     }
-    let bytes = bytes
-        .strip_suffix(b"\r\n")
-        .ok_or_else(|| io::Error::other("invalid replication header"))?;
-    String::from_utf8(bytes.to_vec()).map_err(io::Error::other)
+    if !bytes.ends_with(b"\r\n") {
+        return Err(io::Error::other("invalid replication header"));
+    }
+    bytes.truncate(bytes.len() - 2);
+    String::from_utf8(bytes).map_err(io::Error::other)
+}
+fn sync_header(r: &mut BufReader<impl Read>) -> io::Result<String> {
+    loop {
+        let header = line(r)?;
+        if !header.is_empty() {
+            return Ok(header);
+        }
+    }
 }
 fn receive(
     db: &impl Engine,
@@ -523,12 +532,7 @@ fn receive(
             &[b"PSYNC", id.as_bytes(), (offset + 1).to_string().as_bytes()],
         )?;
     }
-    let header = loop {
-        let h = line(&mut r)?;
-        if !h.is_empty() {
-            break h;
-        }
-    };
+    let header = sync_header(&mut r)?;
     if let Some(full) = header.strip_prefix("+FULLRESYNC ") {
         let (id, start) = full
             .split_once(' ')
@@ -540,19 +544,22 @@ fn receive(
         if offset < 0 {
             return Err(io::Error::other("invalid replication offset"));
         }
-        let length = loop {
-            let h = line(&mut r)?;
-            if !h.is_empty() {
-                break h;
-            }
-        };
+        let length = sync_header(&mut r)?;
         let n = length
             .strip_prefix('$')
             .and_then(|s| s.parse::<usize>().ok())
-            .filter(|n| *n <= resp::MAX_BULK)
+            .filter(|n| *n <= isize::MAX as usize)
             .ok_or_else(|| io::Error::other("unsupported full sync framing or RDB size"))?;
-        let mut snapshot = vec![0; n];
-        r.read_exact(&mut snapshot)?;
+        // An RDB is a database image, not a command bulk. Grow only as bytes
+        // arrive and stop exactly at the start of the incremental stream.
+        let mut snapshot = Vec::new();
+        if Read::by_ref(&mut r)
+            .take(n as u64)
+            .read_to_end(&mut snapshot)?
+            != n
+        {
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
         // Bootstrap has no registered client activity yet. Enter the same cold
         // service gate before history/apply so a closing owner can reject this
         // late snapshot, while failed shutdowns can reopen admission normally.
@@ -630,6 +637,7 @@ fn receive(
     let mut diagnostic_scope = None;
     let mut delivery = Delivery::new(shared);
     let mut buf = Vec::new();
+    let mut start = 0;
     let mut decoder = resp::Decoder::default();
     let mut last_ack = Instant::now();
     write_command(
@@ -639,24 +647,17 @@ fn receive(
     tx.set_read_timeout(Some(Duration::from_millis(250)))?;
     loop {
         let mut acknowledge = false;
-        if let Some(frame) = decoder.parse(&buf).map_err(io::Error::other)? {
+        if let Some(frame) = decoder.parse(&buf[start..]).map_err(io::Error::other)? {
             let resp::Frame::Command(end) = frame else {
                 return Err(io::Error::other("unexpected upstream command framing"));
             };
             let _replay = crate::replay::Replay::from_upstream();
             let _clock = crate::command_clock::CommandClock::enter();
-            let original = decoder.command(&buf);
+            let original = decoder.command(&buf[start..]);
             #[cfg(feature = "search")]
             let rewritten = replay_search(original);
             #[cfg(feature = "search")]
-            let mut command = resp::Decoder::default();
-            #[cfg(feature = "search")]
-            let a = if let Some(bytes) = rewritten.as_ref() {
-                command.parse(bytes).map_err(io::Error::other)?;
-                command.command(bytes)
-            } else {
-                original
-            };
+            let a = rewritten.as_deref().map_or(original, Args::Borrowed);
             #[cfg(not(feature = "search"))]
             let a = original;
             let verb = a.at(0);
@@ -667,13 +668,10 @@ fn receive(
                         .is_some_and(|class| class.writes)
                 }) {
                     crate::client::pause::Admission::Blocked(pause) => {
-                        session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                        session.wait =
+                            Some(crate::session::Blocked::ClientPause(pause).into_wait());
                         session.register_wait(&mut delivery, 0)?;
-                        let mut ignored = Vec::new();
-                        while !session.poll_wait(db, shared, &mut ignored)? {
-                            delivery.wait_in_process(session.wait_deadline())?;
-                        }
-                        session.wait = None;
+                        session.wait_in_process(db, &mut delivery, &mut Vec::new())?;
                     }
                     admitted => break admitted,
                 }
@@ -763,11 +761,19 @@ fn receive(
                 s.offset = offset;
                 s.db = session.db;
             }
-            buf.drain(..end);
+            start += end;
             decoder.consumed(0);
         } else {
+            if start != 0 {
+                buf.drain(..start);
+                start = 0;
+            }
             let mut chunk = [0; 16384];
-            match r.read(&mut chunk) {
+            let space = chunk.len().min(resp::MAX_FRAME - buf.len());
+            if space == 0 {
+                return Err(io::Error::other("replication frame exceeds limit"));
+            }
+            match r.read(&mut chunk[..space]) {
                 Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
                 Ok(n) => {
                     // One CPU checkpoint per received batch, like the TCP reactor.
@@ -778,9 +784,6 @@ fn receive(
                         #[cfg(feature = "cluster")]
                         &shared.cluster,
                     ));
-                    if buf.len() + n > resp::MAX_FRAME {
-                        return Err(io::Error::other("replication frame exceeds limit"));
-                    }
                     buf.extend_from_slice(&chunk[..n]);
                 }
                 Err(e)
@@ -812,7 +815,7 @@ fn receive(
 /// Rewrite only the supported mutations, before MULTI queues command metadata.
 /// Client requests never pass through this path; ordinary frames stay borrowed.
 #[cfg(feature = "search")]
-fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
+fn replay_search(a: Args<'_>) -> Option<Vec<&[u8]>> {
     if !crate::replay::replaying() {
         return None;
     }
@@ -822,12 +825,8 @@ fn replay_search(a: Args<'_>) -> Option<Vec<u8>> {
     {
         return None;
     }
-    let mut out = Vec::new();
-    resp::command_parts(
-        &mut out,
-        a.tail(0)
-            .enumerate()
-            .map(|(i, arg)| if i == 0 { public } else { arg }),
-    );
-    Some(out)
+    let mut args = Vec::with_capacity(a.len());
+    args.push(public);
+    args.extend(a.tail(1));
+    Some(args)
 }

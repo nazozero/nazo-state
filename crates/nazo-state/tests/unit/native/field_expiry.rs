@@ -78,6 +78,27 @@ fn expired_hash_fields_and_set_members_keep_their_distinct_condition_rules() -> 
 }
 
 #[test]
+fn hash_keep_ttl_only_reclaims_an_expired_field_during_a_condition_lookup() -> io::Result<()> {
+    use crate::native::{HashCondition, HashDeadline, Native, encode_hash_expirations};
+
+    let raw = ByteStore::new(2);
+    raw.native_set_active_expiry(false);
+    let db = Native::new(&raw);
+    let old = encode_hash_expirations([(b"f".as_slice(), b"old".as_slice(), Some(1))])?;
+    raw.native_update(b"h", |_| (old, ()))?;
+    let write = |condition| db.hset_ex(b"h", &[(b"f", b"new")], condition, HashDeadline::Keep);
+    // Unconditional overwrite keeps the physical deadline. FNX first checks
+    // logical existence and replaces the expired field without a deadline.
+    assert!(write(HashCondition::Always)?);
+    assert_eq!(db.hfield_ttls(b"h", &[b"f"], true, false)?, [-2]);
+    assert_eq!(db.hlen(b"h")?, 1);
+    assert!(write(HashCondition::NoneExist)?);
+    assert_eq!(db.hfield_ttls(b"h", &[b"f"], true, false)?, [-1]);
+    assert_eq!(db.hget(b"h", b"f")?.as_deref(), Some(b"new".as_slice()));
+    Ok(())
+}
+
+#[test]
 fn xadd_registers_the_first_producer_on_packed_and_resident_streams() -> io::Result<()> {
     use crate::native::{Native, SetView, StreamAddOptions, StreamProducer};
 
@@ -184,4 +205,33 @@ fn disabling_waits_for_the_active_cycle_to_finish() {
         result.recv_timeout(Duration::from_secs(1)).unwrap();
     });
     assert!(!raw.active_expiry_enabled());
+}
+
+#[test]
+fn packed_maintenance_never_counts_as_a_client_read() -> io::Result<()> {
+    use crate::native::{Native, encode_hash_expirations};
+    let store = ByteStore::new(2);
+    store.configure_access(crate::AccessConfig {
+        mode: crate::AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let db = Native::new(&store);
+    let memory = store.native_memory().unwrap();
+    let frequency = || memory.key_memory(b"h").map(|row| row.unwrap().frequency);
+    store.native_set_active_expiry(false);
+    let hash = encode_hash_expirations([
+        (b"a".as_slice(), b"1".as_slice(), Some(1)),
+        (b"b", b"2", None),
+    ])?;
+    store.native_update(b"h", |_| (hash, ()))?;
+    let before = frequency()?;
+    assert_eq!(db.sweep_expired_fields(2)?, 0);
+    assert_eq!(frequency()?, before);
+    store.native_set_active_expiry(true);
+    assert_eq!(db.sweep_expired_fields(2)?, 1);
+    assert_eq!(frequency()?, before);
+    assert_eq!(db.hget(b"h", b"b")?.unwrap(), b"2");
+    assert_eq!(frequency()?, before + 1);
+    Ok(())
 }

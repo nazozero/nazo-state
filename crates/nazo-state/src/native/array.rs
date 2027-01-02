@@ -84,6 +84,8 @@ impl crate::ByteStore {
     }
 }
 
+const CURSOR_OFFSET: usize = 20;
+
 fn u32_at(bytes: &[u8], at: usize) -> io::Result<u32> {
     Ok(u32::from_le_bytes(
         bytes
@@ -150,7 +152,7 @@ impl<'a> ArrayView<'a> {
             .and_then(|n| n.checked_add(slice_end))
             .ok_or_else(corrupt)?;
         let (prefix, data) = raw.split_at_checked(record_end).ok_or_else(corrupt)?;
-        let cursor = u64_at(raw, 20)?;
+        let cursor = u64_at(raw, CURSOR_OFFSET)?;
         let view = Self {
             present: true,
             len: u64_at(raw, 12)?,
@@ -642,14 +644,15 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn arseek(&self, key: &[u8], next: u64) -> io::Result<bool> {
-        let config = self.0.native_array_config();
-        self.edit(key, |raw| {
-            let mut array = ArrayState::open(raw, config)?;
-            if raw.is_none() {
-                return Ok((Change::Keep, false));
-            }
-            array.cursor = next.checked_sub(1);
-            Ok((array.encode()?, true))
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            let Some(bytes) = raw else {
+                return Ok((Change::Keep.into(), false));
+            };
+            ArrayView::open(Some(bytes))?;
+            let cursor = next.wrapping_sub(1);
+            let patch =
+                crate::BytePatch::single(bytes.len(), CURSOR_OFFSET, &cursor.to_le_bytes())?;
+            Ok((crate::ByteEdit::Patch(patch), true))
         })
     }
     pub fn arinsert(&self, key: &[u8], values: &[&[u8]]) -> io::Result<u64> {

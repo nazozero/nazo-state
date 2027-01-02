@@ -70,11 +70,13 @@ fn reference_health(state: &State) -> bool {
             })
             .count()
             >= state.quorum()
-        && state
-            .owners
-            .iter()
-            .flatten()
-            .all(|id| id == &state.own.id || state.nodes.get(id).is_some_and(|node| !node.failed))
+        && state.owners.iter().flatten().all(|id| {
+            id.as_ref() == state.own.id
+                || state
+                    .nodes
+                    .get(id.as_ref())
+                    .is_some_and(|node| !node.failed)
+        })
 }
 
 fn assert_normalized(state: &State) {
@@ -197,7 +199,7 @@ fn health_matches_reference_during_slot_and_role_transitions() {
     stage(&mut state, "initial");
     assert!(state.healthy(TIMEOUT));
 
-    state.assign_slot(target, &peer);
+    state.assign_slot(target, peer.as_str().into());
     stage(&mut state, "explicit assignment");
     let mut withdrawal = state.nodes[&peer].clone();
     withdrawal.slots[usize::from(target) / 8] &= !(1 << (target % 8));

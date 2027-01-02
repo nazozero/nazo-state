@@ -13,6 +13,8 @@ fn an_inactive_command_is_observed_after_first_replication_enable() {
     // Activation can fall between the command's admission and publication.
     // Observer registration precedes active, so this write remains visible
     // even though the command did not obtain a history guard.
+    db.configure_access(crate::test_engine::COUNT_ACCESSES)
+        .unwrap();
     primary.enable(&db).unwrap();
     Engine::put(
         &db,
@@ -29,7 +31,10 @@ fn an_inactive_command_is_observed_after_first_replication_enable() {
             .contains_key(b"late".as_slice())
     );
     let mut history = primary.lock_if_active_unless(|| false).unwrap();
+    let frequency = || db.key_memory(b"late").unwrap().frequency;
+    let before = frequency();
     let offset = primary.capture(&mut history, &db);
+    assert_eq!(frequency(), before);
     assert!(offset > 0);
     assert!(!history.backlog.is_empty());
     assert!(primary.dirty.lock().unwrap().is_empty());

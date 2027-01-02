@@ -97,6 +97,10 @@ pub(super) trait Rows {
             TransactionEdit::ContainerDelta(_) => {
                 return Err(io::Error::other("container effect requires storage scope"));
             }
+            TransactionEdit::Access(word) => {
+                self.set_access(index, nazo_state::AccessMetadata::Word(word))?;
+                false
+            }
             TransactionEdit::Value(change) => self.set(index, change),
             TransactionEdit::Patch { patch, access } => {
                 let changed = self.patch(index, patch)?;
@@ -1232,7 +1236,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
     }
     fn scan_keys(
         &self,
-        _id: u64,
+        _with_values: bool,
         cursor: u64,
         count: usize,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
@@ -1455,12 +1459,7 @@ impl<B: Rows, P: ScopeAccess> Engine for Staged<'_, B, P> {
                     .is_some()
                 {
                     return self.indexed_update(key, intent, |entry| {
-                        match prepare(entry)
-                            .and_then(|(edit, result)| Ok((edit.into_change(entry)?, result)))
-                        {
-                            Ok((change, result)) => (change, Ok(result)),
-                            Err(error) => (Change::Keep, Err(error)),
-                        }
+                        nazo_state::ByteEdit::prepare_change(entry, prepare)
                     })?;
                 }
             }

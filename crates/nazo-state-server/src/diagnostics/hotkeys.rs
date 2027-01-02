@@ -1,11 +1,11 @@
 use super::{Args, Instant, RespVersion, Stats, array, help, label, number, resp, unix_millis};
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 /// Weighted space-saving summaries retain at most four times the requested K.
 /// Observation memory is independent of the number of distinct accessed keys.
 #[derive(Default)]
 struct Top {
-    values: HashMap<Vec<u8>, u64>,
+    values: HashMap<Arc<[u8]>, u64>,
     total: u64,
 }
 impl Top {
@@ -23,7 +23,7 @@ impl Top {
                 .values
                 .iter()
                 .min_by_key(|(_, v)| **v)
-                .map(|(k, v)| (k.clone(), *v))
+                .map(|(k, v)| (Arc::clone(k), *v))
                 .unwrap();
             self.values.remove(&key);
             value
@@ -31,7 +31,7 @@ impl Top {
             0
         };
         self.values
-            .insert(key.to_vec(), baseline.saturating_add(amount));
+            .insert(Arc::from(key), baseline.saturating_add(amount));
     }
     fn reply(&self, k: usize, out: &mut Vec<u8>) {
         let mut rows = self.values.iter().collect::<Vec<_>>();
@@ -195,12 +195,34 @@ impl Stats {
             self.set_hot_active(false);
             return;
         }
-        let Ok(keys) = crate::commands::key_arguments(a, 0) else {
+        let Some((_, metadata)) = crate::commands::acl_metadata(a) else {
             return;
         };
-        if keys.is_empty() {
+        // Decide whether to retain keys before walking them. Only selected,
+        // well-formed commands advance the sampling sequence.
+        let mut random = s.random;
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        let sample = random.is_multiple_of(s.sample);
+        let mut selected = None;
+        let mut keys = Vec::new();
+        if crate::commands::visit_keys(a, 0, metadata, |key, _| {
+            let include = selected.get_or_insert_with(|| {
+                s.slots
+                    .as_ref()
+                    .is_none_or(|slots| slots.binary_search(&crate::hash_slot::slot(key)).is_ok())
+            });
+            if *include && sample {
+                keys.push(key);
+            }
+            Ok(())
+        })
+        .is_err()
+        {
             return;
         }
+        let Some(selected) = selected else { return };
         let digits = |v: usize| v.checked_ilog10().unwrap_or(0) as usize + 1;
         let input = 3
             + digits(a.len())
@@ -210,26 +232,19 @@ impl Stats {
         let bytes = input.saturating_add(reply_bytes) as u64;
         s.all_us = s.all_us.saturating_add(micros);
         s.all_bytes = s.all_bytes.saturating_add(bytes);
-        let selected = s.slots.as_ref().is_none_or(|slots| {
-            slots
-                .binary_search(&crate::hash_slot::slot(keys[0].0))
-                .is_ok()
-        });
         if !selected {
             return;
         }
         s.selected_us = s.selected_us.saturating_add(micros);
         s.selected_bytes = s.selected_bytes.saturating_add(bytes);
-        s.random ^= s.random << 13;
-        s.random ^= s.random >> 7;
-        s.random ^= s.random << 17;
-        if s.random % s.sample != 0 {
+        s.random = random;
+        if !sample {
             return;
         }
         s.sampled_us = s.sampled_us.saturating_add(micros);
         s.sampled_bytes = s.sampled_bytes.saturating_add(bytes);
         let n = keys.len() as u64;
-        for (key, _) in keys {
+        for key in keys {
             if s.cpu {
                 s.cpu_top.add(key, micros / n, s.count * 4);
             }

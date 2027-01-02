@@ -1,35 +1,15 @@
 //! Native ownership and forward progress while overlapping durable puts finish.
 #![cfg(all(target_os = "linux", feature = "persistence"))]
-struct TestDir(std::path::PathBuf);
-impl TestDir {
-    fn new(label: &str) -> Self {
-        let parent = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        let path = parent.join(format!(
-            "nazo-{label}-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        std::fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-impl Drop for TestDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory as TestDir;
 use nazo_state::DurableStore;
 use std::sync::{Barrier, Mutex};
 use std::time::{Duration, Instant};
 
 #[test]
 fn overlapping_bytes_return_exact_predecessors_through_checkpoints_and_reopen() {
-    let directory = TestDir::new("overlap-bytes");
+    let directory = TestDir::new();
     let s = DurableStore::open_with_shards(&directory.0, 1).unwrap();
     // Distinct keys share the same lane. Equal keys share predecessor chains.
     let key = |n: usize| [n as u8];
@@ -98,7 +78,7 @@ fn overlapping_bytes_return_exact_predecessors_through_checkpoints_and_reopen() 
 
 #[test]
 fn borrowed_puts_and_owned_exchange_share_one_key_order() {
-    let directory = TestDir::new("mixed-ordinary");
+    let directory = TestDir::new();
     drop(nazo_state::WriteStore::open_with_shards(&directory.0, 1).unwrap());
     let store = DurableStore::open_with_shards(&directory.0, 1).unwrap();
     let mut last = 0;

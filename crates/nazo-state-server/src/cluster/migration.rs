@@ -68,8 +68,9 @@ impl Task {
     }
 
     fn assign_destination(&self, state: &mut State) {
+        let destination = Arc::from(self.dest.as_str());
         for slot in self.slots() {
-            state.assign_slot(slot, &self.dest);
+            state.assign_slot(slot, Arc::clone(&destination));
         }
     }
 
@@ -478,17 +479,18 @@ impl Cluster {
         let mut stream = self.connect_task(t, b"NZM1", TIMEOUT)?;
         let image = receive_image(&mut stream)?;
         // Decode and validate before asking the source to pause writers.
-        let mut prepared = transfer::prepare(&t.ranges, &image)?;
+        let slots = super::slot_mask(&t.ranges).ok_or_else(invalid)?;
+        let mut prepared = transfer::prepare(&slots, &image)?;
         t.commit()?;
         stream.write_all(b"R")?;
         let refresh = receive_image(&mut stream)?;
         if !refresh.is_empty() {
-            prepared = transfer::prepare(&t.ranges, &refresh)?;
+            prepared = transfer::prepare(&slots, &refresh)?;
         }
         self.follower.with_service_transition(|| {
             t.validate(&self.state.lock().unwrap())?;
             t.progress.lock().unwrap().keys = prepared.count();
-            prepared.install(db, &t.ranges)?;
+            prepared.install(db)?;
             stream.write_all(b"D")?;
             let confirmed = expect(&mut stream, b'C').is_ok();
             if !confirmed {

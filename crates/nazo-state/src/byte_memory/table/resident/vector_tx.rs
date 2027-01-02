@@ -490,57 +490,47 @@ impl<'a> Pending<'a> {
     }
 }
 
-use super::{ContainerDelta, Effects};
+use super::{ContainerDelta, Effects, transaction::PendingRow};
 use std::{cell::RefCell, time::Instant};
 
 pub(super) struct RowPending<'a> {
-    pub(super) row: usize,
-    pub(super) key: &'a [u8],
+    pub(super) row: PendingRow<'a>,
     pub(super) state: RefCell<Pending<'a>>,
-    expires_at: Option<Instant>,
-    no_evict: bool,
-    access: Option<crate::AccessState>,
-    changed: fn(&[u8]),
 }
 
 impl<'a> RowPending<'a> {
-    pub(super) fn new(
-        row: usize,
-        key: &'a [u8],
-        base: Option<&'a Arc<NativeVector>>,
-        expires_at: Option<Instant>,
-        no_evict: bool,
-        access: Option<crate::AccessState>,
-        changed: fn(&[u8]),
-    ) -> Self {
+    pub(super) fn new(row: PendingRow<'a>, base: Option<&'a Arc<NativeVector>>) -> Self {
         let state = match base {
-            Some(nv) => Pending::from_existing(nv, expires_at),
+            Some(nv) => Pending::from_existing(nv, row.deadline),
             None => Pending::empty(),
         };
         Self {
             row,
-            key,
             state: RefCell::new(state),
-            expires_at,
-            no_evict,
-            access,
-            changed,
         }
+    }
+
+    pub(super) fn read(&self) -> std::cell::Ref<'_, Pending<'a>> {
+        let state = self.state.borrow();
+        if state.count != 0 {
+            self.row.observe();
+        }
+        state
     }
 
     pub(super) fn notify_changed(&self) {
-        if let Some(access) = &self.access {
-            if self.state.borrow().count == 0 {
+        if self.state.borrow().count == 0 {
+            if let Some(access) = &self.row.access {
                 access.reset();
-            } else {
-                access.reference().modified();
             }
+            (self.row.notify)(self.row.key);
+        } else {
+            self.row.modified();
         }
-        (self.changed)(self.key);
     }
 
     pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
-        let st = self.state.borrow();
+        let st = self.read();
         (st.count, st.deadline)
     }
 
@@ -548,14 +538,9 @@ impl<'a> RowPending<'a> {
         // Member indexes and their operations belong to the same overlay.
         // Drain both together, including on the public ScopedSets path.
         let st = self.state.replace(Pending::empty());
-        if st.ops.is_empty() && !st.reset && self.expires_at == st.deadline {
-            return Ok(None);
-        }
-        if st.count == 0 {
-            return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
-        }
-        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
-            ContainerDelta {
+        let changed = !st.ops.is_empty() || st.reset || self.row.deadline != st.deadline;
+        self.row.member_effect(changed, st.count, |access| {
+            Ok(ContainerDelta {
                 effects: Effects::Vector {
                     // A new key may follow a naturally expired generation.
                     // Emit Delete so the second WAL pass cannot revive it.
@@ -576,19 +561,18 @@ impl<'a> RowPending<'a> {
                 },
                 // A new or recreated row gets its deadline from the first add.
                 previous: if st.base.is_some() {
-                    self.expires_at
+                    self.row.deadline
                 } else {
                     st.deadline
                 },
                 deadline: st.deadline,
-                protected: !st.reset && self.no_evict,
+                protected: !st.reset && self.row.protected,
                 timed: false,
                 len: 0,
                 count: st.count,
                 terms: 0,
-                changed: true,
-                access: self.access.as_ref().map(|a| a.word()),
-            },
-        ))))
+                access,
+            })
+        })
     }
 }

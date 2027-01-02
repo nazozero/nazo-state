@@ -55,11 +55,11 @@ impl Expression {
         Ok(Self(engine))
     }
 
-    pub fn is_match(&self, value: &[u8]) -> io::Result<bool> {
-        Ok(match &self.0 {
+    pub fn is_match(&self, value: &[u8]) -> bool {
+        match &self.0 {
             Engine::Fast(regex) => regex.is_match(value),
             Engine::Assertions { nfa, cache } => cache.borrow_mut().is_match(nfa, value),
-        })
+        }
     }
 }
 

@@ -117,26 +117,28 @@ impl<'a> Registry<'a> {
     }
     // IDMP expiry is an active maintenance operation, not a read-side lookup
     // filter. A newly recorded old stream ID remains visible until that cycle.
-    pub fn expire(&mut self, now: u64) -> bool {
-        let Some(before) = now.checked_sub(self.duration * 1000) else {
-            return false;
-        };
+    pub fn expire(&mut self, now: u64) -> (bool, Option<u64>) {
+        // XIDMPRECORD can register an older stream ID after a newer one.
+        // Preserve insertion order for capacity eviction, but use each ID's
+        // own timestamp for expiry and schedule the earliest surviving ID.
+        let duration = self.duration * 1000;
+        let mut next: Option<u64> = None;
         let mut removed = false;
         self.producers.retain(|_, entries| {
-            while entries.front().is_some_and(|(_, id)| id.0 <= before) {
-                entries.pop_front();
-                removed = true;
-            }
+            entries.retain(|(_, id)| {
+                let Some(at) = id.0.checked_add(duration) else {
+                    return true;
+                };
+                if at <= now {
+                    removed = true;
+                    return false;
+                }
+                next = Some(next.map_or(at, |old| old.min(at)));
+                true
+            });
             !entries.is_empty()
         });
-        removed
-    }
-
-    pub fn next_expiration(&self) -> Option<u64> {
-        self.producers
-            .values()
-            .filter_map(|entries| entries.front()?.1.0.checked_add(self.duration * 1000))
-            .min()
+        (removed, next)
     }
     pub fn info(&self) -> StreamProducerInfo {
         StreamProducerInfo {
@@ -221,10 +223,11 @@ pub(in crate::native) fn expire(
         ..
     } = open(Some(value))?;
     let mut registry = Registry::decode(nodes::split(pack.data)?.1)?;
-    let change = if registry.expire(now) {
+    let (removed, next) = registry.expire(now);
+    let change = if removed {
         Change::set(replace(meta, pack, groups, &registry)?)
     } else {
         Change::Keep
     };
-    Ok((change, registry.next_expiration()))
+    Ok((change, next))
 }

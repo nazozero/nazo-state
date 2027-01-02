@@ -5,7 +5,7 @@ Unique numeric sorting makes hit membership/order deterministic. Raw replies,
 including types and errors, are retained without normalization. With no candidate,
 this records reference evidence and reports zero candidate comparisons.
 """
-import argparse
+from compat_support import module_parser
 from contextlib import ExitStack
 import json
 from pathlib import Path
@@ -69,18 +69,14 @@ def request_identity(command):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
+    parser = module_parser(__doc__, server_type=str)
     parser.add_argument('--reference-cache', type=Path,
                         help='reuse an exact reference-only JSONL receipt, preserving both raw reference replies')
-    parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     args.redis_server = str(Path(args.redis_server).resolve())
     args.modules = args.modules.resolve()
-    if args.candidate:
-        args.candidate = str(Path(args.candidate).resolve())
+    if args.nazo_server:
+        args.nazo_server = str(Path(args.nazo_server).resolve())
     cached = None
     if args.reference_cache:
         rows = [json.loads(line) for line in args.reference_cache.read_text().splitlines()]
@@ -89,7 +85,7 @@ def main():
     observations = checks = matches = differences = unstable = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.nazo_server else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     references = [] if cached is not None else [
                         reference_connection(stack, args, protocol) for _ in range(2)]
@@ -112,7 +108,7 @@ def main():
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
                                                      request=command, **row), default=binary_argument) + '\n')
                     output.flush()
-    print(json.dumps(dict(mode='comparison' if args.candidate else 'reference-only',
+    print(json.dumps(dict(mode='comparison' if args.nazo_server else 'reference-only',
                          observations=observations, candidate_checks=checks, matches=matches,
                          differences=differences, reference_unstable=unstable)), flush=True)
     raise SystemExit(1 if differences else 2 if unstable else 0)

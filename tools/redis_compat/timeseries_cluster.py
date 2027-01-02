@@ -89,6 +89,8 @@ def run(args, output):
                     for index, (lower, upper) in enumerate([(0, 5460), (5461, 10922), (10923, 16383)])]
             base = [f'{{{tag}}}:base' for tag in tags]
             rollup, exact, empty = f'{{{tags[0]}}}:rollup', f'{{{tags[2]}}}:exact', f'{{{tags[1]}}}:empty'
+            preview_source = f'{{{tags[2]}}}:preview-source'
+            preview = f'{{{tags[2]}}}:preview'
             setup = []
             for index, key in enumerate(base):
                 setup.append(('TS.CREATE', key, 'LABELS', 'site', 'base', 'rack', index,
@@ -96,7 +98,10 @@ def run(args, output):
             setup += [('TS.CREATE', rollup, 'LABELS', 'site', 'rollup', 'region', 'north'),
                       ('TS.CREATERULE', base[0], rollup, 'AGGREGATION', 'sum', 10),
                       ('TS.CREATE', empty, 'LABELS', 'site', 'empty'),
-                      ('TS.CREATE', exact, 'LABELS', 'site', 'exact')]
+                      ('TS.CREATE', exact, 'LABELS', 'site', 'exact'),
+                      ('TS.CREATE', preview_source),
+                      ('TS.CREATE', preview, 'LABELS', 'site', 'preview'),
+                      ('TS.CREATERULE', preview_source, preview, 'AGGREGATION', 'sum', 1)]
             for command in setup:
                 assert record('setup', owner(command[1]), *command)[0] != '-'
             for index, key in enumerate(base):
@@ -104,6 +109,10 @@ def run(args, output):
                     assert record('sample', owner(key), 'TS.ADD', key, timestamp, value+index)[0] != '-'
             for timestamp, value in [(9007199254740993, 42), (9007199254740997, 84)]:
                 assert record('exact sample', owner(exact), 'TS.ADD', exact, timestamp, value)[0] != '-'
+            # Only the open bucket has a large timestamp. The destination's
+            # lastTimestamp remains zero until a second bucket starts.
+            assert record('open bucket', owner(preview_source), 'TS.ADD', preview_source,
+                          9007199254740993, 42)[0] != '-'
             queries = [
                 ('TS.QUERYINDEX', 'site=base'),
                 ('TS.QUERYINDEX', 'site=(base,rollup)', 'rack!=(1)'),
@@ -119,6 +128,8 @@ def run(args, output):
                 ('TS.MRANGE', '-', '+', 'LATEST', 'FILTER', 'site=rollup'),
                 ('TS.MRANGE', 0, 50, 'WITHLABELS', 'AGGREGATION', 'sum', 10, 'FILTER', 'site=base', 'GROUPBY', 'region', 'REDUCE', 'sum'),
                 ('TS.MGET', 'FILTER', 'site=exact'),
+                ('TS.MGET', 'LATEST', 'FILTER', 'site=preview'),
+                ('TS.MRANGE', '-', '+', 'LATEST', 'FILTER', 'site=preview'),
                 ('TS.MRANGE', '-', '+', 'FILTER', 'site=exact'),
                 ('TS.MREVRANGE', '-', '+', 'COUNT', 1, 'FILTER', 'site=exact'),
                 ('TS.MRANGE', 9007199254740993, 9007199254741001, 'ALIGN', 9007199254740993,

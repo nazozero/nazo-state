@@ -1,6 +1,11 @@
 name: Browser package
 
-on: workflow_call
+on:
+  workflow_call:
+    inputs:
+      rust:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ jobs:
           node-version: '24'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.100.0"
+          toolchain: ${{ inputs.rust }}
           targets: wasm32-unknown-unknown
       - name: Build browser example and matching JS bindings
         run: |
@@ -27,7 +32,7 @@ jobs:
           version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("Cargo.lock", "rb"))["package"] if p["name"] == "wasm-bindgen"))')
           cli="wasm-bindgen-$version-x86_64-unknown-linux-musl"
           curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$cli.tar.gz" | tar xz "$cli/wasm-bindgen"
-          PATH="$PWD/$cli:$PATH" tools/build-browser.sh
+          PATH="$PWD/$cli:$PATH" bash tools/build-browser.sh
       - name: Pack, install and check the public TypeScript API
         run: |
           archive=$(npm pack ./target/web --silent)

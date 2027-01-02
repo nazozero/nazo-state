@@ -126,11 +126,16 @@ pub(super) fn run(
                             .windows(pattern.len())
                             .any(|part| equal(part, pattern))
                 }
-                Predicate::Glob(pattern) if nocase => {
-                    pattern.matches_ascii_lowercase(value, scan::MATCH_WORK)
+                Predicate::Glob(pattern) => {
+                    let mut work = scan::MATCH_WORK;
+                    if nocase {
+                        pattern.matches_ascii_lowercase_with_budget(value, &mut work)
+                    } else {
+                        pattern.matches_with_budget(value, &mut work)
+                    }
+                    .ok_or_else(|| invalid("ERR ARGREP pattern work exceeds service limit"))?
                 }
-                Predicate::Glob(pattern) => scan::member_matches(pattern, value),
-                Predicate::Regular(compiled) => return compiled.is_match(value),
+                Predicate::Regular(compiled) => compiled.is_match(value),
             })
         };
         let mut selected = Vec::new();

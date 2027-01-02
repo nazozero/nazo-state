@@ -18,8 +18,8 @@ fn closing_import_bumps_only_the_local_epoch_when_needed() {
     let mut state = state();
     let own = state.own.id.clone();
     let peer = id(2);
-    state.assign_slot(100, &peer);
-    state.assign_slot(101, &own);
+    state.assign_slot(100, peer.as_str().into());
+    state.assign_slot(101, own.as_str().into());
     assert_eq!(
         (state.epoch, state.own.epoch, state.nodes[&peer].epoch),
         (8, 1, 8)
@@ -28,19 +28,19 @@ fn closing_import_bumps_only_the_local_epoch_when_needed() {
     // Assigning a foreign owner must preserve the local import marker and
     // must not create an epoch on behalf of the remote primary.
     state.importing.insert(100, peer.clone());
-    state.assign_slot(100, &peer);
+    state.assign_slot(100, peer.as_str().into());
     assert_eq!(state.importing.get(&100), Some(&peer));
     assert_eq!(state.nodes[&peer].epoch, 8);
-    state.assign_slot(100, &own);
+    state.assign_slot(100, own.as_str().into());
     assert_eq!((state.epoch, state.own.epoch), (9, 9));
     assert!(!state.importing.contains_key(&100));
 
     state.importing.insert(102, peer.clone());
-    state.assign_slot(102, &own);
+    state.assign_slot(102, own.as_str().into());
     assert_eq!((state.epoch, state.own.epoch), (9, 9));
     state.epoch = 12; // A later election can exceed all node config epochs.
     state.importing.insert(103, peer);
-    state.assign_slot(103, &own);
+    state.assign_slot(103, own.as_str().into());
     assert_eq!((state.epoch, state.own.epoch), (13, 13));
 }
 
@@ -49,8 +49,8 @@ fn withdrawing_owner_remains_routable_until_another_claims_the_slot() {
     let mut state = state();
     let peer = id(2);
     let other = id(3);
-    state.assign_slot(100, &peer);
-    state.assign_slot(101, &peer);
+    state.assign_slot(100, peer.as_str().into());
+    state.assign_slot(101, peer.as_str().into());
     let mut withdrawal = state.nodes[&peer].clone();
     withdrawal.slots[100 / 8] &= !(1 << (100 % 8));
     assert!(!state.observe(withdrawal));
@@ -76,7 +76,7 @@ fn withdrawing_owner_remains_routable_until_another_claims_the_slot() {
 fn repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored() {
     let mut state = state();
     let peer = id(2);
-    state.assign_slot(100, &peer);
+    state.assign_slot(100, peer.as_str().into());
     let mut withdrawal = state.nodes[&peer].clone();
     withdrawal.slots.fill(0);
     withdrawal.epoch = 7;
@@ -96,7 +96,7 @@ fn claims_require_newer_epochs_and_do_not_close_a_local_import() {
     let mut state = state();
     let peer = id(2);
     let other = id(3);
-    state.assign_slot(100, &peer);
+    state.assign_slot(100, peer.as_str().into());
     let mut arrival = state.nodes[&other].clone();
     arrival.epoch = 8;
     claim(&mut arrival.slots, 100);
@@ -126,8 +126,8 @@ fn slot_primaries_exclude_replicas_and_nodes_that_gave_up_their_last_slot() {
     replica.master = Some(peer.clone());
     claim(&mut replica.slots, 0);
     assert_eq!(state.slot_primaries().count(), 0);
-    state.assign_slot(0, &own);
-    state.assign_slot(16383, &peer);
+    state.assign_slot(0, own.as_str().into());
+    state.assign_slot(16383, peer.as_str().into());
     claim(&mut state.nodes.get_mut(&id(3)).unwrap().slots, 16383);
     let ids = |state: &State| {
         state
@@ -137,7 +137,7 @@ fn slot_primaries_exclude_replicas_and_nodes_that_gave_up_their_last_slot() {
     };
     assert_eq!(ids(&state), [own, peer.clone()]);
     assert_eq!(state.quorum(), 2);
-    state.assign_slot(0, &peer);
+    state.assign_slot(0, peer.as_str().into());
     assert_eq!(ids(&state), [peer]);
     assert_eq!(state.quorum(), 1);
 }

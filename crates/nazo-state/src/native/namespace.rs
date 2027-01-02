@@ -12,7 +12,8 @@ pub trait ContainerNamespace {
 impl<T: ContainerNamespace> SetBackend for T {
     #[cfg(feature = "vector")]
     fn vector_backend(&self) -> Option<&dyn super::vector::DiskAnnBackend> {
-        self.physical_store()?.vector_backend()?;
+        // Each mapped operation resolves the physical backend once and
+        // returns None when the caller should use its byte path.
         Some(self)
     }
     fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {

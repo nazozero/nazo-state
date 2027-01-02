@@ -668,7 +668,7 @@ impl<'a> Read<'a> {
             self.delivery
                 .render(&Native::new(Adapter(db)), streams, true, out, v)
         } else {
-            self.delivery.atomic(db, streams, true, out, v)
+            self.delivery.atomic(db, streams, None, out, v)
         }
         .map(|_| ())
     }
@@ -764,7 +764,7 @@ impl Delivery<'_> {
         self,
         db: &E,
         streams: impl Iterator<Item = (&'a [u8], &'a [u8], bool)> + Clone,
-        record_empty_attempt: bool,
+        resumed: Option<&crate::client::Record>,
         out: &mut Vec<u8>,
         version: RespVersion,
     ) -> io::Result<(bool, Option<u64>)> {
@@ -782,10 +782,14 @@ impl Delivery<'_> {
             let delivered = self.render(
                 &Native::new(Adapter(&store)),
                 streams,
-                record_empty_attempt,
+                resumed.is_none(),
                 out,
                 version,
             )?;
+            if delivered.0 && resumed.is_some_and(|record| !record.claim_wait()) {
+                rows.retain_expiry();
+                return Ok((rows.changes, (false, None)));
+            }
             Ok((rows.changes, delivered))
         })
     }

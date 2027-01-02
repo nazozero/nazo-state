@@ -422,6 +422,23 @@ against the deployment's workloads. It does not promise suitability for
 arbitrary untrusted scripts. Do not enable
 it in production until resource and admission boundaries have been verified.
 
+
+### Time-series shard queries
+
+The coordinator identifies each peer through RESP2 HELLO. NazoState peers
+evaluate TS.MGET, TS.MRANGE, TS.MREVRANGE and TS.QUERYINDEX on local rows
+without a Lua dependency. The LOCAL modifier follows the range bounds when
+present and prevents a second fan-out. TS.QUERYINDEX LOCAL WITHLABELS
+returns shard rows for TS.QUERYLABELS, including when there is no filter.
+The coordinator still obtains caller permissions and data in one transaction
+for queries that require key access checks. Grouping runs after fan-in.
+Redis peers must support EVAL_RO and the time-series module.
+
+A full replication transfer reads the declared RDB length separately from
+the per-command bulk limit. The follower holds the full image in memory for
+validation and installs it only after an exact read. Provision space for both
+the image and the decoded data during a full synchronization.
+
 ## Memory observations and admission
 
 `used_memory_peak`, `MEMORY STATS`'s `peak.allocated` and Rust `MemoryUsage::peak_bytes`

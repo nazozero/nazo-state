@@ -12,7 +12,7 @@ use crate::{
 };
 use nazo_state::pubsub::{PubSub, Subscription};
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::BTreeSet,
     io::{self, Read, Write},
     sync::{
         Arc, Mutex,
@@ -20,9 +20,46 @@ use std::{
     },
 };
 
+// Reactor slots are dense indices. The bitmap deduplicates a burst while
+// the list keeps draining proportional to the number of notified slots.
+#[derive(Default)]
+struct ReadySlots {
+    list: Vec<usize>,
+    bits: Vec<u64>,
+}
+
+impl ReadySlots {
+    fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    fn extend(&mut self, iter: impl IntoIterator<Item = usize>) {
+        for slot in iter {
+            let word = slot / 64;
+            if word >= self.bits.len() {
+                self.bits.resize(word + 1, 0);
+            }
+            let mask = 1u64 << (slot % 64);
+            if (self.bits[word] & mask) == 0 {
+                self.bits[word] |= mask;
+                self.list.push(slot);
+            }
+        }
+    }
+
+    fn take_into(&mut self, out: &mut Vec<usize>) {
+        // All queued slots move together under the wake lock.
+        for &slot in &self.list {
+            self.bits[slot / 64] = 0;
+        }
+        out.clear();
+        std::mem::swap(&mut self.list, out);
+    }
+}
+
 pub(super) struct Wake {
     writer: WakeStream,
-    slots: Mutex<HashSet<usize>>,
+    slots: Mutex<ReadySlots>,
 }
 
 impl Wake {
@@ -283,6 +320,14 @@ pub(super) enum Blocked {
 }
 
 impl Blocked {
+    pub(super) fn into_wait(self) -> Box<Waiting> {
+        Box::new(Waiting {
+            command: self,
+            pause: None,
+            stats: None,
+        })
+    }
+
     fn key_wait(&self) -> Option<bool> {
         match self {
             Self::List(_) => Some(true),
@@ -290,10 +335,12 @@ impl Blocked {
             _ => None,
         }
     }
-    fn timeout_deadline(&self) -> Option<std::time::Instant> {
+    // Only waits with a fixed nil timeout can finish while PAUSE ALL
+    // prevents a final read. TS.READ must flush partial samples on resume.
+    fn paused_timeout(&self) -> Option<std::time::Instant> {
         match self {
             Self::List(wait) => wait.deadline,
-            Self::Stream(wait) => wait.timeout_deadline(),
+            Self::Stream(wait) if !wait.is_series() => wait.timeout_deadline(),
             _ => None,
         }
     }
@@ -333,6 +380,7 @@ impl Blocked {
         db: &impl crate::engine::Engine,
         v: RespVersion,
         out: &mut Vec<u8>,
+        client: &crate::client::Record,
     ) -> io::Result<bool> {
         match self {
             #[cfg(feature = "cluster")]
@@ -361,8 +409,8 @@ impl Blocked {
             Self::Timeseries(w) => Ok(w.poll(out)),
             #[cfg(all(feature = "search", feature = "cluster"))]
             Self::Search(w) => Ok(w.poll(out)),
-            Self::List(w) => w.poll(db, v, out),
-            Self::Stream(w) => w.poll(db, v, out),
+            Self::List(w) => w.poll(db, v, out, Some(client)),
+            Self::Stream(w) => w.poll(db, v, out, Some(client)),
         }
     }
 }
@@ -410,21 +458,15 @@ impl<'a> Delivery<'a> {
     }
     /// An in-process connection has one owner and its own notification
     /// descriptor. Sleep until the same broker wakes the TCP reactor.
-    pub(super) fn wait_in_process(
-        &mut self,
-        deadline: Option<std::time::Instant>,
-    ) -> io::Result<()> {
+    fn wait_for_notification(&mut self, deadline: Option<std::time::Instant>) -> io::Result<()> {
         let timeout = deadline.map(|at| at.saturating_duration_since(std::time::Instant::now()));
         if timeout.is_some_and(|d| d.is_zero()) {
             return Ok(());
         }
-        let Some((reader, _)) = &mut self.pipe else {
-            match timeout {
-                Some(t) => std::thread::sleep(t),
-                None => std::thread::park(),
-            }
-            return Ok(());
-        };
+        let (reader, _) = self
+            .pipe
+            .as_mut()
+            .expect("a registered wait has a notifier");
         reader.set_read_timeout(timeout)?;
         reader.set_nonblocking(false)?;
         let result = reader.read(&mut [0; 1]);
@@ -465,19 +507,29 @@ impl<'a> Delivery<'a> {
     pub(super) fn fd(&self) -> Option<RawSocket> {
         self.pipe.as_ref().map(|(r, _)| raw_socket(r))
     }
-    pub(super) fn take_ready(&self) -> io::Result<HashSet<usize>> {
+    pub(super) fn take_ready_into(&self, out: &mut Vec<usize>) -> io::Result<()> {
         let (r, w) = self.pipe.as_ref().unwrap();
         let mut slots = w.slots.lock().unwrap();
         loop {
             match (&*r).read(&mut [0; 16]) {
                 Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                // The first slot queues one byte under this lock. No producer
+                // can signal again until we transfer the slots below.
+                Ok(1) => break,
                 Ok(_) => continue,
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                 Err(e) => return Err(e),
             }
         }
-        Ok(std::mem::take(&mut *slots))
+        slots.take_into(out);
+        Ok(())
+    }
+
+    pub(super) fn take_ready(&self) -> io::Result<Vec<usize>> {
+        let mut out = Vec::new();
+        self.take_ready_into(&mut out)?;
+        Ok(out)
     }
 }
 
@@ -537,6 +589,14 @@ impl Session {
     }
 }
 
+// The pause token and observation live exactly as long as the blocked
+// command. Keep all three in the same allocation, off idle connections.
+pub(super) struct Waiting {
+    pub(super) command: Blocked,
+    pause: Option<crate::client::pause::Wait>,
+    stats: Option<crate::diagnostics::Pending>,
+}
+
 pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
     pub(super) db: u64,
@@ -551,9 +611,8 @@ pub(super) struct Session {
     reply_handled: bool,
     last_client: bool,
     local: bool,
-    pub(super) wait: Option<Box<Blocked>>,
+    pub(super) wait: Option<Box<Waiting>>,
     auth: crate::acl::Auth,
-    wait_pause: Option<crate::client::pause::Wait>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
     settings: Option<Box<ClientSettings>>,
@@ -609,7 +668,6 @@ impl Session {
             replies: Default::default(),
             reply_handled: false,
             last_client: false,
-            wait_pause: None,
             local: true,
             db: 0,
             version: RespVersion::Resp2,
@@ -822,38 +880,83 @@ impl Session {
             });
     }
 
+    pub(super) fn blocked(&self) -> Option<&Blocked> {
+        self.wait.as_ref().map(|state| &state.command)
+    }
+
     pub(super) fn register_wait(
         &mut self,
         delivery: &mut Delivery<'_>,
         slot: usize,
     ) -> io::Result<()> {
-        self.wait_pause = None;
-        let wait = self
-            .wait
-            .as_deref()
-            .expect("wait installed before registration");
-        let postponed = wait.postponed();
-        // CLIENT UNBLOCK cannot cancel a checkpoint already handed to storage.
-        #[cfg(feature = "disk")]
-        let postponed = postponed || matches!(wait, Blocked::Checkpoint(_));
-        self.record.postponed.store(postponed, Ordering::Release);
-        self.record.wait(&delivery.notifier()?, slot);
-        // A control request can finish before the registry sees this waiter.
+        let wait = self.blocked().expect("wait installed before registration");
+        let cancellable = wait.key_wait().is_some() || matches!(wait, Blocked::Replicas(_));
+        self.record.wait(&delivery.notifier()?, slot, cancellable);
+        // The completion can precede notification registration.
         if match wait {
             Blocked::Shutdown(_) => true,
             #[cfg(feature = "disk")]
             Blocked::Checkpoint(done) => done.get().is_some(),
-            _ => postponed,
+            _ => wait.postponed(),
         } {
             self.record.wake();
         }
         Ok(())
     }
+    pub(super) fn wait_in_process(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        delivery: &mut Delivery<'_>,
+        out: &mut Vec<u8>,
+    ) -> io::Result<()> {
+        while self.poll_wait(db, delivery.waiters, out)?.is_none() {
+            delivery.wait_for_notification(self.wait_deadline())?;
+        }
+        Ok(())
+    }
+
+    // Hand the completed command to its owner before the next request can
+    // reuse this session. Reply suppression must not hide a failed barrier.
     pub(super) fn poll_wait(
         &mut self,
         db: &impl crate::engine::Engine,
         waiters: &Waiters,
         out: &mut Vec<u8>,
+    ) -> io::Result<Option<Box<Waiting>>> {
+        let start = out.len();
+        let pending = self.wait.as_mut().unwrap().stats.take().map(|stats| {
+            let at = stats.resume();
+            (stats, at)
+        });
+        let action = self.record.wait_state();
+        let mut ready = self.poll_inner(db, waiters, out, action)?;
+        if ready && action == crate::client::CANCELLABLE && !self.record.claim_wait() {
+            // A read or timeout lost to UNBLOCK while constructing its reply.
+            // Use the same admission and reply rules as an earlier unblock.
+            out.truncate(start);
+            ready = self.poll_inner(db, waiters, out, self.record.wait_state())?;
+        }
+        let completed = if ready {
+            self.record.finish_wait();
+            self.wait.take()
+        } else {
+            None
+        };
+        if let Some((mut stats, at)) = pending {
+            stats.poll(at, ready.then(|| &out[start..]));
+            if !ready {
+                self.wait.as_mut().unwrap().stats = Some(stats);
+            }
+        }
+        Ok(completed)
+    }
+
+    fn poll_inner(
+        &mut self,
+        db: &impl crate::engine::Engine,
+        waiters: &Waiters,
+        out: &mut Vec<u8>,
+        action: u8,
     ) -> io::Result<bool> {
         let clients = &waiters.clients;
         #[cfg(feature = "replication")]
@@ -862,52 +965,63 @@ impl Session {
             return Err(io::ErrorKind::NotConnected.into());
         }
 
-        let wait = self.wait.as_mut().unwrap();
+        let state = self.wait.as_mut().unwrap();
+        let wait = &mut state.command;
         let _admission = if wait.postponed() {
             None
         } else {
-            let writes = if self.record.unblock.load(Ordering::Acquire) == 0 {
-                wait.key_wait()
-            } else {
-                None
+            let writes = match action {
+                // TS.READ returns the available samples on timeout. It still
+                // needs read admission, including during CLIENT PAUSE ALL.
+                crate::client::UNBLOCK_TIMEOUT if matches!(wait, Blocked::Stream(w) if w.is_series()) => {
+                    Some(false)
+                }
+                crate::client::UNBLOCK_TIMEOUT | crate::client::UNBLOCK_ERROR => None,
+                _ => wait.key_wait(),
             };
             match clients.admit_wait(&self.record, writes) {
                 crate::client::pause::Admission::Blocked(pause) => {
                     if wait
-                        .timeout_deadline()
+                        .paused_timeout()
                         .is_some_and(|at| at <= std::time::Instant::now())
                     {
                         out.extend_from_slice(resp::nil_array(self.version));
-                        self.wait_pause = None;
-                        self.record.waiting.store(false, Ordering::Release);
-                        self.record.postponed.store(false, Ordering::Release);
                         return Ok(true);
                     }
-                    self.wait_pause = Some(pause);
+                    state.pause = Some(pause);
                     return Ok(false);
                 }
                 activity => Some(activity),
             }
         };
-        self.wait_pause = None;
+        state.pause = None;
+        // A socket can resume on a fresh turn after the original command's
+        // thread-local access scope has ended.
+        let _access = self.record.access_scope();
         let _tracking = self.record.tracking_scope();
-        let action = self.record.unblock.swap(0, Ordering::AcqRel);
-        let ready = if action == 2 {
+        let ready = if action == crate::client::UNBLOCK_ERROR {
             resp::error(out, "-UNBLOCKED client unblocked via CLIENT UNBLOCK");
             true
-        } else if action == 1 {
-            if let Blocked::Replicas(wait) = &**wait {
-                wait.reply(out);
-            } else {
-                out.extend_from_slice(resp::nil_array(self.version));
+        } else if action == crate::client::UNBLOCK_TIMEOUT {
+            match wait {
+                Blocked::Stream(stream) if stream.is_series() => {
+                    stream.timeout(db, self.version, out, &self.record)?
+                }
+                Blocked::Replicas(wait) => {
+                    wait.reply(out);
+                    true
+                }
+                _ => {
+                    out.extend_from_slice(resp::nil_array(self.version));
+                    true
+                }
             }
-            true
         } else if wait.key_wait().is_some() {
             #[cfg(feature = "replication")]
             let mut history = primary.lock_if_active();
             #[cfg(feature = "replication")]
             let before = history.as_ref().map(|state| state.offset());
-            let result = wait.poll(db, self.version, out);
+            let result = wait.poll(db, self.version, out, &self.record);
             #[cfg(feature = "replication")]
             if let Some(state) = history.as_mut() {
                 let offset = primary.capture(state, db);
@@ -917,25 +1031,22 @@ impl Session {
             }
             result?
         } else {
-            wait.poll(db, self.version, out)?
+            wait.poll(db, self.version, out, &self.record)?
         };
-        if ready {
-            #[cfg(all(feature = "search", feature = "cluster"))]
-            if let Blocked::Search(wait) = &**wait
-                && let Some(offset) = wait.offset()
-            {
-                self.settings.get_or_insert_default().write_offset = offset;
-            }
-            self.wait_pause = None;
-            self.record.waiting.store(false, Ordering::Release);
-            self.record.postponed.store(false, Ordering::Release);
+        #[cfg(all(feature = "search", feature = "cluster"))]
+        if ready
+            && let Blocked::Search(wait) = &*wait
+            && let Some(offset) = wait.offset()
+        {
+            self.settings.get_or_insert_default().write_offset = offset;
         }
         Ok(ready)
     }
     pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
-        let wait = self.wait.as_ref()?;
-        if let Some(pause) = &self.wait_pause {
-            match (pause.deadline(), wait.timeout_deadline()) {
+        let state = self.wait.as_ref()?;
+        let wait = &state.command;
+        if let Some(pause) = &state.pause {
+            match (pause.deadline(), wait.paused_timeout()) {
                 (Some(left), Some(right)) => Some(left.min(right)),
                 (left, right) => left.or(right),
             }
@@ -1121,7 +1232,7 @@ impl Session {
             }
             return Ok(false);
         }
-        let denied = crate::memory_controls::deny_oom(args);
+        let denied = crate::commands::metadata::resolve(args).is_some_and(|(_, row)| row.deny_oom);
         #[cfg(feature = "lua")]
         if !denied {
             return crate::scripting::command_denies_oom(db, waiters, args);
@@ -1285,7 +1396,7 @@ impl Session {
         #[cfg_attr(not(feature = "lua"), allow(unused_variables))] cluster_routed: bool,
     ) -> Option<io::Result<()>> {
         let waiters = delivery.waiters;
-        if !E::ATOMIC_COMMANDS {
+        if !db.atomic_commands() {
             return None;
         }
         let verb = args.at(0);
@@ -1424,16 +1535,12 @@ impl Session {
             }
         } else if let Some(transaction) = &mut self.transaction {
             if args.at(0).eq_ignore_ascii_case(b"CLIENT")
-                && args.get(1).is_some_and(|sub| {
-                    [
-                        b"TRACKING".as_slice(),
-                        b"CACHING",
-                        b"GETREDIR",
-                        b"TRACKINGINFO",
-                    ]
-                    .iter()
-                    .any(|name| sub.eq_ignore_ascii_case(name))
-                })
+                && args
+                    .get(1)
+                    .is_some_and(|sub| sub.eq_ignore_ascii_case(b"TRACKING"))
+                && args
+                    .get(2)
+                    .is_some_and(|mode| mode.eq_ignore_ascii_case(b"ON"))
                 && let Err(error) = transaction.prepare_tracking(&waiters.tracking, db)
             {
                 return Some(Err(error));
@@ -1487,13 +1594,7 @@ impl Session {
             && a.at(0).eq_ignore_ascii_case(b"PING")
             && self.subscribed()
         {
-            if a.len() <= 2 {
-                out.extend_from_slice(b"*2\r\n");
-                bulk(out, Some(b"pong"));
-                bulk(out, Some(a.get(1).unwrap_or(b"")));
-            } else {
-                resp::wrong_arity(out, a.at(0));
-            }
+            pubsub::ping(a, out);
             return Ok(true);
         }
         match route::classify(a.at(0)) {
@@ -1554,7 +1655,7 @@ impl Session {
                         &self.record,
                     ) {
                         Ok(Some(wait)) => {
-                            self.wait = Some(Box::new(Blocked::Search(wait)));
+                            self.wait = Some(Blocked::Search(wait).into_wait());
                             return Ok(true);
                         }
                         Ok(None) => {}
@@ -1581,7 +1682,7 @@ impl Session {
                     .shutdown
                     .command(delivery.waiters, a, out)?
                 {
-                    self.wait = Some(Box::new(Blocked::Shutdown(wait)));
+                    self.wait = Some(Blocked::Shutdown(wait).into_wait());
                 }
                 Ok(true)
             }
@@ -1625,7 +1726,7 @@ impl Session {
                     &self.record,
                 ) {
                     Ok(Dispatch::Pending(wait)) => {
-                        self.wait = Some(Box::new(Blocked::Timeseries(wait)));
+                        self.wait = Some(Blocked::Timeseries(wait).into_wait());
                         return Ok(true);
                     }
                     Ok(Dispatch::Embedded(deadline)) => {
@@ -1785,12 +1886,12 @@ impl Session {
                 a,
                 true,
                 #[cfg(feature = "replication")]
-                Some(delivery.waiters.primary.clone()),
+                delivery.waiters.primary.clone(),
                 #[cfg(feature = "replication")]
                 self.settings.as_ref().map_or(0, |s| s.write_offset),
                 out,
             ) {
-                self.wait = Some(Box::new(Blocked::Replicas(wait)));
+                self.wait = Some(Blocked::Replicas(wait).into_wait());
             }
             return Ok(true);
         }
@@ -1798,12 +1899,8 @@ impl Session {
             return self.blocking_stream(db, a, out, delivery, slot);
         }
         #[cfg(feature = "timeseries")]
-        if word.eq_ignore_ascii_case(b"TS.READ")
-            && a.len() >= 3
-            && a.tail(3).any(|p| p.eq_ignore_ascii_case(b"BLOCK"))
-        {
-            let store = crate::database::Database::new(db, self.db);
-            let request = match crate::commands::timeseries::Read::parse(&store, a) {
+        if word.eq_ignore_ascii_case(b"TS.READ") && crate::commands::timeseries::Read::blocking(a) {
+            let request = match crate::commands::timeseries::Read::parse(a) {
                 Ok(r) => r,
                 Err(e) => {
                     crate::commands::native_error(out, &e);
@@ -1842,7 +1939,7 @@ impl Session {
             resp::wrong_arity(out, word);
             return Ok(true);
         }
-        if !E::ATOMIC_COMMANDS {
+        if !db.atomic_commands() {
             error(
                 out,
                 "-ERR atomic list operations are not supported in this mode",
@@ -1881,8 +1978,8 @@ impl Session {
                 return Ok(true);
             }
         };
-        if !wait.poll(db, self.version, out)? {
-            self.wait = Some(Box::new(Blocked::List(wait)));
+        if !wait.poll(db, self.version, out, None)? {
+            self.wait = Some(Blocked::List(wait).into_wait());
         }
         Ok(true)
     }
@@ -1894,8 +1991,8 @@ impl Session {
         mut block: crate::blocking_stream::Block,
         out: &mut Vec<u8>,
     ) -> io::Result<bool> {
-        if !block.initial(db, self.version, out)? {
-            self.wait = Some(Box::new(Blocked::Stream(block)));
+        if !block.poll(db, self.version, out, None)? {
+            self.wait = Some(Blocked::Stream(block).into_wait());
         }
         Ok(true)
     }
@@ -1910,85 +2007,76 @@ impl Session {
     ) -> io::Result<bool> {
         let word = args.at(0);
         let plain = word.eq_ignore_ascii_case(b"XREAD");
-        let mut i = 1;
-        while let Some(option) = args.get(i) {
-            if option.eq_ignore_ascii_case(b"STREAMS") {
-                break;
-            }
-            if option.eq_ignore_ascii_case(b"BLOCK") {
-                let database = nazo_state::DatabaseId(self.db);
-                let wait = if plain {
-                    let request = match crate::commands::PlainRead::parse(args) {
-                        Ok(r) => r,
-                        Err(e) => {
-                            crate::commands::native_error(out, &e);
-                            return Ok(true);
-                        }
-                    };
-                    if !E::ATOMIC_COMMANDS {
-                        error(
-                            out,
-                            "-ERR blocking stream reads are not supported in this mode",
-                        );
+        // Names and IDs can themselves be BLOCK. Only the canonical request
+        // parser decides whether a candidate actually requests a wait.
+        if args.tail(1).any(|word| word.eq_ignore_ascii_case(b"BLOCK")) {
+            let database = nazo_state::DatabaseId(self.db);
+            let wait = if plain {
+                let request = match crate::commands::PlainRead::parse(args) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        crate::commands::native_error(out, &e);
                         return Ok(true);
-                    }
-                    let wake = delivery.notifier()?;
-                    match crate::blocking_stream::Block::plain(
-                        &delivery.waiters.streams,
-                        database,
-                        wake,
-                        slot,
-                        request,
-                        db,
-                    ) {
-                        Ok(wait) => wait,
-                        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
-                            crate::commands::native_error(out, &e);
-                            return Ok(true);
-                        }
-                        Err(e) => return Err(e),
-                    }
-                } else {
-                    let Some(request) = crate::blocking_stream::parse_command(args, out) else {
-                        return Ok(true);
-                    };
-                    if request.has_history() {
-                        return Ok(false);
-                    }
-                    if !E::ATOMIC_COMMANDS {
-                        error(
-                            out,
-                            "-ERR blocking stream reads are not supported in this mode",
-                        );
-                        return Ok(true);
-                    }
-                    let wake = delivery.notifier()?;
-                    let timeout = request.block.expect("parsed BLOCK option");
-                    match crate::blocking_stream::Block::register(
-                        &delivery.waiters.streams,
-                        database,
-                        wake,
-                        slot,
-                        request,
-                        timeout,
-                    ) {
-                        Ok(wait) => wait,
-                        Err(e) => {
-                            error(out, e);
-                            return Ok(true);
-                        }
                     }
                 };
-                return self.start_stream_wait(db, wait, out);
-            }
-            i += if option.eq_ignore_ascii_case(b"GROUP") {
-                3
-            } else if option.eq_ignore_ascii_case(b"COUNT") || option.eq_ignore_ascii_case(b"CLAIM")
-            {
-                2
+                if request.block.is_none() {
+                    return Ok(false);
+                }
+                if !db.atomic_commands() {
+                    error(
+                        out,
+                        "-ERR blocking stream reads are not supported in this mode",
+                    );
+                    return Ok(true);
+                }
+                let wake = delivery.notifier()?;
+                match crate::blocking_stream::Block::plain(
+                    &delivery.waiters.streams,
+                    database,
+                    wake,
+                    slot,
+                    request,
+                    db,
+                ) {
+                    Ok(wait) => wait,
+                    Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+                        crate::commands::native_error(out, &e);
+                        return Ok(true);
+                    }
+                    Err(e) => return Err(e),
+                }
             } else {
-                1
+                let Some(request) = crate::blocking_stream::parse_command(args, out) else {
+                    return Ok(true);
+                };
+                if request.block.is_none() || request.has_history() {
+                    return Ok(false);
+                }
+                if !db.atomic_commands() {
+                    error(
+                        out,
+                        "-ERR blocking stream reads are not supported in this mode",
+                    );
+                    return Ok(true);
+                }
+                let wake = delivery.notifier()?;
+                let timeout = request.block.expect("parsed BLOCK option");
+                match crate::blocking_stream::Block::register(
+                    &delivery.waiters.streams,
+                    database,
+                    wake,
+                    slot,
+                    request,
+                    timeout,
+                ) {
+                    Ok(wait) => wait,
+                    Err(e) => {
+                        error(out, e);
+                        return Ok(true);
+                    }
+                }
             };
+            return self.start_stream_wait(db, wait, out);
         }
         Ok(false)
     }
@@ -2069,3 +2157,11 @@ fn search_operation_args<'a>(args: Args<'a>) -> Args<'a> {
 #[cfg(test)]
 #[path = "../tests/unit/session/settings.rs"]
 mod settings_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/session/wait.rs"]
+mod wait_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/session/wake.rs"]
+mod wake_tests;

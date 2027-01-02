@@ -82,7 +82,6 @@ pub(super) struct Request {
 
 pub(super) struct Block {
     watches: Vec<KeyWatch>,
-    attempted: bool,
     broker: Arc<Broker>,
     id: u64,
     // Preserve the request order while indexing each physical key only once.
@@ -435,7 +434,7 @@ impl Operation {
             db,
             Some(database),
             self.sources(args).map(|key| (key, usize::MAX)),
-            false,
+            None,
             nazo_state::AccessNoTouch::enter(),
             Instant::now,
         ) {
@@ -544,7 +543,7 @@ impl Operation {
             db,
             None,
             self.sources(args).map(|key| (key, usize::MAX)),
-            false,
+            None,
             nazo_state::AccessNoTouch::enter(),
             || db.command_time(),
         ) {
@@ -566,8 +565,9 @@ impl Request {
     pub(super) fn parse(db: DatabaseId, args: Args<'_>) -> Result<Self, &'static str> {
         let op = Operation::parse(args)?;
         let mut keys = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         for key in op.sources(args) {
-            if !keys.iter().any(|(logical, _)| logical == key) {
+            if seen.insert(key) {
                 keys.push((key.to_vec(), db.with_key(key, <[u8]>::to_vec)));
             }
         }
@@ -616,7 +616,6 @@ impl Block {
             broker: broker.clone(),
             id,
             watches: Vec::new(),
-            attempted: false,
             keys,
             database,
             deadline,
@@ -649,11 +648,10 @@ impl Block {
         db: &impl Engine,
         v: RespVersion,
         out: &mut Vec<u8>,
+        resumed: Option<&crate::client::Record>,
     ) -> io::Result<bool> {
         let now = Instant::now();
-        let parked = self.attempted;
-        self.attempted = true;
-        if parked && self.deadline.is_some_and(|at| at <= now) {
+        if resumed.is_some() && self.deadline.is_some_and(|at| at <= now) {
             out.extend_from_slice(resp::nil_array(v));
             return Ok(true);
         }
@@ -690,7 +688,7 @@ impl Block {
             db,
             Some(self.database),
             eligible.iter().copied(),
-            parked,
+            resumed,
             capture,
             Instant::now,
         ) {
@@ -745,7 +743,7 @@ impl Action {
         db: &impl Engine,
         database: Option<DatabaseId>,
         eligible: impl Iterator<Item = (&'a [u8], usize)> + Clone,
-        parked: bool,
+        resumed: Option<&crate::client::Record>,
         capture: nazo_state::AccessNoTouch,
         now: impl FnOnce() -> Instant,
     ) -> io::Result<Option<(&'a [u8], Values)>> {
@@ -765,9 +763,14 @@ impl Action {
                     original,
                     &mut rows,
                     eligible,
-                    parked,
+                    resumed.is_some(),
                     (db.memory_view(), db.lazy_expiry_enabled()),
                 );
+                if matches!(hit, Ok(Some(_))) && resumed.is_some_and(|record| !record.claim_wait())
+                {
+                    rows.retain_expiry();
+                    return Ok((rows.changes, Ok(None)));
+                }
                 if hit.is_err() {
                     rows.retain_expiry();
                 }

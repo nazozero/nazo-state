@@ -188,3 +188,37 @@ fn embedded_sparse_database_swap_and_watch_use_absolute_identifiers_inside_exec(
     assert_eq!(watcher.command(&[b"PING"]).unwrap(), b"+QUEUED\r\n");
     assert_eq!(watcher.command(&[b"EXEC"]).unwrap(), b"*1\r\n+PONG\r\n");
 }
+
+#[test]
+fn swapping_databases_does_not_count_internal_lookups_as_reads() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let mut run = |args: &[&[u8]]| client.command(args).unwrap().to_vec();
+    assert_eq!(
+        run(&[
+            b"CONFIG",
+            b"SET",
+            b"maxmemory-policy",
+            b"allkeys-lfu",
+            b"lfu-log-factor",
+            b"0",
+            b"lfu-decay-time",
+            b"0"
+        ]),
+        b"+OK\r\n"
+    );
+    for db in [b"0", b"1"] {
+        assert_eq!(run(&[b"SELECT", db]), b"+OK\r\n");
+        assert_eq!(run(&[b"SET", b"k", db]), b"+OK\r\n");
+        run(&[b"GET", b"k"]);
+    }
+    let freq = run(&[b"OBJECT", b"FREQ", b"k"]);
+    assert_eq!(freq, b":6\r\n");
+    assert_eq!(run(&[b"SWAPDB", b"0", b"1"]), b"+OK\r\n");
+    assert_eq!(run(&[b"OBJECT", b"FREQ", b"k"]), freq);
+    assert_eq!(run(&[b"MULTI"]), b"+OK\r\n");
+    assert_eq!(run(&[b"SWAPDB", b"0", b"1"]), b"+QUEUED\r\n");
+    assert_eq!(run(&[b"EXEC"]), b"*1\r\n+OK\r\n");
+    assert_eq!(run(&[b"OBJECT", b"FREQ", b"k"]), freq);
+}

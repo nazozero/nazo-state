@@ -11,9 +11,8 @@ import time
 import traceback
 
 from hash_expiry import reference
-from client_replies import frame
 from streams import server
-from wire import Connection
+from wire import Connection, frame
 
 
 TIMING_ROW = 'ALL postpones UNPAUSE until the deadline'

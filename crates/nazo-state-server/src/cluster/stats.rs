@@ -91,7 +91,11 @@ impl Cluster {
                 return Ok(());
             }
         };
-        db.command_scope(|read| {
+        let (lo, hi) = match query {
+            Selection::Range(lo, hi) => (lo, hi),
+            _ => (0, SLOT_COUNT as u16 - 1),
+        };
+        let (mut slots, counts) = db.command_scope(|read| {
             // Take a copy of the local bitmap under the normal storage ->
             // topology lock order. Don't hold the bus lock while counting.
             let bitmap = {
@@ -106,16 +110,11 @@ impl Cluster {
                     .slots
                     .clone()
             };
-            let (lo, hi) = match query {
-                Selection::Range(lo, hi) => (lo, hi),
-                _ => (0, SLOT_COUNT as u16 - 1),
-            };
-            let mut slots = (lo..=hi)
+            let slots = (lo..=hi)
                 .filter(|n| bitmap[usize::from(*n) / 8] & (1 << (*n % 8)) != 0)
                 .collect::<Vec<_>>();
             if slots.is_empty() {
-                array(out, 0);
-                return Ok((Vec::new(), ()));
+                return Ok((Vec::new(), (slots, Vec::new())));
             }
             let mut counts = vec![0i64; usize::from(hi - lo) + 1];
             read.visit_stored_keys(&mut |physical| {
@@ -127,20 +126,21 @@ impl Cluster {
                 }
                 Ok(())
             })?;
-            let count = |n: u16| counts[usize::from(n - lo)];
-            if let Selection::Ordered { ascending, limit } = query {
-                slots.sort_unstable_by_key(|&n| (if ascending { count(n) } else { -count(n) }, n));
-                slots.truncate(limit);
-            }
-            array(out, slots.len());
-            for n in slots {
-                array(out, 2);
-                resp::int(out, i64::from(n));
-                resp::map_header(out, 1, v);
-                resp::bulk(out, Some(b"key-count"));
-                resp::int(out, count(n));
-            }
-            Ok((Vec::new(), ()))
-        })
+            Ok((Vec::new(), (slots, counts)))
+        })?;
+        let count = |n: u16| counts[usize::from(n - lo)];
+        if let Selection::Ordered { ascending, limit } = query {
+            slots.sort_unstable_by_key(|&n| (if ascending { count(n) } else { -count(n) }, n));
+            slots.truncate(limit);
+        }
+        array(out, slots.len());
+        for n in slots {
+            array(out, 2);
+            resp::int(out, i64::from(n));
+            resp::map_header(out, 1, v);
+            resp::bulk(out, Some(b"key-count"));
+            resp::int(out, count(n));
+        }
+        Ok(())
     }
 }

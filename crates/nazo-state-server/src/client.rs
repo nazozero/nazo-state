@@ -74,6 +74,14 @@ struct Registration {
     origin: Instant,
     stats: Arc<crate::diagnostics::Stats>,
 }
+// Exactly one CLIENT UNBLOCK may claim a cancellable wait. A worker
+// mailbox and other internal waits stay live without accepting a reason.
+const IDLE: u8 = 0;
+const INTERNAL: u8 = 1;
+pub(super) const CANCELLABLE: u8 = 2;
+pub(super) const UNBLOCK_TIMEOUT: u8 = 3;
+pub(super) const UNBLOCK_ERROR: u8 = 4;
+
 pub(crate) struct Record {
     pub id: i64,
     created: Instant,
@@ -89,9 +97,7 @@ pub(crate) struct Record {
     last_command: AtomicUsize,
     tracker: OnceLock<Weak<tracking::Hub>>,
     pushes: OnceLock<Mutex<tracking::Queue>>,
-    pub unblock: AtomicU8,
-    pub waiting: AtomicBool,
-    pub postponed: AtomicBool,
+    wait_state: AtomicU8,
     executing: AtomicBool,
     // A cached upstream identity survives partial resynchronization. Transport
     // replacement and CLIENT KILL share this cold-path lock.
@@ -199,9 +205,7 @@ impl Record {
             last_command: AtomicUsize::new(usize::MAX),
             tracker: OnceLock::new(),
             pushes: OnceLock::new(),
-            unblock: AtomicU8::new(0),
-            waiting: AtomicBool::new(false),
-            postponed: AtomicBool::new(false),
+            wait_state: AtomicU8::new(IDLE),
             executing: AtomicBool::new(false),
             socket: Mutex::new(None),
             notification: Mutex::new(None),
@@ -285,12 +289,40 @@ impl Record {
             ) = counts;
         }
     }
+    pub(crate) fn access_scope(&self) -> impl Drop + use<> {
+        nazo_state::AccessNoTouch::client(self.no_touch.load(Ordering::Relaxed))
+    }
     pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
     }
-    pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize) {
+    pub(crate) fn wait(&self, wake: &Arc<Wake>, slot: usize, cancellable: bool) {
         self.bind_notification(wake, slot);
-        self.waiting.store(true, Ordering::Release);
+        self.wait_state.store(
+            if cancellable { CANCELLABLE } else { INTERNAL },
+            Ordering::Release,
+        );
+    }
+    pub(crate) fn wait_state(&self) -> u8 {
+        self.wait_state.load(Ordering::Acquire)
+    }
+    // A resumed write must own completion before publishing its staged edits.
+    // A successful write has already claimed it when the reply is delivered.
+    pub(crate) fn claim_wait(&self) -> bool {
+        matches!(
+            self.wait_state.compare_exchange(
+                CANCELLABLE,
+                INTERNAL,
+                Ordering::AcqRel,
+                Ordering::Acquire
+            ),
+            Ok(_) | Err(INTERNAL)
+        )
+    }
+    pub(crate) fn waiting(&self) -> bool {
+        self.wait_state() != IDLE
+    }
+    pub(crate) fn finish_wait(&self) {
+        self.wait_state.store(IDLE, Ordering::Release);
     }
     pub(crate) fn wake(&self) {
         if let Some((wake, slot)) = self.notification.lock().unwrap().as_ref()
@@ -372,7 +404,7 @@ impl Record {
         if subscribed {
             flags.push('P');
         }
-        if self.waiting.load(Ordering::Acquire) {
+        if self.waiting() {
             flags.push('b');
         }
         if let Some((bcast, broken, _)) = tracking {
@@ -473,10 +505,7 @@ impl Registry {
             .saturating_sub(record.seen.load(Ordering::Relaxed))
     }
     pub(crate) fn idle_expired(&self, record: &Record, seconds: u64) -> bool {
-        if seconds == 0
-            || record.waiting.load(Ordering::Acquire)
-            || record.monitor.load(Ordering::Acquire)
-        {
+        if seconds == 0 || record.waiting() || record.monitor.load(Ordering::Acquire) {
             return false;
         }
         #[cfg(feature = "replication")]
@@ -681,9 +710,9 @@ impl Registry {
                 .get(3)
                 .is_none_or(|value| value.eq_ignore_ascii_case(b"TIMEOUT"))
             {
-                1
+                UNBLOCK_TIMEOUT
             } else if args.at(3).eq_ignore_ascii_case(b"ERROR") {
-                2
+                UNBLOCK_ERROR
             } else {
                 resp::error(out, "-ERR CLIENT UNBLOCK reason should be TIMEOUT or ERROR");
                 return true;
@@ -695,10 +724,11 @@ impl Registry {
                 .get(&id)
                 .and_then(Weak::upgrade);
             let blocked = record.is_some_and(|record| {
-                if record.waiting.load(Ordering::Acquire)
-                    && !record.postponed.load(Ordering::Acquire)
+                if record
+                    .wait_state
+                    .compare_exchange(CANCELLABLE, mode, Ordering::AcqRel, Ordering::Acquire)
+                    .is_ok()
                 {
-                    record.unblock.store(mode, Ordering::Release);
                     record.wake();
                     true
                 } else {

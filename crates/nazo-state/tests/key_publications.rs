@@ -64,6 +64,28 @@ fn each_insert_publishes_once_across_owners_and_expired_rows() -> io::Result<()>
 }
 
 #[test]
+fn a_transaction_tombstone_preserves_a_private_create_then_delete() -> io::Result<()> {
+    let db = ByteStore::new(1);
+    let (observer, events) = listener();
+    db.observe_keys(&observer);
+    let watched = db.watch_keys(&[b"absent"])?;
+    assert!(!db.delete(b"absent")?);
+    assert!(events.lock().unwrap().is_empty());
+    assert!(watched[0].unchanged_at(Instant::now()));
+    db.transaction_edits(&[b"absent"], |rows| {
+        assert!(rows[0].is_none());
+        Ok((vec![Change::Delete.into()], ()))
+    })?;
+    assert!(!watched[0].unchanged_at(Instant::now()));
+    assert_eq!(
+        *events.lock().unwrap(),
+        [(b"absent".to_vec(), KeyPublication::Write)]
+    );
+    assert_eq!(db.resident_len(), 0);
+    Ok(())
+}
+
+#[test]
 fn publications_preserve_semantic_writes_and_exclude_representation_changes() -> io::Result<()> {
     let db = ByteStore::new(4);
     let (first, events) = listener();
@@ -181,7 +203,7 @@ fn reads_publish_natural_expiration_once_and_routing_probes_do_not() {
     let db = ByteStore::new(4);
     let (callback, events) = listener();
     db.observe_keys(&callback);
-    for method in 0..7 {
+    for method in 0..8 {
         let key = format!("expired-{method}");
         db.put(
             key.as_bytes(),
@@ -204,6 +226,7 @@ fn reads_publish_natural_expiration_once_and_routing_probes_do_not() {
             3 => assert!(!db.contains_key(key.as_bytes())),
             4 => assert!(db.ttl(key.as_bytes()).is_none()),
             5 => assert!(db.expiration(key.as_bytes()).is_none()),
+            6 => assert!(db.get_owned(key.as_bytes()).is_none()),
             _ => db.read_entry_at(key.as_bytes(), Instant::now(), |value| {
                 assert!(value.is_none())
             }),
@@ -483,6 +506,168 @@ fn conditional_replacement_reclaims_expired_physical_rows_without_replacing_them
         #[cfg(feature = "replication")]
         check(true)?;
         check(false)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn lfu_counts_the_visible_snapshot_once_per_requested_key() -> io::Result<()> {
+    use nazo_state::{AccessConfig, AccessMode, AccessNoTouch};
+    for shards in [1, 4] {
+        let db = ByteStore::new(shards);
+        db.configure_access(AccessConfig {
+            mode: AccessMode::Lfu,
+            lfu_log_factor: 0,
+            lfu_decay_minutes: 0,
+        })?;
+        let (observer, _) = listener();
+        db.observe_keys(&observer);
+        for (key, value) in [
+            (b"k".as_slice(), b"v".as_slice()),
+            (b"heap", &[5; 512]),
+            (b"packed-long-key-over-sixteen", b"v"),
+        ] {
+            db.set(key, value);
+            let frequency = || db.key_memory(key).unwrap().frequency;
+            let before = frequency();
+            assert!(db.replace_if_present(key, value));
+            assert_eq!(frequency(), before + 1);
+            assert_eq!(db.get_owned(key).as_deref(), Some(value));
+            assert_eq!(frequency(), before + 2);
+            for n in [2, 4, 17, nazo_state::MAX_READ_KEYS + 1] {
+                let mut keys = vec![b"miss".as_slice(); n];
+                keys[0] = key;
+                keys[1] = b"due";
+                let count = if n > 2 {
+                    keys[n - 1] = key;
+                    2
+                } else {
+                    1
+                };
+                let before = frequency();
+                db.put(b"due", b"x", Some(Instant::now()))?;
+                db.read_many_all(&keys, |rows| {
+                    assert_eq!(rows[0], Some(value));
+                    assert!(rows[1].is_none());
+                })?;
+                assert_eq!(frequency(), before + count);
+                db.put(b"due", b"x", Some(Instant::now()))?;
+                assert_eq!(db.count_existing(&keys)?, usize::from(count));
+                assert_eq!(frequency(), before + 2 * count);
+                let _silent = AccessNoTouch::enter();
+                db.read_many_all(&keys, |_| ())?;
+                assert_eq!(frequency(), before + 2 * count);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn intersection_observes_compact_and_packed_operands_alike() -> io::Result<()> {
+    use nazo_state::{
+        AccessConfig, AccessMode,
+        native::{Native, SetBackend},
+    };
+    let store = ByteStore::new(1);
+    store.configure_access(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    })?;
+    let keys = [b"compact".as_slice(), b"packed-long-key-over-sixteen"];
+    for key in keys {
+        Native::new(&store).sadd(key, &[b"v"])?;
+    }
+    let before = keys.map(|k| store.key_memory(k).unwrap().frequency);
+    assert_eq!(store.intersection(&keys, 0, None)?, Some(1));
+    assert_eq!(
+        keys.map(|k| store.key_memory(k).unwrap().frequency),
+        before.map(|f| f + 1)
+    );
+    Ok(())
+}
+
+#[test]
+fn paused_expiry_preserves_the_same_tombstone_for_all_delete_widths() -> io::Result<()> {
+    use nazo_state::native::NativeBackend;
+    let db = ByteStore::new(2);
+    let (callback, events) = listener();
+    db.observe_keys(&callback);
+    db.put(b"due", b"value", Some(Instant::now()))?;
+    db.native_set_expiry_pause(u64::MAX);
+    events.lock().unwrap().clear();
+    let keys: [&[u8]; 3] = [b"due", b"missing", b"another"];
+    for n in 1..=3 {
+        assert_eq!(db.remove_many_borrowed(&keys[..n])?, 0);
+        assert_eq!(db.resident_len(), 1);
+        assert!(events.lock().unwrap().is_empty());
+    }
+    db.native_set_expiry_pause(0);
+    assert!(!db.delete(b"due")?);
+    assert_eq!(db.resident_len(), 0);
+    assert_eq!(events.lock().unwrap().len(), 1);
+    Ok(())
+}
+
+#[cfg(feature = "vector")]
+#[test]
+fn vector_reads_observe_once_and_expose_the_actual_canonical_image() -> io::Result<()> {
+    use nazo_state::{
+        AccessConfig, AccessMode, AccessNoTouch,
+        native::{Native, NativeBackend},
+    };
+    for key in [b"v".as_slice(), b"packed-long-key-over-sixteen"] {
+        let db = ByteStore::new(1);
+        let nv = Native::new(&db);
+        db.configure_access(AccessConfig {
+            mode: AccessMode::Lfu,
+            lfu_log_factor: 0,
+            lfu_decay_minutes: 0,
+        })?;
+        nv.vadd(key, b"m", &[1.; 256])?;
+        let frequency = || db.key_memory(key).unwrap().frequency;
+        let before = frequency();
+        assert_eq!(nv.vcard(key)?, 1);
+        assert_eq!(frequency(), before + 1);
+        {
+            let _silent = AccessNoTouch::enter();
+            assert_eq!(nv.vcard(key)?, 1);
+        }
+        assert_eq!(frequency(), before + 1);
+        let image = db.read(key, |row| row.unwrap().to_vec());
+        assert!(!image.is_empty());
+        let mut seen = 0;
+        db.visit_live_rows(|k, v| {
+            assert_eq!((k, v), (key, image.as_slice()));
+            seen += 1;
+            Ok(())
+        })?;
+        assert_eq!(seen, 1);
+        #[cfg(feature = "search")]
+        {
+            let mut seen = 0;
+            db.index_entries(&[], |_, row| {
+                if let Some((k, v, _)) = row {
+                    assert_eq!((k, v), (key, image.as_slice()));
+                    seen += 1;
+                }
+                Ok(true)
+            })?;
+            assert_eq!(seen, 1);
+        }
+        let (callback, events) = listener();
+        db.observe_keys(&callback);
+        db.expire(key, Some(Instant::now()))?;
+        events.lock().unwrap().clear();
+        db.native_set_expiry_pause(u64::MAX);
+        assert_eq!(nv.vcard(key)?, 0);
+        assert_eq!(db.resident_len(), 1);
+        db.native_set_expiry_pause(0);
+        assert_eq!(nv.vcard(key)?, 0);
+        assert_eq!(nv.vemb(key, b"m")?, None);
+        assert_eq!(db.resident_len(), 0);
+        assert_eq!(events.lock().unwrap().len(), 1);
     }
     Ok(())
 }

@@ -1111,10 +1111,7 @@ fn prepare<'a>(
 ) -> io::Result<PreparedQuery<'a>> {
     let expression = c.get()?;
     let mut opt = options(&mut c, settings)?;
-    let timeout = opt.timeout.unwrap_or(settings.timeout);
-    opt.deadline = (timeout != 0)
-        .then(|| std::time::Instant::now().checked_add(std::time::Duration::from_millis(timeout)))
-        .flatten();
+    opt.deadline = settings.deadline(std::time::Instant::now(), opt.timeout);
     let dialect = opt.dialect;
     validate_filters(&opt, dialect)?;
     settings.limit(opt.skip, opt.limit.unwrap_or(0), false)?;
@@ -1251,10 +1248,8 @@ pub(super) fn execute_mode(
         page,
     ) {
         Ok(report) => report,
-        Err(error)
-            if error.kind() == io::ErrorKind::TimedOut
-                && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
-        {
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+            settings.on_timeout.exhausted()?;
             timed_out = true;
             (
                 nazo_state::native::search::QueryResults {
@@ -1422,8 +1417,9 @@ fn filter_and_score(
         results.retain(|hit| keys.contains(hit.name));
     }
     let scorer = opt.scorer;
-    apply_scorer(results, scorer, settings);
-    if scorer.mode == ScoreMode::Hamming {
+    if scorer.mode != ScoreMode::Hamming {
+        apply_scorer(results, scorer, settings);
+    } else {
         for hit in results {
             let matching = hit
                 .payload
@@ -1440,6 +1436,7 @@ fn filter_and_score(
                     format!("String length is {}. Bit count is {bits}. Result is (1 / count + 1) = {:.2}", document.len(), hit.score)
                 })
             } else {
+                hit.score = 0.;
                 opt.explain_scores
                     .then(|| "Payloads provided to scorer vary in length".to_owned())
             };
@@ -1572,20 +1569,24 @@ fn sort_hits<'a>(
             retained,
             ..
         } => {
+            // Keep the hit array stable while retained hash columns borrow
+            // their payloads. Only values returned to the coordinator or the
+            // page renderer need to outlive this sort.
             let mut keyed = results
-                .into_iter()
-                .map(|doc| {
+                .iter()
+                .enumerate()
+                .map(|(position, doc)| {
                     let field = if retained {
                         doc.project_expression(schema, by, opt.dialect, true)?
-                            .map(super::expression::Value::into_owned)
                     } else {
-                        super::loader::project(db, id, schema, &doc, by, opt.dialect)?
+                        super::loader::project(db, id, schema, doc, by, opt.dialect)?
                     };
-                    Ok((field, doc))
+                    Ok((field, position))
                 })
                 .collect::<io::Result<Vec<_>>>()?;
             let mut sort_error = None;
             keyed.sort_by(|(a, left), (b, right)| {
+                let (left, right) = (&results[*left], &results[*right]);
                 if a.is_none() != b.is_none() {
                     return a.is_none().cmp(&b.is_none());
                 }
@@ -1603,15 +1604,23 @@ fn sort_hits<'a>(
             if let Some(error) = sort_error {
                 return Err(error);
             }
-            results = keyed
-                .into_iter()
-                .map(|(value, doc)| {
-                    if clustered || opt.with_sortkeys && !retained {
-                        current_sort_values.insert(doc.sequence, value);
-                    }
-                    doc
-                })
-                .collect();
+            let mut destination = vec![0; keyed.len()];
+            for (to, (value, from)) in keyed.into_iter().enumerate() {
+                destination[from] = to;
+                if clustered || opt.with_sortkeys && !retained {
+                    current_sort_values.insert(
+                        results[from].sequence,
+                        value.map(super::expression::Value::into_owned),
+                    );
+                }
+            }
+            for i in 0..destination.len() {
+                while destination[i] != i {
+                    let to = destination[i];
+                    results.swap(i, to);
+                    destination.swap(i, to);
+                }
+            }
         }
     }
     Ok(SortedHits {
@@ -1649,14 +1658,26 @@ fn load_page<'a>(
     );
     let mut total = 0;
     let mut prepared_bytes = 0usize;
+    // Keep the original encoded hash values for requested fields. RETURN
+    // aliases and SORTBY can both select schema names mapped to raw fields.
+    let selected_fields: Option<BTreeSet<_>> = opt
+        .fields
+        .as_ref()
+        .filter(|_| schema.source == DocumentKind::Hash && !opt.no_content)
+        .map(|fields| {
+            fields
+                .iter()
+                .map(|(source, _)| *source)
+                .chain(opt.sort.map(|(name, _)| name))
+                .map(|name| schema.resolve(name).0)
+                .collect()
+        });
     for hit in results {
         if opt
             .deadline
             .is_some_and(|deadline| std::time::Instant::now() >= deadline)
         {
-            if settings.on_timeout == super::config::TimeoutPolicy::Fail {
-                return Err(invalid("SEARCH_TIMEOUT Timeout limit was reached"));
-            }
+            settings.on_timeout.exhausted()?;
             timed_out = true;
             break;
         }
@@ -1669,7 +1690,9 @@ fn load_page<'a>(
             }
             None
         } else {
-            let Some(fields) = super::loader::load(db, id, schema.source, &hit)? else {
+            let Some(fields) =
+                super::loader::load(db, id, schema.source, &hit, selected_fields.as_ref())?
+            else {
                 continue;
             };
             let mut rendered = Vec::new();
@@ -1692,10 +1715,8 @@ fn load_page<'a>(
                     }
                     Some(rendered)
                 }
-                Err(error)
-                    if error.kind() == io::ErrorKind::TimedOut
-                        && settings.on_timeout != super::config::TimeoutPolicy::Fail =>
-                {
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+                    settings.on_timeout.exhausted()?;
                     timed_out = true;
                     break;
                 }
@@ -1792,23 +1813,6 @@ fn emit_hit(
         out.extend_from_slice(b"+values\r\n*0\r\n");
     }
     Ok(())
-}
-
-pub(super) fn emit_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool) {
-    emit_query_warnings(out, prefix_expansions_limited, false)
-}
-fn emit_query_warnings(out: &mut Vec<u8>, prefix_expansions_limited: bool, timed_out: bool) {
-    header(
-        out,
-        b'*',
-        usize::from(prefix_expansions_limited) + usize::from(timed_out),
-    );
-    if timed_out {
-        out.extend_from_slice(b"+Timeout limit was reached\r\n");
-    }
-    if prefix_expansions_limited {
-        out.extend_from_slice(b"+Max prefix expansions limit was reached\r\n");
-    }
 }
 
 fn emit_score_explanation(

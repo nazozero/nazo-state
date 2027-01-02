@@ -4,14 +4,10 @@ TOLIST is a set of distinct values: its unspecified iteration order is the only
 normalization. RANDOM_SAMPLE cases here retain the entire population, so their
 order is deterministic. Smaller samples require separate population checks.
 """
-import argparse
-from contextlib import ExitStack
 import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from matrix import settle_reference_index
-from search_diff import candidate_connection, reference_connection
+from search_diff import compare_cases
 
 
 def cases(protocol):
@@ -147,33 +143,17 @@ def canonical(label, reply):
     return result
 
 
+def exercise(oracle, candidate, protocol, mode, reopen, record):
+    for label, command in cases(protocol):
+        expected = oracle.request(*command)
+        settle_reference_index(oracle, command, expected)
+        actual = candidate.request(*command) if candidate else expected
+        equal = canonical(label, expected) == canonical(label, actual)
+        record(expected, actual, equal, request=command, case=label)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--redis-server', required=True)
-    parser.add_argument('--modules', required=True, type=Path)
-    parser.add_argument('--candidate')
-    parser.add_argument('--output', required=True, type=Path)
-    args = parser.parse_args()
-    total = differences = 0
-    with args.output.open('w') as output:
-        for protocol in (2, 3):
-            for mode in ((None, 'sync') if args.candidate else (None,)):
-                with TemporaryDirectory() as directory, ExitStack() as stack:
-                    oracle = reference_connection(stack, args, protocol)
-                    candidate = candidate_connection(stack, args, directory, mode, protocol)
-                    for label, command in cases(protocol):
-                        expected = oracle.request(*command)
-                        settle_reference_index(oracle, command, expected)
-                        actual = candidate.request(*command) if candidate else expected
-                        equal = canonical(label, expected) == canonical(label, actual)
-                        total += 1
-                        differences += not equal
-                        output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory',
-                            case=label, request=command, reference=expected, candidate=actual,
-                            equal=equal)) + '\n')
-                    output.flush()
-    print(json.dumps(dict(observations=total, differences=differences)), flush=True)
-    raise SystemExit(bool(differences))
+    compare_cases(__doc__, exercise)
 
 
 if __name__ == '__main__':

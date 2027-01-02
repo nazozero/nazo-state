@@ -69,17 +69,15 @@ where
             return Ok(false);
         }
         #[cfg(feature = "tls")]
-        let events = if let Some(mut tls) = self.socket.tls() {
-            if tls.wants_write() {
-                match tls.flush() {
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
-                    result => result?,
-                }
-            }
+        let events = if let Some(tls) = self.socket.tls() {
+            let readable = match tls.begin_turn() {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(true),
+                result => result?,
+            };
             if self.closing && self.tx.is_empty() {
                 return Ok(false);
             }
-            if tls.read_ready() {
+            if readable {
                 events | native_io::READ
             } else {
                 events
@@ -96,7 +94,7 @@ where
         }
         #[cfg(feature = "lua")]
         let retrying = matches!(
-            self.session.wait.as_deref(),
+            self.session.blocked(),
             Some(session::Blocked::DeferredBarrier(_))
         );
         if self.session.wait.is_some() {
@@ -122,19 +120,12 @@ where
             #[cfg(not(feature = "lua"))]
             let completed_deferred = false;
             #[cfg(feature = "lua")]
-            if let Some(session::Blocked::Deferred(pending)) = self.session.wait.as_deref() {
+            if let Some(session::Blocked::Deferred(pending)) = self.session.blocked() {
                 let Some(completion) = pending.take() else {
                     return Ok(true);
                 };
                 self.session = completion.session;
-                self.session
-                    .record
-                    .waiting
-                    .store(false, std::sync::atomic::Ordering::Release);
-                self.session
-                    .record
-                    .postponed
-                    .store(false, std::sync::atomic::Ordering::Release);
+                self.session.record.finish_wait();
                 self.session
                     .record
                     .bind_notification(&delivery.notifier()?, slot);
@@ -144,35 +135,26 @@ where
                 self.buffered = self.decoder.start < self.rx.len();
                 completed_deferred = true;
             }
-            let reply_start = self.tx.len();
-            let paused = self
-                .session
-                .wait
-                .as_deref()
-                .is_some_and(session::Blocked::postponed);
-            if !completed_deferred && !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
-                self.register_wait_deadline(delivery, slot);
-                return Ok(true);
+            if !completed_deferred {
+                let reply_start = self.tx.len();
+                let Some(completed) = self.session.poll_wait(db, delivery.waiters, &mut self.tx)?
+                else {
+                    self.register_wait_deadline(delivery, slot);
+                    return Ok(true);
+                };
+                #[cfg(feature = "disk")]
+                if E::DISK
+                    && let session::Blocked::Checkpoint(done) = &completed.command
+                    && done.get().is_some_and(Result::is_err)
+                {
+                    // Never admit the pipeline suffix after a failed barrier.
+                    self.closing = true;
+                    self.decoder.consumed(self.rx.len());
+                }
+                if !completed.command.postponed() {
+                    self.session.finish_command(&mut self.tx, reply_start);
+                }
             }
-            #[cfg(feature = "disk")]
-            if E::DISK
-                && let Some(session::Blocked::Checkpoint(done)) = self.session.wait.as_deref()
-                && done.get().is_some_and(Result::is_err)
-            {
-                // A failed barrier must not admit the rest of its pipeline,
-                // including when CLIENT REPLY suppresses the error.
-                delivery
-                    .waiters
-                    .clients
-                    .diagnostics
-                    .error(&self.tx[reply_start..]);
-                self.closing = true;
-                self.decoder.consumed(self.rx.len());
-            }
-            if !paused && !completed_deferred {
-                self.session.finish_command(&mut self.tx, reply_start);
-            }
-            self.session.wait = None;
             self.buffered = self.decoder.start < self.rx.len();
         }
         self.pushes = self.session.drain(&mut self.tx)?;
@@ -257,15 +239,9 @@ where
                     Err(_) if self.session.version == resp_codec::RespVersion::Resp3 => {
                         let start = self.decoder.start;
                         let decoder = self.extended.get_or_insert_with(Default::default);
-                        match decoder.normalize_request(&self.rx[start..], self.session.version) {
-                            Ok(Some((wire, length))) => {
-                                let mut normal = Decoder::default();
-                                if !matches!(normal.parse(&wire), Ok(Some(resp::Frame::Command(_))))
-                                {
-                                    self.protocol_error("invalid RESP3 command");
-                                    break;
-                                }
-                                alternate = Some((normal, wire));
+                        match decoder.request_args(&self.rx[start..], self.session.version) {
+                            Ok(Some((args, length))) => {
+                                alternate = Some(args);
                                 self.extended = None;
                                 start + length
                             }
@@ -362,8 +338,9 @@ where
                         }
                     }
                 }
-                let args = match &alternate {
-                    Some((decoder, wire)) => decoder.command(wire),
+                let parts = alternate.as_ref().map(|args| args.parts());
+                let args = match &parts {
+                    Some(parts) => resp::Args::Borrowed(parts),
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
@@ -434,7 +411,7 @@ where
                         && self.session.postpone_during_active(args)
                     {
                         self.session.wait =
-                            Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+                            Some(session::Blocked::DeferredBarrier(barrier).into_wait());
                     }
                     #[cfg(feature = "lua")]
                     let deferred = if self.session.wait.is_some() {
@@ -452,7 +429,7 @@ where
                         ) {
                             Ok(Some(pending)) => {
                                 self.session.wait =
-                                    Some(Box::new(session::Blocked::Deferred(pending)));
+                                    Some(session::Blocked::Deferred(pending).into_wait());
                                 Some(SlowOutcome::Executed {
                                     direct: None,
                                     borrowed_reply: false,
@@ -532,6 +509,8 @@ where
                 if E::MAY_BLOCK && self.decoder.wide_frame() {
                     self.wide_request = true;
                 }
+                drop(parts);
+                drop(alternate);
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
                     discard_pages(std::mem::take(&mut self.rx));
@@ -694,7 +673,7 @@ where
             {
                 session.restore_asking(asking);
             }
-            session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
+            session.wait = Some(session::Blocked::ClientPause(pause).into_wait());
             session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
@@ -889,7 +868,7 @@ where
         }
         // Avoid taking native/history locks while a deferred turn is preparing.
         if let Some(barrier) = waiters.deferred.active_barrier(waiters) {
-            session.wait = Some(Box::new(session::Blocked::DeferredBarrier(barrier)));
+            session.wait = Some(session::Blocked::DeferredBarrier(barrier).into_wait());
             session.register_wait(delivery, slot)?;
             *buffered = false;
             return Ok(SlowOutcome::Break);
@@ -912,9 +891,6 @@ where
         session.finish_command(tx, response_start);
         return Ok(SlowOutcome::Continue);
     };
-    let _access = nazo_state::AccessNoTouch::client(
-        record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
-    );
     #[cfg(feature = "replication")]
     let history = if pure_control {
         None
@@ -927,7 +903,7 @@ where
         && session.may_write(args)
     {
         let pause = cluster.wait();
-        session.wait = Some(Box::new(session::Blocked::Pause(pause)));
+        session.wait = Some(session::Blocked::Pause(pause).into_wait());
         session.restore_asking(asking);
         session.register_wait(delivery, slot)?;
         *buffered = false;
@@ -1019,10 +995,7 @@ pub(crate) fn execute_deferred(
                 if session.wait.is_none() {
                     return Err(io::Error::other("deferred command cannot resume"));
                 }
-                while !session.poll_wait(db, waiters, &mut out)? {
-                    delivery.wait_in_process(session.wait_deadline())?;
-                }
-                session.wait = None;
+                session.wait_in_process(db, &mut delivery, &mut out)?;
             }
             SlowOutcome::Executed { direct, quit, .. } => {
                 if direct.is_some() {
@@ -1031,10 +1004,7 @@ pub(crate) fn execute_deferred(
                     ));
                 }
                 if session.wait.is_some() {
-                    while !session.poll_wait(db, waiters, &mut out)? {
-                        delivery.wait_in_process(session.wait_deadline())?;
-                    }
-                    session.wait = None;
+                    session.wait_in_process(db, &mut delivery, &mut out)?;
                     session.finish_command(&mut out, 0);
                 }
                 return Ok((out, quit));

@@ -154,8 +154,17 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     fn observed_entry(&self, key: &[u8]) -> (Option<EntryRef<'_, [u8]>>, bool) {
         self.id.with_key(key, |key| self.inner.observed_entry(key))
     }
+    fn try_observed_entry(&self, key: &[u8]) -> io::Result<(Option<EntryRef<'_, [u8]>>, bool)> {
+        self.id
+            .with_key(key, |key| self.inner.try_observed_entry(key))
+    }
     fn command_time(&self) -> Instant {
         self.inner.command_time()
+    }
+    fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> io::Result<bool> {
+        self.inner.any_stored_key(&mut |physical| {
+            self.id.logical_key(physical).is_some_and(&mut *predicate)
+        })
     }
     fn visit_stored_keys(
         &self,
@@ -501,11 +510,6 @@ impl<E: Engine> Engine for Database<'_, E> {
             waiters.lists.pushed(self.id, key);
         }
     }
-    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
-        self.engine.visit_live_keys(&mut |physical| {
-            self.id.logical_key(physical).map_or(Ok(()), &mut *visit)
-        })
-    }
     fn visit_live_rows(&self, visit: &mut crate::engine::LiveRowVisitor<'_>) -> io::Result<()> {
         self.engine.visit_live_rows(&mut |physical, value| {
             if let Some(key) = self.id.logical_key(physical) {
@@ -515,15 +519,23 @@ impl<E: Engine> Engine for Database<'_, E> {
             }
         })
     }
+    fn visit_live_keys(&self, visit: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+        self.engine.visit_live_keys(&mut |physical| {
+            if let Some(key) = self.id.logical_key(physical) {
+                visit(key)?;
+            }
+            Ok(())
+        })
+    }
     fn scan_keys(
         &self,
-        _id: u64,
+        with_values: bool,
         cursor: u64,
         count: usize,
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<bool>,
     ) -> io::Result<u64> {
         self.engine
-            .scan_keys(self.id.0, cursor, count, |physical, value| {
+            .scan_keys(with_values, cursor, count, |physical, value| {
                 match self.id.logical_key(physical) {
                     Some(key) => visit(key, value),
                     None => Ok(true),
@@ -713,21 +725,11 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_keys(keys, |keys| self.engine.read_many_dyn(keys, read))
     }
     fn remove_many<'a>(&self, keys: impl ExactSizeIterator<Item = &'a [u8]>) -> io::Result<usize> {
-        #[cfg(feature = "disk")]
-        if E::DISK && keys.len() > MAX_WRITE_KEYS {
-            return self.id.with_keys(&keys.collect::<Vec<_>>(), |keys| {
-                self.engine.remove_many(keys.iter().copied())
-            });
-        }
-        let mut views = [&[][..]; MAX_WRITE_KEYS];
-        let views = views
-            .get_mut(..keys.len())
-            .ok_or_else(|| io::Error::other("too many keys"))?;
-        for (slot, key) in views.iter_mut().zip(keys) {
-            *slot = key;
-        }
+        // A staged set can receive wide DEL/UNLINK before deduplication.
+        // Database translation must preserve that same batch and its order.
+        let views: smallvec::SmallVec<[_; MAX_WRITE_KEYS]> = keys.collect();
         self.id
-            .with_keys(views, |keys| self.engine.remove_many(keys.iter().copied()))
+            .with_keys(&views, |keys| self.engine.remove_many(keys.iter().copied()))
     }
     fn replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.id

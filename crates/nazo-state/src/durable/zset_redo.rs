@@ -146,6 +146,6 @@ pub(super) fn apply_delta(
         }
         Ok(value)
     })?;
-    table.restore(key, Some(&data), at);
-    table.restore_no_evict(key, no_evict)
+    table.restore(key, Some(&data), at, no_evict);
+    Ok(())
 }

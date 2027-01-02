@@ -1,6 +1,6 @@
 import { mutations, Watches } from "./wire.js";
 import { openFile } from "./opfs.js";
-import { encoder, utf8, codecFor } from "./values.js";
+import { encoder, utf8, codecFor, stringKey } from "./values.js";
 
 // Minimal Wasm module with one zero-page i64 memory (memory section, flags = 4).
 const memory64 = WebAssembly.validate(Uint8Array.of(
@@ -66,7 +66,7 @@ function buffered(bindings, memory) {
     // Borrow the input prefix only when the whole call fits. A fallback
     // allocation can grow Wasm memory and detach a borrowed key.
     function keyBytes(key, extra = 0) {
-        if (typeof key !== "string") throw TypeError("Expected a string key");
+        stringKey(key);
         if (!busy && key.length + extra <= capacity) {
             const dst = view();
             const { read, written } = encoder.encodeInto(key, dst);
@@ -75,10 +75,16 @@ function buffered(bindings, memory) {
         return utf8.encode(key);
     }
 
+    function copyKey(key) {
+        const dst = view();
+        if (dst.buffer !== key.buffer || dst.byteOffset !== key.byteOffset) dst.set(key);
+        return dst;
+    }
+
     function withKey(store, method, key, len) {
         busy = true;
         try {
-            view().set(key);
+            copyKey(key);
             return method.call(store, input, len);
         } finally {
             busy = false;
@@ -150,8 +156,7 @@ function buffered(bindings, memory) {
                 if (busy || end > capacity) return super.set(key, value, ttl);
                 busy = true;
                 try {
-                    const dst = view();
-                    dst.set(key);
+                    const dst = copyKey(key);
                     dst.set(value, n);
                     const error = super.putFrom(input, n, end, ttl);
                     if (error) throw error;

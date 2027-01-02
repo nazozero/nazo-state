@@ -278,7 +278,11 @@ impl State {
                 continue;
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
-            let row = read.entry(physical);
+            // Sampling an afterimage is not a client access.
+            let row = {
+                let _peek = nazo_state::AccessNoTouch::enter();
+                read.entry(physical)
+            };
             #[cfg(feature = "lua")]
             if physical == crate::rdb::function_payload::KEY {
                 // A catalog writer may have entered before the first replica
@@ -571,21 +575,14 @@ impl Primary {
         waiters: &crate::session::Waiters,
     ) -> io::Result<()> {
         if !self.active() {
-            db.sweep()?;
-            waiters.memory.admit(db, waiters, false)?;
-            #[cfg(feature = "search")]
-            waiters.search.sweep(db, self)?;
-            return Ok(());
+            return crate::runtime::maintain(db, waiters);
         }
         // A busy command already owns the capture boundary. Maintenance must
         // never park its reactor behind that command merely to perform a sweep.
         let Ok(mut history) = self.state.try_lock() else {
             return Ok(());
         };
-        db.sweep()?;
-        waiters.memory.admit(db, waiters, false)?;
-        #[cfg(feature = "search")]
-        waiters.search.sweep(db, self)?;
+        crate::runtime::maintain(db, waiters)?;
         self.capture(&mut history, db);
         Ok(())
     }
@@ -694,7 +691,7 @@ impl Primary {
         } else {
             None
         };
-        let (start, initial) = if let Some(at) = offset {
+        let (start, initial, snapshot) = if let Some(at) = offset {
             (
                 at,
                 if options.psync2 {
@@ -702,6 +699,7 @@ impl Primary {
                 } else {
                     b"+CONTINUE\r\n".to_vec()
                 },
+                None,
             )
         } else {
             let captured = db.command_scope(|read| {
@@ -718,16 +716,13 @@ impl Primary {
             } else {
                 format!("+FULLRESYNC {} {}\r\n", s.id, s.offset).into_bytes()
             };
-            if options.eof {
-                let marker = id();
+            let marker = options.eof.then(id);
+            if let Some(marker) = &marker {
                 buf.extend_from_slice(format!("$EOF:{marker}\r\n").as_bytes());
-                buf.extend(raw);
-                buf.extend_from_slice(marker.as_bytes());
             } else {
                 buf.extend_from_slice(format!("${}\r\n", raw.len()).as_bytes());
-                buf.extend(raw);
             }
-            (s.offset, buf)
+            (s.offset, buf, Some((raw, marker)))
         };
         let mut peer = sock.replica_socket()?;
         let addr = sock.tcp().peer_addr()?;
@@ -758,6 +753,12 @@ impl Primary {
                 peer.set_read_timeout(Some(Duration::from_millis(20)))?;
                 peer.set_write_timeout(Some(Duration::from_secs(5)))?;
                 peer.write_all(&initial)?;
+                if let Some((raw, marker)) = snapshot {
+                    peer.write_all(&raw)?;
+                    if let Some(marker) = marker {
+                        peer.write_all(marker.as_bytes())?;
+                    }
+                }
                 if one_shot {
                     return peer.shutdown(Shutdown::Both);
                 }

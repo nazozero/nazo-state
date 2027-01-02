@@ -4,12 +4,11 @@ from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from client_replies import frame
 from compat_support import module_parser, record_check, run_differences
 from matrix import settle_reference_index
 from persistence import snapshot_instance
 from replication_offsets import eventually, info
-from wire import Connection
+from wire import Connection, frame
 
 
 def run(args, output):

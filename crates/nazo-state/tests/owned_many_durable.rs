@@ -5,32 +5,11 @@ use serde::Deserialize;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-static NEXT: AtomicU64 = AtomicU64::new(0);
-struct Directory(PathBuf);
-impl Directory {
-    fn new() -> Self {
-        let parent = std::env::var_os("NAZO_TEST_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        let path = parent.join(format!(
-            "owned-many-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-impl Drop for Directory {
-    fn drop(&mut self) {
-        if self.0.exists() {
-            fs::remove_dir_all(&self.0).unwrap();
-        }
-    }
-}
+#[path = "support/directory.rs"]
+mod directory;
+use directory::Directory;
 #[derive(Debug, Deserialize, PartialEq)]
 enum Operation {
     Put {

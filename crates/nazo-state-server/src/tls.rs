@@ -81,31 +81,43 @@ impl Stream {
         Self::new(socket, None)
     }
 
-    pub(crate) fn handshaking(&self) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|s| s.lock().unwrap().is_handshaking())
+    // No other reactor I/O intervenes between draining and inspecting
+    // plaintext. A clean TLS EOF also counts as readable.
+    pub(crate) fn begin_turn(&self) -> io::Result<bool> {
+        let Some(s) = &self.session else {
+            return Ok(false);
+        };
+        let mut conn = s.lock().unwrap();
+        self.drain(&mut conn)?;
+        Ok(conn.reader().into_first_chunk().is_ok())
     }
 
-    pub(crate) fn close_notify(&self) -> io::Result<()> {
-        if let Some(s) = &self.session {
-            let mut conn = s.lock().unwrap();
+    pub(crate) fn finish_turn(&self, closing: bool) -> io::Result<(bool, bool)> {
+        let Some(s) = &self.session else {
+            return Ok((false, false));
+        };
+        let mut conn = s.lock().unwrap();
+        if closing {
             conn.send_close_notify();
-            self.drain(&mut conn)?;
+            if let Err(e) = self.drain(&mut conn)
+                && e.kind() != io::ErrorKind::WouldBlock
+            {
+                return Err(e);
+            }
         }
-        Ok(())
+        Ok((conn.wants_write(), conn.is_handshaking()))
     }
 
-    pub(crate) fn wants_write(&self) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|s| s.lock().unwrap().wants_write())
-    }
-    // A clean TLS EOF is readable even if the underlying TCP stream stays open.
-    pub(crate) fn read_ready(&self) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|s| s.lock().unwrap().reader().into_first_chunk().is_ok())
+    pub(crate) fn readiness(&self, check_read: bool) -> (bool, bool) {
+        let Some(s) = &self.session else {
+            return (false, false);
+        };
+        let mut conn = s.lock().unwrap();
+        let pending = conn.wants_write();
+        (
+            pending,
+            !pending && check_read && conn.reader().into_first_chunk().is_ok(),
+        )
     }
 
     fn drain(&self, conn: &mut Connection) -> io::Result<()> {

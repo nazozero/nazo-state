@@ -513,7 +513,6 @@ impl Transaction {
             fieldsets,
             connection_replies,
         } = state;
-        let _capture = nazo_state::AccessSnapshot::enter();
         let version = connection.version();
         let mut reply = Vec::new();
         let mut replies = *connection_replies;
@@ -591,13 +590,9 @@ impl Transaction {
                     if *role == super::RowUse::Vectors
                         && matches!(entry, ScopeEntry::Bytes(None))
                         && !read.expired(key)
+                        && let Some(empty) = read.vacant_vector()
                     {
-                        entry = ScopeEntry::Vector {
-                            base: None,
-                            expires_at: None,
-                            no_evict: false,
-                            access: None,
-                        };
+                        entry = empty;
                     }
                     if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
                         || (*role == super::RowUse::Sequences)
@@ -676,8 +671,8 @@ impl Transaction {
             rows.rows.members = sets.backend();
             #[cfg(all(feature = "lua", feature = "replication"))]
             let mut replicated_script_writes = false;
-            for command in &self.commands {
-                replies.filter(&mut reply, reply_start);
+            'commands: for command in &self.commands {
+                super::finish_child(&replies, &mut reply, reply_start)?;
                 reply_start = reply.len();
                 let args = command.args();
                 let _authority = connection.authority();
@@ -688,111 +683,111 @@ impl Transaction {
                     continue;
                 }
                 let monitor = crate::client::monitor::Command::enter(args, selected);
-                if replies.command(args, &mut reply) {
-                    continue;
-                }
-                if crate::client::tracking::command_current(db, &waiters.clients, args, &mut reply)?
-                {
-                    continue;
-                }
-                if let Some(push) = subscriptions.command(args, &mut reply, &publications)? {
-                    if push {
-                        reply_start = reply.len();
+                let probe = crate::diagnostics::Probe::start(args);
+                let child_start = reply_start;
+                'run: {
+                    if replies.command(args, &mut reply) {
+                        break 'run;
                     }
-                    continue;
-                }
-                if crate::client::pause::control(args)
-                    && pause.command(args, db.command_time(), &mut reply)
-                {
-                    continue;
-                }
-                if command.defer(&mut delayed, &reply, &replies, version) {
-                    continue;
-                }
-                if matches!(command.keys, Keys::Select) {
-                    match waiters.selected_database(args.at(1)) {
-                        Ok(id) => {
-                            selected = id;
-                            monitor.database(selected);
-                            reply.extend_from_slice(resp::OK);
-                        }
-                        Err(error) => resp::error(&mut reply, error),
-                    }
-                    continue;
-                }
-                if let Keys::Transfer(kind) = command.keys {
-                    rows.execute_transfer(
+                    if crate::client::tracking::command_current(
                         db,
-                        waiters,
-                        &publications,
-                        selected,
-                        kind,
+                        &waiters.clients,
                         args,
+                        &mut reply,
+                    )? {
+                        break 'run;
+                    }
+                    if let Some(push) = subscriptions.command(args, &mut reply, &publications)? {
+                        if push {
+                            reply_start = reply.len();
+                        }
+                        break 'run;
+                    }
+                    if crate::client::pause::control(args)
+                        && pause.command(args, db.command_time(), &mut reply)
+                    {
+                        break 'run;
+                    }
+                    if command.defer(&mut delayed, &reply, &replies, version) {
+                        continue 'commands;
+                    }
+                    if matches!(command.keys, Keys::Select) {
+                        match waiters.selected_database(args.at(1)) {
+                            Ok(id) => {
+                                selected = id;
+                                monitor.database(selected);
+                                reply.extend_from_slice(resp::OK);
+                            }
+                            Err(error) => resp::error(&mut reply, error),
+                        }
+                        break 'run;
+                    }
+                    if let Keys::Transfer(kind) = command.keys {
+                        rows.execute_transfer(
+                            db,
+                            waiters,
+                            &publications,
+                            selected,
+                            kind,
+                            args,
+                            &mut reply,
+                            reply_start,
+                        )?;
+                        break 'run;
+                    }
+                    if self.execute_session_command(args, waiters, &mut reply) {
+                        break 'run;
+                    }
+                    #[cfg(feature = "replication")]
+                    if args.at(0).eq_ignore_ascii_case(b"FAILOVER") {
+                        waiters.failover.command(waiters, args, &mut reply)?;
+                        break 'run;
+                    }
+                    if scope_control(db, waiters, args, version, &mut reply)? {
+                        break 'run;
+                    }
+                    #[cfg(feature = "lua")]
+                    if batch.control(command, selected, waiters, version, &mut reply)? {
+                        break 'run;
+                    }
+                    let staged = Staged::new(&[], &mut rows)
+                        .with_set(sets.backend())
+                        .with_publications(&publications)
+                        .with_transaction_config(db, waiters);
+                    #[cfg(feature = "lua")]
+                    if let Keys::Extension(op) = command.keys {
+                        let _changed = batch.execute(
+                            op,
+                            batch.command(args, selected, waiters, version),
+                            staged,
+                            &mut catalog,
+                            #[cfg(feature = "search")]
+                            search.as_ref(),
+                            &mut reply,
+                        )?;
+                        #[cfg(feature = "replication")]
+                        {
+                            replicated_script_writes |= _changed;
+                        }
+                        break 'run;
+                    }
+                    command.execute_in_scope(
+                        &staged,
+                        waiters,
+                        selected,
+                        version,
+                        connection,
+                        imported.as_mut(),
+                        search.as_ref(),
                         &mut reply,
                         reply_start,
                     )?;
-                    continue;
+                    #[cfg(feature = "search")]
+                    sets.project_documents(&crate::commands::Adapter(&staged))?;
                 }
-                if self.execute_session_command(args, waiters, &mut reply) {
-                    continue;
-                }
-                #[cfg(feature = "replication")]
-                if args.at(0).eq_ignore_ascii_case(b"FAILOVER") {
-                    waiters.failover.command(waiters, args, &mut reply)?;
-                    continue;
-                }
-                if scope_control(db, waiters, args, version, &mut reply)? {
-                    continue;
-                }
-                #[cfg(feature = "lua")]
-                if batch.control(command, selected, waiters, version, &mut reply)? {
-                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
-                        return Err(io::Error::other("transaction result exceeds service limit"));
-                    }
-                    continue;
-                }
-                let staged = Staged::new(&[], &mut rows)
-                    .with_set(sets.backend())
-                    .with_publications(&publications)
-                    .with_transaction_config(db, waiters);
-                #[cfg(feature = "lua")]
-                if let Keys::Extension(op) = command.keys {
-                    let _changed = batch.execute(
-                        op,
-                        batch.command(args, selected, waiters, version),
-                        staged,
-                        &mut catalog,
-                        #[cfg(feature = "search")]
-                        search.as_ref(),
-                        &mut reply,
-                    )?;
-                    #[cfg(feature = "replication")]
-                    {
-                        replicated_script_writes |= _changed;
-                    }
-                    if super::reply_exceeds_limit(&replies, &reply, reply_start) {
-                        return Err(io::Error::other("transaction result exceeds service limit"));
-                    }
-                    continue;
-                }
-                command.execute_in_scope(
-                    &staged,
-                    waiters,
-                    selected,
-                    version,
-                    connection,
-                    imported.as_mut(),
-                    search.as_ref(),
-                    &mut reply,
-                    reply_start,
-                )?;
-                #[cfg(feature = "search")]
-                sets.project_documents(&crate::commands::Adapter(&staged))?;
-                if super::reply_exceeds_limit(&replies, &reply, reply_start) {
-                    return Err(io::Error::other("transaction result exceeds service limit"));
-                }
+                probe.finish(args, &reply[child_start..], 0);
             }
-            replies.filter(&mut reply, reply_start);
+            super::finish_child(&replies, &mut reply, reply_start)?;
             if let Some(search) = &search {
                 search.finish(
                     &Staged::new(&[], &mut rows)

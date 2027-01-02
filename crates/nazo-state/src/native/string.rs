@@ -60,10 +60,10 @@ impl<B: NativeBackend> Native<B> {
         value: &[u8],
         max_len: usize,
     ) -> io::Result<usize> {
-        self.edit(key, |entry| {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |entry| {
             let old = entry.map(decode_string).transpose()?.unwrap_or_default();
             if value.is_empty() && offset.is_some() {
-                return Ok((Change::Keep, old.len()));
+                return Ok((Change::Keep.into(), old.len()));
             }
             let start = offset.unwrap_or(old.len());
             let too_large = || {
@@ -81,12 +81,25 @@ impl<B: NativeBackend> Native<B> {
             if len > max_len {
                 return Err(too_large());
             }
+            // A string starting with ESC carries one additional physical byte.
+            // Keep the same write even when the replacement bytes compare equal.
+            if !value.is_empty()
+                && value.len() <= crate::BytePatch::INLINE_BYTES
+                && end <= old.len()
+                && let Some(raw) = entry
+            {
+                let prefix = raw.len() - old.len();
+                if start != 0 || (value[0] == super::ESC) == (prefix != 0) {
+                    let patch = crate::BytePatch::single(raw.len(), prefix + start, value)?;
+                    return Ok((crate::ByteEdit::Patch(patch), len));
+                }
+            }
             let mut bytes = Vec::new();
             bytes.try_reserve_exact(len).map_err(io::Error::other)?;
             bytes.extend_from_slice(old);
             bytes.resize(len, 0);
             bytes[start..end].copy_from_slice(value);
-            Ok((Change::set(encode_owned_string(bytes)), len))
+            Ok((Change::set(encode_owned_string(bytes)).into(), len))
         })
     }
 

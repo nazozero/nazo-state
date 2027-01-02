@@ -187,7 +187,26 @@ impl Kind {
             kind.promote(Self::of(value)?)
         }
     }
-    pub(super) fn metadata_width(self) -> usize {
+    /// Use the same framing when counting a projected subtree and when
+    /// writing its physical representation. Precision bytes follow this header.
+    pub(super) fn write_header(
+        self,
+        out: &mut impl io::Write,
+        path: &str,
+        count: usize,
+    ) -> io::Result<usize> {
+        let bytes = count
+            .checked_mul(self.metadata_width())
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or_else(|| invalid("JSON array size overflow"))?;
+        out.write_all(&(path.len() as u32).to_le_bytes())?;
+        out.write_all(path.as_bytes())?;
+        out.write_all(&[self as u8])?;
+        out.write_all(&bytes.to_le_bytes())?;
+        Ok(bytes as usize)
+    }
+
+    fn metadata_width(self) -> usize {
         match self {
             Self::F16 | Self::BF16 | Self::F32 => self.width(),
             _ => 0,
@@ -382,11 +401,13 @@ fn take<'a>(input: &mut &'a [u8], size: usize) -> io::Result<&'a [u8]> {
 fn size(input: &mut &[u8]) -> io::Result<usize> {
     Ok(u32::from_le_bytes(take(input, 4)?.try_into().unwrap()) as usize)
 }
+const ARRAY_VERSION: [u8; 2] = [0, 1];
+pub(super) const ARRAY_FRAMING: usize = ARRAY_VERSION.len() + 2 * size_of::<u32>();
 fn extended(raw: &[u8]) -> io::Result<(&[u8], Option<&[u8]>)> {
-    if !raw.starts_with(&[0, 1]) {
+    if !raw.starts_with(&ARRAY_VERSION) {
         return Ok((raw, None));
     }
-    let mut rest = &raw[2..];
+    let mut rest = &raw[ARRAY_VERSION.len()..];
     let size = size(&mut rest)?;
     let text = take(&mut rest, size)?;
     Ok((text, Some(rest)))
@@ -409,32 +430,32 @@ impl Document {
         de.end().map_err(json_error)?;
         Ok(Self { value, arrays })
     }
+    fn infer_arrays(value: &Value, path: &str, arrays: &mut BTreeMap<String, Kind>) {
+        match value {
+            Value::Array(values) => {
+                let mut kind = None;
+                for (i, value) in values.iter().enumerate() {
+                    Self::infer_arrays(value, &child(path, &i.to_string()), arrays);
+                    kind = Kind::appended(kind, i, value);
+                }
+                if let Some(kind) = kind {
+                    arrays.insert(path.into(), kind);
+                }
+            }
+            Value::Object(fields) => {
+                for (key, value) in fields {
+                    Self::infer_arrays(value, &child(path, key), arrays)
+                }
+            }
+            _ => (),
+        }
+    }
     pub(super) fn from_value(value: Value) -> io::Result<Self> {
         let mut result = Self {
             value,
             arrays: BTreeMap::new(),
         };
-        fn visit(value: &Value, path: &str, arrays: &mut BTreeMap<String, Kind>) {
-            match value {
-                Value::Array(values) => {
-                    let mut kind = None;
-                    for (i, value) in values.iter().enumerate() {
-                        visit(value, &child(path, &i.to_string()), arrays);
-                        kind = Kind::appended(kind, i, value);
-                    }
-                    if let Some(kind) = kind {
-                        arrays.insert(path.into(), kind);
-                    }
-                }
-                Value::Object(fields) => {
-                    for (key, value) in fields {
-                        visit(value, &child(path, key), arrays)
-                    }
-                }
-                _ => (),
-            }
-        }
-        visit(&result.value, "", &mut result.arrays);
+        Self::infer_arrays(&result.value, "", &mut result.arrays);
         Ok(result)
     }
     pub(super) fn stored(raw: &[u8]) -> io::Result<Self> {
@@ -490,7 +511,7 @@ impl Document {
                 return Err(invalid("ERR JSON document exceeds limit"));
             }
         } else {
-            out.extend_from_slice(&[0, 1]);
+            out.extend_from_slice(&ARRAY_VERSION);
             out.extend_from_slice(&0u32.to_le_bytes());
             let types = self.types();
             super::json_write(
@@ -507,25 +528,17 @@ impl Document {
             out[4..8].copy_from_slice(&length.to_le_bytes());
             out.extend_from_slice(&(self.arrays.len() as u32).to_le_bytes());
             for (path, kind) in &self.arrays {
-                out.extend_from_slice(&(path.len() as u32).to_le_bytes());
-                out.extend_from_slice(path.as_bytes());
-                out.push(*kind as u8);
-                let width = kind.metadata_width();
-                if width != 0 {
-                    let values = self
-                        .value
+                let values = if kind.metadata_width() != 0 {
+                    self.value
                         .pointer(path)
                         .and_then(Value::as_array)
-                        .ok_or_else(|| invalid("invalid JSON array metadata path"))?;
-                    let bytes = values
-                        .len()
-                        .checked_mul(width)
-                        .and_then(|n| u32::try_from(n).ok())
-                        .ok_or_else(|| invalid("JSON array size overflow"))?;
-                    out.extend_from_slice(&bytes.to_le_bytes());
-                    kind.write_values(values, &mut out)?;
+                        .ok_or_else(|| invalid("invalid JSON array metadata path"))?
+                        .as_slice()
                 } else {
-                    out.extend_from_slice(&0u32.to_le_bytes());
+                    &[]
+                };
+                if kind.write_header(&mut out, path, values.len())? != 0 {
+                    kind.write_values(values, &mut out)?;
                 }
             }
         }
@@ -722,7 +735,7 @@ impl Document {
                 return Ok(Some(value));
             }
         }
-        match edit {
+        let result = match edit {
             JsonEdit::Append(more) | JsonEdit::Insert(_, more) => {
                 let Some(items) = node.as_array() else {
                     return Ok(None);
@@ -743,9 +756,10 @@ impl Document {
                 }
                 self.shift(path, index, index, more.len());
                 for (i, value) in more.iter().enumerate() {
-                    self.insert_types(
+                    Self::infer_arrays(
+                        value,
                         &child(path, &(index + i).to_string()),
-                        &Self::from_value(value.clone())?,
+                        &mut self.arrays,
                     );
                 }
                 match kind {
@@ -756,7 +770,14 @@ impl Document {
                         self.arrays.remove(path);
                     }
                 }
-                edit.apply(self.value.pointer_mut(path).unwrap())
+                let items = self
+                    .value
+                    .pointer_mut(path)
+                    .unwrap()
+                    .as_array_mut()
+                    .unwrap();
+                items.splice(index..index, more.iter().cloned());
+                Value::from(items.len())
             }
             JsonEdit::Pop(index) | JsonEdit::PopExpanded(index) | JsonEdit::PopShallow(index) => {
                 let Some(items) = node.as_array() else {
@@ -772,25 +793,26 @@ impl Document {
                     || matches!(edit, JsonEdit::PopShallow(_))
                         && matches!(value, Value::Null | Value::Bool(_) | Value::Number(_))
                 {
-                    value.clone()
+                    None
                 } else {
                     let types = self.types();
-                    Value::String(
+                    Some(Value::String(
                         String::from_utf8(super::to_bytes(&Rendered {
                             value,
                             types: &types,
                         })?)
                         .map_err(json_error)?,
-                    )
+                    ))
                 };
                 self.shift(path, index, index + 1, 0);
-                self.value
+                let removed = self
+                    .value
                     .pointer_mut(path)
                     .unwrap()
                     .as_array_mut()
                     .unwrap()
                     .remove(index);
-                Ok(Some(output))
+                output.unwrap_or(removed)
             }
             JsonEdit::Trim(first, last) => {
                 let Some(items) = node.as_array() else {
@@ -803,16 +825,93 @@ impl Document {
                     .clamp(0, length as i64) as usize;
                 self.shift(path, end, length, 0);
                 self.shift(path, 0, first.min(end), 0);
-                edit.apply(self.value.pointer_mut(path).unwrap())
+                let items = self
+                    .value
+                    .pointer_mut(path)
+                    .unwrap()
+                    .as_array_mut()
+                    .unwrap();
+                items.truncate(end);
+                items.drain(..first.min(end));
+                Value::from(items.len())
             }
             JsonEdit::Clear => {
                 if node.is_array() || node.is_object() {
                     self.arrays.retain(|p, _| p == path || !below(p, path));
                 }
-                edit.apply(self.value.pointer_mut(path).unwrap())
+                let node = self.value.pointer_mut(path).unwrap();
+                let changed = match node {
+                    Value::Number(n) if n.as_f64() != Some(0.0) => {
+                        *node = Value::from(0);
+                        true
+                    }
+                    Value::Array(a) if !a.is_empty() => {
+                        a.clear();
+                        true
+                    }
+                    Value::Object(o) if !o.is_empty() => {
+                        o.clear();
+                        true
+                    }
+                    _ => false,
+                };
+                if !changed {
+                    return Ok(None);
+                }
+                Value::from(1)
             }
-            _ => edit.apply(self.value.pointer_mut(path).unwrap()),
-        }
+            JsonEdit::Toggle => {
+                let Value::Bool(b) = self.value.pointer_mut(path).unwrap() else {
+                    return Ok(None);
+                };
+                *b = !*b;
+                Value::from(i64::from(*b))
+            }
+            JsonEdit::AppendString(extra) => {
+                let Value::String(s) = self.value.pointer_mut(path).unwrap() else {
+                    return Ok(None);
+                };
+                s.push_str(extra);
+                Value::from(s.len())
+            }
+            JsonEdit::Add(arg) | JsonEdit::Multiply(arg) | JsonEdit::Power(arg) => {
+                let node = self.value.pointer_mut(path).unwrap();
+                let Value::Number(old) = node else {
+                    return Ok(None);
+                };
+                let multiply = matches!(edit, JsonEdit::Multiply(_));
+                let integer = old.as_i64().zip(arg.as_i64()).and_then(|(a, b)| {
+                    if matches!(edit, JsonEdit::Power(_)) {
+                        u32::try_from(b).ok().and_then(|b| a.checked_pow(b))
+                    } else if multiply {
+                        a.checked_mul(b)
+                    } else {
+                        a.checked_add(b)
+                    }
+                });
+                let result = if let Some(n) = integer {
+                    n.into()
+                } else {
+                    let a = old
+                        .as_f64()
+                        .ok_or_else(|| invalid("ERR result is not a number"))?;
+                    let b = arg
+                        .as_f64()
+                        .ok_or_else(|| invalid("ERR result is not a number"))?;
+                    serde_json::Number::from_f64(if matches!(edit, JsonEdit::Power(_)) {
+                        a.powf(b)
+                    } else if multiply {
+                        a * b
+                    } else {
+                        a + b
+                    })
+                    .ok_or_else(|| invalid("ERR result is not a number"))?
+                };
+                *node = Value::Number(result);
+                node.clone()
+            }
+        };
+        Ok(Some(result))
     }
 }
 

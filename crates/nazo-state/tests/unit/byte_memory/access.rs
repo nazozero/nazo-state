@@ -11,6 +11,35 @@ fn idle_and_decay_use_the_same_24_bit_clock() {
 }
 
 #[test]
+fn saturated_lfu_resumes_counting_after_decay_even_with_a_stale_clock() {
+    let settings = Settings::default();
+    settings.set(AccessConfig {
+        mode: AccessMode::Lfu,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 1,
+    });
+    let now = live_seconds();
+    let slot = AtomicU32::new((now << 8) | 254);
+    settings.touch(&slot, false);
+    settings.touch(&slot, false);
+    assert_eq!(slot.load(Ordering::Relaxed) as u8, u8::MAX);
+
+    // The caller's sample can still match the row after a long idle period.
+    let aged = (now.wrapping_sub(180) << 8) | 255;
+    slot.store(aged, Ordering::Relaxed);
+    let _clock = ClockGuard::enter(aged >> 8);
+    {
+        let _peek = AccessNoTouch::enter();
+        settings.touch(&slot, false);
+        assert_eq!(slot.load(Ordering::Relaxed), aged);
+    }
+    settings.touch(&slot, false);
+    let updated = slot.load(Ordering::Relaxed);
+    assert_eq!(updated as u8, 253);
+    assert_ne!(updated >> 8, aged >> 8);
+}
+
+#[test]
 fn shrink_preserves_clean_buckets_but_reclaims_tombstones_and_slack() {
     let mut rows = HashTable::with_capacity(28);
     let mut access = Some(Box::new(Access::new(

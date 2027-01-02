@@ -5,6 +5,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+if not __debug__:
+    raise SystemExit("Acceptance checks require Python assertions. Disable optimization.")
+
 from playwright.sync_api import expect, sync_playwright
 
 SHARED = """async ([encoded, phase]) => {
@@ -126,23 +129,30 @@ def shared_reopen_after_failure(host, peer):
     peer.evaluate("fault.close()")
 
 
-def lost_write_reply(host, peer):
-    # Stop the host after a real synchronous OPFS commit but before the reply.
+def lost_replies(host, peer):
+    # Stop one host with a committed write and a read awaiting replies.
+    # Separate databases let both requests reach their single-flight owners.
     def hold_reply(route):
         source = route.fetch().text().replace(
             "port.postMessage([value], transfer(value, method));",
-            """if (method === "set") new BroadcastChannel("committed").postMessage(true);
+            """if (method === "set" || method === "mget")
+                   new BroadcastChannel("held").postMessage(method);
                else port.postMessage([value], transfer(value, method));""")
         route.fulfill(content_type="text/javascript", body=source)
 
-    host.route("**/owner.js", hold_reply, times=1)
+    host.route("**/owner.js", hold_reply, times=2)
     host.evaluate("""async () => {
         addEventListener("pagehide", e => e.stopImmediatePropagation(), true);
         window.writer = await api.open("lost", {encoding: "bytes", durability: "sync"});
+        window.source = await api.open("retry", {encoding: "bytes", durability: "sync"});
+        await source.mset([key, Uint8Array.of(7)]);
     }""")
     peer.evaluate("""async () => {
-        const signal = new BroadcastChannel("committed");
-        signal.onmessage = () => { window.committed = true; signal.close(); };
+        window.held = new Set();
+        const signal = new BroadcastChannel("held");
+        signal.onmessage = e => { held.add(e.data); if (held.size === 2) signal.close(); };
+        window.batch = await api.open("retry", {encoding: "bytes", durability: "sync"});
+        window.rows = batch.mget([key, key]);
         window.reader = await api.open("lost", {encoding: "bytes", durability: "sync"});
         window.changes = 0;
         await reader.watch(key, 1, () => changes++, false);
@@ -150,12 +160,13 @@ def lost_write_reply(host, peer):
         bytes[50] = 42;
         window.result = reader.set(key, bytes.subarray(50, 51)).then(() => "", e => e.message);
     }""")
-    peer.wait_for_function("window.committed")
+    peer.wait_for_function("held.size === 2")
     host.close()
     assert peer.evaluate("result") == "Database owner disconnected"
+    assert peer.evaluate("rows.then(values => values.map(v => [...v]))") == [[7], [7]]
     assert peer.evaluate("async () => [...await reader.get(key)]") == [42]
     assert peer.evaluate("changes") == 1
-    peer.evaluate("reader.close()")
+    peer.evaluate("Promise.all([reader.close(), batch.close()])")
 
 
 def shared_pages(browser, arch):
@@ -265,7 +276,7 @@ def shared_pages(browser, arch):
     first = b.evaluate("db.xreadgroup(key, group, key, '>', 1).then(rows => rows[0][0])")
     assert c.evaluate("db.xpending_count(key, group)") == 1
     # Simulate page loss without the normal pagehide notification.
-    lost_write_reply(a, b)
+    lost_replies(a, b)
     assert c.evaluate("db.xlen(key)") == 192
     assert c.evaluate("id => db.xack(key, group, [id])", first) == 1
     assert b.evaluate("db.xpending_count(key, group)") == 0

@@ -292,7 +292,11 @@ impl SearchIndex {
             self.stemmer,
         )?;
         let terms: Vec<_> = terms.into_iter().collect();
-        let find = |word: &[u8]| terms.iter().position(|(target, _)| *target == word);
+        let find = |word: &[u8]| {
+            terms
+                .binary_search_by(|(target, _)| (*target).cmp(word))
+                .ok()
+        };
         let mut spans = Vec::new();
         let mut position = 0;
         for (visited, (raw_word, mut range)) in text::spans(language, raw).enumerate() {

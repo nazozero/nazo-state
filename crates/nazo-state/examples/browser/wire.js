@@ -7,6 +7,10 @@ export function releasing(method) {
     return method === "close" || method === "unsubscribe" || method === "unwatch";
 }
 
+// A failed writer election may retry only operations without side effects.
+const reads = ["mget", "snapshot", "xlen", "xpending_count", "xrange", "xread"];
+export const retryable = new Set(["get", ...reads]);
+
 // Operations forwarded without value conversion by the page adapter.
 const writes = [
     "command", "commit", "mset", "xack", "xadd", "xautoclaim", "xdel",
@@ -24,8 +28,9 @@ const changesKey = new Set([
 ]);
 export const mutations = new Set(["set", "delete", ...writes]);
 export const methods = [
-    ...writes, "mget", "snapshot", "xlen", "xpending_count", "xrange", "xread", "flush", "checkpoint",
+    ...writes, ...reads, "flush", "checkpoint",
 ];
+export const supported = new Set(["set", "get", "delete", ...methods]);
 
 // Read results own fresh arrays. Neither worker needs them after replying.
 // Cloning small batch rows costs less than transferring each buffer.

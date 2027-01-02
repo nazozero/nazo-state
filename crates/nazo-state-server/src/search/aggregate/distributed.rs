@@ -24,13 +24,21 @@ use crate::{
 use nazo_state::DatabaseId;
 use std::time::Instant;
 
-fn inputs(steps: &[Step<'_>]) -> (BTreeSet<Vec<u8>>, bool) {
+pub(super) fn inputs(schema: &super::Schema, steps: &[Step<'_>]) -> (BTreeSet<Vec<u8>>, bool) {
     let mut names = BTreeSet::new();
     let mut all = false;
     for step in steps {
         match step {
             Step::LoadAll => all = true,
-            Step::Load(fields) => names.extend(fields.iter().map(|(n, _)| n.to_vec())),
+            // load_plan reuses an existing sortable alias instead of reading
+            // its source. This decision also applies before shard transport.
+            Step::Load(fields) => names.extend(fields.iter().map(|&(source, alias)| {
+                if source != alias && query::sortable_value(schema, alias) {
+                    alias.to_vec()
+                } else {
+                    source.to_vec()
+                }
+            })),
             Step::Filter(expr) | Step::Apply(expr, _) => names.extend(expr.properties()),
             Step::Sort(keys, _) => names.extend(keys.iter().map(|(k, _)| k.to_vec())),
             Step::Group(keys, reducers) => {
@@ -56,8 +64,8 @@ pub(in crate::search) fn shard(
     let expression = c.get()?;
     let ((steps, params, _, dialect), mut options) = parse(&mut c, settings)?;
     let (filter, knn, label) = query::parse(expression, dialect, &params)?;
-    let (mut names, all) = inputs(&steps);
     let schema = index.schema();
+    let (mut names, all) = inputs(schema, &steps);
     names.retain(|name| name != &label);
     let load = all
         || names
@@ -74,7 +82,7 @@ pub(in crate::search) fn shard(
             options.check_deadline()?;
         }
         let fields = if load {
-            let Some(fields) = loader::load(db, id, schema.source, hit)? else {
+            let Some(fields) = loader::load(db, id, schema.source, hit, None)? else {
                 continue;
             };
             Some(fields)
@@ -128,7 +136,10 @@ pub(in crate::search) fn shard(
 }
 
 #[cfg(feature = "cluster")]
-pub(crate) struct Plan {
+pub(crate) struct Plan<'a> {
+    steps: Vec<Step<'a>>,
+    page: Option<super::PageOptions>,
+    dialect: u8,
     name: Vec<u8>,
     instance: (u64, u64),
     settings: Settings,
@@ -142,8 +153,8 @@ pub(crate) struct Plan {
 }
 
 #[cfg(feature = "cluster")]
-impl Plan {
-    pub(crate) fn new(catalog: &Catalog, db: &impl Engine, args: Args<'_>) -> io::Result<Self> {
+impl<'a> Plan<'a> {
+    pub(crate) fn new(catalog: &Catalog, db: &impl Engine, args: Args<'a>) -> io::Result<Self> {
         if args.len() < 3 {
             return Err(invalid(
                 "ERR wrong number of arguments for 'FT.AGGREGATE' command",
@@ -152,10 +163,13 @@ impl Plan {
         let (name, instance) = catalog
             .with_query_index(db, args, |name, _, instance| Ok((name.to_vec(), instance)))?;
         let settings = *catalog.settings.lock().unwrap_or_else(|p| p.into_inner());
-        let ((_, params, _, dialect), _) = parse(&mut Cursor { a: args, i: 3 }, &settings)?;
+        let ((steps, params, page, dialect), _) = parse(&mut Cursor { a: args, i: 3 }, &settings)?;
         let (_, knn, label) = query::parse(args.at(2), dialect, &params)?;
         let k = knn.filter(|v| v.range.is_none()).map(|v| v.count);
         Ok(Self {
+            steps,
+            page,
+            dialect,
             name,
             instance,
             settings,
@@ -239,8 +253,7 @@ impl Plan {
         args: Args<'_>,
         version: RespVersion,
     ) -> io::Result<Vec<u8>> {
-        let ((mut steps, _, page, dialect), _) =
-            parse(&mut Cursor { a: args, i: 3 }, &self.settings)?;
+        let (mut steps, page, dialect) = (self.steps, self.page, self.dialect);
         // KNN is itself a global selection stage. Before a subsequent
         // filter or reducer, the reported count is the shard candidate count.
         let candidates = self.rows.len();
@@ -300,6 +313,7 @@ impl Plan {
                     modern: version == RespVersion::Resp3,
                 },
                 prefix_expansions_limited: self.limited,
+                deadline: None,
                 settings: &self.settings,
                 dialect,
             },

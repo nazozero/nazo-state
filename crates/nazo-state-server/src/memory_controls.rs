@@ -631,9 +631,6 @@ fn memory_stats(m: MemoryUsage, v: RespVersion, out: &mut Vec<u8>) {
         },
     );
 }
-pub(crate) fn deny_oom(a: Args<'_>) -> bool {
-    crate::commands::acl_metadata(a).is_some_and(|(_, row)| row.deny_oom)
-}
 fn number(out: &mut Vec<u8>, v: u64) {
     resp::int(out, v.min(i64::MAX as u64) as i64);
 }

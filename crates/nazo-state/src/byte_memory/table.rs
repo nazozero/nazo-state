@@ -425,33 +425,6 @@ struct Rows<B, D = Option<Instant>> {
     rows: HashTable<Row<B, D>>,
 }
 impl<B: Storage, D: StoredDeadline> Rows<B, D> {
-    fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
-        &mut self,
-        h: u64,
-        key: &[u8],
-        at: Option<Instant>,
-        accept: F,
-    ) -> bool {
-        let Ok(mut entry) = self.rows.find_entry(h, |row| row.body.matches_key(key)) else {
-            return false;
-        };
-        let bucket = entry.bucket_index();
-        let old = entry.get().expires_at.get();
-        if old.is_some_and(|d| Instant::now() >= d) {
-            return false;
-        }
-        if let Some(access) = &self.access {
-            access.observe(bucket);
-        }
-        if !accept(old) {
-            return false;
-        }
-        entry.get_mut().expires_at = D::store(at);
-        if let Some(access) = &self.access {
-            access.modified(bucket);
-        }
-        true
-    }
     fn lookup<const VALUE: bool>(
         &self,
         h: u64,
@@ -826,75 +799,69 @@ impl<L: LongStorage> Table<L> {
         self.heap.allocated = self.heap.allocated - before + row.body.footprint();
         retired
     }
-    fn access_word(&self, bucket: Bucket) -> u32 {
-        match bucket {
-            Bucket::Short(i) => self.short.access_word(i),
-            Bucket::Heap(i) => self.heap.access.as_ref().map_or(0, |a| {
-                a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
-                    .word()
-            }),
-            Bucket::Long(i) => self.long.access.as_ref().map_or(0, |a| a.word(i)),
+    pub(in crate::byte_memory) fn bucket_protected(&self, b: Bucket) -> bool {
+        match b {
+            Bucket::Heap(j) => self.heap.rows.get_bucket(j).unwrap().body.no_evict(),
+            Bucket::Long(j) => self.long.rows.get_bucket(j).unwrap().body.no_evict(),
+            Bucket::Short(j) => self.short.physical_entry(j).no_evict,
         }
     }
+    pub(in crate::byte_memory) fn bucket_deadline(&self, b: Bucket) -> Option<Instant> {
+        match b {
+            Bucket::Heap(i) => self.heap_bucket_expiry(i),
+            Bucket::Long(i) => self.long.rows.get_bucket(i)?.expires_at.get(),
+            Bucket::Short(i) => self.short.physical_entry(i).expires_at,
+        }
+    }
+
+    pub(super) fn access_ref(&self, b: Bucket) -> Option<access::AccessRef<'_>> {
+        match b {
+            Bucket::Short(i) => self.short.cell(i),
+            Bucket::Heap(i) => self
+                .heap
+                .access
+                .as_ref()
+                .map(|a| a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)),
+            Bucket::Long(i) => self.long.access.as_ref().map(|a| a.reference(i)),
+        }
+    }
+    pub(super) fn observe_bucket(&self, b: Bucket) {
+        if let Some(cell) = self.access_ref(b) {
+            cell.read_touch();
+        }
+    }
+    fn access_word(&self, bucket: Bucket) -> u32 {
+        self.access_ref(bucket).map_or(0, access::AccessRef::word)
+    }
     pub(super) fn set_access_word(&self, bucket: Bucket, word: u32) {
-        match bucket {
-            Bucket::Short(i) => self.short.set_access_word(i, word),
-            Bucket::Heap(i) => {
-                if let Some(a) = &self.heap.access {
-                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
-                        .set(word);
-                }
-            }
-            Bucket::Long(i) => {
-                if let Some(a) = &self.long.access {
-                    a.set(i, word)
-                }
-            }
+        if let Some(cell) = self.access_ref(bucket) {
+            cell.set(word);
         }
     }
     pub(super) fn modified(&self, bucket: Bucket) {
-        match bucket {
-            Bucket::Short(i) => self.short.modified(i),
-            Bucket::Heap(i) => {
-                if let Some(a) = &self.heap.access {
-                    a.inline(&self.heap.rows.get_bucket(i).unwrap().body.stamp)
-                        .modified();
-                }
-            }
-            Bucket::Long(i) => {
-                if let Some(a) = &self.long.access {
-                    a.modified(i)
-                }
-            }
+        if let Some(cell) = self.access_ref(bucket) {
+            cell.modified();
         }
     }
     fn observe_access(&self, h: u64, key: &[u8]) -> Option<u32> {
         self.heap.access.as_ref()?;
-        let bucket = self.locate(h, key, Instant::now).map(|(bucket, _)| bucket);
-        self.capture_access(bucket)
+        self.capture_access(self.find(h, key), true)
     }
-    fn capture_access(&self, bucket: Option<Bucket>) -> Option<u32> {
+    fn capture_access(&self, bucket: Option<Bucket>, observe: bool) -> Option<u32> {
         self.heap.access.as_ref()?;
         Some(bucket.map_or(0, |bucket| {
-            let live = match bucket {
-                Bucket::Short(i) => self
-                    .short
-                    .physical_entry(i)
-                    .expires_at
-                    .is_none_or(|at| at > Instant::now()),
-                Bucket::Heap(i) => self
-                    .heap_expiry(self.heap.rows.get_bucket(i).unwrap())
-                    .is_none_or(|at| at > Instant::now()),
-                Bucket::Long(i) => self
-                    .long
-                    .rows
-                    .get_bucket(i)
-                    .unwrap()
-                    .expires_at
-                    .get()
-                    .is_none_or(|at| at > Instant::now()),
-            };
-            if live { self.access_word(bucket) } else { 0 }
+            if self
+                .bucket_deadline(bucket)
+                .is_some_and(|at| at <= Instant::now())
+            {
+                return 0;
+            }
+            self.access_ref(bucket).map_or(0, |cell| {
+                if observe {
+                    cell.read_touch();
+                }
+                cell.word()
+            })
         }))
     }
     fn finish_access(&self, hash: u64, key: &[u8], word: Option<u32>, logical: bool) {
@@ -962,19 +929,8 @@ impl Table {
         }
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
-        let resident_info = self
-            .resident(bucket)
-            .map(|s| (s.allocated(), "set", "native-set"))
-            .or_else(|| {
-                self.resident_hash(bucket)
-                    .map(|s| (s.allocated(), "hash", "native-hash"))
-            });
-        #[cfg(feature = "vector")]
-        let resident_info = resident_info.or_else(|| {
-            self.resident_vector(bucket)
-                .map(|v| (v.allocated(), "vectorset", "native-vector"))
-        });
-        if let Some((allocated, value_type, encoding)) = resident_info {
+        if let Some(container) = self.container(bucket) {
+            let (allocated, value_type, encoding) = container.memory();
             let (stamp, expires_at, no_evict, size, extra) = match bucket {
                 Bucket::Heap(i) => {
                     let row = self.heap.rows.get_bucket(i).unwrap();
@@ -1148,7 +1104,7 @@ impl Table {
         let bucket = self.find(hash, key).expect("published row");
         self.set_no_evict(bucket, no_evict);
     }
-    #[cfg(any(test, feature = "search"))]
+    #[cfg(test)]
     pub(crate) fn visit_rows(
         &self,
         mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
@@ -1157,6 +1113,38 @@ impl Table {
             visit((key, value.as_bytes(), at, protected))
         })
     }
+    pub(super) fn any_stored_key(&self, predicate: &mut dyn FnMut(&[u8]) -> bool) -> bool {
+        self.short.any_stored_key(predicate)
+            || self.heap.rows.iter().any(|row| predicate(row.body.key()))
+            || self.long.rows.iter().any(|row| predicate(row.body.key()))
+    }
+
+    // Iteration owns a stable table view. Reuse its physical bucket for the
+    // access word and owner size instead of routing and probing the key again.
+    pub(super) fn visit_entries(
+        &self,
+        at: Option<Instant>,
+        visitor: &mut super::TransactionVisitor<'_>,
+    ) -> std::io::Result<()> {
+        let mut visit = |b, key: &[u8], expires: Option<Instant>| {
+            if at.is_none_or(|now| expires.is_none_or(|until| until > now)) {
+                visitor(key, self.physical_entry(b))?;
+            }
+            Ok(())
+        };
+        self.short
+            .visit_buckets(&mut |i, key, expires| visit(Bucket::Short(i), key, expires))?;
+        for i in self.heap.rows.iter_buckets() {
+            let row = self.heap.rows.get_bucket(i).unwrap();
+            visit(Bucket::Heap(i), row.body.key(), self.heap_expiry(row))?;
+        }
+        for i in self.long.rows.iter_buckets() {
+            let row = self.long.rows.get_bucket(i).unwrap();
+            visit(Bucket::Long(i), row.body.key(), row.expires_at)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn visit_payloads(
         &self,
         mut visit: impl FnMut(
@@ -1260,7 +1248,9 @@ impl Table {
         }
         self.short.insert_resident(hash, h, k, v)
     }
-    #[inline]
+    // Fold the batch writer's constant expiry arguments into the width dispatch.
+    // The non-inlined replace_bytes shares that code across all batch positions.
+    #[inline(always)]
     pub(super) fn overwrite_in_place(
         &mut self,
         h: u64,
@@ -1557,16 +1547,18 @@ impl Table {
         }
     }
     #[inline]
-    pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
+    pub(super) fn contains_permanent(&self, h: u64, k: &[u8]) -> bool {
         if k.len() > SHORT_KEY {
             return self.long.lookup::<false>(h, k, Instant::now).is_some();
         }
         if self.heap.rows.is_empty() {
-            return self.short.contains(h, k, permanent);
+            return self.short.contains_permanent(h, k);
         }
-        (!self.short.is_empty() && self.short.contains(h, k, permanent))
+        (!self.short.is_empty() && self.short.contains_permanent(h, k))
             || self.heap_lookup::<false>(h, k, Instant::now).is_some()
     }
+    // None means no physical change. A matched row is either replaced
+    // (true) or reclaimed on expiry (false), including catalog keys.
     pub(super) fn replace_if_present(
         &mut self,
         hash: &RandomState,
@@ -1574,36 +1566,36 @@ impl Table {
         k: &[u8],
         v: &[u8],
         expire: impl FnOnce() -> bool,
-    ) -> (bool, Option<RetiredPayload>) {
-        let i = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
-            if let Some(changed) = self.short.replace_if_present(h, k, v) {
+    ) -> Option<(bool, Option<RetiredPayload>)> {
+        let reclaim = |table: &mut Self, bucket| {
+            expire().then(|| {
+                table.touch(k);
+                (false, table.remove(bucket))
+            })
+        };
+        let bucket = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
+            if let Some((i, changed)) = self.short.replace_if_present(h, k, v) {
                 if changed {
                     self.touch(k);
-                    if self.heap.access.is_some() {
-                        self.short.modified(self.short.find(h, k).unwrap());
+                    if let Some(cell) = self.short.cell(i) {
+                        cell.on_overwrite();
                     }
-                } else if expire() {
-                    let bucket = self.short.find(h, k).expect("expired compact row exists");
-                    self.touch(k);
-                    return (false, self.remove(Bucket::Short(bucket)));
+                    return Some((true, None));
                 }
-                return (changed, None);
+                return reclaim(self, Bucket::Short(i));
             }
-            self.heap.find(h, k).map(Bucket::Heap)
+            Bucket::Heap(self.heap.find(h, k)?)
         } else {
-            self.find(h, k)
+            self.find(h, k)?
         };
-        let Some(i) = i else { return (false, None) };
-        if self.entry(i, Instant::now).is_none() {
-            let retired = if expire() {
-                self.touch(k);
-                self.remove(i)
-            } else {
-                None
-            };
-            return (false, retired);
+        if self
+            .bucket_deadline(bucket)
+            .is_some_and(|at| at <= Instant::now())
+        {
+            return reclaim(self, bucket);
         }
-        (true, self.put(hash, h, Some(i), k, v, None))
+        self.observe_bucket(bucket);
+        Some((true, self.put(hash, h, Some(bucket), k, v, None)))
     }
     pub(super) fn needs_heap(k: &[u8], len: usize) -> bool {
         k.len() <= SHORT_KEY && len > compact::MAX_VALUE
@@ -1805,7 +1797,7 @@ impl Table {
         v: Vec<u8>,
         at: Option<Instant>,
     ) -> Option<RetiredPayload> {
-        let word = self.capture_access(b);
+        let word = self.capture_access(b, false);
         if NOTIFY {
             self.touch(k);
         }
@@ -1873,13 +1865,13 @@ impl Table {
         match b {
             Some(Bucket::Short(i)) if self.short.fits(k, &v) => {
                 self.touch(k);
-                self.short.modified(i);
+                self.modified(Bucket::Short(i));
                 Some(Payload::Raw(self.short.swap_at(i, k, &v, at)))
             }
             Some(Bucket::Short(i)) => {
                 // The guard prevents observation of the layout change.
                 let protected = self.short.no_evict(i);
-                let access = self.capture_access(Some(Bucket::Short(i)));
+                let access = self.capture_access(Some(Bucket::Short(i)), false);
                 let old = self.short.take_live_at(i);
                 self.touch(k);
                 self.put_owned_inner(hash, h, None, k, v, at);
@@ -2004,46 +1996,6 @@ impl Table {
     }
     pub(super) fn deadline_bytes(&self) -> usize {
         self.short.deadline_bytes() + self.heap_deadline_bytes()
-    }
-    pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
-        &mut self,
-        h: u64,
-        key: &[u8],
-        at: Option<Instant>,
-        accept: F,
-    ) -> bool {
-        if key.len() > SHORT_KEY {
-            return self.long.expire_if(h, key, at, accept);
-        }
-        let accept = if !self.short.is_empty() {
-            match self.short.expire_if(h, key, at, accept) {
-                Ok(changed) => return changed,
-                Err(f) => f,
-            }
-        } else {
-            accept
-        };
-        let Some(bucket) = self.heap.find(h, key) else {
-            return false;
-        };
-        let row = self.heap.rows.get_bucket(bucket).unwrap();
-        let old = self.heap_expiry(row);
-        if old.is_some_and(|d| Instant::now() >= d) {
-            return false;
-        }
-        if let Some(access) = &self.heap.access {
-            access.inline(&row.body.stamp).read_touch();
-        }
-        if !accept(old) {
-            return false;
-        }
-        self.assign_heap_deadline(bucket, at);
-        if let Some(access) = &self.heap.access {
-            access
-                .inline(&self.heap.rows.get_bucket(bucket).unwrap().body.stamp)
-                .modified();
-        }
-        true
     }
 }
 
@@ -2198,10 +2150,28 @@ impl<L: LongStorage> Table<L> {
             .find(h, k)
             .map(|i| (Bucket::Heap(i), self.heap_entry(i, now)))
     }
-    pub(super) fn read(&self, h: u64, k: &[u8]) -> Option<&[u8]> {
-        self.read_at(h, k, Instant::now)
+    // A lookup requests time only for a matched row with a deadline.
+    // A miss after that request is an expiry, without a second key probe.
+    #[inline]
+    pub(super) fn lookup_observed<const VALUE: bool>(
+        &self,
+        h: u64,
+        key: &[u8],
+        mut now: impl FnMut() -> Instant,
+    ) -> (Option<&[u8]>, bool) {
+        let mut dated = false;
+        let value = self.lookup_at::<VALUE>(h, key, || {
+            dated = true;
+            now()
+        });
+        (value, dated && value.is_none())
     }
 
+    #[cfg(any(
+        test,
+        feature = "search",
+        all(target_os = "linux", feature = "persistence")
+    ))]
     pub(crate) fn read_at(&self, h: u64, k: &[u8], now: impl FnMut() -> Instant) -> Option<&[u8]> {
         self.lookup_at::<true>(h, k, now)
     }
@@ -2275,7 +2245,7 @@ impl<L: LongStorage> Table<L> {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<RetiredPayload> {
-        let word = self.capture_access(b);
+        let word = self.capture_access(b, false);
         self.touch(k);
         let result = self.put_inner(hash, h, b, k, v, at);
         self.finish_access(h, k, word, true);

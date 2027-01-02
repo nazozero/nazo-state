@@ -15,7 +15,7 @@ fn inline_overwrite_preserves_metadata_and_defers_structural_changes() {
             bank.put(&hash, h, None, key, &old, None);
             let i = bank.find(h, key).unwrap();
             bank.set_no_evict(i, true);
-            bank.set_access_word(i, 0);
+            bank.cell(i).unwrap().set(0);
             assert_eq!(
                 bank.overwrite::<true>(h, key, &new, None, true),
                 Ok((len, false))
@@ -69,7 +69,7 @@ fn small_first_insert_preserves_probe_metadata_and_growth() {
         } else {
             unreachable!()
         }
-        t.set_access_word(i, 0xabcdef05);
+        t.cell(i).unwrap().set(0xabcdef05);
         t.set_no_evict(i, true);
         for j in 0..128u8 {
             let k = [j];
@@ -77,7 +77,7 @@ fn small_first_insert_preserves_probe_metadata_and_growth() {
         }
         let i = t.find(h, &key).unwrap();
         assert_eq!(t.len(), 129);
-        assert_eq!(t.access_word(i), 0xabcdef05);
+        assert_eq!(t.cell(i).unwrap().word(), 0xabcdef05);
         let row = t.physical_entry(i);
         assert!(row.no_evict);
         assert_eq!(row.value, b"v");
@@ -99,7 +99,7 @@ fn mixed_growth_preserves_owners_deadlines_and_access() {
     assert!(t.admit(&hash, key, &[7; 100], true));
     t.put(&hash, h, None, key, &[7; 100], Some(at));
     let i = t.find(h, key).unwrap();
-    t.set_access_word(i, 0xabcdef05);
+    t.cell(i).unwrap().set(0xabcdef05);
     t.set_no_evict(i, true);
     for j in 0..512u64 {
         let k = j.to_be_bytes();
@@ -269,11 +269,8 @@ fn compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes() {
         compact.put(&hash, hash.hash_bytes(key), None, key, b"v", Some(at));
     }
     for key in &keys[..1020] {
-        assert!(
-            compact
-                .expire_if(hash.hash_bytes(key), key, None, |_| true)
-                .is_ok()
-        );
+        let i = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(i, None);
     }
     // Create the same escaped handle as when a bank's address space is exhausted.
     let key = &keys[1020];

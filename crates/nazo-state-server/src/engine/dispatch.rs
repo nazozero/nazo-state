@@ -18,22 +18,32 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
     execute_version(db, args, out, RespVersion::Resp2)
 }
 
+#[cfg(any(test, feature = "replication"))]
 pub fn execute_version(
     db: &impl Engine,
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> io::Result<bool> {
-    let _command_clock = crate::command_clock::ensure();
     let observation = crate::diagnostics::Probe::start(args);
     let start = out.len();
-    let mut scratch = [0; 32];
-    let word = command_word(args.at(0), &mut scratch);
-    let result = execute_observed::<true, _>(db, args, word, out, version, |out, reply| {
-        reply.append(out, version)
-    });
+    let result = execute_buffered(db, args, out, version);
     observation.finish(args, out.get(start..).unwrap_or_default(), 0);
     result
+}
+
+pub(crate) fn execute_buffered(
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<bool> {
+    let _command_clock = crate::command_clock::ensure();
+    let mut scratch = [0; 32];
+    let word = command_word(args.at(0), &mut scratch);
+    execute_observed::<true, _>(db, args, word, out, version, |out, reply| {
+        reply.append(out, version)
+    })
 }
 
 /// Borrow canonical command words. Only mixed/lowercase verbs need scratch space.
@@ -49,8 +59,7 @@ pub(crate) fn command_word<'a>(verb: &'a [u8], scratch: &'a mut [u8; 32]) -> Opt
     Some(dst)
 }
 
-/// The session owns its observation. Nested callers use execute_version
-/// to start a distinct observation for each child command.
+/// The caller owns command timing. CAPTURE is set for independent replication scopes.
 pub(crate) fn execute_observed<const CAPTURE: bool, E: Engine>(
     db: &E,
     args: Args<'_>,
