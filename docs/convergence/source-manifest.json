@@ -10,8 +10,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/browser.yml": {
-      "bytes": 2771,
-      "sha256": "053d952ae4564da10f643c37fa66fd989730b2be16dbaa7bb5003ca67e5e1602"
+      "bytes": 5364,
+      "sha256": "7d2a18e19ccafef17d4463d9d414493e8d18a2b6fd51636a3f155578c1350da3"
     },
     ".github/workflows/ci.yml": {
       "bytes": 18706,
@@ -22,8 +22,8 @@
       "sha256": "6817b6fae024a58917c8007a03b77cd13ef0d467dfd3135e7cb31385ba911e38"
     },
     ".github/workflows/release.yml": {
-      "bytes": 12211,
-      "sha256": "15283fff7e8725d97011279ef90841d88a3b2e7ff6cfe2ffcc55ef7a91f6203b"
+      "bytes": 12255,
+      "sha256": "0e974e9748ee9aaa9c5632ad8c7b293789b87a170d1815e4431594297378e554"
     },
     ".gitignore": {
       "bytes": 296,
@@ -54,12 +54,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 9108,
-      "sha256": "1d5e7f48be2268a5e4a41bc48ad1ba9f9ce14a7a6dcb07ea42952c9b63470669"
+      "bytes": 9388,
+      "sha256": "7fc77f9c65fa003580cdeb747fba4a673546edf06e3f65a5435a3af7a7f4328a"
     },
     "README.zh-CN.md": {
-      "bytes": 9013,
-      "sha256": "e0da8b94db8fab41e7dfd0546ce3c136cd97645c799b2c996f02b3c782063435"
+      "bytes": 9276,
+      "sha256": "d5289b8c85dd850378b98d14a104d26a53b89b2d33630e1fc9acd7eebc87d15b"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 380,
@@ -3338,12 +3338,12 @@
       "sha256": "72dfe5d5b761199b104bc948188d351cc176dbb8b2d73dffaafebac6f0a3d458"
     },
     "packages/nazo_state/.gitignore": {
-      "bytes": 32,
-      "sha256": "6c05225876d832a86e95ece72a732a71eff869330413877c7a947f3eeafa464b"
+      "bytes": 42,
+      "sha256": "5bf7cabe28ed51b7a53c552d8c4e46d66404007af06778f4c934851591364d98"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 20599,
-      "sha256": "719d9597c8320bec33364903ad1b3aaee3c4f89f7c95f30499f8e887a4ce892d"
+      "bytes": 21148,
+      "sha256": "981aaf4b696a5049795a53ffbb60481d23ef4fec3c11bcb550719dc1895038d2"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 507,
@@ -3366,8 +3366,8 @@
       "sha256": "a1c2adb90cfb1c1af31ba9d631112a473418045e7682bbee27a14cadb2ba7328"
     },
     "packages/nazo_state/lib/src/backend.dart": {
-      "bytes": 2016,
-      "sha256": "2ec2891b94939a3f02dbfb3d5fd92aedca3f6ed16984e1ef5ab143d38f568a2b"
+      "bytes": 2165,
+      "sha256": "22c48b5d676734db80753d96bb898475bba24143e1e5747a088d2c98fe897ace"
     },
     "packages/nazo_state/lib/src/batch.dart": {
       "bytes": 1565,
@@ -3406,8 +3406,8 @@
       "sha256": "3cab9f9c4bf158b13556d10e00bcae458cecd1e516d5c158d6279ffcec201d21"
     },
     "packages/nazo_state/lib/src/web.dart": {
-      "bytes": 10836,
-      "sha256": "ffc5e7b821f9094a88fdfad789e58719335d93fbcdb187964bbb3b1533daba79"
+      "bytes": 11034,
+      "sha256": "1f3efed7fadbe16ed8373e121ed7436793971675ed79d8bb15d19ec69729a183"
     },
     "packages/nazo_state/native/Cargo.toml": {
       "bytes": 431,
@@ -3430,8 +3430,8 @@
       "sha256": "b3ab65ae50aabd65df6a5ba3fa642f33b3c51d5f6b67a3c40a4af9aa17053065"
     },
     "packages/nazo_state/pubspec.yaml": {
-      "bytes": 459,
-      "sha256": "efd780c2256fd891e02ed8874a44c90bcba841d9b8f12e9cd21be535caea976c"
+      "bytes": 624,
+      "sha256": "b1ba0b5c9a8dbb60f17e56b4e0c892011d46eab2e643ff2c09c9f71a8dc376aa"
     },
     "packages/nazo_state/test/command_contract.dart": {
       "bytes": 3403,
@@ -3578,9 +3578,9 @@
       "sha256": "85afc769bbabd90e1c30cacebe3a370017f8828b78d3ac9b2e77473ee12fda3a"
     },
     "tools/build-browser.sh": {
-      "bytes": 1265,
+      "bytes": 1656,
       "executable": true,
-      "sha256": "8101a7e8adab927b816b21f74aa076952c2044f4309f4ef58ca64b58ab3247b6"
+      "sha256": "913458bc65515a353458e39d491e35a3b43ca4975f56f48f9ff8e26696e120ee"
     },
     "tools/capabilities/capability_probe.py": {
       "bytes": 19854,
@@ -4633,5 +4633,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "b34af789521dc5f701b15e53283f2f0bfbb53831"
+  "upstream_main": "040779b0624133884b07d137af19272ec8373935"
 }

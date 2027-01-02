@@ -170,7 +170,8 @@ jobs:
           cd dist
           mapfile -t platforms < <(jq -r '.[].platform' ../tools/pgo/platforms.json)
           test "${#platforms[@]}" -gt 0
-          test "$(find . -type f | wc -l)" = "$((1 + 3 * ${#platforms[@]}))"
+          test "$(find . -type f | wc -l)" = "$((2 + 3 * ${#platforms[@]}))"
+          test -s nazo-state-flutter.tar.gz
           for platform in "${platforms[@]}"; do
             exe='' ext=tar.gz
             if [[ "$platform" == windows-* ]]; then exe=.exe; ext=zip; fi

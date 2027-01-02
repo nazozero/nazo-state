@@ -37,7 +37,9 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server
 ```
 
-To store values on disk, put `wal-dir ./values disk` in `server.conf` and start the same binary with `--config server.conf`. For a bounded cache, use [`wal-dir ./values tiered 64mb`](docs/operations/server.md#disk-and-tiered-storage).
+Set `wal-dir ./values disk` in `server.conf` and start with `--config server.conf`. Disk reads values from disk on demand without an engine-level value cache. Keys and file offsets remain in memory. To cache up to 64 MiB of hot values, use [`wal-dir ./values tiered 64mb`](docs/operations/server.md#disk-and-tiered-storage).
+
+[Flutter and Dart](packages/nazo_state/README.md) support native and Web targets. With `nazo-state-flutter.tar.gz`, Flutter Web automatically bundles the included Wasm modules and workers.
 
 [Release archives](https://github.com/nazozero/nazo-state/releases) cover Linux (AMD64, ARM64, ARMv7 hard-float and i686), macOS and Windows (AMD64 and ARM64). On Linux choose the regular glibc build or the static `-musl` build. Both include TLS. The 32-bit builds omit Vector Sets and Search (FT.*), which both require 64-bit DiskANN. See [32-bit builds](docs/integration/embedded.md#linux-32-bit-server).
 

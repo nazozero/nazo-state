@@ -60,3 +60,62 @@ jobs:
           name: nazo-state-browser
           path: nazozero-nazo-state-*.tgz
           if-no-files-found: error
+      - name: Bundle matching Flutter sources and Web assets
+        run: |
+          stage="$RUNNER_TEMP/flutter-package"
+          mkdir -p "$stage"
+          git archive --prefix=nazo-state/ HEAD | tar -x -C "$stage"
+          cp -R packages/nazo_state/runtime "$stage/nazo-state/packages/nazo_state/"
+          tar -czf nazo-state-flutter.tar.gz -C "$stage" nazo-state
+      - name: Test the Flutter archive as a path dependency
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          archive="$PWD/nazo-state-flutter.tar.gz"
+          cd "$(mktemp -d)"
+          tar -xzf "$archive"
+          flutter create --no-pub --platforms web smoke
+          cd smoke
+          flutter pub add 'nazo_state:{"path":"../nazo-state/packages/nazo_state"}'
+          cat > lib/main.dart <<'DART'
+          import 'dart:js_interop';
+          import 'package:nazo_state/nazo_state.dart';
+
+          @JS('document.title')
+          external set title(String value);
+
+          Future<void> main() async {
+            const options = NazoOptions(mode: NazoMode.persistent, path: 'smoke');
+            final db = await NazoState.open(options);
+            await db.set('test', 'ok');
+            await db.close();
+            final reopened = await NazoState.open(options);
+            final value = await reopened.get<String>('test');
+            await reopened.close();
+            title = 'storage: $value';
+          }
+          DART
+          flutter build web --base-href /demo/ --no-web-resources-cdn
+          mkdir public
+          mv build/web public/demo
+          assets=public/demo/assets/packages/nazo_state/runtime
+          for arch in wasm32 wasm64; do
+            test -s "$assets/$arch/browser_bg.wasm"
+          done
+          python3 -m http.server 8790 --bind 127.0.0.1 --directory public &
+          trap 'kill $!' EXIT
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as api:
+              browser = api.chromium.launch(channel="chrome")
+              page = browser.new_page()
+              page.on("pageerror", lambda error: print(error))
+              page.goto("http://127.0.0.1:8790/demo/")
+              expect(page).to_have_title("storage: ok", timeout=30000)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-flutter
+          path: nazo-state-flutter.tar.gz
+          if-no-files-found: error

@@ -5,12 +5,12 @@ Web. Native builds link the Rust core with Dart FFI. Browser builds load the
 [NazoState Wasm package](../../crates/nazo-state/examples/browser/npm/README.md).
 The plugin opens no port and has no dependency on the server crate.
 
-## Install from the repository
+## Install
 
-Keep the checkout intact. The build hook resolves the core and Cargo lockfile
-from this workspace. Use Dart 3.10 or newer with native asset hooks, rustup,
-and the normal Flutter toolchain for your target. Android needs the NDK and
-Apple builds need Xcode. The native crate pins Rust 1.100.0.
+Extract `nazo-state-flutter.tar.gz` from a release or the `release-flutter`
+CI artifact next to your app. Keep the extracted workspace intact. The
+archive includes the matching browser runtime and the sources used by the
+native build hook. Add this dependency to the app's `pubspec.yaml`.
 
 ```yaml
 dependencies:
@@ -18,13 +18,28 @@ dependencies:
     path: ../nazo-state/packages/nazo_state
 ```
 
-For Web, copy the contents of the built `target/web/` from
-[tools/build-browser.sh](../../tools/build-browser.sh) into the application's
-`web/nazo_state/`, preserving the worker scripts and both Wasm directories.
-Build the module from the same checkout as the Dart package. The browser and
-native bindings use the same DB 0 key mapping and typed value encoding.
-Serve Wasm with the `application/wasm` MIME type. Use localhost or HTTPS.
-Change `webModule` for another same-origin module location.
+### Flutter Web
+
+With the archive, run `flutter pub get` and then `flutter run -d chrome`
+or `flutter build web`. Flutter bundles the JS modules, workers, wasm32 and
+wasm64 as Web-only package assets. No Rust toolchain or copying into the
+app's `web/` directory is needed for this build.
+
+For a Git checkout, run [`bash tools/build-browser.sh`](../../tools/build-browser.sh)
+from the repository root before the first Web build and after changing the
+browser runtime. Use `--search` for a search-enabled build. The script stages
+the assets in `packages/nazo_state/runtime/` automatically.
+
+Serve over HTTPS or localhost with `application/wasm` for Wasm files.
+The default loader resolves assets against the document base URI.
+For custom hosting or plain Dart Web, set `NazoOptions.webModule` to the
+same-origin module URL. Keep the workers and Wasm directories beside it.
+
+### Native
+
+Use Dart 3.10 or newer with native asset hooks, rustup and the normal
+toolchain for your target. Android needs the NDK and Apple builds need
+Xcode. The native crate pins Rust 1.100.0.
 
 ## Choose storage
 

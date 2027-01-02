@@ -27,3 +27,12 @@ printf '\nexport const supportsSearch = %s;\n' "$search" >> target/web/index.js
 version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
 (cd target/web && npm pkg set version="$version")
 python3 -B tools/pgo/notices.py browser "$@"
+
+# Keep the package asset tree identical to the browser runtime, including
+# import.meta.url-relative workers. Never mix files from different builds.
+runtime=packages/nazo_state/runtime
+mkdir -p "$runtime"/{wasm32,wasm64}
+cp target/web/{*.js,LICENSE,THIRD_PARTY_NOTICES} "$runtime/"
+for arch in wasm32 wasm64; do
+    cp target/web/"$arch"/{browser.js,browser_bg.wasm} "$runtime/$arch/"
+done

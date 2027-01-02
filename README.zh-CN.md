@@ -37,7 +37,9 @@ cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server
 ```
 
-要把值存到磁盘，在 `server.conf` 中写入 `wal-dir ./values disk`，启动时加上 `--config server.conf` 即可。若要为热数据保留 64 MiB 缓存，改用 [`wal-dir ./values tiered 64mb`](docs/operations/server.md#disk-and-tiered-storage)。
+在 `server.conf` 中设置 `wal-dir ./values disk`，再用 `--config server.conf` 启动。Disk 将值存到磁盘，按需读取，不设引擎级值缓存。键和文件偏移索引常驻内存。若要额外缓存最多 64 MiB 的热点值，改用 [`wal-dir ./values tiered 64mb`](docs/operations/server.md#disk-and-tiered-storage)。
+
+[Flutter 与 Dart](packages/nazo_state/README.md) 支持原生平台和 Web。使用 `nazo-state-flutter.tar.gz` 时，Flutter Web 会自动打包随附的 Wasm 和 Worker 文件。
 
 [发行包](https://github.com/nazozero/nazo-state/releases)覆盖 Linux（AMD64、ARM64、ARMv7 硬浮点和 i686）、macOS 和 Windows（AMD64、ARM64）。Linux 可选常规 glibc 版或静态链接的 `-musl` 版。两者均提供 TLS，32 位版本不含依赖 64 位 DiskANN 的向量集合和搜索命令（FT.*）。参见 [32 位构建说明](docs/integration/embedded.md#linux-32-bit-server)。
 

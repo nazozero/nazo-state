@@ -12,6 +12,14 @@ platforms:
   macos:
   windows:
   web:
+flutter:
+  assets:
+    - path: runtime/
+      platforms: [web]
+    - path: runtime/wasm32/
+      platforms: [web]
+    - path: runtime/wasm64/
+      platforms: [web]
 dependencies:
   code_assets: ^2.2.0
   ffi: ^2.2.0
