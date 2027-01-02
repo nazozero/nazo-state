@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-regex"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "regex-automata",
  "regex-syntax",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "ahash",
  "crc32fast",
@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "nazo-state-server"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "getrandom",
  "indexmap",

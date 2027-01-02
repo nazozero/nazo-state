@@ -10,8 +10,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/browser.yml": {
-      "bytes": 5364,
-      "sha256": "7d2a18e19ccafef17d4463d9d414493e8d18a2b6fd51636a3f155578c1350da3"
+      "bytes": 2771,
+      "sha256": "053d952ae4564da10f643c37fa66fd989730b2be16dbaa7bb5003ca67e5e1602"
     },
     ".github/workflows/ci.yml": {
       "bytes": 18706,
@@ -22,8 +22,8 @@
       "sha256": "6817b6fae024a58917c8007a03b77cd13ef0d467dfd3135e7cb31385ba911e38"
     },
     ".github/workflows/release.yml": {
-      "bytes": 12255,
-      "sha256": "0e974e9748ee9aaa9c5632ad8c7b293789b87a170d1815e4431594297378e554"
+      "bytes": 17351,
+      "sha256": "461192c9d74e024c28be8deb75b12d597fd678aaed085524dcf1d2f31c6fcd6f"
     },
     ".gitignore": {
       "bytes": 296,
@@ -39,11 +39,11 @@
     },
     "Cargo.lock": {
       "bytes": 50466,
-      "sha256": "e4956b1234fe47543fa0005b14a218b0e3440918a9c34970e9b3b1c9e29713fc"
+      "sha256": "f8024ee39f4c834f82a2235eeca25af02dc94bb57dca00089ef3abea17515a43"
     },
     "Cargo.toml": {
       "bytes": 1077,
-      "sha256": "06771ee5a0b8808ad58bb38b219e7eb2ff8d2895f3d63981f8a7ade0a2202861"
+      "sha256": "2c973b62ca1125f5c015a579d37323b689fd0d2486c351cacf31d2b781e25426"
     },
     "Dockerfile": {
       "bytes": 294,
@@ -54,12 +54,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 9388,
-      "sha256": "7fc77f9c65fa003580cdeb747fba4a673546edf06e3f65a5435a3af7a7f4328a"
+      "bytes": 13030,
+      "sha256": "544b6c9932bd45ca55f8ff844bdcebca829aa5ac16ec057c4505c23448729953"
     },
     "README.zh-CN.md": {
-      "bytes": 9276,
-      "sha256": "d5289b8c85dd850378b98d14a104d26a53b89b2d33630e1fc9acd7eebc87d15b"
+      "bytes": 12191,
+      "sha256": "ff3aa994ecf03a75dc96d498ca8902cc42e870b590eed83f4f4d5c47d5fb78dd"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 380,
@@ -2575,7 +2575,7 @@
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock": {
       "bytes": 19549,
-      "sha256": "b2774cb2990a049d22dd25cc5739d4ae9c18a7b4ee3ff94f8ec5f5cdc7f473e5"
+      "sha256": "ceb093795bab08b71279bd30fa8cbf3ec19c9313c916eddb925655d2810858d7"
     },
     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 560,
@@ -3270,8 +3270,8 @@
       "sha256": "2d2e0433f990e095964c82d5cf6cd50e91d0c72e91138b7e664052fb2741d048"
     },
     "docs/integration/embedded.md": {
-      "bytes": 24545,
-      "sha256": "f69effcea8e0b8132b31c4f4dbaf5c164769c41207cc11c27c72d0d3d96bacc5"
+      "bytes": 25502,
+      "sha256": "03bb98ee801313d8282ef93b4358fd1122a4108b52c37c3a23ea422edd1c2fc0"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -3337,13 +3337,17 @@
       "bytes": 2907,
       "sha256": "72dfe5d5b761199b104bc948188d351cc176dbb8b2d73dffaafebac6f0a3d458"
     },
+    "docs/releases/v0.3.0.md": {
+      "bytes": 1763,
+      "sha256": "2177b643f8aface7051437a30af71ae9242d500bd927220612840ef65081d502"
+    },
     "packages/nazo_state/.gitignore": {
       "bytes": 92,
       "sha256": "e7057ed828c85ff797c69a8aa46920ac034b0d2d37d5398a9a97b06ff0d02cdd"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 21148,
-      "sha256": "981aaf4b696a5049795a53ffbb60481d23ef4fec3c11bcb550719dc1895038d2"
+      "bytes": 20763,
+      "sha256": "345287f0490ea243ad95949b97f9bd3109d00f77b2fb6e9c8f971311f1bfee24"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 507,
@@ -3430,8 +3434,8 @@
       "sha256": "b3ab65ae50aabd65df6a5ba3fa642f33b3c51d5f6b67a3c40a4af9aa17053065"
     },
     "packages/nazo_state/pubspec.yaml": {
-      "bytes": 624,
-      "sha256": "b1ba0b5c9a8dbb60f17e56b4e0c892011d46eab2e643ff2c09c9f71a8dc376aa"
+      "bytes": 691,
+      "sha256": "5eb8c23babd9e8fcb448537d5574cfe47d59b0bebc2f53f1d551280db8712030"
     },
     "packages/nazo_state/runtime/wasm32/.gitignore": {
       "bytes": 12,
@@ -3494,8 +3498,8 @@
       "sha256": "4d806e8259171aa45c3715d98210c68fc431af4ca224ec18540acd2e9eb23bb5"
     },
     "packages/nazo_state_generator/pubspec.yaml": {
-      "bytes": 371,
-      "sha256": "27fa72ac472d504e737f04bd83fff222395431ff0a9f17c55e13edacb464cabd"
+      "bytes": 356,
+      "sha256": "669249302cf71d8502289a4279c6eb2cb7c8c3d6eb8a423cecf88555723b0be2"
     },
     "packages/nazo_state_generator/test/fixtures/address.dart": {
       "bytes": 174,
@@ -3625,6 +3629,10 @@
     "tools/generate_search_stemmers.py": {
       "bytes": 2371,
       "sha256": "126c68012722856c2b4bdd52064b30567c7fd2083d48482b272579127cef6505"
+    },
+    "tools/package_dart.py": {
+      "bytes": 4265,
+      "sha256": "371dfeee7383ea615393a4c4811d415b24c45841248672521d81c6e90933ed32"
     },
     "tools/pgo/LICENSE-musl": {
       "bytes": 6204,

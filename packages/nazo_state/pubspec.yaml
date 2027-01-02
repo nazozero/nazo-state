@@ -1,6 +1,6 @@
 name: nazo_state
 description: Embedded NazoState for Flutter and Dart, with native Rust storage and a browser Wasm backend.
-version: 0.2.0
+# The release job sets the version from the Rust workspace in the staged package.
 publish_to: none
 repository: https://github.com/nazozero/nazo-state
 environment:
