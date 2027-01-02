@@ -1,9 +1,12 @@
-name: Server, browser and Rust release
+name: Server, browser, Rust and Dart release
 
 on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - tools/package_dart.py
+      - packages/nazo_state/**
+      - packages/nazo_state_generator/**
       - tools/pgo/**
       - tools/xtask/**
       - tools/command_cases.json
@@ -137,9 +140,48 @@ jobs:
             jq -er '.packages[] | select(.name == "nazo-linux-io") | .manifest_path')
           diff -ru crates/nazo-linux-io/src "$(dirname "$helper")/src"
 
+  dart:
+    needs: targets
+    name: Verify the standalone Dart packages
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: ${{ needs.targets.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ needs.targets.outputs.rust }}
+      - uses: dart-lang/setup-dart@v1
+      - name: Test the packages outside the Rust workspace
+        run: |
+          set -euo pipefail
+          python3 -B tools/package_dart.py "$RUNNER_TEMP/dart-packages"
+          cd "$RUNNER_TEMP/dart-packages"
+          cargo metadata --format-version 1 --manifest-path nazo_state/native/Cargo.toml > /dev/null
+          tar -czf "$RUNNER_TEMP/dart-packages.tar.gz" nazo_state nazo_state_generator
+          for package in nazo_state nazo_state_generator; do
+            (
+              cd "$package"
+              dart pub get
+              dart analyze
+              dart test -p vm
+              dart pub publish --dry-run
+            )
+          done
+          cd nazo_state
+          dart test -p chrome test/web_test.dart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nazo-state-dart
+          path: ${{ runner.temp }}/dart-packages.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, browser, crate]
+    needs: [build, browser, crate, dart]
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -221,6 +263,31 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates.outputs.token }}
         run: cargo publish --locked --registry crates-io -p nazo-state
 
+  publish-dart:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        package: [nazo_state, nazo_state_generator]
+      max-parallel: 1
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nazo-state-dart
+      - uses: dart-lang/setup-dart@v1
+      - name: Publish ${{ matrix.package }} to pub.dev
+        run: |
+          set -euo pipefail
+          tar -xzf dart-packages.tar.gz
+          cd "${{ matrix.package }}"
+          grep -Fx "name: ${{ matrix.package }}" pubspec.yaml
+          grep -Fx "version: ${GITHUB_REF_NAME#v}" pubspec.yaml
+          dart pub get
+          dart pub publish --force
+
   publish-npm:
     needs: publish
     runs-on: ubuntu-latest
@@ -294,10 +361,10 @@ jobs:
           done
 
   verify-release:
-    needs: [publish, publish-crate, publish-npm, image]
+    needs: [publish, publish-crate, publish-npm, publish-dart, image]
     runs-on: ubuntu-24.04
     steps:
-      - name: Verify the tagged version on all four channels
+      - name: Verify the tagged version on all release channels
         run: |
           set -euo pipefail
           version=${GITHUB_REF_NAME#v}
@@ -310,3 +377,9 @@ jobs:
             jq -e --arg version "$version" '.version == $version'
           fetch "https://crates.io/api/v1/crates/nazo-state/$version" |
             jq -e --arg version "$version" '.version.num == $version and .version.yanked == false'
+          for package in nazo_state nazo_state_generator; do
+            curl -fsSL --retry 10 --retry-max-time 660 --retry-all-errors --max-time 30 \
+              "https://pub.dev/api/packages/$package/versions/$version" |
+              jq -e --arg version "$version" --arg name "$package" \
+                '.pubspec.name == $name and .version == $version and .retracted != true'
+          done

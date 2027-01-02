@@ -22,8 +22,8 @@
       "sha256": "6817b6fae024a58917c8007a03b77cd13ef0d467dfd3135e7cb31385ba911e38"
     },
     ".github/workflows/release.yml": {
-      "bytes": 12211,
-      "sha256": "15283fff7e8725d97011279ef90841d88a3b2e7ff6cfe2ffcc55ef7a91f6203b"
+      "bytes": 14871,
+      "sha256": "3eceb759bcd16b8bc3d6e443ab0edab94ab0852513af28c1d87014af23213817"
     },
     ".gitignore": {
       "bytes": 296,
@@ -3270,8 +3270,8 @@
       "sha256": "2d2e0433f990e095964c82d5cf6cd50e91d0c72e91138b7e664052fb2741d048"
     },
     "docs/integration/embedded.md": {
-      "bytes": 24545,
-      "sha256": "f69effcea8e0b8132b31c4f4dbaf5c164769c41207cc11c27c72d0d3d96bacc5"
+      "bytes": 25423,
+      "sha256": "44e2fa3390015098ce3e1523e442f1e22820cb109c437a89e6315342eaec45ee"
     },
     "docs/milestones/native-semantics.md": {
       "bytes": 10851,
@@ -3342,8 +3342,8 @@
       "sha256": "6c05225876d832a86e95ece72a732a71eff869330413877c7a947f3eeafa464b"
     },
     "packages/nazo_state/README.md": {
-      "bytes": 20599,
-      "sha256": "719d9597c8320bec33364903ad1b3aaee3c4f89f7c95f30499f8e887a4ce892d"
+      "bytes": 20585,
+      "sha256": "fc93e0661dc3f58ea450ffd9c8a3ba0821746c06b9f1f8740ecac952d0b93cd1"
     },
     "packages/nazo_state/example/main.dart": {
       "bytes": 507,
@@ -3430,8 +3430,8 @@
       "sha256": "b3ab65ae50aabd65df6a5ba3fa642f33b3c51d5f6b67a3c40a4af9aa17053065"
     },
     "packages/nazo_state/pubspec.yaml": {
-      "bytes": 459,
-      "sha256": "efd780c2256fd891e02ed8874a44c90bcba841d9b8f12e9cd21be535caea976c"
+      "bytes": 526,
+      "sha256": "a367ba43d5e77cefe04669ffa06e88212b62ed1a3112f1b09a9c656522ad5e6d"
     },
     "packages/nazo_state/test/command_contract.dart": {
       "bytes": 3403,
@@ -3486,8 +3486,8 @@
       "sha256": "4d806e8259171aa45c3715d98210c68fc431af4ca224ec18540acd2e9eb23bb5"
     },
     "packages/nazo_state_generator/pubspec.yaml": {
-      "bytes": 371,
-      "sha256": "27fa72ac472d504e737f04bd83fff222395431ff0a9f17c55e13edacb464cabd"
+      "bytes": 356,
+      "sha256": "669249302cf71d8502289a4279c6eb2cb7c8c3d6eb8a423cecf88555723b0be2"
     },
     "packages/nazo_state_generator/test/fixtures/address.dart": {
       "bytes": 174,
@@ -3617,6 +3617,10 @@
     "tools/generate_search_stemmers.py": {
       "bytes": 2371,
       "sha256": "126c68012722856c2b4bdd52064b30567c7fd2083d48482b272579127cef6505"
+    },
+    "tools/package_dart.py": {
+      "bytes": 4204,
+      "sha256": "44d90fa7254a60f0cffa3517b562b807df9399abdae084b563845f277e313725"
     },
     "tools/pgo/LICENSE-musl": {
       "bytes": 6204,
@@ -4633,5 +4637,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "b34af789521dc5f701b15e53283f2f0bfbb53831"
+  "upstream_main": "040779b0624133884b07d137af19272ec8373935"
 }

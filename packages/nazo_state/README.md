@@ -5,23 +5,24 @@ Web. Native builds link the Rust core with Dart FFI. Browser builds load the
 [NazoState Wasm package](../../crates/nazo-state/examples/browser/npm/README.md).
 The plugin opens no port and has no dependency on the server crate.
 
-## Install from the repository
+## Install
 
-Keep the checkout intact. The build hook resolves the core and Cargo lockfile
-from this workspace. Use Dart 3.10 or newer with native asset hooks, rustup,
+The [pub.dev package](https://pub.dev/packages/nazo_state) includes the Rust
+sources and Cargo lockfile. Use Dart 3.10 or newer with native asset hooks, rustup,
 and the normal Flutter toolchain for your target. Android needs the NDK and
 Apple builds need Xcode. The native crate pins Rust 1.100.0.
 
-```yaml
-dependencies:
-  nazo_state:
-    path: ../nazo-state/packages/nazo_state
+```sh
+flutter pub add nazo_state
 ```
+
+For a local path dependency, keep the repository intact. Its native build
+uses the workspace at the checkout root.
 
 For Web, copy the contents of the built `target/web/` from
 [tools/build-browser.sh](../../tools/build-browser.sh) into the application's
 `web/nazo_state/`, preserving the worker scripts and both Wasm directories.
-Build the module from the same checkout as the Dart package. The browser and
+Use the repository revision linked above for the matching browser build. The browser and
 native bindings use the same DB 0 key mapping and typed value encoding.
 Serve Wasm with the `application/wasm` MIME type. Use localhost or HTTPS.
 Change `webModule` for another same-origin module location.
@@ -163,13 +164,11 @@ class User {
 
 Add the optional development package (Dart 3.13+) to the app's pubspec.
 
-```yaml
-dev_dependencies:
-  nazo_state_generator:
-    path: ../nazo-state/packages/nazo_state_generator
+```sh
+dart pub add dev:nazo_state_generator
 ```
 
-Run `dart pub get`, then `dart run nazo_state_generator`
+Run `dart run nazo_state_generator`
 after model changes. Import `models.dart` and `models.nazo.dart` in your app.
 The generator maps public fields to matching constructor parameters, including
 nullable values, annotated nested models, lists, String-keyed maps, DateTime

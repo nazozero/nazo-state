@@ -104,6 +104,22 @@ indexes before switching to the standalone disk TCP service.
 
 See the [Flutter and Dart package](../../packages/nazo_state/README.md) for native and browser bindings.
 
+### Dart releases
+
+The [release workflow](../../.github/workflows/release.yml) stages
+[`nazo_state`](https://pub.dev/packages/nazo_state) and the optional
+[`nazo_state_generator`](https://pub.dev/packages/nazo_state_generator) outside
+the checkout. Both take the Cargo workspace version. The generator tests
+use a local override for the matching runtime. Pub omits the override from
+the published package. The runtime bundles its Rust sources and lockfile.
+
+For each package, enable [GitHub Actions publishing](https://dart.dev/tools/pub/automated-publishing)
+in its pub.dev admin page for `nazozero/nazo-state` with tag pattern
+`v{{version}}`. No stored pub.dev credentials are needed. Pull requests
+and manual runs only validate the packages. A matching tag push publishes
+the tested packages after the GitHub release succeeds. The final job
+checks both versions on pub.dev.
+
 ## Atomic operations and expiration
 
 `update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. For runtime key lists, `ByteStore::transaction_dyn` and `PersistentStore::transaction_dyn` allow up to 64 distinct keys; the callback returns one change per key or an error. On persistent stores this produces one recoverable write set. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
