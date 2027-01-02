@@ -1,4 +1,5 @@
 use super::*;
+use nazo_state_server::resp_codec::{Limits, RespVersion, decode};
 use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;
@@ -13,7 +14,10 @@ fn all_writers_submit_before_drain() {
         fn write(&mut self, data: &[u8]) -> io::Result<usize> {
             let mut remaining = data;
             for _ in 0..16 {
-                next_frame(&mut remaining).unwrap();
+                let (_, len) = decode(remaining, RespVersion::Resp2, Limits::default())
+                    .unwrap()
+                    .unwrap();
+                remaining = &remaining[len..];
             }
             assert!(remaining.is_empty());
             self.events.borrow_mut().push((self.id, true));
@@ -42,41 +46,4 @@ fn all_writers_submit_before_drain() {
         .flat_map(|send| (0..4).map(move |i| (i, send)))
         .collect();
     assert_eq!(*events.borrow(), one_batch.repeat(24));
-}
-
-#[test]
-fn sweep_contains_complete_binary_safe_nonblocking_requests() {
-    let mut corpus = include_bytes!("../../fixtures/sweep.resp").as_slice();
-    let names = names(next_frame(&mut corpus).unwrap().0).unwrap();
-    let mut roots = BTreeSet::new();
-    let mut binary = false;
-    while !corpus.is_empty() {
-        let (Frame::Array(args), _) = next_frame(&mut corpus).unwrap() else {
-            panic!("not an array")
-        };
-        assert!((1..=512).contains(&args.len()));
-        let Frame::Bulk(name) = args[0] else {
-            panic!("not a bulk string")
-        };
-        let root = std::str::from_utf8(name).unwrap().to_ascii_lowercase();
-        assert!(names.contains(&root));
-        roots.insert(root);
-        for arg in args {
-            let Frame::Bulk(bytes) = arg else {
-                panic!("not a bulk string")
-            };
-            assert!(!bytes.eq_ignore_ascii_case(b"BLOCK"));
-            binary |= std::str::from_utf8(bytes).is_err();
-        }
-    }
-    for line in include_str!("../../fixtures/required.txt").lines() {
-        roots.insert(
-            line.split_ascii_whitespace()
-                .next()
-                .unwrap()
-                .to_ascii_lowercase(),
-        );
-    }
-    assert!(binary);
-    assert!(names.is_subset(&roots));
 }

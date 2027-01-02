@@ -41,7 +41,7 @@ class ServiceChecks(unittest.TestCase):
                     if path:
                         self.assertNotIn(path, reports)
                         reports.add(path)
-        self.assertTrue({"unit", "dependencies", "clients", "cluster", "matrix",
+        self.assertTrue({"unit", "dependencies", "command-cases", "clients", "cluster", "matrix",
                          "search-catalog-timeout-reference", "search-catalog-timeout-memory",
                          "search-catalog-timeout-sync"} <= names)
 

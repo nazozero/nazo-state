@@ -1959,6 +1959,8 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "nazo-state-server",
+ "serde",
+ "serde_json",
  "tar",
  "tempfile",
 ]

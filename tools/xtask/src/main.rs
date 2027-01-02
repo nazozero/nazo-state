@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod layout;
+mod sweep;
 mod training;
 mod workloads;
 

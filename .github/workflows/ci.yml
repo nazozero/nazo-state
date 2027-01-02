@@ -57,8 +57,6 @@ jobs:
           python3 -B scripts/verify_dependency_boundaries.py
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Check the offline training corpus against the command catalog and RESP fixtures
-        run: python3 -B tools/pgo/sweep.py
       - name: Verify release licenses and archive contents
         run: python3 -B tools/pgo/test_notices.py
       - name: Audit Rust-only builds and isolated TLS and allocator dependencies

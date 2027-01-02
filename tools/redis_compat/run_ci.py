@@ -52,6 +52,7 @@ def suites(args):
         yield Suite("unit", [*python, "-m", "unittest", "discover", "-s", HERE, "-p", "test_*.py"])
         audit = out / "rust-dependencies.json"
         yield Suite("dependencies", [*python, HERE.parent / "check_rust_dependencies.py", "--output", audit], (audit,))
+        yield check("command_cases", *service, log="command-cases.jsonl")
         for script in ("native_persistence_boundary", "cluster_asm_boundary"):
             name = script.replace("_", "-")
             yield check(script, *service, output=name + "-observations.jsonl", log=name + ".jsonl")

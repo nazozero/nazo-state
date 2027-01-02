@@ -53,11 +53,15 @@ impl Client {
 }
 
 pub fn command(line: &str, out: &mut Vec<u8>) -> Result<()> {
-    let args = line
-        .split_ascii_whitespace()
-        .map(|s| Frame::Bulk(s.as_bytes()))
-        .collect();
-    encode(&Frame::Array(args), RespVersion::Resp2, out)?;
+    encode_args(line.split_ascii_whitespace().map(str::as_bytes), out)
+}
+
+pub fn encode_args<'a>(args: impl Iterator<Item = &'a [u8]>, out: &mut Vec<u8>) -> Result<()> {
+    encode(
+        &Frame::Array(args.map(Frame::Bulk).collect()),
+        RespVersion::Resp2,
+        out,
+    )?;
     Ok(())
 }
 
@@ -94,10 +98,19 @@ impl<S: Read + Write> Client<S> {
         line: &str,
         check: impl FnOnce(Frame<'_>) -> Result<T>,
     ) -> Result<T> {
+        self.request_args(line.split_ascii_whitespace().map(str::as_bytes), check)
+            .with_context(|| format!("command {line}"))
+    }
+
+    pub fn request_args<'a, T>(
+        &mut self,
+        args: impl Iterator<Item = &'a [u8]>,
+        check: impl FnOnce(Frame<'_>) -> Result<T>,
+    ) -> Result<T> {
         let mut bytes = Vec::new();
-        command(line, &mut bytes)?;
+        encode_args(args, &mut bytes)?;
         self.stream.write_all(&bytes)?;
-        self.reply(check).with_context(|| format!("command {line}"))
+        self.reply(check)
     }
 
     pub fn drain(&mut self, count: usize) -> Result<()> {
@@ -120,7 +133,7 @@ impl<S: Read + Write> Client<S> {
 }
 
 pub fn success(reply: Frame<'_>) -> Result<()> {
-    if let Frame::Error(message) = reply {
+    if let Frame::Error(message) | Frame::BulkError(message) = reply {
         bail!("command rejected: {}", String::from_utf8_lossy(message));
     }
     Ok(())

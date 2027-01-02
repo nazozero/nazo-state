@@ -34,7 +34,7 @@ jobs:
           git rev-parse HEAD > receipts/commit
           cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
-      - name: Check native durability and cluster boundaries
+      - name: Check native command scenarios, durability and cluster boundaries
         run: python3 -B tools/redis_compat/run_ci.py native --nazo-server "$N"
 
       - name: Install the pinned reference distribution

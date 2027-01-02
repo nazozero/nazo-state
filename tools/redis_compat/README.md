@@ -17,8 +17,10 @@ by the behavior under test. Each group supports `--list`, `--only NAME ...`
 and `--output DIR`. Use a fresh output directory for each revision. A failed
 check leaves its diagnostics in place while independent checks continue.
 
-* `native` runs offline tests, the dependency audit and Nazo-State recovery
-  and cluster checks without Redis. For example, to test recovery alone,
+* `native` runs offline tests, the dependency audit, [command scenarios](../command_cases.json),
+  recovery and cluster checks without Redis. The command scenarios check every
+  reply for errors and the final result of each sequence over RESP2 and RESP3.
+  The PGO trainer encodes the same commands. To test recovery alone,
   run `python3 -B tools/redis_compat/run_ci.py native --nazo-server target/debug/nazo-state-server --only native-persistence-boundary`.
 * `clients` exercises redis-py, node-redis and cluster failover against real
   processes. It needs the reference distribution, CLI and client packages.

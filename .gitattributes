@@ -1,8 +1,5 @@
 * text=auto eol=lf
 
-# Byte-exact RESP2 requests. Regenerate with tools/pgo/sweep.py.
-tools/xtask/fixtures/sweep.resp binary
-
 # Historical evidence is retained byte for byte, including original CSV CRLF.
 docs/convergence/evidence/cnb62/*.csv -text whitespace=cr-at-eol
 docs/convergence/evidence/f10-paired-tables.md -text

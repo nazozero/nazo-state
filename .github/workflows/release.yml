@@ -6,6 +6,8 @@ on:
       - .github/workflows/release.yml
       - tools/pgo/**
       - tools/xtask/**
+      - tools/command_cases.json
+      - crates/nazo-state-server/src/commands/catalog.json
       - .cargo/config.toml
       - Dockerfile
   workflow_dispatch:

@@ -19,6 +19,8 @@ for the service and `--workspace` for all workspace members.
 Run [native service contracts](tools/redis_compat/README.md) without a reference
 server. Run the client and differential checks when changing compatibility.
 Use [`cargo xtask pgo`](tools/pgo/README.md) for native profile-guided builds.
+Add new data commands to the [shared command scenarios](tools/command_cases.json).
+The native protocol checks and PGO use these scenarios directly.
 
 ## Rust and dependency policy
 
@@ -39,7 +41,6 @@ Use the pinned Rust toolchain, Git and Python 3. Run these from the repository r
 python3 -B scripts/test_static_contracts.py
 python3 -B scripts/verify_static_contracts.py
 python3 -B scripts/verify_dependency_boundaries.py
-python3 -B tools/pgo/sweep.py
 cargo fmt --all -- --check
 cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
 cargo check --workspace --locked --no-default-features

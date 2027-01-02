@@ -1,7 +1,6 @@
 //! Keep compiler training, layout samples and the final smoke test separate.
-use anyhow::{Context, Result, bail, ensure};
-use nazo_state_server::resp_codec::{Frame, Limits, RespVersion, decode, encode};
-use std::collections::BTreeSet;
+use anyhow::{Result, bail, ensure};
+use nazo_state_server::resp_codec::Frame;
 use std::io::{Read, Write};
 
 use crate::training::{Client, command, success};
@@ -11,7 +10,7 @@ pub fn execute(phase: &str, client: &mut Client) -> Result<()> {
         "startup" => Ok(()),
         "hot" => hot(client),
         "common" => common(client),
-        "warm" | "check" => sweep(client),
+        "warm" | "check" => crate::sweep::run(client),
         "write" | "sync" | "disk" | "tiered" => durable(client),
         "point" => {
             for _ in 0..8 {
@@ -165,14 +164,7 @@ fn common(c: &mut Client) -> Result<()> {
                 id.as_bytes(),
                 mode.as_bytes(),
             ];
-            let mut bytes = Vec::new();
-            encode(
-                &Frame::Array(args.into_iter().map(Frame::Bulk).collect()),
-                RespVersion::Resp2,
-                &mut bytes,
-            )?;
-            c.stream.write_all(&bytes)?;
-            c.reply(|r| {
+            c.request_args(args.into_iter(), |r| {
                 ensure!(matches!(r, Frame::Integer(_)), "VADD {mode} failed: {r:?}");
                 Ok(())
             })?;
@@ -184,71 +176,6 @@ fn common(c: &mut Client) -> Result<()> {
             })?;
         }
     }
-    Ok(())
-}
-
-fn names(frame: Frame<'_>) -> Result<BTreeSet<String>> {
-    let Frame::Array(items) = frame else {
-        bail!("expected a command list")
-    };
-    ensure!(!items.is_empty(), "empty command list");
-    items
-        .into_iter()
-        .map(|item| {
-            let Frame::Bulk(name) = item else {
-                bail!("invalid command name")
-            };
-            Ok(std::str::from_utf8(name)?.to_ascii_lowercase())
-        })
-        .collect()
-}
-
-fn next_frame<'a>(input: &mut &'a [u8]) -> Result<(Frame<'a>, &'a [u8])> {
-    let (frame, size) =
-        decode(input, RespVersion::Resp2, Limits::default())?.context("incomplete PGO fixture")?;
-    let (request, rest) = input.split_at(size);
-    *input = rest;
-    Ok((frame, request))
-}
-
-fn sweep(c: &mut Client) -> Result<()> {
-    let available = c.request("COMMAND LIST", names)?;
-    let mut corpus = include_bytes!("../fixtures/sweep.resp").as_slice();
-    let mut missing = names(next_frame(&mut corpus)?.0)?;
-    missing.retain(|name| available.contains(name));
-    let total = missing.len();
-    ensure!(total > 0, "no eligible commands");
-    // Generated cases include negative inputs. Count successful roots only.
-    while !corpus.is_empty() {
-        let (frame, bytes) = next_frame(&mut corpus)?;
-        let Frame::Array(args) = frame else {
-            bail!("invalid sweep request")
-        };
-        let Some(Frame::Bulk(name)) = args.first() else {
-            bail!("missing sweep command")
-        };
-        let name = std::str::from_utf8(name)?.to_ascii_lowercase();
-        if available.contains(&name) {
-            c.stream.write_all(bytes)?;
-            if c.reply(|r| Ok(!matches!(r, Frame::Error(_))))? {
-                missing.remove(&name);
-            }
-        }
-    }
-    for line in include_str!("../fixtures/required.txt").lines() {
-        let name = line
-            .split_ascii_whitespace()
-            .next()
-            .context("empty command")?
-            .to_ascii_lowercase();
-        if name.contains('.') && !available.contains(&name) {
-            continue;
-        }
-        c.request(line, success)?;
-        missing.remove(&name);
-    }
-    println!("Sweep: {} / {total}", total - missing.len());
-    ensure!(missing.is_empty(), "no successful scenario for {missing:?}");
     Ok(())
 }
 

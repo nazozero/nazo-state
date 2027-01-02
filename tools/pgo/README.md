@@ -21,10 +21,9 @@ cargo xtask pgo
   weight 1. Each persistent server
   uses a private temporary directory. The collection workload includes FP32, Q8
   and binary vector inserts, similarity searches and first graph links.
-  The sweep reads the [training corpus](../xtask/fixtures/sweep.resp) and
-  fills gaps with small valid sequences. It skips blocking operations,
-  replication and administrative workloads. Missing eligible roots fail the
-  build. The count records training coverage only.
+  The sweep encodes the [native command scenarios](../command_cases.json)
+  with the server's RESP codec. Every request must succeed during training
+  and again on the final binary.
 * P1 uses merged LLVM profiles and linker call graph sorting. Pass
   `--p1` to stop there. P2 uses the highest instrumented block count as a
   frequency estimate. Three extra runs guide only the final link. They cover
@@ -59,13 +58,18 @@ to stage the executable elsewhere. Use a clean Cargo configuration without
 hidden flag or linker overrides. An explicit PGO build fails on unsupported
 hosts or when rust-lld or llvm-profdata is missing.
 
-## Updating the sweep
+## Command coverage
 
-The first RESP array lists eligible command roots. The remaining arrays are
-requests in fixture order. After editing the catalog or shared command cases,
-run `python3 -B tools/pgo/sweep.py --write` and commit the updated corpus.
-CI runs the same generator without `--write` and checks every byte. It uses
-the existing protocol fixtures directly and starts no reference server.
+When adding a data command, put a successful example in the appropriate
+scenario, after its setup writes. Use strings for text and arrays of octets
+for binary arguments. The native service checks run the same sequence over
+RESP2 and RESP3 and compare the final reply with `expect`.
+
+Run `cargo test --locked -p xtask` to check coverage against the server's
+[command catalog](../../crates/nazo-state-server/src/commands/catalog.json).
+The test reports missing command roots and rejects blocking requests.
+No generated request file or Python interpreter is needed for PGO.
+The Redis differential suite retains its separate error and boundary cases.
 
 ## Distribution
 
